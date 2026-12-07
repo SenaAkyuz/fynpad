@@ -54,3 +54,7 @@ example
 # generated native folders
 /ios
 /android
+
+# Mağaza/tasarım çıktıları (repoya ve build arşivine girmez)
+store-screenshots/
+MoneyPad-design-EN.pdf
