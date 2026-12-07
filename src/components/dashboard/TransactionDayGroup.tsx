@@ -68,12 +68,15 @@ export function DayHeader({
 }) {
   const { colors } = useTheme();
   const nets = dayNets(items);
+  // Birden fazla para birimi varsa netler gün adının ALTINA, sola hizalı ikinci satıra iner;
+  // aynı satıra sığdırılmaya çalışılınca uzun gün adlarıyla (ör. "Tuesday, December 1") çakışıyordu.
+  const stacked = nets.length > 1;
   return (
-    <View style={styles.header}>
+    <View style={[styles.header, stacked && styles.headerStacked]}>
       <Text accessibilityRole="header" numberOfLines={1} style={[styles.dayLabel, { color: colors.onSurface }]}>
         {formatDayLabel(date, locale)}
       </Text>
-      <View style={styles.nets}>
+      <View style={[styles.nets, stacked && styles.netsStacked]}>
         {nets.map(({ currency, net }) => {
           const color = net > 0 ? colors.secondary : colors.onSurfaceVariant;
           return (
@@ -87,7 +90,6 @@ export function DayHeader({
               signed={net !== 0}
               color={color}
               dimColor={color}
-              shrinkToFit
             />
           );
         })}
@@ -161,12 +163,23 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 18,
   },
+  headerStacked: {
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    justifyContent: 'flex-start',
+    gap: 2,
+  },
   nets: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    flexShrink: 1,
+    flexShrink: 0,
     justifyContent: 'flex-end',
+  },
+  netsStacked: {
+    flexWrap: 'wrap',
+    justifyContent: 'flex-start',
+    columnGap: 10,
   },
   divider: {
     height: 1,
