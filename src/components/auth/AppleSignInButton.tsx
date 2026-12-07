@@ -1,9 +1,9 @@
-import * as AppleAuthentication from "expo-apple-authentication";
-import { useEffect, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import * as AppleAuthentication from 'expo-apple-authentication';
+import { useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
-import { isAppleSignInAvailable } from "@/lib/auth";
-import { useTheme } from "@/theme/useTheme";
+import { isAppleSignInAvailable } from '@/lib/auth';
+import { useTheme } from '@/theme/useTheme';
 
 /**
  * Apple'ın kendi "Apple ile devam et" düğmesi (App Store yönergesi gereği sistem düğmesi).
@@ -33,14 +33,11 @@ export function AppleSignInButton({
   if (!available) return null;
 
   return (
-    <View
-      style={disabled ? styles.disabled : undefined}
-      pointerEvents={disabled ? "none" : "auto"}
-    >
+    <View style={disabled ? styles.disabled : undefined} pointerEvents={disabled ? 'none' : 'auto'}>
       <AppleAuthentication.AppleAuthenticationButton
         buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
         buttonStyle={
-          resolved === "dark"
+          resolved === 'dark'
             ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE
             : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK
         }
@@ -53,6 +50,6 @@ export function AppleSignInButton({
 }
 
 const styles = StyleSheet.create({
-  button: { width: "100%", height: 56 },
+  button: { width: '100%', height: 56 },
   disabled: { opacity: 0.5 },
 });

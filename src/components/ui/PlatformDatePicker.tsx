@@ -1,14 +1,12 @@
-import DateTimePicker, {
-  type DateTimePickerEvent,
-} from "@react-native-community/datetimepicker";
-import { useEffect, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { Modal, Platform, Pressable, StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
+import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Text } from "@/components/ui/Text";
-import { fromISODate, toISODate } from "@/lib/format";
-import { useTheme } from "@/theme/useTheme";
+import { Text } from '@/components/ui/Text';
+import { fromISODate, toISODate } from '@/lib/format';
+import { useTheme } from '@/theme/useTheme';
 
 export type PlatformDatePickerProps = {
   visible: boolean;
@@ -49,7 +47,7 @@ export function PlatformDatePicker({
   const min = minimumDate ? fromISODate(minimumDate) : undefined;
   const max = maximumDate ? fromISODate(maximumDate) : undefined;
 
-  if (Platform.OS !== "ios") {
+  if (Platform.OS !== 'ios') {
     if (!visible) return null;
     return (
       <DateTimePicker
@@ -60,7 +58,7 @@ export function PlatformDatePicker({
         maximumDate={max}
         onChange={(event: DateTimePickerEvent, selected?: Date) => {
           onClose();
-          if (event.type === "set" && selected) onChange(toISODate(selected));
+          if (event.type === 'set' && selected) onChange(toISODate(selected));
         }}
       />
     );
@@ -72,16 +70,11 @@ export function PlatformDatePicker({
   };
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="slide"
-      onRequestClose={onClose}
-    >
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.root}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={t("common.cancel")}
+          accessibilityLabel={t('common.cancel')}
           style={styles.backdrop}
           onPress={onClose}
         />
@@ -94,17 +87,12 @@ export function PlatformDatePicker({
             },
           ]}
         >
-          <View
-            style={[
-              styles.grabber,
-              { backgroundColor: colors.surfaceContainerHigh },
-            ]}
-          />
+          <View style={[styles.grabber, { backgroundColor: colors.surfaceContainerHigh }]} />
           <DateTimePicker
             value={draft}
             mode="date"
             display="inline"
-            themeVariant={resolved === "dark" ? "dark" : "light"}
+            themeVariant={resolved === 'dark' ? 'dark' : 'light'}
             accentColor={colors.onSurface}
             minimumDate={min}
             maximumDate={max}
@@ -124,7 +112,7 @@ export function PlatformDatePicker({
               ]}
             >
               <Text style={[styles.buttonLabel, { color: colors.onSurface }]}>
-                {t("common.cancel")}
+                {t('common.cancel')}
               </Text>
             </Pressable>
             <Pressable
@@ -136,13 +124,8 @@ export function PlatformDatePicker({
                 pressed && styles.pressed,
               ]}
             >
-              <Text
-                style={[
-                  styles.buttonLabel,
-                  { color: colors.surfaceContainerLowest },
-                ]}
-              >
-                {t("common.apply")}
+              <Text style={[styles.buttonLabel, { color: colors.surfaceContainerLowest }]}>
+                {t('common.apply')}
               </Text>
             </Pressable>
           </View>
@@ -153,39 +136,39 @@ export function PlatformDatePicker({
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, justifyContent: "flex-end" },
+  root: { flex: 1, justifyContent: 'flex-end' },
   backdrop: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0,0,0,0.35)",
+    backgroundColor: 'rgba(0,0,0,0.35)',
   },
   sheet: {
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     paddingHorizontal: 16,
     paddingTop: 10,
-    width: "100%",
+    width: '100%',
     maxWidth: 600,
-    alignSelf: "center",
+    alignSelf: 'center',
   },
   grabber: {
-    alignSelf: "center",
+    alignSelf: 'center',
     width: 40,
     height: 5,
     borderRadius: 3,
     marginBottom: 6,
   },
-  picker: { alignSelf: "center" },
-  actions: { flexDirection: "row", gap: 10, marginTop: 8 },
+  picker: { alignSelf: 'center' },
+  actions: { flexDirection: 'row', gap: 10, marginTop: 8 },
   button: {
     flex: 1,
     height: 52,
     borderRadius: 26,
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   buttonLabel: {
-    fontFamily: "Geist_600SemiBold",
-    fontWeight: "600",
+    fontFamily: 'Geist_600SemiBold',
+    fontWeight: '600',
     fontSize: 16,
   },
   pressed: { opacity: 0.8 },

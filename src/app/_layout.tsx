@@ -10,7 +10,6 @@ import { useFonts } from 'expo-font';
 import * as Notifications from 'expo-notifications';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { requestTrackingPermissionsAsync } from 'expo-tracking-transparency';
 import { useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -36,6 +35,7 @@ import {
   syncDailyExpenseReminders,
 } from '@/lib/notifications';
 import { initAppOpen } from '@/lib/appOpenAd';
+import { requestTrackingPermissionIos } from '@/lib/tracking';
 import { initInterstitial } from '@/lib/interstitialAd';
 import { initRewarded } from '@/lib/rewardedAd';
 import { registerMutationDefaults } from '@/lib/offlineMutations';
@@ -201,14 +201,9 @@ export default function RootLayout() {
           return;
         }
         // iOS: kişiselleştirilmiş reklam için App Tracking Transparency izni. UMP formu izni zaten
-        // sorduysa bu çağrı pencere açmadan mevcut durumu döner. Red → reklamlar kişiselleştirilmeden
-        // gösterilir; uygulama aynı çalışır.
+        // sorduysa pencere açmadan mevcut durumu döner. Red → reklamlar kişiselleştirilmeden gelir.
         if (Platform.OS === 'ios') {
-          try {
-            await requestTrackingPermissionsAsync();
-          } catch {
-            // izin sorulamadıysa reklamlar kişiselleştirilmeden devam eder
-          }
+          await requestTrackingPermissionIos();
         }
         await mobileAds().initialize();
         initInterstitial();

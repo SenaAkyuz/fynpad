@@ -1,5 +1,5 @@
-import { Platform } from "react-native";
-import { TestIds } from "react-native-google-mobile-ads";
+import { Platform } from 'react-native';
+import { TestIds } from 'react-native-google-mobile-ads';
 
 /**
  * Reklam birim ID'leri — gerçek AdMob ID'lerine geçiş TEK NOKTADAN buradan yapılır.
@@ -18,10 +18,10 @@ import { TestIds } from "react-native-google-mobile-ads";
  */
 /** Android reklam birimleri (AdMob → MoneyPad Android uygulaması). */
 const ANDROID_PROD_IDS = {
-  banner: "ca-app-pub-5759922022739187/4734489912",
-  interstitial: "ca-app-pub-5759922022739187/5361175873",
-  rewarded: "ca-app-pub-5759922022739187/8212723356", // Rewarded (ödüllü video) — export ekranında kullanılır
-  appOpen: "ca-app-pub-5759922022739187/2940040362", // App Open — arka plandan dönüşte gösterilir
+  banner: 'ca-app-pub-5759922022739187/4734489912',
+  interstitial: 'ca-app-pub-5759922022739187/5361175873',
+  rewarded: 'ca-app-pub-5759922022739187/8212723356', // Rewarded (ödüllü video) — export ekranında kullanılır
+  appOpen: 'ca-app-pub-5759922022739187/2940040362', // App Open — arka plandan dönüşte gösterilir
 };
 
 /**
@@ -30,13 +30,13 @@ const ANDROID_PROD_IDS = {
  * Doldurunca app.json → react-native-google-mobile-ads → iosAppId'yi de gerçek iOS App ID yap.
  */
 const IOS_PROD_IDS = {
-  banner: "",
-  interstitial: "",
-  rewarded: "",
-  appOpen: "",
+  banner: '',
+  interstitial: '',
+  rewarded: '',
+  appOpen: '',
 };
 
-const __PROD_IDS__ = Platform.OS === "ios" ? IOS_PROD_IDS : ANDROID_PROD_IDS;
+const __PROD_IDS__ = Platform.OS === 'ios' ? IOS_PROD_IDS : ANDROID_PROD_IDS;
 
 export const AD_UNIT_IDS = {
   banner: __DEV__ ? TestIds.BANNER : __PROD_IDS__.banner,
