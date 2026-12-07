@@ -7,50 +7,37 @@ import {
   INTERSTITIAL_MIN_INTERVAL_MS,
   INTERSTITIAL_TRANSACTION_THRESHOLD,
 } from './ads';
+import { createFullScreenAdController, getLastFullScreenAdClosedAt } from './fullScreenAd';
 
 const COUNT_KEY = 'interstitial_tx_count';
 const LAST_SHOWN_KEY = 'interstitial_last_shown';
 
 const isWeb = Platform.OS === 'web';
 
-let interstitial: InterstitialAd | null = null;
-let isLoaded = false;
+const controller = createFullScreenAdController({
+  unitId: AD_UNIT_IDS.interstitial,
+  create: (cb) => {
+    const ad = InterstitialAd.createForAdRequest(AD_UNIT_IDS.interstitial);
+    ad.addAdEventListener(AdEventType.LOADED, cb.onLoaded);
+    ad.addAdEventListener(AdEventType.OPENED, cb.onOpened);
+    ad.addAdEventListener(AdEventType.CLOSED, cb.onClosed);
+    ad.addAdEventListener(AdEventType.ERROR, cb.onError);
+    return ad;
+  },
+});
 
-/** Yeni bir interstitial oluşturur, LOADED/CLOSED/ERROR listener'larını bağlar ve yüklemeyi başlatır. */
-function loadAd(): void {
-  if (isWeb) {
-    return;
-  }
-  isLoaded = false;
-  const ad = InterstitialAd.createForAdRequest(AD_UNIT_IDS.interstitial);
-  interstitial = ad;
-
-  ad.addAdEventListener(AdEventType.LOADED, () => {
-    isLoaded = true;
-  });
-  ad.addAdEventListener(AdEventType.ERROR, () => {
-    isLoaded = false;
-  });
-  // Reklam kapandığında sıradaki için taze bir instance yükle; eski instance + listener'ları GC olur.
-  ad.addAdEventListener(AdEventType.CLOSED, () => {
-    loadAd();
-  });
-
-  ad.load();
-}
-
-/** App başlangıcında bir kere çağrılır (_layout.tsx). İlk reklamı önceden yükler. */
+/** Consent + SDK init'ten sonra bir kere çağrılır (_layout.tsx). İlk reklamı önceden yükler. */
 export function initInterstitial(): void {
-  if (isWeb) {
-    return;
-  }
-  loadAd();
+  controller.start();
 }
 
 /**
- * Başarılı bir işlem eklemesinden sonra çağrılır. İki koşul da sağlanırsa gösterir:
- *  - Son gösterimden bu yana >= INTERSTITIAL_TRANSACTION_THRESHOLD işlem eklendi
+ * Kullanıcı bir görevi BİTİRDİĞİNDE (işlem/hedef/abonelik kaydı, export) çağrılır — forma
+ * girerken veya akışın ortasında ASLA (AdMob/Play "disruptive ads" politikası). Üç koşul
+ * birlikte sağlanırsa gösterir:
+ *  - Son gösterimden bu yana >= INTERSTITIAL_TRANSACTION_THRESHOLD görev tamamlandı
  *  - Son gösterimden bu yana >= INTERSTITIAL_MIN_INTERVAL_MS geçti
+ *  - Son TAM EKRAN reklamdan (rewarded / app open dahil) >= INTERSTITIAL_MIN_INTERVAL_MS geçti
  * Reklam henüz yüklenmediyse sadece sayacı artırır. Web'de no-op.
  */
 export async function maybeShowInterstitial(): Promise<void> {
@@ -63,16 +50,17 @@ export async function maybeShowInterstitial(): Promise<void> {
 
   const lastShownStr = await AsyncStorage.getItem(LAST_SHOWN_KEY);
   const lastShown = lastShownStr ? parseInt(lastShownStr, 10) : 0;
-  const elapsed = Date.now() - lastShown;
+  const now = Date.now();
 
   const thresholdMet = count >= INTERSTITIAL_TRANSACTION_THRESHOLD;
-  const intervalMet = elapsed >= INTERSTITIAL_MIN_INTERVAL_MS;
+  const intervalMet =
+    now - lastShown >= INTERSTITIAL_MIN_INTERVAL_MS &&
+    now - getLastFullScreenAdClosedAt() >= INTERSTITIAL_MIN_INTERVAL_MS;
 
-  if (thresholdMet && intervalMet && isLoaded && interstitial) {
-    interstitial.show();
+  if (thresholdMet && intervalMet && controller.show()) {
     await AsyncStorage.setItem(COUNT_KEY, '0');
     await AsyncStorage.setItem(LAST_SHOWN_KEY, String(Date.now()));
-    // Not: yeniden yükleme CLOSED listener'ında yapılır.
+    // Not: yeniden yükleme controller'ın CLOSED işleyicisinde yapılır.
   } else {
     await AsyncStorage.setItem(COUNT_KEY, String(count));
   }

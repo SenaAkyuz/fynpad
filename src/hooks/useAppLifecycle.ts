@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
+import { isFullScreenAdActive } from '@/lib/fullScreenAd';
 import { queryClient } from '@/lib/queryClient';
 import { processRecurringRules } from '@/lib/recurring';
 import { transactionsKey } from '@/hooks/useTransactions';
@@ -25,6 +26,12 @@ export function useAppLifecycle(): void {
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'background' || state === 'inactive') {
+        // Tam ekran reklam (interstitial/rewarded/app open) ayrı bir Activity açar ve AppState'i
+        // 'background'a düşürür. Bu kullanıcının uygulamadan ÇIKMASI değil → reklamın ardından
+        // gereksiz PIN/biyometrik istenmesin.
+        if (isFullScreenAdActive()) {
+          return;
+        }
         const { lockEnabled, lock } = useLockStore.getState();
         const session = useAuthStore.getState().session;
         if (lockEnabled && session) {
