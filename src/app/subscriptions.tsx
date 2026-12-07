@@ -8,7 +8,7 @@ import { CurrencyScopeSelector } from '@/components/CurrencyScopeSelector';
 import { SubscriptionGrowthChart } from '@/components/subscriptions/SubscriptionGrowthChart';
 import { SubscriptionList } from '@/components/subscriptions/SubscriptionList';
 import { SubscriptionSummaryCard } from '@/components/subscriptions/SubscriptionSummaryCard';
-import { Icon } from '@/components/ui/Icon';
+import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { SectionTitle } from '@/components/ui/ListGroup';
 import { Screen } from '@/components/ui/Screen';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
@@ -82,13 +82,11 @@ export default function SubscriptionsScreen() {
               <SubscriptionList items={subscriptions} locale={locale} onItemPress={openEdit} />
             ) : (
               <View style={[styles.empty, { backgroundColor: colors.surfaceContainerLowest }]}>
-                <View style={[styles.emptyIcon, { backgroundColor: colors.surfaceContainer }]}>
-                  <Icon name="repeat" size={24} color={colors.onSurface} />
-                </View>
+                <CategoryIcon icon="repeat" selected size={56} />
                 <Text variant="bodyLg" style={[styles.emptyText, styles.emptyTitle]}>
                   {t('subscriptions.empty')}
                 </Text>
-                <Text variant="bodyMd" color="onSurfaceVariant" style={styles.emptyText}>
+                <Text variant="bodyMd" color="onSurfaceVariant" style={[styles.emptyText, styles.emptyHint]}>
                   {t('subscriptions.emptyHint')}
                 </Text>
               </View>
@@ -114,7 +112,8 @@ const styles = StyleSheet.create({
     paddingBottom: spacing['2xl'],
   },
   content: {
-    paddingHorizontal: spacing.containerMargin - 4,
+    paddingHorizontal: spacing.lg,
+    paddingTop: 2,
     gap: 22,
   },
   section: {
@@ -128,19 +127,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     paddingVertical: 28,
-    paddingHorizontal: spacing.lg + 4,
+    paddingHorizontal: spacing.xl - 4,
     borderRadius: radii.xl - 4,
-  },
-  emptyIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: radii.full,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   emptyTitle: {
     fontFamily: 'Geist_600SemiBold',
     fontWeight: '600',
+    lineHeight: 22,
+  },
+  emptyHint: {
+    fontSize: 14,
+    lineHeight: 20,
   },
   emptyText: {
     textAlign: 'center',

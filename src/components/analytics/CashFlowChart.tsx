@@ -1,34 +1,23 @@
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
-import Svg, { Circle, Line, Path } from 'react-native-svg';
 
+import { ON_INK_POSITIVE } from '@/components/analytics/HeroStatTile';
 import { Text } from '@/components/ui/Text';
 import type { CashFlowBucket } from '@/lib/analytics';
-import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 export type CashFlowChartProps = {
   data: CashFlowBucket[];
   height?: number;
-  /** Kart başlığı (ör. "Nakit akışı"); verilirse lejantla aynı satırda solda gösterilir. */
+  /** Grafiğin erişilebilirlik etiketi (ör. "Nakit akışı · sabit giderler"). */
   title?: string;
 };
 
-const PAD_X = 8;
-const PAD_TOP = 14;
-const PAD_BOTTOM = 10;
-const GRID_LINES = 4;
-const MAX_LABELS = 7;
-const LABEL_W = 48;
+const MAX_LABELS = 6;
+const LABEL_W = 40;
+const STUB_H = 3;
 
-type Pt = { x: number; y: number };
-
-function linePath(points: Pt[]): string {
-  return points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x},${p.y}`).join(' ');
-}
-
-/** Hangi label index'lerinin gösterileceği (kalabalıksa seyreltilir). */
+/** Hangi etiket index'lerinin gösterileceği (kalabalıksa seyreltilir). */
 function visibleLabelIndices(n: number): Set<number> {
   if (n <= MAX_LABELS) return new Set(Array.from({ length: n }, (_, i) => i));
   const step = (n - 1) / (MAX_LABELS - 1);
@@ -38,215 +27,91 @@ function visibleLabelIndices(n: number): Set<number> {
 }
 
 /**
- * Nakit akışı grafiği: beyaz kart; gelir = mürekkep düz çizgi + altında %35 lime alan,
- * gider = kırmızı kesik çizgi; yatay ince ızgara, son gelir noktasında lime halkalı nokta.
- * Gerçek piksel genişliği ölçülerek çizilir (çizgiler/kesikler esnemesin).
+ * Nakit akışı — koyu hero üstünde çift çubuk grafik: her dönem dilimi için yeşil gelir + lime gider
+ * çubuğu. Veri olmayan dilimler ince heroContainer kökü olarak görünür (boş dönem de tasarlanmış durur).
+ * Lejant hero'daki etiket noktalarıdır (lime "Toplam harcama", yeşil "Gelir"). Genişlik ölçülerek
+ * çubuk kalınlığı dilim sayısına göre ayarlanır (31 gün → ince, 12 ay → kalın).
  */
-export function CashFlowChart({ data, height = 200, title }: CashFlowChartProps) {
-  const { t } = useTranslation();
+export function CashFlowChart({ data, height = 84, title }: CashFlowChartProps) {
   const { colors } = useTheme();
   const [width, setWidth] = useState(0);
 
-  const rawMax = Math.max(0, ...data.map((d) => Math.max(d.income, d.expense)));
-  const isEmpty = data.length === 0 || rawMax <= 0;
+  const n = data.length;
+  const max = Math.max(0, ...data.map((d) => Math.max(d.income, d.expense)));
+  const slot = n > 0 && width > 0 ? width / n : 0;
+  const barW = Math.max(2, Math.min(10, Math.floor(slot * 0.34)));
+  const pairGap = slot >= 14 ? 2 : 1;
+  const radius = Math.min(barW / 2, 4);
+  const labelVisible = visibleLabelIndices(n);
 
-  const plotH = height - PAD_TOP - PAD_BOTTOM;
-  const baseY = height - PAD_BOTTOM;
-  const xAt = (i: number) =>
-    data.length > 1 ? PAD_X + (i / (data.length - 1)) * (width - PAD_X * 2) : width / 2;
-
-  const buildPoints = (key: 'income' | 'expense'): Pt[] => {
-    const max = rawMax * 1.1 || 1;
-    const yAt = (v: number) => baseY - (v / max) * plotH;
-    if (data.length === 1) {
-      const y = yAt(data[0][key]);
-      // tek bucket (day) → düz çizgi olarak göster
-      return [
-        { x: PAD_X, y },
-        { x: width - PAD_X, y },
-      ];
-    }
-    return data.map((d, i) => ({ x: xAt(i), y: yAt(d[key]) }));
-  };
-
-  const ready = !isEmpty && width > 0;
-  const incomePts = ready ? buildPoints('income') : [];
-  const expensePts = ready ? buildPoints('expense') : [];
-
-  const incomeLine = linePath(incomePts);
-  const expenseLine = linePath(expensePts);
-  const incomeArea =
-    incomePts.length > 1
-      ? `${incomeLine} L ${incomePts[incomePts.length - 1].x},${baseY} L ${incomePts[0].x},${baseY} Z`
-      : '';
-
-  const labelVisible = visibleLabelIndices(data.length);
-  const lastIncome = incomePts[incomePts.length - 1];
+  const barH = (v: number) => (v > 0 && max > 0 ? Math.max(STUB_H + 1, (v / max) * height) : STUB_H);
 
   return (
-    <View style={[styles.card, { backgroundColor: colors.surfaceContainerLowest }]}>
-      <View style={styles.header}>
-        {title ? (
-          <Text numberOfLines={1} style={[styles.title, { color: colors.onSurface }]}>
-            {title}
-          </Text>
-        ) : (
-          <View />
-        )}
-        <View style={styles.legend}>
-          <View style={styles.legendItem}>
-            <View style={[styles.legendLine, { backgroundColor: colors.onSurface }]} />
-            <Text style={[styles.legendText, { color: colors.onSurfaceVariant }]}>{t('analytics.income')}</Text>
-          </View>
-          <View style={styles.legendItem}>
-            <View style={styles.legendDashes}>
-              <View style={[styles.dash, { backgroundColor: colors.tertiary }]} />
-              <View style={[styles.dash, { backgroundColor: colors.tertiary }]} />
-            </View>
-            <Text style={[styles.legendText, { color: colors.onSurfaceVariant }]}>{t('analytics.expense')}</Text>
-          </View>
-        </View>
+    <View
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={title}
+      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+    >
+      <View style={[styles.plot, { height }]}>
+        {slot > 0
+          ? data.map((b) => (
+              <View key={b.date} style={[styles.slot, { gap: pairGap }]}>
+                <View
+                  style={{
+                    width: barW,
+                    height: barH(b.income),
+                    borderRadius: radius,
+                    backgroundColor: b.income > 0 ? ON_INK_POSITIVE : colors.heroContainer,
+                  }}
+                />
+                <View
+                  style={{
+                    width: barW,
+                    height: barH(b.expense),
+                    borderRadius: radius,
+                    backgroundColor: b.expense > 0 ? colors.accent : colors.heroContainer,
+                  }}
+                />
+              </View>
+            ))
+          : null}
       </View>
 
-      {isEmpty ? (
-        <View style={[styles.empty, { height }]}>
-          <Text variant="bodyMd" color="onSurfaceVariant">
-            {t('analytics.empty.noTransactions')}
-          </Text>
-        </View>
-      ) : (
-        <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-          <View style={{ height }}>
-            {ready ? (
-              <Svg width={width} height={height}>
-                {Array.from({ length: GRID_LINES }, (_, i) => {
-                  const y = PAD_TOP + ((i + 1) / GRID_LINES) * plotH;
-                  return (
-                    <Line
-                      key={i}
-                      x1={PAD_X}
-                      y1={y}
-                      x2={width - PAD_X}
-                      y2={y}
-                      stroke={colors.surfaceContainerHigh}
-                      strokeWidth={1}
-                    />
-                  );
-                })}
-
-                {incomeArea ? <Path d={incomeArea} fill={colors.accent} fillOpacity={0.35} /> : null}
-
-                {/* gider — kesik çizgi */}
-                <Path
-                  d={expenseLine}
-                  fill="none"
-                  stroke={colors.tertiary}
-                  strokeWidth={2}
-                  strokeDasharray="5 5"
-                  strokeLinejoin="round"
-                />
-                {/* gelir — mürekkep düz çizgi */}
-                <Path
-                  d={incomeLine}
-                  fill="none"
-                  stroke={colors.onSurface}
-                  strokeWidth={2.5}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                {lastIncome ? (
-                  <Circle
-                    cx={lastIncome.x}
-                    cy={lastIncome.y}
-                    r={5}
-                    fill={colors.onSurface}
-                    stroke={colors.accent}
-                    strokeWidth={3}
-                  />
-                ) : null}
-              </Svg>
-            ) : null}
-          </View>
-
-          <View style={styles.labels}>
-            {width > 0
-              ? data.map((b, i) => {
-                  if (!labelVisible.has(i)) return null;
-                  const x = data.length > 1 ? xAt(i) : width / 2;
-                  const left = Math.min(Math.max(x - LABEL_W / 2, 0), width - LABEL_W);
-                  return (
-                    <View key={b.date} style={[styles.labelSlot, { left }]}>
-                      <Text numberOfLines={1} style={[styles.labelText, { color: colors.onSurfaceVariant }]}>
-                        {b.label}
-                      </Text>
-                    </View>
-                  );
-                })
-              : null}
-          </View>
-        </View>
-      )}
+      <View style={styles.labels}>
+        {slot > 0
+          ? data.map((b, i) => {
+              if (!labelVisible.has(i)) return null;
+              const x = slot * (i + 0.5);
+              const left = Math.min(Math.max(x - LABEL_W / 2, 0), width - LABEL_W);
+              return (
+                <View key={b.date} style={[styles.labelSlot, { left }]}>
+                  <Text numberOfLines={1} style={[styles.labelText, { color: colors.onHeroVariant }]}>
+                    {b.label}
+                  </Text>
+                </View>
+              );
+            })
+          : null}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    borderRadius: 20,
-    paddingTop: 18,
-    paddingHorizontal: spacing.lg,
-    paddingBottom: 10,
-    gap: 10,
-  },
-  header: {
+  plot: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
+    alignItems: 'flex-end',
   },
-  title: {
-    flexShrink: 1,
-    fontFamily: 'Geist_600SemiBold',
-    fontWeight: '600',
-    fontSize: 17,
-    lineHeight: 22,
-  },
-  legend: {
+  slot: {
+    flex: 1,
     flexDirection: 'row',
-    gap: spacing.md,
-  },
-  legendItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  legendLine: {
-    width: 14,
-    height: 3,
-    borderRadius: 2,
-  },
-  legendDashes: {
-    width: 14,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  dash: {
-    width: 5,
-    height: 2,
-  },
-  legendText: {
-    fontFamily: 'Geist_400Regular',
-    fontWeight: '400',
-    fontSize: 13,
-    lineHeight: 17,
-  },
-  empty: {
-    alignItems: 'center',
+    alignItems: 'flex-end',
     justifyContent: 'center',
   },
   labels: {
-    height: 18,
-    marginTop: spacing.xs,
+    height: 16,
+    marginTop: 8,
   },
   labelSlot: {
     position: 'absolute',

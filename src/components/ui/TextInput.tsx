@@ -25,22 +25,46 @@ export type TextInputProps = Omit<RNTextInputProps, 'style'> & {
   /** sağ slot override (secureTextEntry verilmemişse) */
   rightIcon?: ReactNode;
   containerStyle?: ViewStyle;
+  /**
+   * Alan dolgusu. 'paper' (varsayılan): beyaz sheet/kart üstünde #F2F3F5. 'white': kâğıt sayfa
+   * zemininde beyaz alan.
+   */
+  fill?: 'paper' | 'white';
 };
 
 /**
- * Alan: üstte etiket, beyaz dolgu + ince kenar (kâğıt ve beyaz zeminde okunur), 16px köşe. Odakta mürekkep kenar,
- * hatada kırmızı kenar. React Hook Form ile uyumlu (forwardRef).
+ * Alan (maket): üstte 14/500 etiket, 54pt kâğıt dolgu (#F2F3F5), kenarsız, 16px köşe. Odakta mürekkep
+ * kenar, hatada kırmızı kenar; salt okunur alan #F7F7F8 + soluk metin. React Hook Form ile uyumlu (forwardRef).
  */
 export const TextInput = forwardRef<RNTextInput, TextInputProps>(function TextInput(
-  { label, error, hint, leftIcon, rightIcon, secureTextEntry, editable = true, containerStyle, onFocus, onBlur, ...rest },
+  {
+    label,
+    error,
+    hint,
+    leftIcon,
+    rightIcon,
+    secureTextEntry,
+    editable = true,
+    containerStyle,
+    fill = 'paper',
+    onFocus,
+    onBlur,
+    ...rest
+  },
   ref
 ) {
   const { colors } = useTheme();
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(!!secureTextEntry);
 
-  const borderColor = error ? colors.error : focused ? colors.onSurface : colors.outlineVariant;
   const disabled = !editable;
+  const fillColor = disabled
+    ? colors.surfaceContainerLow
+    : fill === 'white'
+      ? colors.surfaceContainerLowest
+      : colors.background;
+  // Dinlenmede kenar dolguyla aynı renk (görünmez); odakta mürekkep, hatada kırmızı.
+  const borderColor = error ? colors.error : focused ? colors.onSurface : fillColor;
 
   return (
     <View style={[styles.container, containerStyle]}>
@@ -53,7 +77,7 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(function TextIn
         style={[
           styles.field,
           {
-            backgroundColor: disabled ? colors.surfaceContainer : colors.surfaceContainerLowest,
+            backgroundColor: fillColor,
             borderColor,
           },
         ]}
@@ -64,7 +88,7 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(function TextIn
           editable={editable}
           secureTextEntry={hidden}
           placeholderTextColor={colors.outline}
-          style={[styles.input, { color: disabled ? colors.onSurfaceVariant : colors.onSurface }]}
+          style={[styles.input, { color: disabled ? colors.outline : colors.onSurface }]}
           onFocus={(e) => {
             setFocused(true);
             onFocus?.(e);

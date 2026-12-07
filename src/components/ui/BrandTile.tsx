@@ -31,15 +31,23 @@ export type BrandTileProps = {
   fallbackIcon?: IconName;
   fallbackColor?: string;
   size?: number;
+  /** 'paper' (varsayılan): #F2F3F5 karo (maket listeleri/sheet). 'white': kâğıt kart üstünde beyaz karo. */
+  surface?: 'paper' | 'white';
 };
 
-/** Abonelik servisi karosu: beyaz kare + marka logosu / monogram / ikon. */
-export function BrandTile({ brand, fallbackIcon = 'repeat', fallbackColor, size = 44 }: BrandTileProps) {
+/** Abonelik servisi karosu: kâğıt (#F2F3F5) kare + marka logosu / monogram / ikon. */
+export function BrandTile({
+  brand,
+  fallbackIcon = 'repeat',
+  fallbackColor,
+  size = 44,
+  surface = 'paper',
+}: BrandTileProps) {
   const { colors, resolved } = useTheme();
   const isDark = resolved === 'dark';
   const key = (brand ?? '').toLowerCase();
   const inner = Math.round(size * 0.5);
-  const tileBg = colors.surfaceContainerLowest;
+  const tileBg = surface === 'white' ? colors.surfaceContainerLowest : colors.background;
 
   let content;
   if (key in BRAND_PATHS) {
@@ -47,7 +55,7 @@ export function BrandTile({ brand, fallbackIcon = 'repeat', fallbackColor, size 
     const fill = k === 'apple' && isDark ? colors.onSurface : BRAND_COLORS[k];
     content = (
       <SvgXml
-        xml={`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="${fill}">${BRAND_PATHS[k]}</svg>`}
+        xml={`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="${fill}"><path d="${BRAND_PATHS[k]}"/></svg>`}
         width={inner}
         height={inner}
       />
@@ -82,7 +90,6 @@ export function BrandTile({ brand, fallbackIcon = 'repeat', fallbackColor, size 
           height: size,
           borderRadius: size * 0.3,
           backgroundColor: tileBg,
-          borderColor: colors.outlineVariant,
         },
       ]}
     >
@@ -92,5 +99,5 @@ export function BrandTile({ brand, fallbackIcon = 'repeat', fallbackColor, size 
 }
 
 const styles = StyleSheet.create({
-  tile: { alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth },
+  tile: { alignItems: 'center', justifyContent: 'center' },
 });

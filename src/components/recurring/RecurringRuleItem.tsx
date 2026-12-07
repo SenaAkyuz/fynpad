@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ServiceIcon } from '@/components/subscriptions/ServiceIconPicker';
 import { AmountText } from '@/components/ui/AmountText';
-import { Icon, type IconName } from '@/components/ui/Icon';
+import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { Text } from '@/components/ui/Text';
 import { formatRelativeFuture } from '@/lib/format';
 import { nextOccurrenceDate } from '@/lib/recurring';
@@ -57,9 +57,7 @@ export function RecurringRuleItem({ rule, category, locale, onPress }: Recurring
       {rule.isSubscription && rule.iconKey ? (
         <ServiceIcon iconKey={rule.iconKey} size={40} />
       ) : (
-        <View style={[styles.iconBox, { backgroundColor: colors.surfaceContainer }]}>
-          <Icon name={(category?.icon as IconName) ?? 'repeat'} size={20} color={colors.onSurface} />
-        </View>
+        <CategoryIcon icon={category?.icon ?? 'repeat'} size={40} />
       )}
       <View style={styles.texts}>
         <View style={styles.titleLine}>
@@ -109,13 +107,6 @@ const styles = StyleSheet.create({
     gap: 14,
     paddingVertical: 14,
     paddingHorizontal: spacing.lg,
-  },
-  iconBox: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   texts: {
     flex: 1,

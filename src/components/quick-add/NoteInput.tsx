@@ -1,9 +1,11 @@
 import { useTranslation } from 'react-i18next';
 import { TextInput as RNTextInput, StyleSheet, View } from 'react-native';
 
+import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { ErrorText } from '@/components/ui/ErrorText';
 import { Icon } from '@/components/ui/Icon';
 import { TextInput } from '@/components/ui/TextInput';
+import { type ToneName } from '@/theme/tones';
 import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
@@ -16,10 +18,12 @@ export type NoteInputProps = {
    * false (varsayılan) → etiketli dolgulu alan.
    */
   inline?: boolean;
+  /** Verilirse ikon, bu tonda küçük kare karo (34) içinde çizilir (canlı grup satırları). */
+  tone?: ToneName;
 };
 
 /** Opsiyonel not (tek satır, max 200 karakter). */
-export function NoteInput({ value, onChange, error, inline = false }: NoteInputProps) {
+export function NoteInput({ value, onChange, error, inline = false, tone }: NoteInputProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
 
@@ -39,7 +43,11 @@ export function NoteInput({ value, onChange, error, inline = false }: NoteInputP
   return (
     <View>
       <View style={styles.row}>
-        <Icon name="edit-3" size={18} color={colors.onSurfaceVariant} strokeWidth={1.9} />
+        {tone ? (
+          <CategoryIcon icon="file-text" tone={tone} size={34} shape="square" />
+        ) : (
+          <Icon name="file-text" size={18} color={colors.onSurfaceVariant} strokeWidth={1.9} />
+        )}
         <RNTextInput
           accessibilityLabel={t('quickAdd.note')}
           placeholder={t('quickAdd.notePlaceholder')}

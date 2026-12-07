@@ -1,11 +1,13 @@
-import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
+import { PlatformDatePicker } from '@/components/ui/PlatformDatePicker';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
-import { formatAbsoluteDate, fromISODate, toISODate } from '@/lib/format';
+import { formatAbsoluteDate } from '@/lib/format';
+import { type ToneName } from '@/theme/tones';
 import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Locale } from '@/types';
@@ -24,26 +26,18 @@ export type DateRowProps = {
    * false (varsayılan) → tek başına duran dolgulu satır.
    */
   grouped?: boolean;
+  /** Verilirse ikon, bu tonda küçük kare karo (34) içinde çizilir (canlı grup satırları). */
+  tone?: ToneName;
 };
 
 /**
  * Tarih satırı: takvim ikonu + etiket, sağda soluk tarih + ›. Tap → native date picker.
  * Geçmiş ve gelecek tarih kabul edilir (brief 4.2).
  */
-export function DateRow({ value, onChange, locale, label, minimumDate, grouped = false }: DateRowProps) {
+export function DateRow({ value, onChange, locale, label, minimumDate, grouped = false, tone }: DateRowProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const [show, setShow] = useState(false);
-
-  const onPick = (event: DateTimePickerEvent, selected?: Date) => {
-    // Android: dialog kapanır; iOS: inline spinner.
-    if (Platform.OS === 'android') {
-      setShow(false);
-    }
-    if (event.type === 'set' && selected) {
-      onChange(toISODate(selected));
-    }
-  };
 
   const title = label ?? t('quickAdd.date');
 
@@ -53,9 +47,13 @@ export function DateRow({ value, onChange, locale, label, minimumDate, grouped =
         accessibilityRole="button"
         accessibilityLabel={`${title}, ${formatAbsoluteDate(value, locale)}`}
         style={({ pressed }) => [styles.press, pressed && styles.pressed]}
-        onPress={() => setShow((s) => !s)}
+        onPress={() => setShow(true)}
       >
-        <Icon name="calendar" size={18} color={colors.onSurfaceVariant} strokeWidth={1.9} />
+        {tone ? (
+          <CategoryIcon icon="calendar" tone={tone} size={34} shape="square" />
+        ) : (
+          <Icon name="calendar" size={18} color={colors.onSurfaceVariant} strokeWidth={1.9} />
+        )}
         <Text variant="labelMd" style={styles.label} numberOfLines={1}>
           {title}
         </Text>
@@ -65,15 +63,13 @@ export function DateRow({ value, onChange, locale, label, minimumDate, grouped =
         <Icon name="chevron-right" size={18} color={colors.outline} strokeWidth={1.9} />
       </Pressable>
 
-      {show ? (
-        <DateTimePicker
-          value={fromISODate(value)}
-          mode="date"
-          display={Platform.OS === 'ios' ? 'compact' : 'default'}
-          minimumDate={minimumDate ? fromISODate(minimumDate) : undefined}
-          onChange={onPick}
-        />
-      ) : null}
+      <PlatformDatePicker
+        visible={show}
+        value={value}
+        minimumDate={minimumDate}
+        onChange={onChange}
+        onClose={() => setShow(false)}
+      />
     </View>
   );
 }

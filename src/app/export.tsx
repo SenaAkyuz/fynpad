@@ -1,7 +1,7 @@
-import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
+import { PlatformDatePicker } from '@/components/ui/PlatformDatePicker';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { AmountText } from '@/components/ui/AmountText';
 import { Button } from '@/components/ui/Button';
@@ -41,8 +41,12 @@ function rangeFor(pick: QuickPick): { from: string; to: string } {
       return { from: toISODate(new Date(y, m - 1, 1)), to: toISODate(new Date(y, m, 0)) };
     case 'thisYear':
       return { from: toISODate(new Date(y, 0, 1)), to: today };
-    case 'last3Months':
-      return { from: toISODate(new Date(y, m - 3, now.getDate())), to: today };
+    case 'last3Months': {
+      // Gün hedef ayın son gününe kırpılır: 31 May → 28/29 Şub (yoksa Date taşar → 3 Mar).
+      const lastDayOfTarget = new Date(y, m - 2, 0).getDate();
+      const day = Math.min(now.getDate(), lastDayOfTarget);
+      return { from: toISODate(new Date(y, m - 3, day)), to: today };
+    }
     case 'allTime':
       return { from: '2000-01-01', to: today };
   }
@@ -145,17 +149,9 @@ export default function ExportScreen() {
     setError('');
   };
 
-  const onPickDate = (event: DateTimePickerEvent, selected?: Date) => {
-    const which = picking;
-    // Android: dialog kapanır; iOS: compact picker açık kalır.
-    if (Platform.OS === 'android') {
-      setPicking(null);
-    }
-    if (event.type === 'set' && selected && which) {
-      const iso = toISODate(selected);
-      if (which === 'from') onChangeFrom(iso);
-      else onChangeTo(iso);
-    }
+  const onPickDate = (iso: string) => {
+    if (picking === 'from') onChangeFrom(iso);
+    else if (picking === 'to') onChangeTo(iso);
   };
 
   // Ödüllü video: kullanıcı onaylarsa izletilir; izlediyse bir süre (EXPORT_UNLOCK_MS) tekrar
@@ -226,7 +222,6 @@ export default function ExportScreen() {
   return (
     <SheetScreen
       title={t('export.title')}
-      subtitle={t('export.subtitle')}
       footer={
         <>
           <Button
@@ -251,8 +246,8 @@ export default function ExportScreen() {
             {t('export.previewTitle', { defaultValue: 'Rapor önizlemesi' })}
           </Text>
           <View style={styles.previewRange}>
-            <Icon name="calendar" size={14} color={colors.onHero} strokeWidth={1.9} />
-            <Text variant="labelSm" style={{ color: colors.onHero }} numberOfLines={1}>
+            <Icon name="calendar" size={15} color={colors.onHeroVariant} strokeWidth={1.9} />
+            <Text variant="labelSm" style={[styles.rangeText, { color: colors.onHero }]} numberOfLines={1}>
               {`${formatShortDate(from, locale)} – ${formatShortDate(to, locale)}`}
             </Text>
           </View>
@@ -265,7 +260,7 @@ export default function ExportScreen() {
         ) : (
           <View style={styles.countRow} accessible accessibilityLabel={countLabel ?? undefined}>
             <Text style={[styles.count, { color: colors.onHero }]}>{transactions.length}</Text>
-            <Text variant="bodyLg" style={{ color: colors.onHeroVariant }}>
+            <Text variant="bodyLg" style={[styles.unit, { color: colors.onHeroVariant }]}>
               {t('export.transactionsUnit', { count: transactions.length, defaultValue: 'işlem' })}
             </Text>
           </View>
@@ -279,8 +274,8 @@ export default function ExportScreen() {
                 styles.bar,
                 {
                   height: `${Math.max(8, ratio * 100)}%`,
-                  backgroundColor:
-                    i === bars.length - 1 && ratio > 0 ? colors.accent : colors.heroContainer,
+                  backgroundColor: i === bars.length - 1 && ratio > 0 ? colors.accent : colors.onHeroVariant,
+                  opacity: i === bars.length - 1 && ratio > 0 ? 1 : 0.35,
                 },
               ]}
             />
@@ -325,6 +320,7 @@ export default function ExportScreen() {
         <View style={styles.chips}>
           {QUICK_PICKS.map((pick) => (
             <Chip
+              tone="filled"
               key={pick}
               label={t(`export.quickPicks.${pick}`)}
               selected={activePick === pick}
@@ -332,14 +328,14 @@ export default function ExportScreen() {
             />
           ))}
         </View>
-        <View style={[styles.dateTrack, { backgroundColor: colors.surfaceContainer }]}>
+        <View style={[styles.dateTrack, { backgroundColor: colors.background }]}>
           <DateTile
             label={t('export.from')}
             value={formatShortDate(from, locale)}
             active={picking === 'from'}
             onPress={() => setPicking((p) => (p === 'from' ? null : 'from'))}
           />
-          <Icon name="chevron-right" size={16} color={colors.outline} strokeWidth={1.9} />
+          <Icon name="chevron-right" size={18} color={colors.onSurfaceVariant} strokeWidth={1.9} />
           <DateTile
             label={t('export.to')}
             value={formatShortDate(to, locale)}
@@ -347,17 +343,13 @@ export default function ExportScreen() {
             onPress={() => setPicking((p) => (p === 'to' ? null : 'to'))}
           />
         </View>
-        {picking ? (
-          <View style={styles.pickerWrap}>
-            <DateTimePicker
-              value={fromISODate(picking === 'from' ? from : to)}
-              mode="date"
-              display={Platform.OS === 'ios' ? 'compact' : 'default'}
-              minimumDate={picking === 'to' ? fromISODate(from) : undefined}
-              onChange={onPickDate}
-            />
-          </View>
-        ) : null}
+        <PlatformDatePicker
+          visible={picking !== null}
+          value={picking === 'to' ? to : from}
+          minimumDate={picking === 'to' ? from : undefined}
+          onChange={onPickDate}
+          onClose={() => setPicking(null)}
+        />
       </View>
 
       {/* Format */}
@@ -451,7 +443,7 @@ function FormatTile({
       onPress={onPress}
       style={({ pressed }) => [
         styles.formatTile,
-        { backgroundColor: selected ? colors.hero : colors.surfaceContainerLowest },
+        { backgroundColor: selected ? colors.hero : colors.background },
         pressed && styles.pressed,
       ]}
     >
@@ -463,7 +455,7 @@ function FormatTile({
       <View
         style={[
           styles.formatIcon,
-          { backgroundColor: selected ? colors.heroContainer : colors.surfaceContainer },
+          { backgroundColor: selected ? colors.heroContainer : colors.surfaceContainerLowest },
         ]}
       >
         <Icon name={icon} size={22} color={selected ? colors.accent : colors.onSurface} strokeWidth={1.9} />
@@ -481,7 +473,7 @@ function FormatTile({
 }
 
 const styles = StyleSheet.create({
-  section: { gap: spacing.md },
+  section: { gap: spacing.md - 2 },
   center: { textAlign: 'center' },
   semibold: { fontFamily: 'Geist_600SemiBold', fontWeight: '600' },
   preview: {
@@ -495,6 +487,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.sm,
   },
+  rangeText: { fontFamily: 'Geist_400Regular', fontWeight: '400', fontSize: 13, lineHeight: 18 },
+  unit: { fontSize: 16, lineHeight: 22 },
   previewRange: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -540,7 +534,7 @@ const styles = StyleSheet.create({
   dateTrack: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
+    gap: spacing.sm,
     padding: spacing.xs + 2,
     borderRadius: radii.lg + 2,
   },
@@ -551,9 +545,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     borderRadius: 14,
     borderWidth: 1.5,
-  },
-  pickerWrap: {
-    alignItems: 'flex-start',
   },
   formatRow: {
     flexDirection: 'row',

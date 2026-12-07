@@ -1,22 +1,25 @@
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AdBanner } from '@/components/ads/AdBanner';
-import { CurrencyScopeSelector } from '@/components/CurrencyScopeSelector';
 import { AvgDailySpendCard } from '@/components/analytics/AvgDailySpendCard';
 import { BudgetList } from '@/components/analytics/BudgetList';
 import { CashFlowChart } from '@/components/analytics/CashFlowChart';
+import { HeroExpenseTypePills } from '@/components/analytics/HeroExpenseTypePills';
+import { HeroStatTile, ON_INK_NEGATIVE, ON_INK_POSITIVE } from '@/components/analytics/HeroStatTile';
 import { NetSavingsCard } from '@/components/analytics/NetSavingsCard';
 import { TopCategoriesList } from '@/components/analytics/TopCategoriesList';
-import { GoToCurrentLink, PeriodNav, usePeriodControls } from '@/components/dashboard/PeriodControls';
+import { HeroCurrencyPills } from '@/components/dashboard/HeroCurrencyPills';
+import { GoToCurrentLink, HeroPeriodNav, usePeriodControls } from '@/components/dashboard/PeriodControls';
 import { InsightsList } from '@/components/insights/InsightsList';
-import { Chip } from '@/components/ui/Chip';
+import { AmountText } from '@/components/ui/AmountText';
+import { HeroScreen } from '@/components/ui/HeroScreen';
+import { Icon } from '@/components/ui/Icon';
 import { SectionTitle } from '@/components/ui/ListGroup';
-import { Screen } from '@/components/ui/Screen';
-import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
@@ -34,21 +37,26 @@ import {
 import { computeBudgetStatus, startOfMonthISO } from '@/lib/budgets';
 import { getPeriodRange } from '@/lib/period';
 import { distinctCurrencies, filterByCurrency, hasOtherCurrencies } from '@/lib/currencyScope';
+import { formatCurrency, fromISODate } from '@/lib/format';
 import { getTotals } from '@/lib/transactions';
 import { useAppStore } from '@/stores/useAppStore';
 import { usePeriodStore } from '@/stores/usePeriodStore';
-import { spacing } from '@/theme/tokens';
+import { darkColors, radii, spacing } from '@/theme/tokens';
+import { useTheme } from '@/theme/useTheme';
 import type { BudgetStatus, Currency } from '@/types';
 
 /**
- * Detaylı Analitik (Part 8, brief 4.5). Takvim-bazlı dönem seçici (Gün/Ay/Yıl/Özel) tüm metrikleri günceller:
- * cash flow grafiği + net birikim + ortalama günlük harcama + en çok harcanan kategoriler +
- * kategori bütçeleri ("Over by $X" uyarılı). Tasarım: advanced_analytics_*.html.
+ * Detaylı Analitik (Part 8, brief 4.5). Takvim-bazlı dönem seçici (Gün/Ay/Yıl/Özel) tüm metrikleri günceller.
+ * Ana sayfa dili: koyu hero (başlık + gider tipi filtresi, toplam harcama, net çipi, nakit akışı çubukları,
+ * dönem segmenti, gelir / birikim oranı / günlük ortalama karoları) + kâğıt sayfa (en çok harcanan
+ * kategoriler, aylık bütçeler ızgarası, yatay akıllı uyarı kartları).
  */
 export default function AnalyticsScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
+  const reduceMotion = useReducedMotion();
   const locale = useAppStore((s) => s.locale);
 
   const filter = usePeriodStore((s) => s.filter);
@@ -61,7 +69,8 @@ export default function AnalyticsScreen() {
   const { data: budgets = [] } = useBudgets();
 
   // Bütçeler her zaman içinde bulunulan takvim ayına göre (period selector'dan bağımsız).
-  const monthFrom = useMemo(() => startOfMonthISO(), []);
+  // Her render'da hesaplanır (ucuz string): memo'lansaydı ay dönümünde geçen ay takılı kalırdı.
+  const monthFrom = startOfMonthISO();
   const { data: monthTransactions = [] } = useTransactions({ from: monthFrom });
 
   const reportingCurrency = useAppStore((s) => s.reportingCurrency);
@@ -95,8 +104,9 @@ export default function AnalyticsScreen() {
     [transactions, currency]
   );
   const budgetStatuses = useMemo(
-    () => budgets.map((b) => computeBudgetStatus(b, monthTransactions)),
-    [budgets, monthTransactions]
+    () => budgets.map((b) => computeBudgetStatus(b, monthTransactions, fromISODate(monthFrom))),
+    // monthFrom'a bağlı: ay dönümünde (veri aynı kalsa bile) yeniden hesapla.
+    [budgets, monthTransactions, monthFrom]
   );
 
   const savingsRate = totals.income > 0 && totals.net > 0 ? totals.net / totals.income : null;
@@ -106,9 +116,6 @@ export default function AnalyticsScreen() {
   const trendKey = filter.type === 'custom' ? 'custom' : filter.type;
 
   const period = usePeriodControls();
-  const { width: windowWidth } = useWindowDimensions();
-  // Çok dar telefonlarda (<360) iki özet kutucuğu alt alta; aksi hâlde yan yana.
-  const tilesStacked = windowWidth < 360;
 
   const expenseTypeOptions: { value: ExpenseType; label: string }[] = [
     { value: 'all', label: t('analytics.expenseTypeFilter.all') },
@@ -128,119 +135,257 @@ export default function AnalyticsScreen() {
   const openEditBudget = (status: BudgetStatus) =>
     router.push(`/budget-edit?id=${status.budget.id}`);
 
-  return (
-    <Screen edges={['top']}>
-      <ScrollView
-        contentContainerStyle={{ paddingBottom: Math.max(190, insets.bottom + 170) }}
-        showsVerticalScrollIndicator={false}
-      >
-        <ScreenHeader title={t('analytics.title')} subtitle={t('analytics.subtitle')} back={false} />
+  // Hero çipi: dönemin net birikimi (işaretli), yeşil/kırmızı.
+  const netPositive = totals.net >= 0;
+  const netColor = netPositive ? ON_INK_POSITIVE : ON_INK_NEGATIVE;
+  const netText = t('analytics.netChip', {
+    amount: `${netPositive ? '+' : '−'}${formatCurrency(Math.abs(totals.net), currency, locale)}`,
+    defaultValue: '{{amount}} net',
+  });
+  const showChipRow = hasCurrencyTransactions || currencies.length > 1;
 
-        <View style={styles.content}>
-          <View style={styles.selectors}>
-            <SegmentedControl options={period.options} value={period.filter.type} onChange={period.onChangeType} />
-            <PeriodNav controls={period} />
-            {!period.isCurrent ? (
-              <View style={styles.today}>
-                <GoToCurrentLink controls={period} />
-              </View>
-            ) : null}
-            <CurrencyScopeSelector
-              currencies={currencies}
-              value={currency}
-              onChange={(c) => void setReportingCurrency(c)}
-            />
-            <View style={styles.chips}>
-              {expenseTypeOptions.map((o) => (
-                <Chip
-                  key={o.value}
-                  label={o.label}
-                  selected={expenseType === o.value}
-                  onPress={() => setExpenseType(o.value)}
-                />
-              ))}
+  const hero = (
+    <>
+      <View style={styles.headerRow}>
+        <Text accessibilityRole="header" numberOfLines={1} style={[styles.heroTitle, { color: colors.onHero }]}>
+          {t('analytics.title')}
+        </Text>
+        <HeroExpenseTypePills options={expenseTypeOptions} value={expenseType} onChange={setExpenseType} />
+      </View>
+
+      <View style={styles.labelRow}>
+        <View style={styles.labelLeft}>
+          <View style={[styles.dot, { backgroundColor: colors.accent }]} />
+          <Text variant="labelMd" numberOfLines={1} style={[styles.heroLabel, { color: colors.onHeroVariant }]}>
+            {t('analytics.totalSpending', { defaultValue: 'Toplam harcama' })}
+          </Text>
+        </View>
+        <HeroPeriodNav controls={period} />
+      </View>
+
+      <AmountText
+        amount={totals.expense}
+        currency={currency}
+        locale={locale}
+        size={52}
+        color={colors.onHero}
+        dimColor={darkColors.outline}
+        style={styles.bigAmount}
+      />
+
+      {showChipRow ? (
+        <View style={styles.chipRow}>
+          {hasCurrencyTransactions ? (
+            <View
+              style={[
+                styles.chip,
+                { backgroundColor: netPositive ? 'rgba(91, 214, 139, 0.14)' : 'rgba(255, 138, 126, 0.14)' },
+              ]}
+            >
+              <Icon name={netPositive ? 'trending-up' : 'trending-down'} size={15} color={netColor} />
+              <Text numberOfLines={1} style={[styles.chipText, { color: netColor }]}>
+                {netText}
+              </Text>
             </View>
+          ) : (
+            <View />
+          )}
+          <HeroCurrencyPills
+            currencies={currencies}
+            value={currency}
+            onChange={(c) => void setReportingCurrency(c)}
+          />
+        </View>
+      ) : null}
+
+      {!period.isCurrent ? (
+        <View style={styles.today}>
+          <GoToCurrentLink controls={period} tone="hero" />
+        </View>
+      ) : null}
+
+      {cashFlow.buckets.length > 1 ? (
+        <View style={styles.chart}>
+          <CashFlowChart data={cashFlow.buckets} height={84} title={cashFlowTitle} />
+        </View>
+      ) : null}
+
+      <View style={styles.segment}>
+        <SegmentedControl
+          tone="hero"
+          options={period.options}
+          value={period.filter.type}
+          onChange={period.onChangeType}
+        />
+      </View>
+
+      <View style={styles.tiles}>
+        <HeroStatTile label={t('analytics.income')} dotColor={ON_INK_POSITIVE}>
+          <AmountText
+            amount={totals.income}
+            currency={currency}
+            locale={locale}
+            size={17}
+            color={colors.onHero}
+            dimColor={colors.onHeroVariant}
+            hideDecimals
+            shrinkToFit
+          />
+        </HeroStatTile>
+        <NetSavingsCard value={totals.net} currency={currency} locale={locale} savingsRate={savingsRate} />
+        <AvgDailySpendCard
+          value={avgDaily}
+          currency={currency}
+          locale={locale}
+          periodLabel={t(`dashboard.trend.${trendKey}`)}
+        />
+      </View>
+    </>
+  );
+
+  return (
+    <HeroScreen
+      hero={hero}
+      overlay={
+        <>
+          {/* Banner: tab bar'ın üstünde sabit (scroll dışında). */}
+          <View style={[styles.adBanner, { bottom: insets.bottom + 80 }]} pointerEvents="box-none">
+            <AdBanner />
           </View>
-
-          {/* Yalnızca gerçekten dışarıda kalan işlem varsa göster (bkz. lib/currencyScope.ts). */}
+          {period.pickerModal}
+        </>
+      }
+    >
+      {/* Yalnızca gerçekten dışarıda kalan işlem varsa göster (bkz. lib/currencyScope.ts). */}
+      {hasExcludedCurrencies || (hasTransactions && !hasCurrencyTransactions) ? (
+        <View style={styles.notes}>
           {hasExcludedCurrencies ? (
-            <Text variant="labelSm" color="onSurfaceVariant" style={styles.note}>
-              {t('dashboard.currencyNote', { currency })}
-            </Text>
+            <View style={styles.noteRow}>
+              <Icon name="info" size={14} color={colors.onSurfaceVariant} />
+              <Text variant="labelSm" color="onSurfaceVariant" numberOfLines={1} style={styles.noteText}>
+                {t('analytics.currencyNoteShort', { currency, defaultValue: 'Yalnızca {{currency}} işlemleri' })}
+              </Text>
+            </View>
           ) : null}
-
           {hasTransactions && !hasCurrencyTransactions ? (
-            // Para birimi seçici üstte görünür olduğundan "Ayarlar'dan değiştir" ipucu kaldırıldı.
-            <Text variant="bodyMd" color="onSurfaceVariant" style={styles.note}>
+            // Para birimi seçici hero'da görünür olduğundan "Ayarlar'dan değiştir" ipucu yok.
+            <Text variant="bodyMd" color="onSurfaceVariant" style={styles.noteText}>
               {t('dashboard.noCurrencyTransactions', { currency })}
             </Text>
           ) : null}
-
-          {isLoading && !hasTransactions ? (
-            <View style={styles.loading}>
-              <Spinner />
-            </View>
-          ) : (
-            <>
-              <CashFlowChart data={cashFlow.buckets} height={190} title={cashFlowTitle} />
-
-              <View style={[styles.tiles, tilesStacked && styles.tilesStacked]}>
-                <NetSavingsCard
-                  value={totals.net}
-                  currency={currency}
-                  locale={locale}
-                  savingsRate={savingsRate}
-                  style={tilesStacked ? undefined : styles.tile}
-                />
-                <AvgDailySpendCard
-                  value={avgDaily}
-                  currency={currency}
-                  locale={locale}
-                  periodLabel={t(`dashboard.trend.${trendKey}`)}
-                  style={tilesStacked ? undefined : styles.tile}
-                />
-              </View>
-
-              <View style={styles.section}>
-                <SectionTitle title={t('analytics.topCategories')} />
-                <TopCategoriesList
-                  items={topCats}
-                  categories={categories}
-                  currency={currency}
-                  locale={locale}
-                />
-              </View>
-            </>
-          )}
-
-          <BudgetList
-            budgets={budgetStatuses}
-            categories={categories}
-            locale={locale}
-            onAddPress={openAddBudget}
-            onItemPress={openEditBudget}
-          />
-
-          {/* Akıllı uyarılar — analytics'in son bölümü (brief 5/3). */}
-          <InsightsList />
         </View>
+      ) : null}
 
-        {period.pickerModal}
-      </ScrollView>
+      {isLoading && !hasTransactions ? (
+        <View style={styles.loading}>
+          <Spinner />
+        </View>
+      ) : (
+        <Animated.View entering={reduceMotion ? undefined : FadeInDown.duration(220)} style={styles.section}>
+          <SectionTitle
+            title={t('analytics.topCategories')}
+            meta={topCats.length > 0 ? String(topCats.length) : undefined}
+          />
+          <TopCategoriesList items={topCats} categories={categories} currency={currency} locale={locale} />
+        </Animated.View>
+      )}
 
-      {/* Banner: tab bar'ın üstünde sabit (scroll dışında). */}
-      <View style={[styles.adBanner, { bottom: insets.bottom + 80 }]} pointerEvents="box-none">
-        <AdBanner />
-      </View>
-    </Screen>
+      <BudgetList
+        budgets={budgetStatuses}
+        categories={categories}
+        locale={locale}
+        onAddPress={openAddBudget}
+        onItemPress={openEditBudget}
+      />
+
+      {/* Akıllı uyarılar — analytics'in son bölümü (brief 5/3). */}
+      <InsightsList />
+    </HeroScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  content: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.xs,
-    gap: 22,
+  headerRow: {
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+  },
+  heroTitle: {
+    flexShrink: 1,
+    fontFamily: 'Geist_600SemiBold',
+    fontWeight: '600',
+    fontSize: 17,
+    lineHeight: 22,
+    letterSpacing: -0.3,
+  },
+  labelRow: {
+    marginTop: 26,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+  },
+  labelLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flexShrink: 1,
+  },
+  dot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  heroLabel: {
+    fontFamily: 'Geist_400Regular',
+    fontWeight: '400',
+    fontSize: 15,
+    flexShrink: 1,
+  },
+  bigAmount: {
+    marginTop: 10,
+  },
+  chipRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    marginTop: 14,
+  },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: radii.full,
+    flexShrink: 1,
+  },
+  chipText: {
+    fontFamily: 'Geist_500Medium',
+    fontWeight: '500',
+    fontSize: 13,
+    lineHeight: 16,
+    flexShrink: 1,
+    fontVariant: ['tabular-nums'],
+  },
+  today: {
+    alignItems: 'flex-start',
+    marginTop: spacing.md,
+  },
+  chart: {
+    marginTop: 24,
+  },
+  segment: {
+    marginTop: 22,
+    marginBottom: spacing.md,
+  },
+  tiles: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
   },
   adBanner: {
     position: 'absolute',
@@ -248,30 +393,19 @@ const styles = StyleSheet.create({
     right: 0,
     alignItems: 'center',
   },
-  selectors: {
-    gap: spacing.md,
-  },
-  today: {
-    alignItems: 'center',
-  },
-  chips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+  notes: {
     gap: spacing.sm,
+    marginBottom: -10,
   },
-  note: {
-    paddingHorizontal: spacing.xs,
-  },
-  tiles: {
+  noteRow: {
     flexDirection: 'row',
-    gap: 10,
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 4,
   },
-  tilesStacked: {
-    flexDirection: 'column',
-  },
-  tile: {
-    flex: 1,
-    minWidth: 0,
+  noteText: {
+    flexShrink: 1,
+    paddingHorizontal: 4,
   },
   section: {
     gap: spacing.md,

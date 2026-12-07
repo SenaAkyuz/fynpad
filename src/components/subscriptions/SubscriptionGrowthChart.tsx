@@ -10,7 +10,7 @@ export type SubscriptionGrowthChartProps = {
   locale: Locale;
 };
 
-const BAR_AREA_HEIGHT = 112;
+const BAR_AREA_HEIGHT = 118;
 
 function monthLabel(monthStr: string, locale: Locale): string {
   const [y, m] = monthStr.split('-').map(Number);
@@ -21,8 +21,8 @@ function monthLabel(monthStr: string, locale: Locale): string {
 }
 
 /**
- * Abonelik büyüme grafiği: son N ay sütunları. Güncel ay (en sağdaki) mürekkep, diğerleri
- * nötr gri. Ay etiketleri kartın içinde, sütunların altında.
+ * Abonelik büyüme grafiği (maket): son N ay sütunları. Güncel ay (en sağdaki) mürekkep, diğerleri
+ * açık gri karo zemini. Ay etiketleri kartın içinde, sütunların altında.
  */
 export function SubscriptionGrowthChart({ data, locale }: SubscriptionGrowthChartProps) {
   const { colors } = useTheme();

@@ -52,13 +52,15 @@ export function formatCompactCurrency(
     return `${sign}${sym}${clean}${unit}`;
   };
 
+  // Küçük tutarlar tam yazılır (₺2.465); "B" (bin) kısaltması milyar sanılıyordu. Yalnızca
+  // milyon ve üstü kısaltılır: tr "₺1,2 mn", en "$1.2M".
   if (abs >= 1_000_000) {
-    return withUnit(abs / 1_000_000, locale === 'tr' ? 'M' : 'M');
+    return withUnit(abs / 1_000_000, locale === 'tr' ? ' mn' : 'M');
   }
-  if (abs >= 1_000) {
-    return withUnit(abs / 1_000, locale === 'tr' ? 'B' : 'K');
-  }
-  return `${sign}${sym}${abs.toFixed(0)}`;
+  const grouped = Math.round(abs)
+    .toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, locale === 'tr' ? '.' : ',');
+  return `${sign}${sym}${grouped}`;
 }
 
 const MS_HOUR = 3_600_000;

@@ -1,9 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { AmountText } from '@/components/ui/AmountText';
+import { formatPercent } from '@/components/dashboard/CategoryBreakdown';
+import { HeroStatTile, ON_INK_NEGATIVE } from '@/components/analytics/HeroStatTile';
 import { Text } from '@/components/ui/Text';
-import { darkColors, radii } from '@/theme/tokens';
+import { radii } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Currency, Locale } from '@/types';
 
@@ -11,79 +12,57 @@ export type NetSavingsCardProps = {
   value: number;
   currency: Currency;
   locale: Locale;
-  /** birikim oranı (net/gelir, 0..1); pozitif birikimde ilerleme çubuğu için */
+  /** birikim oranı (net/gelir, 0..1); pozitif birikimde lime değer + ilerleme çubuğu */
   savingsRate?: number | null;
   style?: StyleProp<ViewStyle>;
 };
 
 /**
- * Net birikim kutucuğu: koyu (mürekkep) kart, her iki temada koyu. Pozitif değer lime,
- * negatif kırmızı; birikim oranı varsa ince lime ilerleme çubuğu + oran metni.
+ * Hero istatistik karosu: birikim oranı. Oran varsa lime "%23" + altında lime çubuk (iz: mürekkep);
+ * net negatifse "—" kırmızı (açık hero çipinde tutarıyla gösterilir).
  */
-export function NetSavingsCard({ value, currency, locale, savingsRate, style }: NetSavingsCardProps) {
+export function NetSavingsCard({ value, locale, savingsRate, style }: NetSavingsCardProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const positive = value >= 0;
-  const barPct = savingsRate != null ? Math.min(Math.max(savingsRate * 100, 0), 100) : null;
-  const valueColor = positive ? colors.accent : darkColors.tertiary;
+  const pct = savingsRate != null ? Math.min(Math.max(savingsRate * 100, 0), 100) : null;
+  const valueColor = pct != null ? colors.accent : value < 0 ? ON_INK_NEGATIVE : colors.onHeroVariant;
 
   return (
-    <View style={[styles.card, { backgroundColor: colors.hero }, style]}>
-      <Text style={[styles.label, { color: colors.onHeroVariant }]} numberOfLines={1}>
-        {t('analytics.netSavings')}
+    <HeroStatTile
+      label={t('analytics.savingsRate', { defaultValue: 'Birikim oranı' })}
+      style={style}
+      footer={
+        <View style={[styles.track, { backgroundColor: colors.hero }]}>
+          {pct != null && pct > 0 ? (
+            <View style={[styles.fill, { width: `${Math.max(pct, 4)}%`, backgroundColor: colors.accent }]} />
+          ) : null}
+        </View>
+      }
+    >
+      <Text style={[styles.value, { color: valueColor }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+        {pct != null ? formatPercent(pct, locale) : '—'}
       </Text>
-      <AmountText
-        amount={value}
-        currency={currency}
-        locale={locale}
-        size={22}
-        shrinkToFit
-        signed={value !== 0}
-        color={valueColor}
-        dimColor={valueColor}
-      />
-      {barPct != null ? (
-        <>
-          <View style={[styles.track, { backgroundColor: colors.heroContainer }]}>
-            <View style={[styles.fill, { width: `${barPct}%`, backgroundColor: colors.accent }]} />
-          </View>
-          <Text style={[styles.caption, { color: colors.onHeroVariant }]} numberOfLines={1}>
-            {t('analytics.savingsRateCaption', {
-              percent: Math.round(barPct),
-              defaultValue: 'Birikim oranı %{{percent}}',
-            })}
-          </Text>
-        </>
-      ) : null}
-    </View>
+    </HeroStatTile>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    padding: 16,
-    borderRadius: 20,
-    gap: 8,
-  },
-  label: {
-    fontFamily: 'Geist_400Regular',
-    fontWeight: '400',
-    fontSize: 13,
-    lineHeight: 17,
+  value: {
+    fontFamily: 'Geist_600SemiBold',
+    fontWeight: '600',
+    fontSize: 17,
+    lineHeight: 20,
+    letterSpacing: -0.2,
+    fontVariant: ['tabular-nums'],
   },
   track: {
-    height: 4,
+    height: 6,
     borderRadius: radii.full,
     overflow: 'hidden',
+    marginTop: 2,
   },
   fill: {
     height: '100%',
     borderRadius: radii.full,
-  },
-  caption: {
-    fontFamily: 'Geist_400Regular',
-    fontWeight: '400',
-    fontSize: 12,
-    lineHeight: 16,
   },
 });

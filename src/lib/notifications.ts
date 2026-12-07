@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 
 import i18n from '@/locales/i18n';
 import { formatAbsoluteDate, formatCurrency, fromISODate } from '@/lib/format';
-import { nextRenewalDate } from '@/lib/subscriptions';
+import { upcomingRenewalDates } from '@/lib/subscriptions';
 import { useAppStore } from '@/stores/useAppStore';
 import type { Subscription } from '@/types';
 
@@ -218,21 +218,6 @@ export async function syncDailyExpenseReminders(enabled: boolean, userId: string
   await cancelLegacyDailyReminders();
 }
 
-function upcomingRenewals(sub: Subscription, count: number): string[] {
-  const dates: string[] = [];
-  let cursor = new Date();
-  for (let i = 0; i < count; i++) {
-    const d = nextRenewalDate(sub, cursor);
-    if (!d) {
-      break;
-    }
-    dates.push(d);
-    // Bir sonraki yenilenmeyi bulmak için günü bir ileri al.
-    cursor = new Date(fromISODate(d).getTime() + 24 * 60 * 60 * 1000);
-  }
-  return dates;
-}
-
 /**
  * Aboneliğin sonraki N yenilenmesinden DAYS_BEFORE gün önce local notification schedule eder.
  * Geçmişte kalan hatırlatmalar atlanır. Schedule edilen identifier'ları döner.
@@ -243,7 +228,7 @@ export async function scheduleRenewalReminders(
 ): Promise<string[]> {
   const locale = useAppStore.getState().locale;
   const scheduled: string[] = [];
-  const renewals = upcomingRenewals(sub, count);
+  const renewals = upcomingRenewalDates(sub, count);
 
   for (let index = 0; index < renewals.length; index++) {
     const renewalISO = renewals[index];

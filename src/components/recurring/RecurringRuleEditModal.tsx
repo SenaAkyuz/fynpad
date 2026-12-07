@@ -158,19 +158,20 @@ export function RecurringRuleEditModal({ rule, categories, locale, onClose }: Re
             style={[
               styles.sheet,
               {
-                backgroundColor: colors.background,
+                backgroundColor: colors.surfaceContainerLowest,
                 marginTop: insets.top + spacing.xl,
               },
             ]}
           >
-            <View style={[styles.grabber, { backgroundColor: colors.outlineVariant }]} />
+            <View style={[styles.grabber, { backgroundColor: colors.surfaceContainerHighest }]} />
             <View style={styles.header}>
               <Text variant="headlineMd" accessibilityRole="header" numberOfLines={2} style={styles.title}>
                 {t('recurring.editTitle')}
               </Text>
               <IconButton
                 icon="x"
-                size={36}
+                size={40}
+                style={{ backgroundColor: colors.surfaceContainer }}
                 accessibilityLabel={t('common.close', {
                   defaultValue: 'Close',
                 })}
@@ -186,7 +187,7 @@ export function RecurringRuleEditModal({ rule, categories, locale, onClose }: Re
             >
               {/* Bu kural zaten abonelik → metadata (servis/ikon/plan) için abonelik editor'üne yönlendir. */}
               {rule.isSubscription ? (
-                <View style={[styles.banner, { backgroundColor: colors.surfaceContainerLowest }]}>
+                <View style={[styles.banner, { backgroundColor: colors.background }]}>
                   <Icon name="credit-card" size={18} color={colors.onSurface} strokeWidth={2} />
                   <View style={styles.bannerText}>
                     <Text variant="bodyMd" color="onSurfaceVariant" style={styles.bannerHint}>
@@ -240,10 +241,7 @@ export function RecurringRuleEditModal({ rule, categories, locale, onClose }: Re
             <View
               style={[
                 styles.footer,
-                {
-                  borderTopColor: colors.outlineVariant,
-                  paddingBottom: Math.max(insets.bottom, spacing.lg),
-                },
+                { paddingBottom: Math.max(insets.bottom, spacing.xl) },
               ]}
             >
               <Button label={t('categoryEdit.save')} loading={updateRule.isPending} onPress={onSave} />
@@ -286,27 +284,31 @@ const styles = StyleSheet.create({
     width: 36,
     height: 5,
     borderRadius: 3,
-    marginBottom: spacing.md,
   },
+  // Maket sheet başlığı (SheetScreen ile aynı): 14/20/6 boşluk, 24/600 −0.7 başlık, 40pt #EDEEF0 kapat.
   header: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.md,
-    paddingHorizontal: spacing.xl,
-    paddingBottom: spacing.lg,
+    paddingHorizontal: 20,
+    paddingTop: 14,
+    paddingBottom: 6,
   },
   title: {
     flex: 1,
-    paddingTop: 4,
+    fontSize: 24,
+    lineHeight: 30,
+    letterSpacing: -0.7,
   },
   scroll: {
     flexShrink: 1,
   },
   body: {
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: 20,
+    paddingTop: spacing.sm,
     paddingBottom: spacing.xl,
-    gap: spacing.xl,
+    gap: 22,
   },
   banner: {
     flexDirection: 'row',
@@ -333,9 +335,8 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   footer: {
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: 20,
     paddingTop: spacing.md,
-    gap: spacing.sm,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    gap: 10,
   },
 });

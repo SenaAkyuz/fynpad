@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { SubmitButton } from '@/components/quick-add/SubmitButton';
 import { Button } from '@/components/ui/Button';
 import { ErrorText } from '@/components/ui/ErrorText';
 import { Icon, type IconName } from '@/components/ui/Icon';
@@ -12,7 +13,8 @@ import { TextInput } from '@/components/ui/TextInput';
 import { useCreateCategory, useDeleteCategory, useUpdateCategory } from '@/hooks/useCategories';
 import { categoryEditSchema } from '@/lib/validation';
 import { useNetworkStore } from '@/stores/useNetworkStore';
-import { radii, spacing } from '@/theme/tokens';
+import { TONE_SWATCHES } from '@/theme/tones';
+import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Category, CategoryKind } from '@/types';
 
@@ -40,22 +42,38 @@ export const CATEGORY_ICON_OPTIONS: IconName[] = [
   'award',
   'repeat',
   'edit-3',
+  'utensils',
+  'shopping-basket',
+  'wallet',
+  'piggy-bank',
+  'trending-up',
+  'plane',
+  'car',
+  'globe',
+  'graduation-cap',
+  'dumbbell',
+  'gamepad',
+  'tv',
+  'newspaper',
+  'file-text',
+  'cloud',
+  'sun',
+  'key',
+  'user',
+  'shield',
+  'star',
+  'target',
   'more-horizontal',
 ];
 
-/** Hazır renk swatch'leri (design paleti + birkaç nötr ton). */
-export const COLOR_SWATCHES: string[] = [
-  '#6b38d4',
-  '#006c49',
-  '#b90538',
-  '#7c2d12',
-  '#1d4ed8',
-  '#dc2626',
-  '#0d8569',
-  '#d97706',
-  '#0891b2',
-  '#494454',
-];
+/** Geriye dönük dışa aktarım (eski swatch listesi). Düzenleyicide renk seçici artık yok. */
+export const COLOR_SWATCHES: string[] = TONE_SWATCHES.map((s) => s.color);
+
+/**
+ * Yeni özel kategorinin saklanan rengi: Categories maketindeki özel kategori karosu (#5B5E66).
+ * Maketlerde renk seçici olmadığı için düzenlemede kayıtlı renk OLDUĞU GİBİ korunur.
+ */
+const DEFAULT_COLOR = '#5B5E66';
 
 export type CategoryEditModalProps = {
   visible: boolean;
@@ -73,8 +91,9 @@ export type CategoryEditModalProps = {
 };
 
 /**
- * Kategori oluşturma/düzenleme alt sheet'i (tutamak, solda başlık, yuvarlak kapat):
- * isim + ikon ızgarası (seçili ikon seçilen renkte önizlenir) + renk swatch + yapışkan kaydet (+ sil).
+ * Kategori oluşturma/düzenleme alt sheet'i (PickerSheet maketi dili: beyaz sheet, tutamak, 22pt
+ * başlık, 40pt #EDEEF0 kapat): isim + nötr ikon ızgarası (seçili lime) + mürekkep kaydet (+ sil).
+ * Renk seçici yok: düzenlemede kayıtlı renk değişmeden geri yazılır, yenide varsayılan gri.
  * Quick Add'den create, Categories ekranından create + edit olarak çağrılır.
  */
 export function CategoryEditModal({
@@ -99,13 +118,14 @@ export function CategoryEditModal({
 
   const [name, setName] = useState(category?.name ?? '');
   const [icon, setIcon] = useState<IconName>((category?.icon as IconName) ?? CATEGORY_ICON_OPTIONS[0]);
-  const [color, setColor] = useState<string>(category?.color ?? COLOR_SWATCHES[0]);
+  // Kayıtlı renk aynen korunur (seçici yok); yeni kategoride varsayılan.
+  const [color, setColor] = useState<string>(category?.color || DEFAULT_COLOR);
   const [error, setError] = useState('');
 
   const reset = () => {
     setName('');
     setIcon(CATEGORY_ICON_OPTIONS[0]);
-    setColor(COLOR_SWATCHES[0]);
+    setColor(DEFAULT_COLOR);
     setError('');
   };
 
@@ -214,10 +234,10 @@ export function CategoryEditModal({
               </Text>
               <IconButton
                 icon="x"
-                size={36}
+                size={40}
                 accessibilityLabel={t('common.close')}
                 onPress={close}
-                style={{ backgroundColor: colors.surfaceContainer, borderWidth: 0 }}
+                style={{ backgroundColor: colors.surfaceContainer }}
               />
             </View>
 
@@ -226,14 +246,22 @@ export function CategoryEditModal({
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={styles.body}
             >
-              <TextInput
-                label={t('categoryEdit.nameLabel')}
-                placeholder={t('categoryEdit.namePlaceholder')}
-                value={name}
-                onChangeText={setName}
-                maxLength={40}
-                autoFocus={!isEdit}
-              />
+              <View style={styles.nameRow}>
+                {/* Canlı önizleme: seçili ikon, kategori listesindeki karo gibi (kayıtlı renk). */}
+                <View style={[styles.preview, { backgroundColor: color }]}>
+                  <Icon name={icon} size={26} color={tileIconColor(color)} strokeWidth={1.9} />
+                </View>
+                <View style={styles.flex}>
+                  <TextInput
+                    label={t('categoryEdit.nameLabel')}
+                    placeholder={t('categoryEdit.namePlaceholder')}
+                    value={name}
+                    onChangeText={setName}
+                    maxLength={40}
+                    autoFocus={!isEdit}
+                  />
+                </View>
+              </View>
 
               <View style={styles.section}>
                 <Text variant="labelMd">{t('categoryEdit.iconLabel')}</Text>
@@ -244,18 +272,19 @@ export function CategoryEditModal({
                       <Pressable
                         key={name}
                         accessibilityRole="button"
+                        accessibilityLabel={name}
                         accessibilityState={{ selected: active }}
                         onPress={() => setIcon(name)}
                         style={({ pressed }) => [
-                          styles.iconTile,
-                          { backgroundColor: active ? color : colors.surfaceContainer },
+                          styles.iconCell,
+                          { backgroundColor: active ? colors.accent : colors.surfaceContainer },
                           pressed && styles.pressed,
                         ]}
                       >
                         <Icon
                           name={name}
-                          size={20}
-                          color={active ? '#FFFFFF' : colors.onSurface}
+                          size={22}
+                          color={active ? colors.onAccent : colors.onSurface}
                           strokeWidth={1.9}
                         />
                       </Pressable>
@@ -263,33 +292,11 @@ export function CategoryEditModal({
                   })}
                 </View>
               </View>
-
-              <View style={styles.section}>
-                <Text variant="labelMd">{t('categoryEdit.colorLabel')}</Text>
-                <View style={styles.colorRow}>
-                  {COLOR_SWATCHES.map((swatch) => {
-                    const active = swatch === color;
-                    return (
-                      <Pressable
-                        key={swatch}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: active }}
-                        onPress={() => setColor(swatch)}
-                        style={[styles.swatchRing, { borderColor: active ? colors.onSurface : 'transparent' }]}
-                      >
-                        <View style={[styles.swatch, { backgroundColor: swatch }]}>
-                          {active ? <Icon name="check" size={16} color="#FFFFFF" strokeWidth={2.5} /> : null}
-                        </View>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
             </ScrollView>
 
-            <View style={[styles.footer, { borderTopColor: colors.outlineVariant }]}>
-              <ErrorText style={styles.error}>{error}</ErrorText>
-              <Button label={t('categoryEdit.save')} loading={saving} onPress={onSave} />
+            <View style={styles.footer}>
+              {error ? <ErrorText style={styles.error}>{error}</ErrorText> : null}
+              <SubmitButton label={t('categoryEdit.save')} loading={saving} onPress={onSave} />
               {isEdit ? (
                 <Button
                   label={t('categoryEdit.delete')}
@@ -312,7 +319,7 @@ const styles = StyleSheet.create({
   },
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.45)',
+    backgroundColor: 'rgba(15,16,18,0.55)',
     justifyContent: 'flex-end',
   },
   sheet: {
@@ -333,20 +340,23 @@ const styles = StyleSheet.create({
   },
   header: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.md,
-    paddingHorizontal: spacing.xl - 4,
-    paddingBottom: spacing.lg,
+    paddingTop: 4,
+    paddingHorizontal: 20,
+    paddingBottom: spacing.md + 2,
   },
   title: {
     flex: 1,
-    paddingTop: 4,
+    fontSize: 22,
+    lineHeight: 28,
+    letterSpacing: -0.6,
   },
   body: {
-    paddingHorizontal: spacing.xl - 4,
+    paddingHorizontal: 20,
     paddingBottom: spacing.lg,
-    gap: spacing.xl,
+    gap: 22,
   },
   section: {
     gap: spacing.md,
@@ -354,43 +364,49 @@ const styles = StyleSheet.create({
   iconGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing.sm + 2,
+    gap: spacing.sm,
   },
-  iconTile: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
+  iconCell: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  nameRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: spacing.md,
+  },
+  preview: {
+    width: 56,
+    height: 56,
+    borderRadius: 16,
+    marginBottom: 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
   pressed: {
     opacity: 0.7,
   },
-  colorRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-  },
-  swatchRing: {
-    width: 44,
-    height: 44,
-    borderRadius: radii.full,
-    borderWidth: 2,
-    padding: 3,
-  },
-  swatch: {
-    flex: 1,
-    borderRadius: radii.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   footer: {
-    paddingHorizontal: spacing.xl - 4,
+    paddingHorizontal: 20,
     paddingTop: spacing.md,
-    gap: spacing.sm,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    gap: 10,
   },
   error: {
     textAlign: 'center',
   },
 });
+
+/** Renkli karo üstünde okunur ikon rengi: açık zeminde mürekkep, koyu zeminde beyaz. */
+export function tileIconColor(hex: string): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return '#FFFFFF';
+  const n = Number.parseInt(m[1], 16);
+  const r = (n >> 16) & 255;
+  const g = (n >> 8) & 255;
+  const b = n & 255;
+  const luma = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luma > 0.62 ? '#17181B' : '#FFFFFF';
+}

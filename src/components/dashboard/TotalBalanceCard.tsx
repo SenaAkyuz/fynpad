@@ -45,7 +45,9 @@ export function TotalBalanceCard({
   const up = trendPercent >= 0;
   const trendColor = up ? darkColors.secondary : darkColors.tertiary;
   const trendBg = up ? 'rgba(91, 214, 139, 0.14)' : 'rgba(255, 122, 110, 0.14)';
-  const pctText = `${up ? '+' : ''}${trendPercent.toFixed(1)}%`;
+  // Maket: "+12,3% bu ay" — ondalık ayıracı dile göre.
+  const pctNum = trendPercent.toFixed(1).replace('.', locale === 'tr' ? ',' : '.');
+  const pctText = `${up ? '+' : ''}${pctNum}%`;
 
   return (
     <View>

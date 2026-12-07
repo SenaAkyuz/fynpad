@@ -1,48 +1,115 @@
 import { useRouter } from 'expo-router';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { spacing } from '@/theme/tokens';
+import { getTone, type ToneName } from '@/theme/tones';
 import { useTheme } from '@/theme/useTheme';
-import type { Insight, InsightSeverity } from '@/types';
+import type { Insight } from '@/types';
 
 export type InsightCardProps = {
   insight: Insight;
   /**
    * 'card' (varsayılan): kendi beyaz yuvarlak zemini olan tekil kart.
    * 'row': zeminsiz satır — ListGroup içinde kullanılır (ayırıcıları grup çizer).
+   * 'tile': yatay kaydırmalı karo — öneme göre renkli zemin, ikon, kalın kısa başlık + tek kısa satır.
    */
-  variant?: 'card' | 'row';
+  variant?: 'card' | 'row' | 'tile';
 };
 
 /** ListGroup içinde ayırıcının soldan girintisi (16 padding + 36 ikon + 14 boşluk). */
 export const INSIGHT_ROW_INSET = 66;
 
+/** Karo tonu: yeşil = olumlu, coral = uyarı/dikkat, sky (yumuşak lime) = öneri/ipucu. */
+export function insightTone(insight: Insight): ToneName {
+  switch (insight.kind) {
+    case 'budget_exceeded':
+    case 'above_average_spending':
+    case 'goal_deadline':
+      return 'coral';
+    case 'subscription_review':
+    case 'required_monthly_savings':
+      return 'sky';
+    case 'monthly_savings_check':
+      return insight.severity === 'warning' ? 'coral' : 'green';
+    default:
+      return insight.severity === 'warning' ? 'coral' : insight.severity === 'suggestion' ? 'sky' : 'green';
+  }
+}
+
+/** Uzun açıklama yerine karo için tek kısa satır (aynı parametrelerden). */
+function shortLine(insight: Insight, t: TFunction): string {
+  const p = insight.descParams ?? {};
+  switch (insight.kind) {
+    case 'budget_exceeded':
+      return t('insights.short.budgetExceeded', { ...p, defaultValue: '{{amount}} fazla' });
+    case 'above_average_spending':
+      return t('insights.short.aboveAverage', { ...p, defaultValue: 'Ortalamanın %{{pct}} üstünde' });
+    case 'subscription_review':
+      return t('insights.short.subscriptionReview', { ...p, defaultValue: '{{months}} aydır aktif' });
+    case 'goal_deadline':
+      return t('insights.short.goalDeadline', { ...p, defaultValue: '{{days}} gün kaldı · %{{percent}}' });
+    case 'required_monthly_savings':
+      return t('insights.short.requiredMonthlySavings', { ...p, defaultValue: 'Ayda {{amount}}' });
+    case 'monthly_savings_check':
+      return t('insights.short.monthlySavingsCheck', { ...p, defaultValue: '{{actual}} / {{required}}' });
+    default:
+      return t(insight.descKey, p);
+  }
+}
+
 /**
- * Akıllı uyarı satırı: renkli kare ikon kutusu + başlık + açıklama, action varsa sağda chevron.
- * Sol kenar vurgusu yok. Tap → ilgili ekran.
- * Severity: warning (kırmızı ton) > info / suggestion (nötr).
+ * Akıllı uyarı satırı (Analytics.dc.html): 36pt kare ikon karosu (r10) + başlık + açıklama, action
+ * varsa sağda chevron. Uyarı (warning) karosu açık kırmızı zemin + kırmızı ikon; diğerleri nötr
+ * (#EDEEF0 zemin + mürekkep ikon). Tap → ilgili ekran.
  */
 export function InsightCard({ insight, variant = 'card' }: InsightCardProps) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
+  const { colors, resolved } = useTheme();
   const router = useRouter();
 
-  const palette: Record<InsightSeverity, { icon: string; tint: string }> = {
-    warning: { icon: colors.tertiary, tint: colors.tertiaryContainer },
-    info: { icon: colors.onSurface, tint: colors.surfaceContainer },
-    suggestion: { icon: colors.onSurface, tint: colors.surfaceContainer },
-  };
-  const sev = palette[insight.severity];
   const hasAction = !!insight.actionTarget;
+  const warning = insight.severity === 'warning';
 
   const onPress = () => {
     if (insight.actionTarget) {
       router.push(insight.actionTarget as never);
     }
   };
+
+  if (variant === 'tile') {
+    const tone = getTone(insightTone(insight), resolved === 'dark');
+    return (
+      <Pressable
+        accessibilityRole={hasAction ? 'button' : undefined}
+        accessibilityHint={hasAction && insight.actionLabelKey ? t(insight.actionLabelKey) : undefined}
+        disabled={!hasAction}
+        onPress={onPress}
+        style={({ pressed }) => [styles.tileCard, { backgroundColor: tone.bg }, pressed && styles.tilePressed]}
+      >
+        <View style={styles.tileTop}>
+          <View style={[styles.tileIcon, { backgroundColor: colors.surfaceContainerLowest }]}>
+            <Icon name={(insight.iconName ?? 'activity') as IconName} size={18} color={tone.fg} strokeWidth={2} />
+          </View>
+          {hasAction ? (
+            <View style={[styles.tileArrow, { backgroundColor: colors.surfaceContainerLowest }]}>
+              <Icon name="arrow-up-right" size={15} color={colors.onSurface} strokeWidth={2} />
+            </View>
+          ) : null}
+        </View>
+        <View style={styles.tileSpacer} />
+        <Text numberOfLines={2} style={[styles.tileTitle, { color: colors.onSurface }]}>
+          {t(insight.titleKey, insight.titleParams)}
+        </Text>
+        <Text numberOfLines={1} style={[styles.tileLine, { color: tone.fg }]}>
+          {shortLine(insight, t)}
+        </Text>
+      </Pressable>
+    );
+  }
 
   return (
     <Pressable
@@ -55,8 +122,18 @@ export function InsightCard({ insight, variant = 'card' }: InsightCardProps) {
         pressed && { backgroundColor: colors.surfaceContainerLow },
       ]}
     >
-      <View style={[styles.iconBox, { backgroundColor: sev.tint }]}>
-        <Icon name={(insight.iconName as IconName) ?? 'activity'} size={17} color={sev.icon} />
+      <View
+        style={[
+          styles.tile,
+          { backgroundColor: warning ? colors.tertiaryContainer : colors.surfaceContainer },
+        ]}
+      >
+        <Icon
+          name={(insight.iconName ?? 'activity') as IconName}
+          size={17}
+          color={warning ? colors.tertiary : colors.onSurface}
+          strokeWidth={1.9}
+        />
       </View>
       <View style={styles.body}>
         <Text numberOfLines={2} style={[styles.title, { color: colors.onSurface }]}>
@@ -72,6 +149,52 @@ export function InsightCard({ insight, variant = 'card' }: InsightCardProps) {
 }
 
 const styles = StyleSheet.create({
+  tileCard: {
+    padding: 16,
+    borderRadius: 24,
+    gap: 4,
+  },
+  tilePressed: {
+    opacity: 0.85,
+    transform: [{ scale: 0.98 }],
+  },
+  tileTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  tileIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tileArrow: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tileSpacer: {
+    flexGrow: 1,
+    minHeight: 16,
+  },
+  tileTitle: {
+    fontFamily: 'Geist_600SemiBold',
+    fontWeight: '600',
+    fontSize: 17,
+    lineHeight: 22,
+    letterSpacing: -0.3,
+  },
+  tileLine: {
+    fontFamily: 'Geist_500Medium',
+    fontWeight: '500',
+    fontSize: 13,
+    lineHeight: 18,
+    fontVariant: ['tabular-nums'],
+  },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -82,7 +205,7 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: 20,
   },
-  iconBox: {
+  tile: {
     width: 36,
     height: 36,
     borderRadius: 10,

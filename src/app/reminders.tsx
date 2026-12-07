@@ -56,7 +56,7 @@ export default function RemindersScreen() {
         <View style={styles.content}>
           <View style={[styles.introCard, { backgroundColor: colors.surfaceContainerLowest }]}>
             <View style={[styles.iconBadge, { backgroundColor: colors.accent }]}>
-              <Icon name="bell" size={28} color={colors.onAccent} strokeWidth={2} />
+              <Icon name="bell" size={32} color={colors.onAccent} strokeWidth={1.9} />
             </View>
             <Text variant="bodyLg" style={styles.intro}>
               {t('reminders.intro')}
@@ -83,7 +83,7 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.stackLg,
   },
   content: {
-    paddingHorizontal: spacing.containerMargin - 4,
+    paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
     gap: 22,
   },

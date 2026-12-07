@@ -26,8 +26,9 @@ export type CategoryPickerProps = {
 };
 
 /**
- * Kategori grid (4 sütun, yuvarlak ikon kutusu + etiket). Seçili kategori lime zemin +
- * mürekkep ikon (gölge/parıltı yok). Son slot "+" (yeni kategori). Custom kategoriler
+ * Kategori grid (QuickAdd maketi): 4 sütun, 52pt nötr daire (#EDEEF0 + 22pt mürekkep ikon) + 12pt
+ * etiket. Seçili kategori lime zemin + kalın mürekkep etiket. Son slot kesik çizgili "+" (yeni
+ * kategori). Custom kategoriler
  * long-press ile silinebilir → işlemleri "Diğer"e taşınır. Default'lar silinemez.
  */
 export function CategoryPicker({
@@ -87,18 +88,17 @@ export function CategoryPicker({
             onPress={() => (isSubEntry ? onSubscriptionPress!() : onChange(category.id))}
             onLongPress={() => onLongPress(category)}
           >
-            <View
-              style={[
-                styles.iconBox,
-                { backgroundColor: active ? colors.accent : colors.surfaceContainerHigh },
-              ]}
-            >
-              <Icon
-                name={(category.icon as IconName) ?? 'more-horizontal'}
-                size={22}
-                color={active ? colors.onAccent : colors.onSurface}
-                strokeWidth={1.9}
-              />
+            <View style={styles.iconWrap}>
+              <View
+                style={[styles.tile, { backgroundColor: active ? colors.accent : colors.surfaceContainer }]}
+              >
+                <Icon
+                  name={(category.icon || 'more-horizontal') as IconName}
+                  size={22}
+                  color={active ? colors.onAccent : colors.onSurface}
+                  strokeWidth={1.9}
+                />
+              </View>
               {isSubEntry ? (
                 <View style={[styles.entryBadge, { backgroundColor: colors.onSurface }]}>
                   <Icon name="arrow-up-right" size={12} color={colors.surfaceContainerLowest} strokeWidth={2.5} />
@@ -124,7 +124,7 @@ export function CategoryPicker({
         style={({ pressed }) => [styles.cell, pressed && styles.pressed]}
         onPress={onAddPress}
       >
-        <View style={[styles.iconBox, styles.addBox, { borderColor: colors.outline }]}>
+        <View style={[styles.addBox, { borderColor: colors.outline }]}>
           <Icon name="plus" size={22} color={colors.onSurfaceVariant} strokeWidth={1.9} />
         </View>
         <Text variant="labelSm" color="onSurfaceVariant" numberOfLines={1} style={styles.label}>
@@ -134,6 +134,8 @@ export function CategoryPicker({
     </View>
   );
 }
+
+const ICON_SIZE = 52;
 
 const styles = StyleSheet.create({
   grid: {
@@ -150,14 +152,23 @@ const styles = StyleSheet.create({
   pressed: {
     opacity: 0.7,
   },
-  iconBox: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
+  iconWrap: {
+    width: ICON_SIZE,
+    height: ICON_SIZE,
+  },
+  tile: {
+    width: ICON_SIZE,
+    height: ICON_SIZE,
+    borderRadius: ICON_SIZE / 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
   addBox: {
+    width: ICON_SIZE,
+    height: ICON_SIZE,
+    borderRadius: ICON_SIZE / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
     borderWidth: 1.5,
     borderStyle: 'dashed',
   },

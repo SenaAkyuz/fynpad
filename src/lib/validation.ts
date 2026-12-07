@@ -4,7 +4,10 @@ import { z } from 'zod';
  * Zod schemas. Hata mesajları i18n KEY'idir — form render'da `t(error.message)` ile çevrilir.
  */
 
-const emailSchema = z.string().email('errors.validation.emailInvalid');
+// trim: mobil klavye otomatik tamamlaması e-postanın sonuna boşluk ekler ("ali@x.com ");
+// eskiden bu "geçersiz e-posta" hatası veriyordu. Form değeri kırpılmış olarak döner, böylece
+// signIn / resetPasswordForEmail / verifyOtp aynı (boşluksuz) adresi kullanır.
+const emailSchema = z.string().trim().email('errors.validation.emailInvalid');
 
 /**
  * Ortak ISO tarih şeması — 'YYYY-MM-DD'.

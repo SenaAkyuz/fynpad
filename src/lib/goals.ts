@@ -207,6 +207,22 @@ export function computeTotalGoalProgress(goals: Goal[]): TotalGoalProgress {
   };
 }
 
+/**
+ * Bugünden son tarihe kalan TAKVİM ayı sayısı (en az 1); yarım kalan ay tam ay sayılır.
+ *   1 Oca → 1 Şub = 1 · 1 Oca → 31 Ara = 12 · 1 Oca → 1 Tem = 6 · 31 Oca → 28 Şub = 1
+ * Eskiden ceil(gün / 30) kullanılıyordu: 1 Oca → 1 Şub (31 gün) "2 ay" → gereken aylık
+ * birikim YARIYA iniyordu; 1 Oca → 31 Ara (364 gün) 13 ay → ~%8 eksik gösteriyordu.
+ */
+function monthsUntil(today: Date, target: Date): number {
+  let months =
+    (target.getFullYear() - today.getFullYear()) * 12 + (target.getMonth() - today.getMonth());
+  // Hedef günü bugünün gününden ileride → kalan kısmi ay da bir birikim dönemi sayılır.
+  if (target.getDate() > today.getDate()) {
+    months += 1;
+  }
+  return Math.max(1, months);
+}
+
 /** Hedef + türetilmiş ilerleme/durum. today date-only normalize edilir (off-by-one yok). */
 export function computeGoalProgress(goal: Goal, today: Date = new Date()): GoalProgress {
   const percent = goal.targetAmount > 0
@@ -230,9 +246,14 @@ export function computeGoalProgress(goal: Goal, today: Date = new Date()): GoalP
     percent < 50;
 
   let monthlyNeeded: number | null = null;
-  if (!isCompleted && daysUntilDeadline !== null && daysUntilDeadline > 0 && remaining > 0) {
-    const months = Math.max(1, Math.ceil(daysUntilDeadline / 30));
-    monthlyNeeded = remaining / months;
+  if (
+    goal.targetDate &&
+    !isCompleted &&
+    daysUntilDeadline !== null &&
+    daysUntilDeadline > 0 &&
+    remaining > 0
+  ) {
+    monthlyNeeded = remaining / monthsUntil(today, fromISODate(goal.targetDate));
   }
 
   return { goal, percent, remaining, isCompleted, daysUntilDeadline, isUrgent, monthlyNeeded };

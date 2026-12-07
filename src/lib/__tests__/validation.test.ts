@@ -205,3 +205,17 @@ describe('passwordFormSchema — yeniden doğrulama', () => {
     expect(res.success).toBe(false);
   });
 });
+
+describe('e-posta kırpma (auth formları)', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { forgotPasswordSchema, loginSchema } = require('@/lib/validation') as typeof import('@/lib/validation');
+
+  it('sondaki/baştaki boşluk kırpılır ve geçerli sayılır', () => {
+    expect(forgotPasswordSchema.parse({ email: ' ali@example.com ' }).email).toBe('ali@example.com');
+    expect(loginSchema.parse({ email: 'ali@example.com ', password: 'x' }).email).toBe('ali@example.com');
+  });
+
+  it('geçersiz e-posta hâlâ reddedilir', () => {
+    expect(forgotPasswordSchema.safeParse({ email: 'ali@' }).success).toBe(false);
+  });
+});

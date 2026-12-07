@@ -12,7 +12,6 @@ import { KindToggle } from '@/components/quick-add/KindToggle';
 import { NoteInput } from '@/components/quick-add/NoteInput';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
-import { ListGroup } from '@/components/ui/ListGroup';
 import { SheetScreen } from '@/components/ui/SheetScreen';
 import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
@@ -21,7 +20,7 @@ import { useDeleteTransaction, useTransactions, useUpdateTransaction } from '@/h
 import { transactionEditSchema, type TransactionEditForm } from '@/lib/validation';
 import { useAppStore } from '@/stores/useAppStore';
 import { useNetworkStore } from '@/stores/useNetworkStore';
-import { radii, spacing } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Transaction } from '@/types';
 
@@ -100,6 +99,8 @@ function TransactionEditFormView({ transaction }: { transaction: Transaction }) 
   });
 
   const kind = watch('kind');
+  // Maket: grup ve bilgi şeridi beyaz sheet üstünde kâğıt (#F2F3F5) yüzeyde.
+  const groupBg = colors.background;
 
   const onSubmit = async (values: TransactionEditForm) => {
     const patch = {
@@ -178,6 +179,7 @@ function TransactionEditFormView({ transaction }: { transaction: Transaction }) 
         </>
       }
     >
+      {/* Maket: Gider/Gelir segmenti (seçili mürekkep hap) + altında ortalanmış büyük tutar. */}
       <Controller
         control={control}
         name="kind"
@@ -193,16 +195,18 @@ function TransactionEditFormView({ transaction }: { transaction: Transaction }) 
         )}
       />
 
-      <Controller
-        control={control}
-        name="amount"
-        render={({ field: { value, onChange } }) => (
-          <AmountInput value={value} onChange={onChange} currency={watch('currency')} locale={locale} />
-        )}
-      />
+      <View style={styles.amountBlock}>
+        <Controller
+          control={control}
+          name="amount"
+          render={({ field: { value, onChange } }) => (
+            <AmountInput value={value} onChange={onChange} currency={watch('currency')} locale={locale} size={56} />
+          )}
+        />
+      </View>
 
       <View style={styles.section}>
-        <Text variant="labelMd">{t('quickAdd.category')}</Text>
+        <Text style={[styles.sectionTitle, { color: colors.onSurface }]}>{t('quickAdd.category')}</Text>
         {categoriesLoading || !categories ? (
           <View style={styles.loading}>
             <Spinner />
@@ -224,7 +228,8 @@ function TransactionEditFormView({ transaction }: { transaction: Transaction }) 
         )}
       </View>
 
-      <ListGroup inset={46}>
+      {/* Tarih / para birimi / not: tek dolgulu grup, satırlar arası ince çizgi (ikon hizasından). */}
+      <View style={[styles.group, { backgroundColor: groupBg }]}>
         <Controller
           control={control}
           name="date"
@@ -232,11 +237,13 @@ function TransactionEditFormView({ transaction }: { transaction: Transaction }) 
             <DateRow grouped value={value} onChange={onChange} locale={locale} />
           )}
         />
+        <View style={[styles.divider, { backgroundColor: colors.outlineVariant }]} />
         <Controller
           control={control}
           name="currency"
           render={({ field: { value, onChange } }) => <CurrencyRow grouped value={value} onChange={onChange} />}
         />
+        <View style={[styles.divider, { backgroundColor: colors.outlineVariant }]} />
         <Controller
           control={control}
           name="note"
@@ -244,14 +251,14 @@ function TransactionEditFormView({ transaction }: { transaction: Transaction }) 
             <NoteInput inline value={value ?? ''} onChange={onChange} />
           )}
         />
-      </ListGroup>
+      </View>
 
       {/* Recurring rule'dan üretilen işlemler edit edilebilir ama kullanıcı bilgilendirilir:
           düzenleme yalnızca bu kaydı etkiler, kuralı/gelecek tekrarları değiştirmez. */}
       {transaction.recurringRuleId ? (
-        <View style={[styles.infoBanner, { backgroundColor: colors.surfaceContainerHigh }]}>
+        <View style={[styles.infoBanner, { backgroundColor: groupBg }]}>
           <Icon name="repeat" size={18} color={colors.onSurfaceVariant} strokeWidth={1.9} />
-          <Text variant="bodyMd" color="onSurfaceVariant" style={styles.infoText}>
+          <Text style={[styles.infoText, { color: colors.onSurfaceVariant }]}>
             {t('transactionEdit.fromRecurring')}
           </Text>
         </View>
@@ -260,18 +267,25 @@ function TransactionEditFormView({ transaction }: { transaction: Transaction }) 
   );
 }
 
+/** Grup satırı ayırıcısı: satır iç boşluğu (16) + ikon (18) + boşluk (12) — maketteki 46. */
+const GROUP_INSET = spacing.lg + 18 + spacing.md;
+
 const styles = StyleSheet.create({
+  amountBlock: { alignItems: 'center', paddingTop: 6 },
+  sectionTitle: { fontFamily: 'Geist_500Medium', fontWeight: '500', fontSize: 14, lineHeight: 20 },
   section: { gap: spacing.md },
   loading: { paddingVertical: spacing.xl, alignItems: 'center' },
+  group: { borderRadius: 18, overflow: 'hidden' },
+  divider: { height: StyleSheet.hairlineWidth, marginLeft: GROUP_INSET },
   infoBanner: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: spacing.md,
-    paddingVertical: spacing.md + 2,
+    paddingVertical: 14,
     paddingHorizontal: spacing.lg,
-    borderRadius: radii.lg,
+    borderRadius: 16,
   },
-  infoText: { flex: 1, fontSize: 14, lineHeight: 20 },
+  infoText: { flex: 1, fontFamily: 'Geist_400Regular', fontWeight: '400', fontSize: 14, lineHeight: 20 },
   centered: { textAlign: 'center' },
   fallback: {
     flex: 1,

@@ -139,12 +139,33 @@ export function mapBiometricError(raw: string | undefined): BiometricFailure {
   }
 }
 
+/** Takılı kalmış native isteği sıfırladıktan sonra beklenen süre (geç gelen iptal geri çağrısı için). */
+const STALE_RESET_SETTLE_MS = 150;
+
+/**
+ * Android: expo-local-authentication, önceki prompt sonuç döndürmeden kaybolursa (ör. prompt
+ * açıkken JS yeniden yüklendi / uygulama arka plana atıldı) `isAuthenticating` bayrağını TAKILI
+ * bırakır. Bayrak takılıyken her yeni istek prompt AÇMAZ: önceki isteği "app_cancel" ile kapatır,
+ * yenisini sonsuza dek bekletir → anahtar/buton "hiçbir şey yapmıyor" gibi görünür. Her istekten
+ * önce iptal çağrısı bu bayrağı sıfırlar; ortada prompt yoksa etkisizdir.
+ */
+async function resetStalePrompt(): Promise<void> {
+  if (Platform.OS !== 'android') return;
+  try {
+    await LocalAuthentication.cancelAuthenticate();
+  } catch {
+    return; // Desteklenmiyorsa sıfırlanacak bir şey de yok.
+  }
+  await new Promise((resolve) => setTimeout(resolve, STALE_RESET_SETTLE_MS));
+}
+
 /** Biyometrik doğrulama başlatır. */
 export async function authenticate(
   promptMessage: string,
   cancelLabel?: string
 ): Promise<BiometricResult> {
   try {
+    await resetStalePrompt();
     const result = await LocalAuthentication.authenticateAsync({
       promptMessage,
       cancelLabel: cancelLabel ?? 'Cancel',

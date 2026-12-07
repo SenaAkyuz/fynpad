@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
@@ -8,6 +8,7 @@ import { StyleSheet, View } from 'react-native';
 import { AuthLink, AuthShell, FormBanner, OtpCodeInput } from '@/components/auth/AuthShell';
 import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
+import { useResendCooldown } from '@/hooks/useResendCooldown';
 import { resendSignupOtp, verifySignupOtp } from '@/lib/auth';
 import { verifyEmailOtpSchema, type VerifyEmailOtpForm } from '@/lib/validation';
 import { useNetworkStore } from '@/stores/useNetworkStore';
@@ -15,8 +16,10 @@ import { useNetworkStore } from '@/stores/useNetworkStore';
 export default function VerifyEmailOtpScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { email } = useLocalSearchParams<{ email: string }>();
+  const { email: emailParam } = useLocalSearchParams<{ email?: string }>();
+  const email = typeof emailParam === 'string' ? emailParam.trim() : '';
   const isOnline = useNetworkStore((s) => s.isOnline);
+  const cooldown = useResendCooldown();
 
   const [formError, setFormError] = useState('');
   const [info, setInfo] = useState('');
@@ -32,13 +35,19 @@ export default function VerifyEmailOtpScreen() {
     defaultValues: { token: '' },
   });
 
+  // E-posta parametresi yoksa (deep link / state kaybı) API'ye '' gönderme → girişe dön.
+  useEffect(() => {
+    if (!email) router.replace('/(auth)/login');
+  }, [email, router]);
+
   const onSubmit = async (values: VerifyEmailOtpForm) => {
+    if (!email) return;
     setFormError('');
     setInfo('');
     setLoading(true);
     // verifyOtp (type signup) → e-postayı onaylar + full session açar (lib/auth).
     const res = await verifySignupOtp({
-      email: email ?? '',
+      email,
       token: values.token,
     });
     setLoading(false);
@@ -51,22 +60,26 @@ export default function VerifyEmailOtpScreen() {
   };
 
   const handleResend = async () => {
+    if (!email || cooldown.remaining > 0) return;
     setFormError('');
     setInfo('');
     setResending(true);
-    const res = await resendSignupOtp({ email: email ?? '' });
+    const res = await resendSignupOtp({ email });
     setResending(false);
     if (res.success) {
+      cooldown.start();
       setInfo(t('auth.verifyEmailOtp.otpResent'));
     } else {
       setFormError(t(res.errorKey));
     }
   };
 
+  if (!email) return null;
+
   return (
     <AuthShell
       title={t('auth.verifyEmailOtp.title')}
-      subtitle={t('auth.verifyEmailOtp.subtitle', { email: email ?? '' })}
+      subtitle={t('auth.verifyEmailOtp.subtitle', { email })}
     >
       <Controller
         control={control}
@@ -100,9 +113,15 @@ export default function VerifyEmailOtpScreen() {
 
       <View style={styles.linkWrap}>
         <AuthLink
-          label={resending ? t('auth.verifyEmailOtp.resending') : t('auth.verifyEmailOtp.resend')}
+          label={
+            resending
+              ? t('auth.verifyEmailOtp.resending')
+              : cooldown.remaining > 0
+                ? t('auth.resendIn', { seconds: cooldown.remaining })
+                : t('auth.verifyEmailOtp.resend')
+          }
           onPress={handleResend}
-          disabled={!isOnline || resending || loading}
+          disabled={!isOnline || resending || loading || cooldown.remaining > 0}
           style={styles.strongLink}
         />
       </View>

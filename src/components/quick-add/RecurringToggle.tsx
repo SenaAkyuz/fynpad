@@ -1,8 +1,11 @@
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Switch, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { Icon } from '@/components/ui/Icon';
+import { Switch } from '@/components/ui/Switch';
 import { Text } from '@/components/ui/Text';
+import { type ToneName } from '@/theme/tones';
 import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
@@ -14,30 +17,29 @@ export type RecurringToggleProps = {
    * false (varsayılan) → tek başına duran dolgulu satır.
    */
   grouped?: boolean;
+  /** Verilirse ikon, bu tonda küçük kare karo (34) içinde çizilir (canlı grup satırları). */
+  tone?: ToneName;
 };
 
 /**
  * "Tekrarla" anahtarı. Açıldığında altına <RecurringConfig /> gelir.
  * Açıkken mürekkep ray + lime top (SettingsToggle ile aynı dil).
  */
-export function RecurringToggle({ value, onChange, grouped = false }: RecurringToggleProps) {
+export function RecurringToggle({ value, onChange, grouped = false, tone }: RecurringToggleProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
 
   return (
     <View style={[styles.row, !grouped && [styles.standalone, { backgroundColor: colors.surfaceContainer }]]}>
-      <Icon name="repeat" size={18} color={colors.onSurfaceVariant} strokeWidth={1.9} />
+      {tone ? (
+        <CategoryIcon icon="repeat" tone={tone} size={34} shape="square" />
+      ) : (
+        <Icon name="repeat" size={18} color={colors.onSurfaceVariant} strokeWidth={1.9} />
+      )}
       <Text variant="labelMd" style={styles.label} numberOfLines={1}>
         {t('recurring.toggle')}
       </Text>
-      <Switch
-        accessibilityLabel={t('recurring.toggle')}
-        value={value}
-        onValueChange={onChange}
-        trackColor={{ false: colors.surfaceContainerHighest, true: colors.onSurface }}
-        thumbColor={value ? colors.accent : colors.surfaceContainerLowest}
-        ios_backgroundColor={colors.surfaceContainerHighest}
-      />
+      <Switch accessibilityLabel={t('recurring.toggle')} value={value} onValueChange={onChange} />
     </View>
   );
 }

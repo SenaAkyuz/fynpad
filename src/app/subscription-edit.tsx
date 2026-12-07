@@ -1,19 +1,17 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
+import { PlatformDatePicker } from '@/components/ui/PlatformDatePicker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { ServiceIcon, ServiceIconPicker } from '@/components/subscriptions/ServiceIconPicker';
 import { AmountInput } from '@/components/quick-add/AmountInput';
 import { NoteInput } from '@/components/quick-add/NoteInput';
-import { SettingsToggle } from '@/components/settings/SettingsToggle';
 import { Button } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
 import { Icon } from '@/components/ui/Icon';
-import { ListGroup } from '@/components/ui/ListGroup';
 import { Screen } from '@/components/ui/Screen';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { SheetScreen } from '@/components/ui/SheetScreen';
@@ -28,7 +26,7 @@ import {
   useSubscriptions,
   useUpdateSubscription,
 } from '@/hooks/useSubscriptions';
-import { formatAbsoluteDate, formatCurrency, fromISODate, intlLocale, toISODate } from '@/lib/format';
+import { formatAbsoluteDate, formatCurrency, intlLocale, toISODate } from '@/lib/format';
 import { maybeShowInterstitial } from '@/lib/interstitialAd';
 import { requestPermissions } from '@/lib/notifications';
 import { subscriptionSchema, type SubscriptionForm } from '@/lib/validation';
@@ -300,8 +298,8 @@ function SubscriptionEditForm({
       }
     >
       {/* Canlı özet */}
-      <View style={[styles.summary, { backgroundColor: colors.surfaceContainerLowest }]}>
-        <ServiceIcon iconKey={iconKey} size={56} />
+      <View style={[styles.summary, { backgroundColor: colors.background }]}>
+        <ServiceIcon iconKey={iconKey} size={56} surface="white" />
         <View style={styles.summaryTexts}>
           <Text variant="bodyLg" numberOfLines={1} style={styles.semibold}>
             {serviceName.trim() || t('subscriptions.form.serviceNamePlaceholder')}
@@ -314,7 +312,7 @@ function SubscriptionEditForm({
 
       {/* Çevirme modu: kullanıcıya mevcut kuraldan dolduğunu + eksikleri tamamlamasını anlat. */}
       {mode === 'convert' ? (
-        <View style={[styles.convertHint, { backgroundColor: colors.surfaceContainerLowest }]}>
+        <View style={[styles.convertHint, { backgroundColor: colors.background }]}>
           <Icon name="info" size={18} color={colors.onSurface} strokeWidth={1.9} />
           <Text variant="labelMd" color="onSurfaceVariant" style={[styles.convertHintText, styles.regular]}>
             {t('subscriptions.form.convertHint')}
@@ -353,7 +351,7 @@ function SubscriptionEditForm({
       />
 
       {/* İkon */}
-      <View style={styles.section}>
+      <View style={[styles.section, styles.iconSection]}>
         <Text variant="labelMd">{t('subscriptions.form.icon')}</Text>
         <Controller
           control={control}
@@ -365,12 +363,14 @@ function SubscriptionEditForm({
       {/* Ücret + para birimi */}
       <View style={styles.section}>
         <Text variant="labelMd">{t('subscriptions.form.amount')}</Text>
-        <View style={[styles.amountCard, { backgroundColor: colors.surfaceContainerLowest }]}>
+        <View style={[styles.amountCard, { backgroundColor: colors.background }]}>
           <Controller
             control={control}
             name="amount"
             render={({ field: { value, onChange } }) => (
-              <AmountInput value={value} onChange={onChange} currency={currency} locale={locale} size={36} />
+              <View style={styles.amountField}>
+                <AmountInput value={value} onChange={onChange} currency={currency} locale={locale} size={30} />
+              </View>
             )}
           />
           <Controller
@@ -378,12 +378,18 @@ function SubscriptionEditForm({
             name="currency"
             render={({ field: { value, onChange } }) => (
               <View
-                style={styles.chipRowCenter}
+                style={styles.chipRow}
                 accessibilityRole="radiogroup"
                 accessibilityLabel={t('subscriptions.form.currency')}
               >
                 {CURRENCIES.map((c) => (
-                  <Chip key={c} label={c} selected={value === c} onPress={() => onChange(c)} />
+                  <Chip
+                    tone="filled"
+                    key={c}
+                    label={c}
+                    selected={value === c}
+                    onPress={() => onChange(c)}
+                  />
                 ))}
               </View>
             )}
@@ -395,6 +401,8 @@ function SubscriptionEditForm({
       <View style={styles.section}>
         <Text variant="labelMd">{t('subscriptions.form.frequency')}</Text>
         <SegmentedControl
+          tone="ink"
+          surface="sheet"
           options={[
             { value: 'monthly', label: t('subscriptions.form.freqMonthly') },
             { value: 'yearly', label: t('subscriptions.form.freqYearly') },
@@ -421,6 +429,7 @@ function SubscriptionEditForm({
               >
                 {MONTHS.map((m) => (
                   <Chip
+                    tone="filled"
                     key={m}
                     label={t(`recurring.months.${m}`)}
                     selected={value === m}
@@ -466,8 +475,8 @@ function SubscriptionEditForm({
         />
       </View>
 
-      {/* Başlangıç / Süresiz / Bitiş */}
-      <ListGroup inset={spacing.lg + 20 + spacing.lg}>
+      {/* Başlangıç / Süresiz / Bitiş (maket: tek gri grup, 18pt düz ikonlar) */}
+      <View style={[styles.dateGroup, { backgroundColor: colors.background }]}>
         <Controller
           control={control}
           name="startDate"
@@ -485,12 +494,13 @@ function SubscriptionEditForm({
             />
           )}
         />
-        <SettingsToggle
-          icon="repeat"
+        <GroupDivider />
+        <ToggleRow
           label={t('subscriptions.form.noEndDate')}
           value={noEndDate}
           onValueChange={(noEnd) => setValue('endDate', noEnd ? null : startDate, { shouldValidate: true })}
         />
+        {!noEndDate ? <GroupDivider /> : null}
         {!noEndDate ? (
           <SheetDateRow
             label={t('subscriptions.form.endDate')}
@@ -500,7 +510,7 @@ function SubscriptionEditForm({
             locale={locale}
           />
         ) : null}
-      </ListGroup>
+      </View>
 
       {/* Not */}
       <Controller
@@ -536,7 +546,7 @@ function DayButton({
       style={({ pressed }) => [
         styles.day,
         wide && styles.dayWide,
-        { backgroundColor: active ? colors.primary : colors.surfaceContainerLowest },
+        { backgroundColor: active ? colors.primary : colors.background },
         pressed && styles.pressed,
       ]}
     >
@@ -547,7 +557,51 @@ function DayButton({
   );
 }
 
-/** Beyaz grup içi tarih satırı: ikon + etiket + değer + chevron; dokununca native picker. */
+/** Tarih grubunda satırlar arası ince çizgi (ikon hizasından başlar). */
+function GroupDivider() {
+  const { colors } = useTheme();
+  return <View style={[styles.groupDivider, { backgroundColor: colors.outlineVariant }]} />;
+}
+
+/** Tarih grubundaki anahtar satırı (maket "Süresiz"): düz ikon + etiket + 50×30 anahtar. */
+function ToggleRow({
+  label,
+  value,
+  onValueChange,
+}: {
+  label: string;
+  value: boolean;
+  onValueChange: (next: boolean) => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <View style={styles.dateRow}>
+      <Icon name="repeat" size={18} color={colors.onSurfaceVariant} strokeWidth={1.9} />
+      <Text variant="bodyMd" style={[styles.flex1, styles.rowLabel]} numberOfLines={1}>
+        {label}
+      </Text>
+      <Pressable
+        accessibilityRole="switch"
+        accessibilityLabel={label}
+        accessibilityState={{ checked: value }}
+        hitSlop={8}
+        onPress={() => onValueChange(!value)}
+        style={[styles.track, { backgroundColor: value ? colors.onSurface : colors.surfaceContainerHighest }]}
+      >
+        <View
+          style={[
+            styles.knob,
+            value
+              ? { right: 3, backgroundColor: colors.accent }
+              : { left: 3, backgroundColor: colors.surfaceContainerLowest },
+          ]}
+        />
+      </Pressable>
+    </View>
+  );
+}
+
+/** Gri grup içi tarih satırı: ikon + etiket + değer + chevron; dokununca native picker. */
 function SheetDateRow({
   label,
   value,
@@ -564,25 +618,15 @@ function SheetDateRow({
   const { colors } = useTheme();
   const [show, setShow] = useState(false);
 
-  const onPick = (event: DateTimePickerEvent, selected?: Date) => {
-    // Android: dialog kapanır; iOS: inline compact.
-    if (Platform.OS === 'android') {
-      setShow(false);
-    }
-    if (event.type === 'set' && selected) {
-      onChange(toISODate(selected));
-    }
-  };
-
   return (
     <View>
       <Pressable
         accessibilityRole="button"
-        onPress={() => setShow((s) => !s)}
+        onPress={() => setShow(true)}
         style={({ pressed }) => [styles.dateRow, pressed && { backgroundColor: colors.surfaceContainer }]}
       >
-        <Icon name="calendar" size={20} color={colors.onSurface} strokeWidth={1.9} />
-        <Text variant="bodyMd" style={styles.flex1} numberOfLines={1}>
+        <Icon name="calendar" size={18} color={colors.onSurfaceVariant} strokeWidth={1.9} />
+        <Text variant="bodyMd" style={[styles.flex1, styles.rowLabel]} numberOfLines={1}>
           {label}
         </Text>
         <Text variant="bodyMd" color="onSurfaceVariant">
@@ -590,17 +634,13 @@ function SheetDateRow({
         </Text>
         <Icon name="chevron-right" size={18} color={colors.outline} strokeWidth={1.9} />
       </Pressable>
-      {show ? (
-        <View style={styles.pickerWrap}>
-          <DateTimePicker
-            value={fromISODate(value)}
-            mode="date"
-            display={Platform.OS === 'ios' ? 'compact' : 'default'}
-            minimumDate={minimumDate ? fromISODate(minimumDate) : undefined}
-            onChange={onPick}
-          />
-        </View>
-      ) : null}
+      <PlatformDatePicker
+        visible={show}
+        value={value}
+        minimumDate={minimumDate}
+        onChange={onChange}
+        onClose={() => setShow(false)}
+      />
     </View>
   );
 }
@@ -609,7 +649,9 @@ const styles = StyleSheet.create({
   flex1: { flex: 1 },
   semibold: { fontFamily: 'Geist_600SemiBold', fontWeight: '600' },
   regular: { fontFamily: 'Geist_400Regular', fontWeight: '400' },
-  section: { gap: spacing.md },
+  section: { gap: spacing.md - 2 },
+  iconSection: { gap: spacing.md },
+  rowLabel: { fontFamily: 'Geist_500Medium', fontWeight: '500' },
   summary: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -627,14 +669,20 @@ const styles = StyleSheet.create({
   },
   convertHintText: { flex: 1, lineHeight: 20 },
   amountCard: {
-    borderRadius: radii.xl - 4,
-    padding: spacing.lg,
-    gap: spacing.md,
-  },
-  chipRowCenter: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'center',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderRadius: radii.lg,
+    paddingVertical: spacing.md + 2,
+    paddingHorizontal: spacing.lg,
+    rowGap: spacing.sm,
+    columnGap: spacing.md,
+  },
+  // Dar ekranda (320pt) para birimi çipleri tutarın altına iner; tutar asla sıkışmaz.
+  amountField: { flexGrow: 1, flexBasis: 120, minWidth: 120 },
+  chipRow: {
+    flexDirection: 'row',
     gap: spacing.sm,
   },
   // Yatay kaydırma kenara kadar uzansın (SheetScreen içerik padding'i 24).
@@ -653,18 +701,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dayWide: { paddingHorizontal: spacing.md },
+  dateGroup: { borderRadius: 18, overflow: 'hidden' },
+  groupDivider: { height: 1, marginLeft: spacing.lg + 18 + spacing.md },
   dateRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.lg,
+    gap: spacing.md,
     minHeight: 56,
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    paddingVertical: spacing.sm,
   },
-  pickerWrap: {
-    alignItems: 'flex-start',
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.md,
-  },
+  track: { width: 50, height: 30, borderRadius: 15 },
+  knob: { position: 'absolute', top: 3, width: 24, height: 24, borderRadius: 12 },
   pressed: { opacity: 0.8 },
 });

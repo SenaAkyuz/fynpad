@@ -72,7 +72,8 @@ function AdBannerInner() {
     };
   }, []);
 
-  if (Platform.OS === 'web' || gaveUp || !adsAllowed) {
+  // Birim ID'si boşsa (ör. iOS birimleri henüz girilmedi) bu platformda banner kapalı.
+  if (Platform.OS === 'web' || gaveUp || !adsAllowed || !AD_UNIT_IDS.banner) {
     return null;
   }
 

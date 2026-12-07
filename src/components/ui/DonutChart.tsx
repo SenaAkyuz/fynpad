@@ -16,16 +16,18 @@ export type DonutChartProps = {
   centerLabel?: string;
   /** ortada, büyük metnin altında küçük metin (örn. "Toplam") */
   centerSubLabel?: string;
-  /** Segmentler arası boşluk (px, yay uzunluğu). Varsayılan 3; tek segmentte boşluk yok. */
+  /** Segmentler arası boşluk (px, yay uzunluğu). Varsayılan 3 (maket); tek segmentte boşluk yok. */
   gap?: number;
   /** Halka zemini rengi (varsayılan surfaceContainer). */
   trackColor?: string;
+  /** Ekran okuyucu etiketi (grafiğin tamamı için). */
+  accessibilityLabel?: string;
 };
 
 /**
- * react-native-svg ile ince donut: açık gri zemin halkası, segmentler arası küçük boşluk,
- * butt linecap, gölge/parıltı yok. Segment açısı = (value / total) * 360; -90° döndürülerek
- * üstten başlar. Ortada değer (üstte) + küçük etiket (altta).
+ * react-native-svg ile donut (maket): açık gri zemin halkası, düz uçlu (butt) segmentler, aralarında
+ * 3px boşluk, gölge/parıltı yok. Segment açısı = (value / total) * 360; -90° döndürülerek üstten
+ * başlar. Orta etiket (15/600 değer + 11 alt etiket) RN Text ile ortalanır.
  */
 export function DonutChart({
   segments,
@@ -35,6 +37,7 @@ export function DonutChart({
   centerSubLabel,
   gap = 3,
   trackColor,
+  accessibilityLabel,
 }: DonutChartProps) {
   const { colors } = useTheme();
   const r = (size - strokeWidth) / 2;
@@ -44,12 +47,18 @@ export function DonutChart({
   const visible = segments.filter((s) => s.value > 0);
   const total = visible.reduce((s, seg) => s + seg.value, 0) || 1;
   const segGap = visible.length > 1 ? gap : 0;
-  const valueSize = size < 140 ? 15 : 18;
+  const valueSize = size < 130 ? 15 : 18;
+  const innerWidth = size - strokeWidth * 2 - 14;
 
   let offset = 0;
 
   return (
-    <View style={{ width: size, height: size }}>
+    <View
+      style={{ width: size, height: size }}
+      accessible={!!accessibilityLabel}
+      accessibilityRole={accessibilityLabel ? 'image' : undefined}
+      accessibilityLabel={accessibilityLabel}
+    >
       <Svg width={size} height={size}>
         <G rotation={-90} originX={cx} originY={cy}>
           <Circle
@@ -86,19 +95,29 @@ export function DonutChart({
       <View style={styles.center} pointerEvents="none">
         {centerLabel ? (
           <Text
-            variant="labelMd"
             numberOfLines={1}
             adjustsFontSizeToFit
+            minimumFontScale={0.7}
+            maxFontSizeMultiplier={1.15}
             style={[
               styles.centerLabel,
-              { fontSize: valueSize, lineHeight: Math.round(valueSize * 1.25), maxWidth: size - strokeWidth * 2 - 8 },
+              {
+                color: colors.onSurface,
+                fontSize: valueSize,
+                lineHeight: Math.round(valueSize * 1.25),
+                maxWidth: innerWidth,
+              },
             ]}
           >
             {centerLabel}
           </Text>
         ) : null}
         {centerSubLabel ? (
-          <Text variant="labelSm" color="onSurfaceVariant" style={styles.centerSub}>
+          <Text
+            numberOfLines={1}
+            maxFontSizeMultiplier={1.15}
+            style={[styles.centerSub, { color: colors.onSurfaceVariant, maxWidth: innerWidth }]}
+          >
             {centerSubLabel}
           </Text>
         ) : null}
@@ -112,10 +131,12 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 2,
   },
   centerLabel: {
     fontFamily: 'Geist_600SemiBold',
     fontWeight: '600',
+    letterSpacing: -0.4,
     fontVariant: ['tabular-nums'],
   },
   centerSub: {

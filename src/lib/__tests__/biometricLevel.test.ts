@@ -28,6 +28,10 @@ type AuthOptions = {
   disableDeviceFallback?: boolean;
   biometricsSecurityLevel?: 'weak' | 'strong';
 };
+const mockCallOrder: string[] = [];
+const mockCancelAuthenticate = jest.fn(async () => {
+  mockCallOrder.push('cancel');
+});
 const mockAuthenticateAsync = jest.fn(
   async (_options: AuthOptions) => ({ success: true }) as { success: boolean; error?: string }
 );
@@ -40,6 +44,7 @@ jest.mock('expo-local-authentication', () => ({
   getEnrolledLevelAsync: jest.fn(async () => mockLevel),
   supportedAuthenticationTypesAsync: jest.fn(async () => [1]),
   authenticateAsync: (options: unknown) => mockAuthenticateAsync(options as AuthOptions),
+  cancelAuthenticate: () => mockCancelAuthenticate(),
 }));
 
 import { Platform } from 'react-native';
@@ -56,6 +61,8 @@ beforeEach(() => {
   mockEnrolled = true;
   mockLevel = SecurityLevel.BIOMETRIC_WEAK;
   mockAuthenticateAsync.mockClear();
+  mockCancelAuthenticate.mockClear();
+  mockCallOrder.length = 0;
   mockAuthenticateAsync.mockResolvedValue({ success: true });
 });
 
@@ -110,5 +117,23 @@ describe('authenticate — eşik tutarlılığı', () => {
     mockLevel = SecurityLevel.BIOMETRIC_WEAK;
     await expect(canUseBiometric()).resolves.toBe(true);
     await expect(authenticate('prompt')).resolves.toEqual({ success: true });
+  });
+});
+
+describe('authenticate — takılı native istek', () => {
+  it('Android’de prompt açmadan önce takılı kalmış isteği sıfırlar', async () => {
+    mockAuthenticateAsync.mockImplementation(async () => {
+      mockCallOrder.push('auth');
+      return { success: true };
+    });
+    await authenticate('prompt');
+    expect(mockCancelAuthenticate).toHaveBeenCalledTimes(1);
+    expect(mockCallOrder).toEqual(['cancel', 'auth']);
+  });
+
+  it('sıfırlama başarısız olsa da prompt yine açılır', async () => {
+    mockCancelAuthenticate.mockRejectedValueOnce(new Error('unavailable'));
+    await expect(authenticate('prompt')).resolves.toEqual({ success: true });
+    expect(mockAuthenticateAsync).toHaveBeenCalledTimes(1);
   });
 });

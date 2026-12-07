@@ -13,11 +13,25 @@ export type ChipProps = {
   /** İkon rengi (seçili değilken), ör. kategori rengi. */
   iconColor?: string;
   disabled?: boolean;
+  /**
+   * 'outline' (varsayılan): seçili değilken beyaz + ince kenar (kâğıt sayfalar).
+   * 'filled': seçili değilken #EDEEF0 dolgu, kenarsız (beyaz sheet'ler / kâğıt gruplar).
+   */
+  tone?: 'outline' | 'filled';
   style?: StyleProp<ViewStyle>;
 };
 
-/** Hap seçici: seçili = mürekkep dolgu + açık metin; değil = beyaz + ince kenar. */
-export function Chip({ label, selected = false, onPress, icon, iconColor, disabled, style }: ChipProps) {
+/** Hap seçici: seçili = mürekkep dolgu + açık metin; değil = beyaz + ince kenar ('filled': gri dolgu). */
+export function Chip({
+  label,
+  selected = false,
+  onPress,
+  icon,
+  iconColor,
+  disabled,
+  tone = 'outline',
+  style,
+}: ChipProps) {
   const { colors } = useTheme();
   const fg = selected ? colors.onPrimary : colors.onSurface;
   return (
@@ -30,7 +44,9 @@ export function Chip({ label, selected = false, onPress, icon, iconColor, disabl
         styles.chip,
         selected
           ? { backgroundColor: colors.primary, borderColor: colors.primary }
-          : { backgroundColor: colors.surfaceContainerLowest, borderColor: colors.outlineVariant },
+          : tone === 'filled'
+            ? { backgroundColor: colors.surfaceContainer, borderColor: colors.surfaceContainer }
+            : { backgroundColor: colors.surfaceContainerLowest, borderColor: colors.outlineVariant },
         pressed && { opacity: 0.8 },
         disabled && !selected && { opacity: 0.5 },
         style,

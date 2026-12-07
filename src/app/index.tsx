@@ -1,5 +1,4 @@
 import { Redirect, useRouter } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -28,6 +27,7 @@ import { useAppStore } from '@/stores/useAppStore';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { radii } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+import { useScreenStatusBar } from '@/hooks/useScreenStatusBar';
 
 /** Mockup genişliği (390 − 2×24): büyük rakam ve sparkline bu genişliğe göre ölçeklenir. */
 const DESIGN_WIDTH = 342;
@@ -85,6 +85,7 @@ export default function WelcomeScreen() {
 }
 
 function WelcomeContent() {
+  useScreenStatusBar('light');
   const { t } = useTranslation();
   const router = useRouter();
   const { colors } = useTheme();
@@ -134,7 +135,6 @@ function WelcomeContent() {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.hero }]}>
-      <StatusBar style="light" />
       <ScrollView
         style={styles.root}
         contentContainerStyle={[

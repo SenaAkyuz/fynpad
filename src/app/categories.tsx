@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { CategoryEditModal } from '@/components/quick-add/CategoryEditModal';
+import { CategoryEditModal, tileIconColor } from '@/components/quick-add/CategoryEditModal';
+import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { ListGroup } from '@/components/ui/ListGroup';
@@ -15,6 +16,11 @@ import { useCategories } from '@/hooks/useCategories';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Category, CategoryKind } from '@/types';
+
+/** Maket: 36pt yuvarlatılmış kare (r10), kategorinin kayıtlı renginde, 17pt beyaz ikon. */
+const ICON_SIZE = 36;
+/** Ayırıcı ikon hizasından başlar: satır padding (16) + ikon (36) + boşluk (14) = 66. */
+const ROW_INSET = spacing.lg + ICON_SIZE + 14;
 
 /** Modal durumu: kapalı | yeni oluştur | mevcut özel kategoriyi düzenle. */
 type ModalState = { mode: 'closed' } | { mode: 'create' } | { mode: 'edit'; category: Category };
@@ -67,21 +73,21 @@ export default function CategoriesScreen() {
         ) : (
           <>
             {defaults.length > 0 ? (
-              <ListGroup inset={66}>
+              <ListGroup inset={ROW_INSET}>
                 {defaults.map((c) => (
                   <CategoryRow key={c.id} category={c} />
                 ))}
               </ListGroup>
             ) : null}
 
-            <Text variant="labelMd" color="onSurfaceVariant" style={styles.customHeader}>
-              {custom.length > 0
-                ? t('categoriesScreen.customCount', { count: custom.length })
-                : t('categoriesScreen.emptyCustom')}
-            </Text>
+            {custom.length > 0 ? (
+              <Text variant="labelMd" color="onSurfaceVariant" style={styles.customHeader}>
+                {t('categoriesScreen.customCount', { count: custom.length })}
+              </Text>
+            ) : null}
 
             {custom.length > 0 ? (
-              <ListGroup inset={66}>
+              <ListGroup inset={ROW_INSET}>
                 {custom.map((c) => (
                   <CategoryRow
                     key={c.id}
@@ -90,7 +96,9 @@ export default function CategoriesScreen() {
                   />
                 ))}
               </ListGroup>
-            ) : null}
+            ) : (
+              <EmptyCustom onCreate={() => setModal({ mode: 'create' })} />
+            )}
           </>
         )}
       </ScrollView>
@@ -110,7 +118,38 @@ export default function CategoriesScreen() {
   );
 }
 
-/** Liste satırı: renkli ikon + ad + (chevron | Varsayılan badge). */
+/**
+ * Özel kategori yokken (States.dc.html boş durum): beyaz kart (r20) tamamı dokunulabilir,
+ * 56pt lime daire + mürekkep ikon, 17/600 başlık, 14pt soluk açıklama.
+ */
+function EmptyCustom({ onCreate }: { onCreate: () => void }) {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t('categoriesScreen.addNew')}
+      onPress={onCreate}
+      style={({ pressed }) => [
+        styles.empty,
+        { backgroundColor: colors.surfaceContainerLowest },
+        pressed && styles.pressed,
+      ]}
+    >
+      <CategoryIcon icon="plus" tone="lime" size={56} />
+      <Text variant="bodyLg" style={styles.emptyTitle}>
+        {t('categoriesScreen.emptyCustom')}
+      </Text>
+      <Text variant="labelMd" color="onSurfaceVariant" style={styles.emptyBody}>
+        {t('categoriesScreen.emptyCustomHint', {
+          defaultValue: 'Sağ üstteki + ile kendi kategorini ekleyebilirsin.',
+        })}
+      </Text>
+    </Pressable>
+  );
+}
+
+/** Liste satırı: kategori renginde kare karo + ad + (Varsayılan rozeti | chevron). */
 function CategoryRow({ category, onPress }: { category: Category; onPress?: () => void }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -135,8 +174,13 @@ function CategoryRow({ category, onPress }: { category: Category; onPress?: () =
       ]}
     >
       <View style={styles.rowLeft}>
-        <View style={[styles.iconBox, { backgroundColor: category.color }]}>
-          <Icon name={category.icon as IconName} size={18} color="#ffffff" strokeWidth={2} />
+        <View style={[styles.tile, { backgroundColor: category.color || colors.onSurfaceVariant }]}>
+          <Icon
+            name={(category.icon || 'more-horizontal') as IconName}
+            size={17}
+            color={tileIconColor(category.color || colors.onSurfaceVariant)}
+            strokeWidth={1.9}
+          />
         </View>
         <Text variant="labelMd" numberOfLines={1} style={styles.rowName}>
           {t(category.name)}
@@ -150,7 +194,7 @@ function CategoryRow({ category, onPress }: { category: Category; onPress?: () =
           </Text>
         </View>
       ) : (
-        <Icon name="chevron-right" size={20} color={colors.onSurfaceVariant} strokeWidth={2} />
+        <Icon name="chevron-right" size={18} color={colors.outline} strokeWidth={1.9} />
       )}
     </Pressable>
   );
@@ -158,11 +202,12 @@ function CategoryRow({ category, onPress }: { category: Category; onPress?: () =
 
 const styles = StyleSheet.create({
   filter: {
-    paddingHorizontal: spacing.containerMargin - 4,
+    paddingHorizontal: spacing.lg,
+    paddingTop: 2,
     paddingBottom: spacing.lg + 2,
   },
   content: {
-    paddingHorizontal: spacing.containerMargin - 4,
+    paddingHorizontal: spacing.lg,
     paddingBottom: spacing.stackLg,
     gap: spacing.lg + 2,
   },
@@ -188,15 +233,39 @@ const styles = StyleSheet.create({
     gap: 14,
     flex: 1,
   },
-  iconBox: {
-    width: 36,
-    height: 36,
+  empty: {
+    alignItems: 'center',
+    gap: spacing.md - 2,
+    paddingVertical: 28,
+    paddingHorizontal: 20,
+    borderRadius: 20,
+  },
+  pressed: {
+    opacity: 0.85,
+  },
+  emptyTitle: {
+    fontFamily: 'Geist_600SemiBold',
+    fontWeight: '600',
+    fontSize: 17,
+    lineHeight: 22,
+    textAlign: 'center',
+  },
+  emptyBody: {
+    fontFamily: 'Geist_400Regular',
+    fontWeight: '400',
+    textAlign: 'center',
+  },
+  tile: {
+    width: ICON_SIZE,
+    height: ICON_SIZE,
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
   rowName: {
     flexShrink: 1,
+    fontFamily: 'Geist_500Medium',
+    fontWeight: '500',
     fontSize: 15,
     lineHeight: 20,
   },

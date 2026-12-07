@@ -7,6 +7,7 @@ import { processRecurringRules } from '@/lib/recurring';
 import { transactionsKey } from '@/hooks/useTransactions';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useLockStore } from '@/stores/useLockStore';
+import { usePeriodStore } from '@/stores/usePeriodStore';
 
 /**
  * Foreground recurring-RPC için in-flight koruması: aynı anda birden fazla
@@ -41,6 +42,8 @@ export function useAppLifecycle(): void {
       }
 
       if (state === 'active') {
+        // Gece yarısı / ay sonu arka planda geçtiyse "bu ay" filtresini bugüne taşı.
+        usePeriodStore.getState().syncToToday();
         const { session, initialized } = useAuthStore.getState();
         if (session && initialized && !isProcessingRecurring) {
           isProcessingRecurring = true;

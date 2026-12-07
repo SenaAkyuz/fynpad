@@ -1,18 +1,19 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { getGoalIcon } from '@/components/goals/GoalIconPicker';
+import { ProgressRing } from '@/components/goals/ProgressRing';
 import { AmountText } from '@/components/ui/AmountText';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
-import { formatAbsoluteDate, formatCurrency } from '@/lib/format';
-import { computeProgressColorTier } from '@/lib/goals';
-import { radii, spacing } from '@/theme/tokens';
+import { formatCurrency } from '@/lib/format';
+import { radii } from '@/theme/tokens';
+import { getTone } from '@/theme/tones';
 import { useTheme } from '@/theme/useTheme';
 import type { GoalProgress, Locale } from '@/types';
 
-/** Çeviri şablonundaki tutar yerini bulmak için görünmez işaret (escapeValue: false). */
-const AMOUNT_MARK = '⁣AMT⁣';
+/** Mürekkep zemin üstündeki uyarı tonu (her iki temada hero koyu). */
+const ON_INK_EXPENSE = '#FF8A7E';
 
 /** Yüzde etiketi: TR "%58", EN "58%". */
 export function formatPercent(percent: number, locale: Locale): string {
@@ -24,248 +25,413 @@ export type GoalCardProps = {
   progress: GoalProgress;
   locale: Locale;
   onPress: () => void;
+  /**
+   * 'row' (varsayılan): tam genişlik beyaz kart (halka + ad + son tarih + kalan).
+   * 'feature': mürekkep öne çıkan kart (en yakın hedef) — lime halka, büyük kalan tutar.
+   * 'tile': 2 sütunlu ızgara için kompakt beyaz kart.
+   */
+  variant?: 'row' | 'feature' | 'tile';
 };
 
+/** Son tarih çipi metni: "12 gün kaldı" / "3 gün geçti" / "Süre yok"; tamamlananda null. */
+function useDeadline(progress: GoalProgress) {
+  const { t } = useTranslation();
+  const { daysUntilDeadline, isCompleted } = progress;
+  if (isCompleted) return null;
+  if (daysUntilDeadline === null) return { text: t('goals.noDeadline'), overdue: false, none: true };
+  return daysUntilDeadline >= 0
+    ? { text: t('goals.daysLeft', { count: daysUntilDeadline }), overdue: false, none: false }
+    : { text: t('goals.daysOverdue', { count: Math.abs(daysUntilDeadline) }), overdue: true, none: false };
+}
+
 /**
- * Hedef kartı (Design B, Goals.dc.html). Beyaz kart: yuvarlak ikon kutusu + ad/açıklama + son tarih;
- * "₺X biriktirildi · %" satırı, mürekkep ilerleme çubuğu (geride/urgent → gider kırmızısı,
- * tamamlandı → gelir yeşili), kalan tutar ve altta "N gün kaldı · Aylık X biriktir".
+ * Hedef kartı (tur 4). Üç görünüm: mürekkep öne çıkan kart, beyaz satır kartı ve ızgara karosu.
+ * Her birinde ilerleme halkası, büyük kalan tutar ve son tarih çipi; tamamlanan hedef yeşil
+ * tint zemin + onay işaretiyle çizilir. Dokununca goal-edit (davranış değişmedi).
  */
-export function GoalCard({ progress, locale, onPress }: GoalCardProps) {
+export function GoalCard({ progress, locale, onPress, variant = 'row' }: GoalCardProps) {
+  if (variant === 'feature' && !progress.isCompleted) {
+    return <FeatureGoalCard progress={progress} locale={locale} onPress={onPress} />;
+  }
+  if (variant === 'tile') {
+    return <TileGoalCard progress={progress} locale={locale} onPress={onPress} />;
+  }
+  return <RowGoalCard progress={progress} locale={locale} onPress={onPress} />;
+}
+
+type InnerProps = Omit<GoalCardProps, 'variant'>;
+
+function useA11yLabel({ progress, locale }: InnerProps) {
+  const { t } = useTranslation();
+  const { goal, percent, isCompleted } = progress;
+  const parts = [goal.name, formatPercent(percent, locale)];
+  if (isCompleted) parts.push(t('goals.completed'));
+  else parts.push(t('goals.remaining', { amount: formatCurrency(progress.remaining, goal.currency, locale) }));
+  return parts.join(', ');
+}
+
+/* ---------- Öne çıkan (mürekkep) kart ---------- */
+
+function FeatureGoalCard({ progress, locale, onPress }: InnerProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const { goal, percent, isCompleted, isUrgent, daysUntilDeadline, monthlyNeeded } = progress;
-
-  // Pace-based renk: geride (tempo gerisinde) ya da urgent → gider rengi; tamamlandı → gelir; aksi → mürekkep.
-  const tier = computeProgressColorTier(goal);
-  const fillColor = isCompleted
-    ? colors.secondary
-    : isUrgent || tier === 'behind'
-      ? colors.tertiary
-      : colors.onSurface;
-
-  // Son tarih meta metni: gelecek → "N gün kaldı", geçmiş → "N gün geçti".
-  let deadlineText: string | null = null;
-  if (daysUntilDeadline !== null && !isCompleted) {
-    deadlineText =
-      daysUntilDeadline >= 0
-        ? t('goals.daysLeft', { count: daysUntilDeadline })
-        : t('goals.daysOverdue', { count: Math.abs(daysUntilDeadline) });
-  }
-
-  const monthlyText =
-    monthlyNeeded != null
-      ? t('goals.monthlyNeeded', {
-          amount: formatCurrency(monthlyNeeded, goal.currency, locale),
-        })
-      : null;
-
-  // Manuel birikim UX: hedefe ne kadar kaldığını net göster (mental disconnect'i azaltır).
-  const remaining = Math.max(0, goal.targetAmount - goal.currentAmount);
-
-  // "{{amount}} biriktirildi" çevirisini tutar + kuyruk olarak böl; tutar AmountText ile çizilir.
-  const savedTemplate = t('goals.savedAmount', { amount: AMOUNT_MARK });
-  const [savedBefore = '', savedAfter = ''] = savedTemplate.includes(AMOUNT_MARK)
-    ? savedTemplate.split(AMOUNT_MARK)
-    : ['', ` ${savedTemplate}`];
-  const percentLabel = formatPercent(percent, locale);
-
+  const { goal, percent, remaining, monthlyNeeded } = progress;
+  const deadline = useDeadline(progress);
   const iconDef = getGoalIcon(goal.iconKey);
-  const tileBg = isCompleted ? colors.secondaryContainer : colors.accent;
-  const tileFg = isCompleted ? colors.onSecondaryContainer : colors.onAccent;
-
-  const showFooter = isCompleted || !!deadlineText || !!monthlyText;
+  const a11y = useA11yLabel({ progress, locale, onPress });
+  const { width } = useWindowDimensions();
+  const ringSize = width < 360 ? 76 : 88;
 
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={a11y}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.card,
-        { backgroundColor: colors.surfaceContainerLowest },
-        pressed && styles.pressed,
-      ]}
+      style={({ pressed }) => [styles.feature, { backgroundColor: colors.hero }, pressed && styles.pressed]}
     >
-      <View style={styles.top}>
-        <View style={[styles.tile, { backgroundColor: tileBg }]}>
-          <Icon name={iconDef.icon} size={21} color={tileFg} strokeWidth={1.9} />
+      <View style={styles.featureTop}>
+        <View style={[styles.featureIcon, { backgroundColor: colors.accent }]}>
+          <Icon name={iconDef.icon} size={21} color={colors.onAccent} strokeWidth={2} />
         </View>
         <View style={styles.titleCol}>
-          <Text variant="bodyLg" numberOfLines={1} style={styles.name}>
+          <Text style={[styles.featureName, { color: colors.onHero }]} numberOfLines={1}>
             {goal.name}
           </Text>
           {goal.description ? (
-            <Text variant="bodyMd" color="onSurfaceVariant" numberOfLines={1} style={styles.small}>
+            <Text style={[styles.small, { color: colors.onHeroVariant }]} numberOfLines={1}>
               {goal.description}
             </Text>
           ) : null}
         </View>
-        {goal.targetDate ? (
-          <View style={styles.dateBlock}>
-            <Text variant="labelSm" color="onSurfaceVariant" style={styles.dateLabel}>
-              {t('goals.targetDateShort')}
-            </Text>
-            <Text variant="labelMd" style={styles.small}>
-              {formatAbsoluteDate(goal.targetDate, locale)}
+        {deadline ? (
+          <View style={[styles.chip, { backgroundColor: colors.heroContainer }]}>
+            <Icon
+              name={deadline.overdue ? 'alert-triangle' : 'calendar'}
+              size={13}
+              color={deadline.overdue ? ON_INK_EXPENSE : colors.onHeroVariant}
+              strokeWidth={2}
+            />
+            <Text
+              style={[styles.chipText, { color: deadline.overdue ? ON_INK_EXPENSE : colors.onHero }]}
+              numberOfLines={1}
+            >
+              {deadline.text}
             </Text>
           </View>
-        ) : (
-          <Text variant="labelSm" color="onSurfaceVariant" style={styles.dateLabel}>
-            {t('goals.noDeadline')}
-          </Text>
-        )}
+        ) : null}
       </View>
 
-      <View style={styles.progressBlock}>
-        <View style={styles.amountRow}>
-          <Text variant="labelMd" color="onSurfaceVariant" numberOfLines={1} style={styles.flex}>
-            {savedBefore}
-            <AmountText
-              amount={goal.currentAmount}
-              currency={goal.currency}
-              locale={locale}
-              size={14}
-              dimColor={colors.onSurface}
-            />
-            {savedAfter}
+      <View style={styles.featureMid}>
+        <View style={styles.featureAmountCol}>
+          <Text style={[styles.small, { color: colors.onHeroVariant }]} numberOfLines={1}>
+            {t('goals.card.remainingLabel', { defaultValue: 'Kalan' })}
           </Text>
-          <Text variant="labelMd" style={styles.percent}>
-            {percentLabel}
-          </Text>
-        </View>
-
-        <View style={[styles.track, { backgroundColor: colors.surfaceContainer }]}>
-          <View
-            style={[
-              styles.fill,
-              {
-                width: `${Math.min(percent, 100)}%`,
-                backgroundColor: fillColor,
-              },
-            ]}
+          <AmountText
+            amount={remaining}
+            currency={goal.currency}
+            locale={locale}
+            size={36}
+            color={colors.onHero}
+            dimColor={colors.onHeroVariant}
           />
+          <Text style={[styles.small, { color: colors.onHeroVariant }]} numberOfLines={1}>
+            {t('goals.savedAmount', { amount: formatCurrency(goal.currentAmount, goal.currency, locale) })}
+          </Text>
         </View>
+        <ProgressRing
+          percent={percent}
+          size={ringSize}
+          stroke={8}
+          color={colors.accent}
+          trackColor={colors.heroContainer}
+        >
+          <Text style={[styles.ringPercentLg, { color: colors.onHero }]} allowFontScaling={false}>
+            {formatPercent(percent, locale)}
+          </Text>
+        </ProgressRing>
+      </View>
 
-        {!isCompleted && remaining > 0 ? (
-          <Text variant="bodyMd" color="onSurfaceVariant" style={styles.small}>
-            {t('goals.remaining', {
-              amount: formatCurrency(remaining, goal.currency, locale),
-            })}
+      {monthlyNeeded != null ? (
+        <View style={[styles.featureMonthly, { backgroundColor: colors.heroContainer }]}>
+          <Icon name="trending-up" size={15} color={colors.accent} strokeWidth={2.2} />
+          <Text style={[styles.chipText, styles.flex, { color: colors.onHero }]} numberOfLines={1}>
+            {t('goals.monthlyNeeded', { amount: formatCurrency(monthlyNeeded, goal.currency, locale) })}
+          </Text>
+        </View>
+      ) : null}
+    </Pressable>
+  );
+}
+
+/* ---------- Izgara karosu ---------- */
+
+function TileGoalCard({ progress, locale, onPress }: InnerProps) {
+  const { t } = useTranslation();
+  const { colors, resolved } = useTheme();
+  const green = getTone('green', resolved === 'dark');
+  const coral = getTone('coral', resolved === 'dark');
+  const { goal, percent, remaining, isCompleted } = progress;
+  const deadline = useDeadline(progress);
+  const iconDef = getGoalIcon(goal.iconKey);
+  const a11y = useA11yLabel({ progress, locale, onPress });
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={a11y}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.tile,
+        { backgroundColor: isCompleted ? green.bg : colors.surfaceContainerLowest },
+        pressed && styles.pressed,
+      ]}
+    >
+      <View style={styles.tileTop}>
+        <ProgressRing
+          percent={isCompleted ? 100 : percent}
+          size={50}
+          stroke={5}
+          color={green.fg}
+          trackColor={isCompleted ? colors.surfaceContainerLowest : colors.surfaceContainer}
+        >
+          <Icon
+            name={isCompleted ? 'check' : iconDef.icon}
+            size={19}
+            color={isCompleted ? green.fg : colors.onSurface}
+            strokeWidth={isCompleted ? 2.6 : 1.9}
+          />
+        </ProgressRing>
+        {!isCompleted ? (
+          <Text style={[styles.tilePercent, { color: colors.onSurface }]} allowFontScaling={false}>
+            {formatPercent(percent, locale)}
           </Text>
         ) : null}
       </View>
 
-      {showFooter ? (
-        <>
-          <View style={[styles.divider, { backgroundColor: colors.surfaceContainerHigh }]} />
+      <Text style={[styles.tileName, { color: colors.onSurface }]} numberOfLines={1}>
+        {goal.name}
+      </Text>
+
+      <View style={styles.tileAmount}>
+        <AmountText
+          amount={isCompleted ? goal.targetAmount : remaining}
+          currency={goal.currency}
+          locale={locale}
+          size={21}
+          shrinkToFit
+          hideDecimals
+        />
+        <Text
+          style={[styles.caption, { color: isCompleted ? green.fg : colors.onSurfaceVariant }]}
+          numberOfLines={1}
+        >
+          {isCompleted ? t('goals.completed') : t('goals.card.remainingShort', { defaultValue: 'kaldı' })}
+        </Text>
+      </View>
+
+      {deadline ? (
+        <View
+          style={[
+            styles.chip,
+            styles.chipSelf,
+            { backgroundColor: deadline.overdue ? coral.bg : colors.surfaceContainer },
+          ]}
+        >
+          <Icon
+            name={deadline.overdue ? 'alert-triangle' : 'calendar'}
+            size={12}
+            color={deadline.overdue ? coral.fg : colors.onSurfaceVariant}
+            strokeWidth={2}
+          />
+          <Text
+            style={[styles.chipTextSm, { color: deadline.overdue ? coral.fg : colors.onSurfaceVariant }]}
+            numberOfLines={1}
+          >
+            {deadline.text}
+          </Text>
+        </View>
+      ) : null}
+    </Pressable>
+  );
+}
+
+/* ---------- Tam genişlik satır kartı ---------- */
+
+function RowGoalCard({ progress, locale, onPress }: InnerProps) {
+  const { t } = useTranslation();
+  const { colors, resolved } = useTheme();
+  const green = getTone('green', resolved === 'dark');
+  const coral = getTone('coral', resolved === 'dark');
+  const { goal, percent, remaining, isCompleted } = progress;
+  const deadline = useDeadline(progress);
+  const iconDef = getGoalIcon(goal.iconKey);
+  const a11y = useA11yLabel({ progress, locale, onPress });
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={a11y}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.row,
+        { backgroundColor: isCompleted ? green.bg : colors.surfaceContainerLowest },
+        pressed && styles.pressed,
+      ]}
+    >
+      <ProgressRing
+        percent={isCompleted ? 100 : percent}
+        size={56}
+        stroke={6}
+        color={green.fg}
+        trackColor={isCompleted ? colors.surfaceContainerLowest : colors.surfaceContainer}
+      >
+        <Icon
+          name={isCompleted ? 'check' : iconDef.icon}
+          size={20}
+          color={isCompleted ? green.fg : colors.onSurface}
+          strokeWidth={isCompleted ? 2.6 : 1.9}
+        />
+      </ProgressRing>
+
+      <View style={styles.rowMid}>
+        <Text style={[styles.rowName, { color: colors.onSurface }]} numberOfLines={1}>
+          {goal.name}
+        </Text>
+        <View style={styles.rowMeta}>
           {isCompleted ? (
-            <View style={styles.metaItem}>
-              <Icon name="check" size={15} color={colors.secondary} strokeWidth={2.5} />
-              <Text variant="labelMd" color="secondary" style={styles.completedText}>
+            <View style={[styles.chip, { backgroundColor: colors.surfaceContainerLowest }]}>
+              <Icon name="check" size={12} color={green.fg} strokeWidth={2.6} />
+              <Text style={[styles.chipTextSm, { color: green.fg }]} numberOfLines={1}>
                 {t('goals.completed')}
               </Text>
             </View>
           ) : (
-            <View style={styles.metaRow}>
-              {deadlineText ? (
-                <View style={styles.metaItem}>
+            <>
+              <Text style={[styles.rowPercent, { color: colors.onSurface }]}>
+                {formatPercent(percent, locale)}
+              </Text>
+              {deadline ? (
+                <View
+                  style={[
+                    styles.chip,
+                    styles.shrink,
+                    { backgroundColor: deadline.overdue ? coral.bg : colors.surfaceContainer },
+                  ]}
+                >
                   <Icon
-                    name="calendar"
-                    size={14}
-                    color={isUrgent ? colors.tertiary : colors.onSurfaceVariant}
-                    strokeWidth={1.9}
+                    name={deadline.overdue ? 'alert-triangle' : 'calendar'}
+                    size={12}
+                    color={deadline.overdue ? coral.fg : colors.onSurfaceVariant}
+                    strokeWidth={2}
                   />
                   <Text
-                    variant="bodyMd"
-                    color={isUrgent ? 'tertiary' : 'onSurfaceVariant'}
-                    style={styles.small}
+                    style={[styles.chipTextSm, { color: deadline.overdue ? coral.fg : colors.onSurfaceVariant }]}
+                    numberOfLines={1}
                   >
-                    {deadlineText}
+                    {deadline.text}
                   </Text>
                 </View>
-              ) : (
-                <View />
-              )}
-              {monthlyText ? (
-                <Text variant="labelMd" numberOfLines={1} style={[styles.small, styles.monthly]}>
-                  {monthlyText}
-                </Text>
               ) : null}
-            </View>
+            </>
           )}
-        </>
-      ) : null}
+        </View>
+      </View>
+
+      <View style={styles.rowRight}>
+        <AmountText
+          amount={isCompleted ? goal.targetAmount : remaining}
+          currency={goal.currency}
+          locale={locale}
+          size={18}
+          shrinkToFit
+          hideDecimals
+          style={styles.rightText}
+        />
+        <Text style={[styles.caption, styles.rightText, { color: colors.onSurfaceVariant }]} numberOfLines={1}>
+          {isCompleted
+            ? t('goals.card.targetShort', { defaultValue: 'hedef' })
+            : t('goals.card.remainingShort', { defaultValue: 'kaldı' })}
+        </Text>
+      </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  card: {
-    padding: spacing.lg,
-    borderRadius: 20,
-    gap: spacing.md,
-  },
-  pressed: { opacity: 0.92 },
-  top: {
+  shrink: { flexShrink: 1 },
+  pressed: { opacity: 0.85, transform: [{ scale: 0.985 }] },
+  titleCol: { flex: 1, minWidth: 0, gap: 2 },
+  small: { fontFamily: 'Geist_400Regular', fontWeight: '400', fontSize: 13, lineHeight: 18 },
+  caption: { fontFamily: 'Geist_400Regular', fontWeight: '400', fontSize: 12, lineHeight: 16 },
+  chip: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.md,
-  },
-  tile: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 5,
+    height: 28,
+    paddingHorizontal: 10,
+    borderRadius: radii.full,
+    flexShrink: 0,
   },
-  titleCol: { flex: 1, gap: 2 },
-  name: {
+  chipSelf: { alignSelf: 'flex-start', maxWidth: '100%', height: 26, paddingHorizontal: 9 },
+  chipText: { fontFamily: 'Geist_500Medium', fontWeight: '500', fontSize: 13, lineHeight: 16, flexShrink: 1 },
+  chipTextSm: { fontFamily: 'Geist_500Medium', fontWeight: '500', fontSize: 12, lineHeight: 15, flexShrink: 1 },
+
+  // feature
+  feature: { borderRadius: 26, padding: 20, gap: 20 },
+  featureTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  featureIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  featureName: {
     fontFamily: 'Geist_600SemiBold',
     fontWeight: '600',
-    fontSize: 16,
+    fontSize: 17,
     lineHeight: 22,
+    letterSpacing: -0.3,
   },
-  small: { fontSize: 13, lineHeight: 18 },
-  dateBlock: { alignItems: 'flex-end', gap: 2 },
-  dateLabel: { fontFamily: 'Geist_400Regular', fontWeight: '400' },
-  progressBlock: { gap: spacing.sm },
-  amountRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-  },
-  percent: {
+  featureMid: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  featureAmountCol: { flex: 1, minWidth: 0, gap: 4 },
+  ringPercentLg: {
     fontFamily: 'Geist_600SemiBold',
     fontWeight: '600',
+    fontSize: 19,
+    letterSpacing: -0.4,
     fontVariant: ['tabular-nums'],
   },
-  track: {
-    height: 6,
-    borderRadius: radii.full,
-    overflow: 'hidden',
-  },
-  fill: {
-    height: '100%',
-    borderRadius: radii.full,
-  },
-  divider: { height: StyleSheet.hairlineWidth },
-  metaRow: {
+  featureMonthly: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
+    gap: 8,
+    minHeight: 40,
+    paddingHorizontal: 14,
+    borderRadius: 14,
+    marginTop: -4,
   },
-  metaItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  monthly: { flexShrink: 1, textAlign: 'right' },
-  completedText: {
-    fontSize: 13,
+
+  // tile
+  tile: { flex: 1, minWidth: 0, borderRadius: 22, padding: 14, gap: 10 },
+  tileTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 },
+  tilePercent: {
     fontFamily: 'Geist_600SemiBold',
     fontWeight: '600',
+    fontSize: 15,
+    lineHeight: 20,
+    fontVariant: ['tabular-nums'],
   },
+  tileName: { fontFamily: 'Geist_600SemiBold', fontWeight: '600', fontSize: 15, lineHeight: 20, marginTop: 2 },
+  tileAmount: { gap: 1 },
+
+  // row
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 22, padding: 16 },
+  rowMid: { flex: 1, minWidth: 0, gap: 6 },
+  rowName: { fontFamily: 'Geist_600SemiBold', fontWeight: '600', fontSize: 16, lineHeight: 21 },
+  rowMeta: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  rowPercent: {
+    fontFamily: 'Geist_600SemiBold',
+    fontWeight: '600',
+    fontSize: 13,
+    lineHeight: 16,
+    fontVariant: ['tabular-nums'],
+  },
+  rowRight: { alignItems: 'flex-end', maxWidth: '38%', gap: 1 },
+  rightText: { textAlign: 'right' },
 });

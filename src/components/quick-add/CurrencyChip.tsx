@@ -11,6 +11,8 @@ export type CurrencyChipProps = {
   onPress: () => void;
   /** Erişilebilirlik etiketi (ör. "Para Birimi"). */
   label: string;
+  /** 'hero': mürekkep kart üstünde koyu hap (heroContainer + açık metin). */
+  tone?: 'default' | 'hero';
 };
 
 /**
@@ -18,8 +20,10 @@ export type CurrencyChipProps = {
  * Dokununca projedeki <PreferencePicker /> alt-sheet'i açılır. Görsel 32pt; hitSlop ile
  * dokunma alanı 44pt'ye tamamlanır.
  */
-export function CurrencyChip({ value, onPress, label }: CurrencyChipProps) {
+export function CurrencyChip({ value, onPress, label, tone = 'default' }: CurrencyChipProps) {
   const { colors } = useTheme();
+  const hero = tone === 'hero';
+  const fg = hero ? colors.onHero : colors.onSurface;
 
   return (
     <View style={styles.wrap}>
@@ -31,13 +35,20 @@ export function CurrencyChip({ value, onPress, label }: CurrencyChipProps) {
         hitSlop={{ top: 6, bottom: 6, left: 8, right: 8 }}
         style={({ pressed }) => [
           styles.chip,
-          { backgroundColor: pressed ? colors.surfaceContainerHighest : colors.surfaceContainerHigh },
+          {
+            backgroundColor: hero
+              ? colors.heroContainer
+              : pressed
+                ? colors.surfaceContainerHigh
+                : colors.surfaceContainer,
+          },
+          hero && pressed && styles.pressed,
         ]}
       >
-        <Text variant="labelSm" style={styles.text}>
+        <Text variant="labelSm" style={[styles.text, { color: fg }]}>
           {value}
         </Text>
-        <Icon name="chevron-down" size={14} color={colors.onSurface} strokeWidth={1.9} />
+        <Icon name="chevron-down" size={14} color={hero ? colors.onHeroVariant : fg} strokeWidth={1.9} />
       </Pressable>
     </View>
   );
@@ -55,6 +66,9 @@ const styles = StyleSheet.create({
     height: 32,
     paddingHorizontal: spacing.md,
     borderRadius: radii.full,
+  },
+  pressed: {
+    opacity: 0.75,
   },
   text: {
     fontFamily: 'Geist_600SemiBold',

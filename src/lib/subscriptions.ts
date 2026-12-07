@@ -203,6 +203,31 @@ export function nextRenewalDate(sub: Subscription, from: Date = new Date()): str
 }
 
 /**
+ * Aboneliğin `from`'dan itibaren sonraki `count` yenilenme tarihi (en yakından, tekrarsız).
+ * Sonraki aramaya bir TAKVİM günü ileriden devam edilir. Eskiden `+24 saat` (ms) ekleniyordu:
+ * DST'nin bittiği 25 saatlik günde yerel gece yarısı + 24 saat = aynı gün 23:00 → aynı tarih
+ * iki kez dönüyor, üçüncü yenilenmenin hatırlatması hiç kurulmuyordu.
+ */
+export function upcomingRenewalDates(
+  sub: Subscription,
+  count: number,
+  from: Date = new Date()
+): string[] {
+  const dates: string[] = [];
+  let cursor = from;
+  for (let i = 0; i < count; i++) {
+    const d = nextRenewalDate(sub, cursor);
+    if (!d) {
+      break;
+    }
+    dates.push(d);
+    const day = fromISODate(d);
+    cursor = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1);
+  }
+  return dates;
+}
+
+/**
  * Para birimi güvenliği (bkz. lib/currencyScope.ts): farklı para birimlerindeki abonelikler
  * ASLA tek toplama karışmaz. Toplam/geçmiş/değişim hesaplayan tüm fonksiyonlar aktif raporlama
  * para birimine filtreler; `currency` parametresi ZORUNLUDUR (opsiyonel olsaydı unutulan bir

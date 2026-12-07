@@ -1,14 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { AmountInput } from '@/components/quick-add/AmountInput';
+import { SubmitButton } from '@/components/quick-add/SubmitButton';
 import { AmountText } from '@/components/ui/AmountText';
 import { Button } from '@/components/ui/Button';
-import { Chip } from '@/components/ui/Chip';
+import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { Screen } from '@/components/ui/Screen';
 import { SheetScreen } from '@/components/ui/SheetScreen';
@@ -30,6 +30,8 @@ import type { Category, CategoryBudget, Currency } from '@/types';
 const CURRENCIES: Currency[] = ['TRY', 'USD', 'EUR'];
 /** Hızlı limit önerileri (tutar alanıyla aynı setValue'yu çağırır). */
 const PRESETS = [1000, 2500, 5000, 10000];
+/** Mürekkep zemin üstünde gider tonu (maket #FF8A7E); önizleme kartı her iki temada koyu. */
+const ON_INK_EXPENSE = '#FF8A7E';
 
 export default function BudgetEditScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -59,7 +61,8 @@ function BudgetEditForm({ editing }: { editing: CategoryBudget | null }) {
   const { data: categories = [] } = useCategories();
   const { data: budgets = [] } = useBudgets();
   // Tek canonical işlem listesinden `select` ile türetilir (analytics ile aynı cache) → ek istek yok.
-  const monthFrom = useMemo(() => startOfMonthISO(), []);
+  // Her render'da hesaplanır: memo'lansaydı ay dönümünde geçen ay takılı kalırdı.
+  const monthFrom = startOfMonthISO();
   const { data: monthTransactions = [] } = useTransactions({ from: monthFrom });
 
   const upsertBudget = useUpsertBudget();
@@ -91,11 +94,10 @@ function BudgetEditForm({ editing }: { editing: CategoryBudget | null }) {
   const currency = watch('currency');
   const busy = upsertBudget.isPending || deleteBudget.isPending;
 
-  // AmountInput metnini kendi state'inde tutar → hazır tutar seçilince yeniden mount edilir.
-  const [amountKey, setAmountKey] = useState(0);
+  // Hazır tutar: yalnızca form değerini günceller. AmountInput dış değer değişimini kendi
+  // metnine yansıtır (yeniden mount YOK → tek tutar metni çizilir, klavye odağı korunur).
   const applyPreset = (value: number) => {
     setValue('amount', value, { shouldValidate: true });
-    setAmountKey((k) => k + 1);
   };
 
   const selectedCategory = categories.find((c) => c.id === categoryId) ?? null;
@@ -164,7 +166,7 @@ function BudgetEditForm({ editing }: { editing: CategoryBudget | null }) {
       title={t(editing ? 'analytics.budgetEdit.editTitle' : 'analytics.budgetEdit.createTitle')}
       footer={
         <>
-          <Button
+          <SubmitButton
             label={t('analytics.budgetEdit.save')}
             loading={upsertBudget.isPending}
             disabled={!isValid || busy}
@@ -206,20 +208,20 @@ function BudgetEditForm({ editing }: { editing: CategoryBudget | null }) {
       </View>
 
       {/* Aylık limit + hazır tutarlar + para birimi */}
-      <View style={[styles.amountCard, { backgroundColor: colors.surfaceContainerLowest }]}>
-        <Text variant="labelMd" color="onSurfaceVariant">
+      <View style={[styles.amountCard, { backgroundColor: colors.background }]}>
+        <Text variant="labelMd" color="onSurfaceVariant" style={styles.regular}>
           {t('analytics.budgetEdit.amountLabel')}
         </Text>
         <Controller
           control={control}
           name="amount"
           render={({ field: { value, onChange } }) => (
-            <AmountInput key={amountKey} value={value} onChange={onChange} currency={currency} locale={locale} size={56} />
+            <AmountInput value={value} onChange={onChange} currency={currency} locale={locale} size={56} />
           )}
         />
-        <View style={styles.chipRow}>
+        <View style={styles.presetRow}>
           {PRESETS.map((p) => (
-            <Chip
+            <ChoicePill
               key={p}
               label={formatCurrency(p, currency, locale).replace(/[.,]00(?=\D*$)/, '')}
               selected={amount === p}
@@ -237,7 +239,7 @@ function BudgetEditForm({ editing }: { editing: CategoryBudget | null }) {
               accessibilityLabel={t('analytics.budgetEdit.currencyLabel')}
             >
               {CURRENCIES.map((c) => (
-                <Chip key={c} label={c} selected={value === c} onPress={() => onChange(c)} />
+                <ChoicePill key={c} label={c} selected={value === c} radio onPress={() => onChange(c)} />
               ))}
             </View>
           )}
@@ -278,19 +280,19 @@ function BudgetEditForm({ editing }: { editing: CategoryBudget | null }) {
               styles.fill,
               {
                 width: `${fillWidth}%`,
-                backgroundColor: status?.isOver ? colors.tertiary : colors.accent,
+                backgroundColor: status?.isOver ? ON_INK_EXPENSE : colors.accent,
               },
             ]}
           />
         </View>
         <View style={styles.previewMeta}>
-          <Text variant="labelSm" style={{ color: colors.onHeroVariant }}>
+          <Text variant="labelSm" style={[styles.previewMetaText, { color: colors.onHeroVariant }]}>
             {t('analytics.budgetEdit.previewUsed', { percent, defaultValue: '%{{percent}} kullanıldı' })}
           </Text>
           {status && amount > 0 ? (
             <Text
               variant="labelSm"
-              style={[styles.previewRemaining, { color: status.isOver ? colors.tertiaryFixedDim : colors.accent }]}
+              style={[styles.previewRemaining, { color: status.isOver ? ON_INK_EXPENSE : colors.accent }]}
             >
               {status.isOver
                 ? t('analytics.budgetItem.overBy', { amount: formatCurrency(status.overAmount, currency, locale) })
@@ -300,6 +302,43 @@ function BudgetEditForm({ editing }: { editing: CategoryBudget | null }) {
         </View>
       </View>
     </SheetScreen>
+  );
+}
+
+/** Hazır tutar / para birimi hapı (maket): seçili mürekkep dolgu + beyaz metin, diğerleri açık gri. */
+function ChoicePill({
+  label,
+  selected,
+  radio = false,
+  onPress,
+}: {
+  label: string;
+  selected: boolean;
+  radio?: boolean;
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole={radio ? 'radio' : 'button'}
+      accessibilityLabel={label}
+      accessibilityState={radio ? { checked: selected, selected } : { selected }}
+      hitSlop={4}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.choice,
+        { backgroundColor: selected ? colors.onSurface : colors.surfaceContainer },
+        pressed && styles.pressed,
+      ]}
+    >
+      <Text
+        variant="labelMd"
+        numberOfLines={1}
+        style={{ color: selected ? colors.surfaceContainerLowest : colors.onSurface }}
+      >
+        {label}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -316,7 +355,6 @@ function CategoryTile({
   locked: boolean;
   onPress: () => void;
 }) {
-  const { colors } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -326,19 +364,11 @@ function CategoryTile({
       onPress={onPress}
       style={({ pressed }) => [styles.tileCell, pressed && styles.pressed]}
     >
-      <View
-        style={[
-          styles.tile,
-          { backgroundColor: active ? colors.accent : colors.surfaceContainerLowest },
-        ]}
-      >
-        <Icon
-          name={(category.icon as IconName) ?? 'more-horizontal'}
-          size={22}
-          color={active ? colors.onAccent : colors.onSurface}
-          strokeWidth={1.9}
-        />
-      </View>
+      <CategoryIcon
+        icon={category.icon}
+        size={52}
+        selected={active}
+      />
       <Text
         variant="labelSm"
         color={active ? 'onSurface' : 'onSurfaceVariant'}
@@ -353,10 +383,11 @@ function CategoryTile({
 
 const styles = StyleSheet.create({
   section: { gap: spacing.md },
+  regular: { fontFamily: 'Geist_400Regular', fontWeight: '400' },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    rowGap: spacing.md + 2,
+    rowGap: 14,
   },
   tileCell: {
     width: '25%',
@@ -364,38 +395,51 @@ const styles = StyleSheet.create({
     gap: spacing.xs + 2,
     paddingHorizontal: 2,
   },
-  tile: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   tileLabel: { textAlign: 'center' },
   tileLabelActive: { fontFamily: 'Geist_600SemiBold', fontWeight: '600' },
   amountCard: {
     alignItems: 'center',
-    gap: spacing.md,
-    paddingTop: spacing.xl - 2,
-    paddingBottom: spacing.lg + 2,
+    gap: 14,
+    paddingTop: 22,
+    paddingBottom: 18,
     paddingHorizontal: spacing.lg,
     borderRadius: radii.xl,
+  },
+  presetRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 6,
   },
   chipRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'center',
-    gap: spacing.sm - 2,
+    gap: spacing.sm,
+  },
+  choice: {
+    height: 36,
+    paddingHorizontal: 14,
+    borderRadius: radii.full,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   preview: {
     gap: spacing.md,
-    padding: spacing.lg + 2,
+    padding: 18,
     borderRadius: radii.xl,
   },
   previewHead: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md - 2,
+    gap: 10,
+  },
+  previewMetaText: {
+    flexShrink: 1,
+    fontFamily: 'Geist_400Regular',
+    fontWeight: '400',
+    fontSize: 13,
+    lineHeight: 18,
   },
   previewIcon: {
     width: 36,
@@ -427,6 +471,8 @@ const styles = StyleSheet.create({
   previewRemaining: {
     fontFamily: 'Geist_600SemiBold',
     fontWeight: '600',
+    fontSize: 13,
+    lineHeight: 18,
   },
   pressed: { opacity: 0.8 },
 });

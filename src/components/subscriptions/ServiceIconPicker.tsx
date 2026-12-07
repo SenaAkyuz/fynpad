@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { BrandTile } from '@/components/ui/BrandTile';
 import type { IconName } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
-import { radii, spacing } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 /**
@@ -43,15 +43,17 @@ export function getServiceIcon(key: string | null): ServiceIconDef {
 export type ServiceIconProps = {
   iconKey: string | null;
   size?: number;
+  /** BrandTile zemini; kâğıt kart üstünde 'white'. */
+  surface?: 'paper' | 'white';
 };
 
 /** Bir icon_key'i görsele çevirir: marka logosu / monogram (BrandTile) ya da çizgi ikon. */
-export function ServiceIcon({ iconKey, size = 48 }: ServiceIconProps) {
+export function ServiceIcon({ iconKey, size = 48, surface }: ServiceIconProps) {
   const def = getServiceIcon(iconKey);
   return def.type === 'brand' ? (
-    <BrandTile brand={def.key} size={size} />
+    <BrandTile brand={def.key} size={size} surface={surface} />
   ) : (
-    <BrandTile fallbackIcon={def.icon} size={size} />
+    <BrandTile fallbackIcon={def.icon} size={size} surface={surface} />
   );
 }
 
@@ -85,9 +87,14 @@ export function ServiceIconPicker({ value, onChange }: ServiceIconPickerProps) {
                 !active && { borderColor: 'transparent' },
               ]}
             >
-              <ServiceIcon iconKey={def.key} size={48} />
+              <ServiceIcon iconKey={def.key} size={52} />
             </View>
-            <Text variant="labelSm" color={active ? 'onSurface' : 'onSurfaceVariant'} numberOfLines={1} style={styles.label}>
+            <Text
+              variant="labelSm"
+              color={active ? 'onSurface' : 'onSurfaceVariant'}
+              numberOfLines={1}
+              style={[styles.label, !active && styles.labelRegular]}
+            >
               {label}
             </Text>
           </Pressable>
@@ -101,20 +108,28 @@ const styles = StyleSheet.create({
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'space-between',
     rowGap: spacing.lg,
   },
   cell: {
-    width: '22%',
+    width: '25%',
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: spacing.xs + 2,
   },
+  // Seçili halka (maket: 2pt boşluk + 2pt mürekkep) karonun DIŞINDA; yerleşimi 52pt'te tutmak için
+  // negatif margin.
   iconWrap: {
-    borderRadius: radii.lg + 2,
+    borderRadius: 20,
     borderWidth: 2,
     padding: 2,
+    margin: -4,
   },
   label: {
     textAlign: 'center',
+    fontFamily: 'Geist_600SemiBold',
+    fontWeight: '600',
+  },
+  labelRegular: {
+    fontFamily: 'Geist_400Regular',
+    fontWeight: '400',
   },
 });

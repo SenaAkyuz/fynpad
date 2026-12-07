@@ -15,6 +15,11 @@ export type SegmentedControlProps = {
   onChange: (value: string) => void;
   /** 'hero': koyu bakiye alanında kullanılan koyu ray + açık seçili hap. */
   tone?: 'default' | 'hero' | 'ink';
+  /**
+   * Ray zemini (hero dışında). 'paper' (varsayılan): kâğıt sayfada #E6E7EA ray.
+   * 'sheet': beyaz sheet içinde #EDEEF0 ray (maket SubscriptionEdit/QuickAdd).
+   */
+  surface?: 'paper' | 'sheet';
 };
 
 const PAD = 4;
@@ -24,7 +29,13 @@ const HEIGHT = 40;
  * Segment seçici: gri ray, seçili segment beyaz hap (hero tonunda koyu ray + açık hap),
  * seçenekler arası yumuşak kayma. Haptik seçim geri bildirimi.
  */
-export function SegmentedControl({ options, value, onChange, tone = 'default' }: SegmentedControlProps) {
+export function SegmentedControl({
+  options,
+  value,
+  onChange,
+  tone = 'default',
+  surface = 'paper',
+}: SegmentedControlProps) {
   const { colors } = useTheme();
   const hero = tone === 'hero';
   const ink = tone === 'ink';
@@ -50,7 +61,16 @@ export function SegmentedControl({ options, value, onChange, tone = 'default' }:
   return (
     <View
       accessibilityRole="tablist"
-      style={[styles.track, { backgroundColor: hero ? colors.heroContainer : colors.surfaceContainerHigh }]}
+      style={[
+        styles.track,
+        {
+          backgroundColor: hero
+            ? colors.heroContainer
+            : surface === 'sheet'
+              ? colors.surfaceContainer
+              : colors.surfaceContainerHigh,
+        },
+      ]}
       onLayout={(e) => setTrackWidth(e.nativeEvent.layout.width)}
     >
       {tileWidth > 0 ? (

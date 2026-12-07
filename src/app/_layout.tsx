@@ -10,6 +10,7 @@ import { useFonts } from 'expo-font';
 import * as Notifications from 'expo-notifications';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
+import { requestTrackingPermissionsAsync } from 'expo-tracking-transparency';
 import { useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -24,6 +25,7 @@ import { useAppLifecycle } from '@/hooks/useAppLifecycle';
 import { useForegroundAppOpenAd } from '@/hooks/useForegroundAppOpenAd';
 import { useSubscriptions } from '@/hooks/useSubscriptions';
 import { transactionsKey } from '@/hooks/useTransactions';
+import { AD_UNIT_IDS } from '@/lib/ads';
 import { getConsentReady } from '@/lib/adsConsent';
 import { fontMap } from '@/lib/fonts';
 import { startNetworkMonitoring, stopNetworkMonitoring } from '@/lib/networkStatus';
@@ -192,6 +194,21 @@ export default function RootLayout() {
         const { canRequestAds } = await getConsentReady();
         if (!canRequestAds) {
           return; // consent kesinleşmedi/reddedildi → hiçbir reklam isteği yapılmaz
+        }
+        // Bu platformda hiç reklam birimi tanımlı değilse (ör. iOS birimleri henüz girilmedi)
+        // SDK'yı başlatma, izin de sorma.
+        if (!Object.values(AD_UNIT_IDS).some(Boolean)) {
+          return;
+        }
+        // iOS: kişiselleştirilmiş reklam için App Tracking Transparency izni. UMP formu izni zaten
+        // sorduysa bu çağrı pencere açmadan mevcut durumu döner. Red → reklamlar kişiselleştirilmeden
+        // gösterilir; uygulama aynı çalışır.
+        if (Platform.OS === 'ios') {
+          try {
+            await requestTrackingPermissionsAsync();
+          } catch {
+            // izin sorulamadıysa reklamlar kişiselleştirilmeden devam eder
+          }
         }
         await mobileAds().initialize();
         initInterstitial();

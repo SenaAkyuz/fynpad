@@ -1,13 +1,16 @@
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { memo, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, SectionList, StyleSheet, View } from 'react-native';
 
 import { AdBannerInline } from '@/components/ads/AdBanner';
+import { DAY_CARD_RADIUS, DayHeader, RowDivider } from '@/components/dashboard/TransactionDayGroup';
+import { TransactionItem } from '@/components/dashboard/TransactionItem';
 import { PreferencePicker } from '@/components/settings/PreferencePicker';
-import { AmountText } from '@/components/ui/AmountText';
 import { Button } from '@/components/ui/Button';
-import { Icon, type IconName } from '@/components/ui/Icon';
+import { CategoryIcon } from '@/components/ui/CategoryIcon';
+import { Icon } from '@/components/ui/Icon';
+import { SectionTitle } from '@/components/ui/ListGroup';
 import { Screen } from '@/components/ui/Screen';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
@@ -15,11 +18,11 @@ import { Text } from '@/components/ui/Text';
 import { useCategories } from '@/hooks/useCategories';
 import { useTransactions } from '@/hooks/useTransactions';
 import { distinctCurrencies } from '@/lib/currencyScope';
-import { formatMonthYear, formatTransactionDate, toISODate } from '@/lib/format';
+import { formatMonthYear, toISODate } from '@/lib/format';
 import { useAppStore } from '@/stores/useAppStore';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
-import type { Category, CategoryKind, Currency, Locale, Transaction } from '@/types';
+import type { CategoryKind, Currency, Transaction } from '@/types';
 
 type KindFilter = 'all' | CategoryKind;
 type DateRange = 'all' | 'thisMonth' | 'thisYear' | 'last30days';
@@ -39,20 +42,21 @@ function computeCutoff(range: Exclude<DateRange, 'all'>): string {
   if (range === 'thisYear') {
     return `${now.getFullYear()}-01-01`;
   }
-  // last30days
+  // last30days: bugün dahil 30 gün → 29 gün geri (30 çıkarmak 31 gün kapsıyordu).
   const d = new Date(now);
-  d.setDate(d.getDate() - 30);
+  d.setDate(d.getDate() - 29);
   return toISODate(d);
 }
 
 /**
- * Tüm İşlemler (Part 13): dashboard "Tümünü Gör" hedefi. Tür / kategori / tarih
- * filtreleri + ay bazlı gruplama. Satıra tap → transaction-edit modal (düzenle/sil).
+ * Tüm İşlemler (Part 13): dashboard "Tümü" hedefi. Tür / kategori / tarih filtreleri +
+ * gün bazlı gruplama (ana sayfadaki gün kartlarıyla aynı tasarım; ay değişince ay başlığı).
+ * Satıra tap → transaction-edit modal (düzenle/sil).
  */
 export default function TransactionsScreen() {
   const { t } = useTranslation();
-  const { colors } = useTheme();
   const router = useRouter();
+  const { colors } = useTheme();
   const locale = useAppStore((s) => s.locale);
 
   const { data: transactions = [] } = useTransactions();
@@ -91,23 +95,36 @@ export default function TransactionsScreen() {
     return [...result].sort((a, b) => b.date.localeCompare(a.date));
   }, [transactions, kindFilter, categoryFilter, dateRange, currencyFilter]);
 
-  // filtered date desc sıralı → ay anahtarları da desc gelir, ay içi de desc kalır.
+  // filtered date desc sıralı → gün anahtarları da desc gelir, gün içi sıra korunur.
+  // Her gün bir SectionList bölümü (sanallaştırma korunur); ayın ilk görünen gününe ay başlığı.
   const sections = useMemo(() => {
     const groups = new Map<string, Transaction[]>();
     for (const tx of filtered) {
-      const key = tx.date.slice(0, 7); // 'YYYY-MM'
-      const arr = groups.get(key);
+      const arr = groups.get(tx.date);
       if (arr) {
         arr.push(tx);
       } else {
-        groups.set(key, [tx]);
+        groups.set(tx.date, [tx]);
       }
     }
-    return Array.from(groups.entries()).map(([key, data]) => ({
-      key,
-      title: formatMonthYear(key, locale),
-      data,
-    }));
+    const monthCounts = new Map<string, number>();
+    for (const tx of filtered) {
+      const m = tx.date.slice(0, 7);
+      monthCounts.set(m, (monthCounts.get(m) ?? 0) + 1);
+    }
+    let prevMonth = '';
+    return Array.from(groups.entries()).map(([key, data], index) => {
+      const month = key.slice(0, 7); // 'YYYY-MM'
+      const newMonth = month !== prevMonth;
+      prevMonth = month;
+      return {
+        key,
+        first: index === 0,
+        monthTitle: newMonth ? formatMonthYear(month, locale) : undefined,
+        monthCount: newMonth ? monthCounts.get(month) ?? 0 : 0,
+        data,
+      };
+    });
   }, [filtered, locale]);
 
   const kindOptions = [
@@ -199,41 +216,57 @@ export default function TransactionsScreen() {
           maxToRenderPerBatch={12}
           windowSize={9}
           renderSectionHeader={({ section }) => (
-            <Text variant="labelMd" color="onSurfaceVariant" style={styles.sectionHeader}>
-              {section.title}
-            </Text>
+            <View
+              style={section.first ? styles.firstGap : section.monthTitle ? styles.monthGap : styles.dayGap}
+            >
+              {section.monthTitle ? (
+                <View style={styles.monthTitle}>
+                  <SectionTitle title={section.monthTitle} meta={String(section.monthCount)} />
+                </View>
+              ) : null}
+              <View style={[styles.dayTop, { backgroundColor: colors.surfaceContainerLowest }]}>
+                <DayHeader date={section.key} items={section.data} locale={locale} />
+              </View>
+            </View>
           )}
           renderItem={({ item, index, section }) => (
-            <TransactionRow
-              transaction={item}
-              category={categoryById.get(item.categoryId)}
-              locale={locale}
-              first={index === 0}
-              last={index === section.data.length - 1}
-              onPress={() =>
-                router.push({
-                  pathname: '/transaction-edit',
-                  params: { id: item.id },
-                })
-              }
-            />
+            <View
+              style={[
+                styles.rowWrap,
+                { backgroundColor: colors.surfaceContainerLowest },
+                index === section.data.length - 1 && styles.rowLast,
+              ]}
+            >
+              <TransactionItem
+                transaction={item}
+                category={categoryById.get(item.categoryId)}
+                locale={locale}
+                onPress={() =>
+                  router.push({
+                    pathname: '/transaction-edit',
+                    params: { id: item.id },
+                  })
+                }
+              />
+            </View>
           )}
-          ItemSeparatorComponent={RowSeparator}
+          ItemSeparatorComponent={RowDivider}
         />
       ) : (
         <View style={styles.empty}>
-          <View style={[styles.emptyIcon, { backgroundColor: colors.surfaceContainer }]}>
-            <Icon name="file-text" size={24} color={colors.onSurface} />
+          {/* Maket "Boş durum": beyaz kart, 56'lık yuvarlak karo, kısa metin. */}
+          <View style={[styles.emptyCard, { backgroundColor: colors.surfaceContainerLowest }]}>
+            <CategoryIcon icon="file-text" size={56} />
+            <Text variant="bodyMd" color="onSurfaceVariant" style={styles.emptyText}>
+              {t('transactions.empty')}
+            </Text>
+            <Button
+              label={t('transactions.clearFilters')}
+              variant="secondary"
+              onPress={clearFilters}
+              style={styles.clearButton}
+            />
           </View>
-          <Text variant="bodyMd" color="onSurfaceVariant" style={styles.emptyText}>
-            {t('transactions.empty')}
-          </Text>
-          <Button
-            label={t('transactions.clearFilters')}
-            variant="secondary"
-            onPress={clearFilters}
-            style={styles.clearButton}
-          />
         </View>
       )}
 
@@ -267,10 +300,13 @@ export default function TransactionsScreen() {
   );
 }
 
-/** Filtre hapı: beyaz + ince kenar; aktifken mürekkep dolgu. Sağda aşağı ok (seçici açar). */
+/**
+ * Filtre hapı (maket): beyaz + ince kenar, mürekkep etiket ve küçük aşağı ok. Seçim etiketin
+ * kendisinde görünür ("Tüm kategoriler" → "Market", "Bu ay"); hap rengi değişmez.
+ */
 function FilterChip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
   const { colors } = useTheme();
-  const fg = active ? colors.onPrimary : colors.onSurface;
+  const fg = colors.onSurface;
   return (
     <Pressable
       accessibilityRole="button"
@@ -278,115 +314,35 @@ function FilterChip({ label, active, onPress }: { label: string; active: boolean
       onPress={onPress}
       style={({ pressed }) => [
         styles.chip,
-        active
-          ? { backgroundColor: colors.primary, borderColor: colors.primary }
-          : {
-              backgroundColor: colors.surfaceContainerLowest,
-              borderColor: colors.outlineVariant,
-            },
+        { backgroundColor: colors.surfaceContainerLowest, borderColor: colors.outlineVariant },
         pressed && { opacity: 0.8 },
       ]}
     >
       <Text variant="labelMd" numberOfLines={1} style={[styles.chipLabel, { color: fg }]}>
         {label}
       </Text>
-      <Icon name="chevron-down" size={16} color={fg} strokeWidth={2} />
+      <Icon name="chevron-down" size={14} color={fg} strokeWidth={1.9} />
     </Pressable>
   );
 }
 
-function RowSeparator() {
-  const { colors } = useTheme();
-  return (
-    <View style={{ backgroundColor: colors.surfaceContainerLowest }}>
-      <View style={[styles.separator, { backgroundColor: colors.outlineVariant }]} />
-    </View>
-  );
-}
-
-type TransactionRowProps = {
-  transaction: Transaction;
-  category?: Category;
-  locale: Locale;
-  first: boolean;
-  last: boolean;
-  onPress: () => void;
-};
-
-/**
- * Liste satırı: yuvarlak nötr ikon + başlık (not / kategori) + "Kategori, tarih" + tutar.
- * Bölümün ilk/son satırı köşeleri yuvarlar → her ay beyaz bir grup gibi görünür (sanallaştırma korunur).
- */
-const TransactionRow = memo(function TransactionRow({
-  transaction,
-  category,
-  locale,
-  first,
-  last,
-  onPress,
-}: TransactionRowProps) {
-  const { t } = useTranslation();
-  const { colors } = useTheme();
-  const income = transaction.kind === 'income';
-  const categoryName = category ? t(category.name) : '';
-  const title = transaction.note ?? categoryName;
-  const date = formatTransactionDate(transaction.date, locale);
-  const subtitle = categoryName ? `${categoryName}, ${date}` : date;
-
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.row,
-        { backgroundColor: colors.surfaceContainerLowest },
-        first && styles.rowFirst,
-        last && styles.rowLast,
-        pressed && { opacity: 0.7 },
-      ]}
-    >
-      <View style={[styles.rowIcon, { backgroundColor: colors.surfaceContainer }]}>
-        <Icon name={(category?.icon as IconName) ?? 'more-horizontal'} size={20} color={colors.onSurface} />
-      </View>
-      <View style={styles.rowTexts}>
-        <View style={styles.rowTitleLine}>
-          <Text variant="labelMd" numberOfLines={1} style={styles.rowTitle}>
-            {title}
-          </Text>
-          {transaction.recurringRuleId ? (
-            <Icon name="repeat" size={14} color={colors.onSurfaceVariant} strokeWidth={2} />
-          ) : null}
-        </View>
-        <Text variant="bodyMd" color="onSurfaceVariant" numberOfLines={1} style={styles.rowSubtitle}>
-          {subtitle}
-        </Text>
-      </View>
-      <AmountText
-        amount={income ? transaction.amount : -transaction.amount}
-        currency={transaction.currency}
-        locale={locale}
-        size={15}
-        signed
-        color={income ? colors.secondary : colors.onSurface}
-      />
-    </Pressable>
-  );
-});
+/** Maket: liste ve filtreler 16'lık sayfa kenar boşluğunda (başlık 20'de kalır). */
+const PAGE_X = 16;
 
 const styles = StyleSheet.create({
   filters: {
-    paddingHorizontal: spacing.containerMargin - 4,
-    paddingBottom: spacing.sm,
-    gap: spacing.lg,
+    paddingHorizontal: PAGE_X,
+    paddingTop: 2,
+    gap: 18,
   },
   chipScroll: {
-    marginHorizontal: -(spacing.containerMargin - 4),
+    marginHorizontal: -PAGE_X,
     flexGrow: 0,
   },
   chipRow: {
     flexDirection: 'row',
     gap: spacing.sm,
-    paddingHorizontal: spacing.containerMargin - 4,
+    paddingHorizontal: PAGE_X,
   },
   chip: {
     flexDirection: 'row',
@@ -402,79 +358,54 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   listContent: {
-    paddingHorizontal: spacing.containerMargin - 4,
+    paddingHorizontal: PAGE_X,
     paddingBottom: spacing.xl,
   },
-  sectionHeader: {
-    paddingTop: spacing.lg + 2,
-    paddingBottom: spacing.sm,
-    paddingHorizontal: spacing.xs,
+  firstGap: {
+    paddingTop: 14,
   },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
+  monthGap: {
+    paddingTop: 26,
   },
-  rowFirst: {
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+  dayGap: {
+    paddingTop: 10,
+  },
+  monthTitle: {
+    paddingTop: 4,
+    paddingBottom: spacing.md,
+  },
+  dayTop: {
+    borderTopLeftRadius: DAY_CARD_RADIUS,
+    borderTopRightRadius: DAY_CARD_RADIUS,
+  },
+  rowWrap: {
+    overflow: 'hidden',
   },
   rowLast: {
-    borderBottomLeftRadius: 20,
-    borderBottomRightRadius: 20,
-  },
-  rowIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  rowTexts: {
-    flex: 1,
-    minWidth: 0,
-    gap: 2,
-  },
-  rowTitleLine: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  rowTitle: {
-    flexShrink: 1,
-    fontSize: 15,
-    lineHeight: 20,
-  },
-  rowSubtitle: {
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  separator: {
-    height: StyleSheet.hairlineWidth,
-    marginLeft: 70,
+    borderBottomLeftRadius: DAY_CARD_RADIUS,
+    borderBottomRightRadius: DAY_CARD_RADIUS,
+    paddingBottom: 4,
   },
   empty: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: spacing.xl,
-    gap: spacing.md,
+    paddingHorizontal: PAGE_X,
+    paddingTop: 18,
   },
-  emptyIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+  emptyCard: {
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 10,
+    paddingVertical: 28,
+    paddingHorizontal: 20,
+    borderRadius: 20,
   },
   emptyText: {
     textAlign: 'center',
-    lineHeight: 22,
+    fontSize: 14,
+    lineHeight: 20,
   },
   clearButton: {
     marginTop: spacing.sm,
     paddingHorizontal: spacing.xl,
+    minHeight: 44,
   },
 });

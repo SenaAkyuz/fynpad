@@ -1,6 +1,5 @@
-import { useFocusEffect, useRouter } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import { useCallback, useMemo, useState } from 'react';
+import { useRouter } from 'expo-router';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,9 +18,10 @@ import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
 import { useCategories } from '@/hooks/useCategories';
+import { useScreenStatusBar } from '@/hooks/useScreenStatusBar';
 import { useProfile } from '@/hooks/useProfile';
 import { useTransactions } from '@/hooks/useTransactions';
-import { getPeriodRange } from '@/lib/period';
+import { getPeriodRange, getPreviousPeriod } from '@/lib/period';
 import { distinctCurrencies, filterByCurrency, hasOtherCurrencies } from '@/lib/currencyScope';
 import { getBreakdown, getTotals } from '@/lib/transactions';
 import { useAppStore } from '@/stores/useAppStore';
@@ -63,7 +63,12 @@ export default function DashboardScreen() {
   );
   const recent = useMemo(() => transactions.slice(0, 10), [transactions]);
 
-  const trendPercent = totals.income > 0 ? (totals.net / totals.income) * 100 : 0;
+  // Gerçek trend: bu dönemin neti, bir önceki eşit dönemin netine göre (% değişim). Önceki dönem
+  // neti 0 ise (veri yok) yüzde anlamsızdır → çip gizlenir.
+  const prevRange = useMemo(() => getPeriodRange(getPreviousPeriod(filter)), [filter]);
+  const { data: prevTransactions = [] } = useTransactions(prevRange);
+  const prevNet = useMemo(() => getTotals(prevTransactions, currency).net, [prevTransactions, currency]);
+  const trendPercent = prevNet !== 0 ? ((totals.net - prevNet) / Math.abs(prevNet)) * 100 : null;
   const hasTransactions = transactions.length > 0;
   const hasCurrencyTransactions = filterByCurrency(transactions, currency).length > 0;
 
@@ -73,17 +78,10 @@ export default function DashboardScreen() {
 
   // Koyu hero durum çubuğunun altına uzanır → bu sekme odaktayken açık (light) durum çubuğu.
   // Sekmeler mount'ta kaldığı için yalnızca odaktayken render edilir; çıkınca kök ayarına döner.
-  const [focused, setFocused] = useState(false);
-  useFocusEffect(
-    useCallback(() => {
-      setFocused(true);
-      return () => setFocused(false);
-    }, [])
-  );
+  useScreenStatusBar('light');
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
-      {focused ? <StatusBar style="light" /> : null}
 
       <ScrollView
         style={styles.flex}
@@ -103,9 +101,9 @@ export default function DashboardScreen() {
                 balance={totals.net}
                 currency={currency}
                 locale={locale}
-                trendPercent={trendPercent}
+                trendPercent={trendPercent ?? 0}
                 trendLabel={t(`dashboard.trend.${trendKey}`)}
-                showTrend={hasCurrencyTransactions}
+                showTrend={hasCurrencyTransactions && trendPercent !== null}
                 periodNav={<HeroPeriodNav controls={period} />}
                 accessory={
                   <HeroCurrencyPills
@@ -151,14 +149,18 @@ export default function DashboardScreen() {
               total={breakdown.total}
               currency={currency}
               locale={locale}
+              // Yalnızca gerçekten dışarıda kalan işlem varsa göster (bkz. lib/currencyScope.ts).
+              // Ekranda tek kısa satır; uzun açıklama ekran okuyucuya kalır.
+              note={
+                hasExcludedCurrencies
+                  ? t('dashboard.currencyNoteShort', {
+                      defaultValue: 'Yalnızca {{currency}} işlemleri',
+                      currency,
+                    })
+                  : undefined
+              }
+              noteAccessibilityLabel={t('dashboard.currencyNote', { currency })}
             />
-
-            {/* Yalnızca gerçekten dışarıda kalan işlem varsa göster (bkz. lib/currencyScope.ts). */}
-            {hasExcludedCurrencies ? (
-              <Text variant="labelSm" color="onSurfaceVariant" style={styles.note}>
-                {t('dashboard.currencyNote', { currency })}
-              </Text>
-            ) : null}
 
             {hasTransactions && !hasCurrencyTransactions ? (
               // Seçili para biriminde bu dönem veri yok. Para birimi seçici artık üstte görünür
@@ -182,6 +184,13 @@ export default function DashboardScreen() {
 
         {period.pickerModal}
       </ScrollView>
+
+      {/* Durum çubuğu şeridi: sayfa yukarı kaydırıldığında açık saat/pil ikonları kâğıt zeminde
+          kaybolmasın diye durum çubuğunun arkası her zaman koyu kalır. */}
+      <View
+        pointerEvents="none"
+        style={[styles.statusStrip, { height: insets.top, backgroundColor: colors.hero }]}
+      />
 
       {/* Banner: tab bar'ın üstünde sabit (scroll dışında). */}
       <View style={[styles.adBanner, { bottom: insets.bottom + 80 }]} pointerEvents="box-none">
@@ -220,6 +229,7 @@ const SHEET_RADIUS = 28;
 const CONTENT_MAX_WIDTH = 600;
 
 const styles = StyleSheet.create({
+  statusStrip: { position: 'absolute', top: 0, left: 0, right: 0 },
   root: {
     flex: 1,
   },
@@ -276,7 +286,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     paddingHorizontal: spacing.lg,
     paddingTop: 22,
-    gap: 22,
+    gap: 26,
   },
   note: {
     paddingHorizontal: spacing.xs,

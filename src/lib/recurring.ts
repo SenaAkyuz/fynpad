@@ -92,7 +92,40 @@ export type RecurringRuleInput = {
  * RPC: oturum kullanıcısının kurallarını p_target_date'e kadar işler (auth.uid() implicit).
  * Idempotent — aynı (rule, date) için ikinci kez transaction üretmez. Üretilen sayıyı döner.
  */
+/** Bu oturumda sunucuya bildirilen saat dilimi (her açılışta bir kez; değişince yeniden). */
+let syncedTimezone: string | null = null;
+
+function deviceTimezone(): string | null {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * 0016: sunucu, tekrarlayan işlemlerin sınırını kullanıcının YEREL bugününe göre çizer
+ * (profiles.timezone). Cihazın IANA saat dilimini bildir; hata (ör. migration henüz yok,
+ * ağ) sessizce yutulur — sunucu o durumda UTC'ye düşer, davranış eskisi gibi kalır.
+ */
+export async function syncTimezone(): Promise<void> {
+  const tz = deviceTimezone();
+  if (!tz || tz === syncedTimezone) return;
+  try {
+    const { error } = await supabase.rpc('set_my_timezone', { p_timezone: tz });
+    if (!error) syncedTimezone = tz;
+  } catch {
+    /* sessiz */
+  }
+}
+
+/** Test yardımcı: oturum içi önbelleği sıfırla. */
+export function __resetTimezoneSyncForTests(): void {
+  syncedTimezone = null;
+}
+
 export async function processRecurringRules(targetDate?: string): Promise<number> {
+  await syncTimezone();
   const { data, error } = await supabase.rpc('process_my_recurring_rules', {
     p_target_date: targetDate ?? toISODate(new Date()),
   });

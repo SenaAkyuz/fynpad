@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { RecurringRuleEditModal } from '@/components/recurring/RecurringRuleEditModal';
 import { RecurringRuleItem, recurringRuleTitle } from '@/components/recurring/RecurringRuleItem';
 import { AmountText } from '@/components/ui/AmountText';
+import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { Icon } from '@/components/ui/Icon';
 import { ListGroup, SectionTitle } from '@/components/ui/ListGroup';
 import { Screen } from '@/components/ui/Screen';
@@ -28,6 +29,10 @@ const MONTHLY_FACTOR: Record<RecurringFrequency, number> = {
   monthly: 1,
   yearly: 1 / 12,
 };
+
+/** Mürekkep zemin üstünde okunur gelir / gider tonları (maket). */
+const ON_INK_INCOME = '#5BD68B';
+const ON_INK_EXPENSE = '#FF8A7E';
 
 /** "Yaklaşan" şeridinde gösterilecek en fazla kart. */
 const UPCOMING_LIMIT = 8;
@@ -108,8 +113,8 @@ export default function RecurringRulesScreen() {
           currency={overview.currency}
           locale={locale}
           size={14}
-          color={positive ? colors.accent : colors.tertiaryFixedDim}
-          dimColor={positive ? colors.accent : colors.tertiaryFixedDim}
+          color={positive ? colors.accent : ON_INK_EXPENSE}
+          dimColor={positive ? colors.accent : ON_INK_EXPENSE}
         />
         {after}
       </Text>
@@ -145,7 +150,7 @@ export default function RecurringRulesScreen() {
                   <View style={styles.heroRow}>
                     <View style={styles.heroStat}>
                       <View style={styles.heroLabel}>
-                        <Icon name="arrow-down" size={14} color={colors.onHeroVariant} strokeWidth={2} />
+                        <Icon name="arrow-down" size={15} color={ON_INK_INCOME} strokeWidth={1.9} />
                         <Text variant="bodyMd" style={[styles.small, { color: colors.onHeroVariant }]}>
                           {t('transactions.filters.income')}
                         </Text>
@@ -161,7 +166,7 @@ export default function RecurringRulesScreen() {
                     </View>
                     <View style={styles.heroStat}>
                       <View style={styles.heroLabel}>
-                        <Icon name="arrow-up" size={14} color={colors.onHeroVariant} strokeWidth={2} />
+                        <Icon name="arrow-up" size={15} color={ON_INK_EXPENSE} strokeWidth={1.9} />
                         <Text variant="bodyMd" style={[styles.small, { color: colors.onHeroVariant }]}>
                           {t('transactions.filters.expense')}
                         </Text>
@@ -190,7 +195,7 @@ export default function RecurringRulesScreen() {
                         <View
                           style={{
                             flex: overview.expense,
-                            backgroundColor: colors.tertiaryFixedDim,
+                            backgroundColor: ON_INK_EXPENSE,
                           }}
                         />
                       ) : null}
@@ -317,9 +322,7 @@ export default function RecurringRulesScreen() {
             </>
           ) : (
             <View style={[styles.empty, { backgroundColor: colors.surfaceContainerLowest }]}>
-              <View style={[styles.emptyIcon, { backgroundColor: colors.surfaceContainer }]}>
-                <Icon name="repeat" size={24} color={colors.onSurface} />
-              </View>
+              <CategoryIcon icon="repeat" selected size={56} />
               <Text variant="bodyMd" color="onSurfaceVariant" style={styles.emptyText}>
                 {t('recurring.listEmpty')}
               </Text>
@@ -345,7 +348,7 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.stackLg,
   },
   content: {
-    paddingHorizontal: spacing.containerMargin - 4,
+    paddingHorizontal: spacing.lg,
     paddingTop: spacing.xs,
     gap: 22,
   },
@@ -387,11 +390,11 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   upcomingScroll: {
-    marginHorizontal: -(spacing.containerMargin - 4),
+    marginHorizontal: -spacing.lg,
   },
   upcomingRow: {
     gap: 10,
-    paddingHorizontal: spacing.containerMargin - 4,
+    paddingHorizontal: spacing.lg,
   },
   dateCard: {
     width: 136,
@@ -435,17 +438,10 @@ const styles = StyleSheet.create({
   },
   empty: {
     alignItems: 'center',
-    gap: spacing.md,
+    gap: 10,
     paddingVertical: 28,
     paddingHorizontal: spacing.lg + 4,
     borderRadius: radii.xl - 4,
-  },
-  emptyIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: radii.full,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   emptyText: {
     textAlign: 'center',

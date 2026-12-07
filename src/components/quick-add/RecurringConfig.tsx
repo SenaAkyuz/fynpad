@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Switch, View } from 'react-native';
 
 import { DateRow } from '@/components/quick-add/DateRow';
-import { Chip } from '@/components/ui/Chip';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { fromISODate, toISODate } from '@/lib/format';
@@ -32,8 +31,9 @@ const DAYS = Array.from({ length: 30 }, (_, i) => i + 1); // 1..30, 31 = "Son g�
 const LAST_DAY = 31;
 
 /**
- * Tekrarlama yapılandırması — recurring toggle açıkken görünür (QuickAddRecurring tasarımı):
- * sıklık hapları, ayın günü ızgarası, başlangıç/süresiz/bitiş beyaz grubu.
+ * Tekrarlama yapılandırması — recurring toggle açıkken görünür (QuickAddRecurring maketi):
+ * #EDEEF0 sıklık hapları (seçili mürekkep), #F2F3F5 ayın günü ızgarası, #F2F3F5 grupta
+ * başlangıç / süresiz / bitiş satırları (18pt soluk ikonlar).
  * Sıklığa göre koşullu picker: weekly→gün, monthly→ayın günü, yearly→ay + gün.
  */
 export function RecurringConfig({ value, onChange, locale }: RecurringConfigProps) {
@@ -72,13 +72,7 @@ export function RecurringConfig({ value, onChange, locale }: RecurringConfigProp
       style={({ pressed }) => [
         styles.dayCell,
         { width: cell * span + DAY_GAP * (span - 1) },
-        active
-          ? { backgroundColor: colors.primary }
-          : {
-              backgroundColor: colors.surfaceContainerLowest,
-              borderColor: colors.outlineVariant,
-              borderWidth: StyleSheet.hairlineWidth,
-            },
+        { backgroundColor: active ? colors.primary : colors.background },
         pressed && styles.pressed,
       ]}
     >
@@ -100,7 +94,7 @@ export function RecurringConfig({ value, onChange, locale }: RecurringConfigProp
         <Text variant="labelMd">{t('recurring.frequency')}</Text>
         <View style={styles.chips}>
           {FREQUENCIES.map((f) => (
-            <Chip
+            <Pill
               key={f.value}
               label={t(f.labelKey)}
               selected={value.frequency === f.value}
@@ -116,7 +110,7 @@ export function RecurringConfig({ value, onChange, locale }: RecurringConfigProp
           <Text variant="labelMd">{t('recurring.dayOfWeek')}</Text>
           <View style={styles.chips}>
             {WEEKDAYS.map((d) => (
-              <Chip
+              <Pill
                 key={d}
                 label={t(`recurring.weekdays.${d}`)}
                 selected={value.dayOfWeek === d}
@@ -133,7 +127,7 @@ export function RecurringConfig({ value, onChange, locale }: RecurringConfigProp
           <Text variant="labelMd">{t('recurring.monthOfYear')}</Text>
           <View style={styles.chips}>
             {MONTHS.map((m) => (
-              <Chip
+              <Pill
                 key={m}
                 label={t(`recurring.months.${m}`)}
                 selected={value.monthOfYear === m}
@@ -172,7 +166,7 @@ export function RecurringConfig({ value, onChange, locale }: RecurringConfigProp
       ) : null}
 
       {/* Başlangıç / Süresiz / Bitiş — beyaz grup */}
-      <View style={[styles.group, { backgroundColor: colors.surfaceContainerLowest }]}>
+      <View style={[styles.group, { backgroundColor: colors.background }]}>
         <DateRow
           grouped
           label={t('recurring.startDate')}
@@ -187,7 +181,7 @@ export function RecurringConfig({ value, onChange, locale }: RecurringConfigProp
         <View style={[styles.divider, { backgroundColor: colors.outlineVariant }]} />
         {/* Bitiş — "Süresiz" toggle; kapalıyken date picker */}
         <View style={styles.endRow}>
-          <Icon name="rotate-ccw" size={18} color={colors.onSurfaceVariant} strokeWidth={1.9} />
+          <Icon name="repeat" size={18} color={colors.onSurfaceVariant} strokeWidth={1.9} />
           <Text variant="labelMd" style={styles.endLabel} numberOfLines={1}>
             {t('recurring.noEndDate')}
           </Text>
@@ -215,6 +209,27 @@ export function RecurringConfig({ value, onChange, locale }: RecurringConfigProp
         ) : null}
       </View>
     </View>
+  );
+}
+
+/** Sıklık / gün hapı (maket: 36pt, #EDEEF0 zemin, seçili mürekkep + beyaz metin, 14/500). */
+function Pill({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.pill,
+        { backgroundColor: selected ? colors.primary : colors.surfaceContainer },
+        pressed && styles.pressed,
+      ]}
+    >
+      <Text variant="labelMd" numberOfLines={1} style={{ color: selected ? colors.onPrimary : colors.onSurface }}>
+        {label}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -255,6 +270,13 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: DAY_GAP,
   },
+  pill: {
+    height: 36,
+    paddingHorizontal: 14,
+    borderRadius: radii.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   dayCell: {
     height: 38,
     borderRadius: radii.md,
@@ -266,7 +288,7 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   group: {
-    borderRadius: radii.xl - 4,
+    borderRadius: 18,
     overflow: 'hidden',
   },
   divider: {

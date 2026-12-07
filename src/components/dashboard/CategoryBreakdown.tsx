@@ -1,12 +1,16 @@
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { AmountText } from '@/components/ui/AmountText';
+import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { DonutChart } from '@/components/ui/DonutChart';
+import { Icon } from '@/components/ui/Icon';
 import { SectionTitle } from '@/components/ui/ListGroup';
 import { Text } from '@/components/ui/Text';
 import { formatCompactCurrency } from '@/lib/format';
 import type { BreakdownSegment } from '@/lib/transactions';
+import { CHART_SEQUENCE, chartColor, getTone, toneNameForColor, type Tone, type ToneName } from '@/theme/tones';
 import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Currency, Locale } from '@/types';
@@ -16,51 +20,145 @@ export type CategoryBreakdownProps = {
   total: number;
   currency: Currency;
   locale: Locale;
+  /**
+   * Kartın altında tek satırlık soluk not (info ikonlu), ör. çoklu para birimi kapsamı.
+   * `noteAccessibilityLabel` ekran okuyucuya uzun açıklamayı verir.
+   */
+  note?: string;
+  noteAccessibilityLabel?: string;
 };
 
+/**
+ * Kategori renklerini MoneyPad tonlarına eşler; aynı ton ikinci kez gelirse CHART_SEQUENCE
+ * sırasındaki ilk kullanılmamış tona düşer (grafikte yan yana iki segment aynı renk olmasın).
+ */
+export function distinctTones(colorsList: (string | null | undefined)[], dark: boolean): Tone[] {
+  const used = new Set<ToneName>();
+  return colorsList.map((c) => {
+    let name = toneNameForColor(c);
+    if (used.has(name)) {
+      name = CHART_SEQUENCE.find((n) => !used.has(n)) ?? name;
+    }
+    used.add(name);
+    return getTone(name, dark);
+  });
+}
+
+/** Yüzde metni: tr "%12", en "12%"; sıfırdan büyük ama 1'in altı "<1". */
+export function formatPercent(value: number, locale: Locale): string {
+  const n = value > 0 && value < 1 ? '<1' : `${Math.round(value)}`;
+  return locale === 'tr' ? `%${n}` : `${n}%`;
+}
+
+const DONUT_SIZE = 112;
 const DONUT_STROKE = 14;
 
-/** Harcama dağılımı: başlık + beyaz kartta ince donut (solda) ve lejant (sağda). */
-export function CategoryBreakdown({ segments, total, currency, locale }: CategoryBreakdownProps) {
+/**
+ * Harcama dağılımı (maket): beyaz kartta solda 112'lik donut (sıra renkleri: mürekkep, lime, gri…),
+ * sağda lejant (çerçeveli nokta, ad, tutar). Renkler kategori renginden değil sıradan gelir
+ * (chartColor); dar ekranlarda ad kısalır, tutar sığdırılır.
+ */
+export function CategoryBreakdown({
+  segments,
+  total,
+  currency,
+  locale,
+  note,
+  noteAccessibilityLabel,
+}: CategoryBreakdownProps) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
-  const { width } = useWindowDimensions();
-  // Dar telefonlarda (≤360) lejanta yer kalsın diye donut biraz küçülür.
-  const donutSize = width < 360 ? 96 : 112;
+  const { colors, resolved } = useTheme();
+  const dark = resolved === 'dark';
+  const highlight = getTone('sky', dark);
+  // segments büyükten küçüğe sıralı gelir (getBreakdown); "Diğer" kovası her zaman sonda.
+  const top = total > 0 ? segments[0] : undefined;
+  const topLabel = top
+    ? t('dashboard.topCategory', {
+        defaultValue: 'En çok: {{name}} {{percent}}',
+        name: t(top.name),
+        percent: formatPercent(top.percent, locale),
+      })
+    : '';
+
+  const sliceColors = useMemo(() => segments.map((_, i) => chartColor(i, dark)), [segments, dark]);
+  const totalText = formatCompactCurrency(total, currency, locale);
 
   return (
     <View style={styles.section}>
       <SectionTitle title={t('dashboard.spendingBreakdown')} />
 
       <View style={[styles.card, { backgroundColor: colors.surfaceContainerLowest }]}>
+        {top ? (
+          <View
+            style={[styles.highlight, { backgroundColor: highlight.bg }]}
+            accessible
+            accessibilityLabel={topLabel}
+          >
+            <Icon name="trending-up" size={14} color={highlight.fg} strokeWidth={2.2} />
+            <Text numberOfLines={1} style={[styles.highlightText, { color: highlight.fg }]}>
+              {topLabel}
+            </Text>
+          </View>
+        ) : null}
         {total > 0 ? (
           <View style={styles.body}>
             <DonutChart
-              segments={segments.map((s) => ({ value: s.total, color: s.color, label: s.name }))}
-              size={donutSize}
+              segments={segments.map((s, i) => ({ value: s.total, color: sliceColors[i], label: s.categoryId }))}
+              size={DONUT_SIZE}
               strokeWidth={DONUT_STROKE}
+              centerLabel={totalText}
               centerSubLabel={t('dashboard.total')}
-              centerLabel={formatCompactCurrency(total, currency, locale)}
+              accessibilityLabel={`${t('dashboard.spendingBreakdown')}: ${totalText}`}
             />
 
             <View style={styles.legend}>
-              {segments.map((s) => (
-                <View key={s.categoryId} style={styles.legendRow}>
-                  <View style={[styles.dot, { backgroundColor: s.color, borderColor: colors.outlineVariant }]} />
-                  <Text variant="labelMd" numberOfLines={1} style={styles.legendName}>
+              {segments.map((s, i) => (
+                <View
+                  key={s.categoryId}
+                  style={styles.legendRow}
+                  accessible
+                  accessibilityLabel={`${t(s.name)}, ${formatPercent(s.percent, locale)}`}
+                >
+                  <View
+                    style={[styles.dot, { backgroundColor: sliceColors[i], borderColor: colors.outlineVariant }]}
+                  />
+                  <Text numberOfLines={1} style={[styles.legendName, { color: colors.onSurface }]}>
                     {t(s.name)}
                   </Text>
-                  <AmountText amount={s.total} currency={currency} locale={locale} size={14} weight="500" />
+                  <AmountText
+                    amount={s.total}
+                    currency={currency}
+                    locale={locale}
+                    size={14}
+                    weight="500"
+                    color={colors.onSurface}
+                    dimColor={colors.onSurface}
+                    hideDecimals
+                    shrinkToFit
+                    style={styles.legendAmount}
+                  />
                 </View>
               ))}
             </View>
           </View>
         ) : (
-          <Text variant="bodyMd" color="onSurfaceVariant" style={styles.empty}>
-            {t('dashboard.emptyChart')}
-          </Text>
+          <View style={styles.empty}>
+            <CategoryIcon icon="wallet" size={48} />
+            <Text variant="bodyMd" color="onSurfaceVariant" style={styles.emptyText}>
+              {t('dashboard.emptyChart')}
+            </Text>
+          </View>
         )}
       </View>
+
+      {note ? (
+        <View style={styles.note} accessible accessibilityLabel={noteAccessibilityLabel ?? note}>
+          <Icon name="info" size={13} color={colors.onSurfaceVariant} strokeWidth={2} />
+          <Text variant="labelSm" color="onSurfaceVariant" numberOfLines={1} style={styles.noteText}>
+            {note}
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -72,6 +170,34 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: 20,
     padding: spacing.lg,
+  },
+  highlight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    maxWidth: '100%',
+    gap: 6,
+    height: 28,
+    paddingHorizontal: 10,
+    borderRadius: 14,
+    marginBottom: 14,
+  },
+  highlightText: {
+    flexShrink: 1,
+    fontFamily: 'Geist_500Medium',
+    fontWeight: '500',
+    fontSize: 13,
+    lineHeight: 17,
+  },
+  note: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 4,
+    marginTop: -4,
+  },
+  noteText: {
+    flexShrink: 1,
   },
   body: {
     flexDirection: 'row',
@@ -92,6 +218,13 @@ const styles = StyleSheet.create({
     flex: 1,
     fontFamily: 'Geist_400Regular',
     fontWeight: '400',
+    fontSize: 14,
+    lineHeight: 18,
+  },
+  legendAmount: {
+    flexShrink: 1,
+    maxWidth: '55%',
+    textAlign: 'right',
   },
   dot: {
     width: 10,
@@ -100,7 +233,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   empty: {
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.lg,
+  },
+  emptyText: {
     textAlign: 'center',
-    paddingVertical: spacing.xl,
   },
 });

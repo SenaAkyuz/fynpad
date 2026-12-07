@@ -1,14 +1,20 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
-import { AuthLink, AuthShell, FormBanner, OtpCodeInput } from '@/components/auth/AuthShell';
+import {
+  AuthLink,
+  AuthShell,
+  AuthTextInput,
+  FormBanner,
+  OtpCodeInput,
+} from '@/components/auth/AuthShell';
 import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
-import { TextInput } from '@/components/ui/TextInput';
+import { useResendCooldown } from '@/hooks/useResendCooldown';
 import { sendPasswordResetEmail, verifyPasswordResetOtp } from '@/lib/auth';
 import { resetPasswordOtpSchema, type ResetPasswordOtpForm } from '@/lib/validation';
 import { useNetworkStore } from '@/stores/useNetworkStore';
@@ -16,8 +22,10 @@ import { useNetworkStore } from '@/stores/useNetworkStore';
 export default function ResetPasswordOtpScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { email } = useLocalSearchParams<{ email: string }>();
+  const { email: emailParam } = useLocalSearchParams<{ email?: string }>();
+  const email = typeof emailParam === 'string' ? emailParam.trim() : '';
   const isOnline = useNetworkStore((s) => s.isOnline);
+  const cooldown = useResendCooldown();
 
   const [formError, setFormError] = useState('');
   const [info, setInfo] = useState('');
@@ -33,13 +41,19 @@ export default function ResetPasswordOtpScreen() {
     defaultValues: { token: '', password: '', confirmPassword: '' },
   });
 
+  // E-posta parametresi yoksa (deep link / state kaybı) API'ye '' gönderme → başa dön.
+  useEffect(() => {
+    if (!email) router.replace('/(auth)/forgot-password');
+  }, [email, router]);
+
   const onSubmit = async (values: ResetPasswordOtpForm) => {
+    if (!email) return;
     setFormError('');
     setInfo('');
     setLoading(true);
     // verifyOtp → recovery session → updateUser tek adımda (lib/auth).
     const res = await verifyPasswordResetOtp({
-      email: email ?? '',
+      email,
       token: values.token,
       newPassword: values.password,
     });
@@ -54,22 +68,26 @@ export default function ResetPasswordOtpScreen() {
   };
 
   const handleResend = async () => {
+    if (!email || cooldown.remaining > 0) return;
     setFormError('');
     setInfo('');
     setResending(true);
-    const res = await sendPasswordResetEmail({ email: email ?? '' });
+    const res = await sendPasswordResetEmail({ email });
     setResending(false);
     if (res.success) {
+      cooldown.start();
       setInfo(t('auth.resetPasswordOtp.otpResent'));
     } else {
       setFormError(t(res.errorKey));
     }
   };
 
+  if (!email) return null;
+
   return (
     <AuthShell
       title={t('auth.resetPasswordOtp.title')}
-      subtitle={t('auth.resetPasswordOtp.subtitle', { email: email ?? '' })}
+      subtitle={t('auth.resetPasswordOtp.subtitle', { email })}
     >
       <FormBanner tone="error" message={formError} />
       <FormBanner tone="info" message={info} />
@@ -92,7 +110,7 @@ export default function ResetPasswordOtpScreen() {
         control={control}
         name="password"
         render={({ field: { onChange, onBlur, value } }) => (
-          <TextInput
+          <AuthTextInput
             label={t('auth.resetPasswordOtp.newPasswordLabel')}
             placeholder={t('auth.resetPasswordOtp.newPasswordPlaceholder')}
             value={value}
@@ -109,7 +127,7 @@ export default function ResetPasswordOtpScreen() {
         control={control}
         name="confirmPassword"
         render={({ field: { onChange, onBlur, value } }) => (
-          <TextInput
+          <AuthTextInput
             label={t('auth.resetPasswordOtp.confirmPasswordLabel')}
             placeholder={t('auth.resetPasswordOtp.confirmPasswordPlaceholder')}
             value={value}
@@ -138,10 +156,14 @@ export default function ResetPasswordOtpScreen() {
       <View style={styles.linkWrap}>
         <AuthLink
           label={
-            resending ? t('auth.resetPasswordOtp.resending') : t('auth.resetPasswordOtp.resend')
+            resending
+              ? t('auth.resetPasswordOtp.resending')
+              : cooldown.remaining > 0
+                ? t('auth.resendIn', { seconds: cooldown.remaining })
+                : t('auth.resetPasswordOtp.resend')
           }
           onPress={handleResend}
-          disabled={!isOnline || resending || loading}
+          disabled={!isOnline || resending || loading || cooldown.remaining > 0}
           style={styles.strongLink}
         />
       </View>

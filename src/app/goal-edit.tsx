@@ -1,17 +1,15 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
+import { PlatformDatePicker } from '@/components/ui/PlatformDatePicker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Alert, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Modal, Pressable, StyleSheet, View } from 'react-native';
 
-import { GoalIconPicker, getGoalIcon } from '@/components/goals/GoalIconPicker';
+import { GoalIconPicker } from '@/components/goals/GoalIconPicker';
 import { AmountInput } from '@/components/quick-add/AmountInput';
-import { SettingsToggle } from '@/components/settings/SettingsToggle';
-import { AmountText } from '@/components/ui/AmountText';
+import { SubmitButton } from '@/components/quick-add/SubmitButton';
 import { Button } from '@/components/ui/Button';
-import { Chip } from '@/components/ui/Chip';
 import { Icon } from '@/components/ui/Icon';
 import { ListGroup } from '@/components/ui/ListGroup';
 import { Screen } from '@/components/ui/Screen';
@@ -28,7 +26,7 @@ import {
   useUpdateGoal,
 } from '@/hooks/useGoals';
 import { useProfile } from '@/hooks/useProfile';
-import { formatAbsoluteDate, formatCurrency, fromISODate, toISODate } from '@/lib/format';
+import { formatAbsoluteDate, formatCurrency, toISODate } from '@/lib/format';
 import { maybeShowInterstitial } from '@/lib/interstitialAd';
 import { goalSchema, type GoalForm } from '@/lib/validation';
 import { useAppStore } from '@/stores/useAppStore';
@@ -104,10 +102,6 @@ function GoalEditForm({ editing }: { editing: Goal | null }) {
 
   const currency = watch('currency');
   const targetDate = watch('targetDate');
-  const name = watch('name');
-  const iconKey = watch('iconKey');
-  const targetAmount = watch('targetAmount');
-  const currentAmount = watch('currentAmount');
 
   // +/- birikim dialog'u (Alert.prompt cross-platform değil → kendi modal'ımız).
   const [adjust, setAdjust] = useState<{ mode: 'add' | 'subtract'; amount: number } | null>(null);
@@ -209,16 +203,12 @@ function GoalEditForm({ editing }: { editing: Goal | null }) {
   // Manuel birikim UX: "+Ekle" diyaloğunda hedefe ne kadar kaldığını göster.
   const remaining = editing ? Math.max(0, editing.targetAmount - editing.currentAmount) : 0;
 
-  // Önizleme kartı (mürekkep): ilerleme = mevcut / hedef.
-  const previewCurrent = currentAmount ?? 0;
-  const progress = targetAmount > 0 ? Math.min(1, Math.max(0, previewCurrent / targetAmount)) : 0;
-
   return (
     <SheetScreen
       title={t(editing ? 'goals.form.editTitle' : 'goals.form.createTitle')}
       footer={
         <>
-          <Button
+          <SubmitButton
             label={t('goals.form.save')}
             loading={createGoal.isPending || updateGoal.isPending}
             disabled={!isValid || busy}
@@ -236,8 +226,8 @@ function GoalEditForm({ editing }: { editing: Goal | null }) {
         </>
       }
     >
-      {/* İkon */}
-      <View style={styles.section}>
+      {/* İkon — 46pt yuvarlak karolar (GoalEdit.dc.html) */}
+      <View style={styles.iconSection}>
         <Text variant="labelMd">{t('goals.form.iconLabel')}</Text>
         <Controller
           control={control}
@@ -277,28 +267,30 @@ function GoalEditForm({ editing }: { editing: Goal | null }) {
         )}
       />
 
-      {/* Hedef tutar + para birimi */}
-      <View style={styles.section}>
+      {/* Hedef tutar: solda tutar, sağda para birimi hapları (dar ekranda alta sarar) */}
+      <View style={styles.iconSection}>
         <Text variant="labelMd">{t('goals.form.targetLabel')}</Text>
-        <View style={[styles.amountCard, { backgroundColor: colors.surfaceContainerLowest }]}>
-          <Controller
-            control={control}
-            name="targetAmount"
-            render={({ field: { value, onChange } }) => (
-              <AmountInput value={value} onChange={onChange} currency={currency} locale={locale} size={36} />
-            )}
-          />
+        <View style={[styles.amountField, { backgroundColor: colors.background }]}>
+          <View style={styles.amountSlot}>
+            <Controller
+              control={control}
+              name="targetAmount"
+              render={({ field: { value, onChange } }) => (
+                <AmountInput value={value} onChange={onChange} currency={currency} locale={locale} size={30} />
+              )}
+            />
+          </View>
           <Controller
             control={control}
             name="currency"
             render={({ field: { value, onChange } }) => (
               <View
-                style={styles.chipRow}
+                style={styles.pillRow}
                 accessibilityRole="radiogroup"
                 accessibilityLabel={t('goals.form.currencyLabel')}
               >
                 {CURRENCIES.map((c) => (
-                  <Chip key={c} label={c} selected={value === c} onPress={() => onChange(c)} />
+                  <ChoicePill key={c} label={c} selected={value === c} onPress={() => onChange(c)} />
                 ))}
               </View>
             )}
@@ -306,10 +298,9 @@ function GoalEditForm({ editing }: { editing: Goal | null }) {
         </View>
       </View>
 
-      {/* Son tarih — "Tarih belirle" toggle + tarih satırı */}
-      <ListGroup inset={spacing.lg + 20 + spacing.lg}>
-        <SettingsToggle
-          icon="calendar"
+      {/* Son tarih — "Tarih belirle" anahtarı + tarih satırı (18pt çizgi ikonlar, karo yok) */}
+      <ListGroup fill="paper" inset={spacing.lg + 18 + spacing.md}>
+        <DeadlineToggleRow
           label={t('goals.form.deadlineToggle')}
           value={hasDeadline}
           onValueChange={(on) => setValue('targetDate', on ? today : null, { shouldValidate: true })}
@@ -325,92 +316,42 @@ function GoalEditForm({ editing }: { editing: Goal | null }) {
         ) : null}
       </ListGroup>
 
-      {/* Mevcut birikim (sadece edit modunda) — doğrudan düzenleme */}
+      {/* Mevcut birikim (yalnızca düzenlemede): mürekkep kart, doğrudan düzenlenebilir tutar + hızlı +/- */}
       {editing ? (
-        <View style={styles.section}>
-          <Text variant="labelMd">{t('goals.form.currentLabel')}</Text>
-          <View style={[styles.amountCard, { backgroundColor: colors.surfaceContainerLowest }]}>
+        <View style={[styles.savedCard, { backgroundColor: colors.hero }]}>
+          <Text style={[styles.savedLabel, { color: colors.onHeroVariant }]}>{t('goals.form.currentLabel')}</Text>
+          <View style={styles.amountSlotRow}>
             <Controller
               control={control}
               name="currentAmount"
               render={({ field: { value, onChange } }) => (
-                <AmountInput value={value ?? 0} onChange={onChange} currency={currency} locale={locale} size={36} />
+                <AmountInput
+                  value={value ?? 0}
+                  onChange={onChange}
+                  currency={currency}
+                  locale={locale}
+                  size={28}
+                  tone="hero"
+                />
               )}
+            />
+          </View>
+          <View style={styles.adjustRow}>
+            <HeroPill
+              label={t('goals.form.addProgress')}
+              tone="accent"
+              disabled={busy}
+              onPress={() => setAdjust({ mode: 'add', amount: 0 })}
+            />
+            <HeroPill
+              label={t('goals.form.subtractProgress')}
+              tone="dark"
+              disabled={busy}
+              onPress={() => setAdjust({ mode: 'subtract', amount: 0 })}
             />
           </View>
         </View>
       ) : null}
-
-      {/* Mürekkep önizleme kartı (+ edit modunda hızlı +/- birikim) */}
-      <View style={[styles.preview, { backgroundColor: colors.hero }]}>
-        <View style={styles.previewHead}>
-          <View style={[styles.previewIcon, { backgroundColor: colors.accent }]}>
-            <Icon name={getGoalIcon(iconKey).icon} size={18} color={colors.onAccent} strokeWidth={1.9} />
-          </View>
-          <Text
-            variant="bodyMd"
-            numberOfLines={1}
-            style={[styles.previewName, { color: colors.onHero }]}
-          >
-            {name.trim() || t('goals.form.namePlaceholder')}
-          </Text>
-          {hasDeadline && targetDate ? (
-            <Text variant="labelSm" style={{ color: colors.onHeroVariant }}>
-              {formatAbsoluteDate(targetDate, locale)}
-            </Text>
-          ) : null}
-        </View>
-
-        <View style={styles.previewAmounts}>
-          <Text variant="labelSm" style={{ color: colors.onHeroVariant }}>
-            {t(editing ? 'goals.form.currentLabel' : 'goals.form.targetLabel')}
-          </Text>
-          <AmountText
-            amount={editing ? previewCurrent : targetAmount}
-            currency={currency}
-            locale={locale}
-            size={28}
-            color={colors.onHero}
-            dimColor={colors.onHeroVariant}
-          />
-        </View>
-
-        {editing ? (
-          <>
-            <View style={[styles.track, { backgroundColor: colors.heroContainer }]}>
-              <View style={[styles.fill, { width: `${progress * 100}%`, backgroundColor: colors.accent }]} />
-            </View>
-            <View style={styles.previewMeta}>
-              <Text variant="labelSm" style={{ color: colors.onHeroVariant }}>
-                {`%${Math.round(progress * 100)}`}
-              </Text>
-              <AmountText
-                amount={targetAmount}
-                currency={currency}
-                locale={locale}
-                size={13}
-                weight="500"
-                color={colors.onHeroVariant}
-                dimColor={colors.onHeroVariant}
-              />
-            </View>
-            <View style={styles.adjustRow}>
-              <HeroPill
-                label={t('goals.form.addProgress')}
-                tone="accent"
-                disabled={busy}
-                onPress={() => setAdjust({ mode: 'add', amount: 0 })}
-              />
-              <HeroPill
-                label={t('goals.form.subtractProgress')}
-                tone="dark"
-                disabled={busy}
-                onPress={() => setAdjust({ mode: 'subtract', amount: 0 })}
-              />
-            </View>
-          </>
-        ) : null}
-      </View>
 
       {/* +/- birikim dialog'u */}
       <Modal visible={adjust != null} transparent animationType="fade" onRequestClose={() => setAdjust(null)}>
@@ -493,6 +434,71 @@ function HeroPill({
   );
 }
 
+/** Para birimi hapı (maket): seçili mürekkep dolgu + beyaz metin, diğerleri açık gri dolgu. */
+function ChoicePill({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityLabel={label}
+      accessibilityState={{ checked: selected, selected }}
+      onPress={onPress}
+      hitSlop={4}
+      style={({ pressed }) => [
+        styles.choice,
+        { backgroundColor: selected ? colors.onSurface : colors.surfaceContainer },
+        pressed && styles.pressed,
+      ]}
+    >
+      <Text
+        variant="labelMd"
+        numberOfLines={1}
+        style={{ color: selected ? colors.surfaceContainerLowest : colors.onSurface }}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+/** "Tarih belirle" satırı: 18pt soluk takvim ikonu + etiket + 50×30 anahtar (açık: mürekkep ray, lime top). */
+function DeadlineToggleRow({
+  label,
+  value,
+  onValueChange,
+}: {
+  label: string;
+  value: boolean;
+  onValueChange: (next: boolean) => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <View style={styles.dateRow}>
+      <Icon name="calendar" size={18} color={colors.onSurfaceVariant} strokeWidth={1.9} />
+      <Text variant="bodyMd" style={[styles.flex1, styles.rowLabel]} numberOfLines={1}>
+        {label}
+      </Text>
+      <Pressable
+        accessibilityRole="switch"
+        accessibilityLabel={label}
+        accessibilityState={{ checked: value }}
+        hitSlop={8}
+        onPress={() => onValueChange(!value)}
+        style={[styles.switchTrack, { backgroundColor: value ? colors.onSurface : colors.surfaceContainerHighest }]}
+      >
+        <View
+          style={[
+            styles.switchKnob,
+            value
+              ? { right: 3, backgroundColor: colors.accent }
+              : { left: 3, backgroundColor: colors.surfaceContainerLowest },
+          ]}
+        />
+      </Pressable>
+    </View>
+  );
+}
+
 /** Beyaz grup içi tarih satırı: ikon + etiket + değer + chevron; dokununca native picker. */
 function SheetDateRow({
   label,
@@ -510,25 +516,15 @@ function SheetDateRow({
   const { colors } = useTheme();
   const [show, setShow] = useState(false);
 
-  const onPick = (event: DateTimePickerEvent, selected?: Date) => {
-    // Android: dialog kapanır; iOS: inline compact.
-    if (Platform.OS === 'android') {
-      setShow(false);
-    }
-    if (event.type === 'set' && selected) {
-      onChange(toISODate(selected));
-    }
-  };
-
   return (
     <View>
       <Pressable
         accessibilityRole="button"
-        onPress={() => setShow((s) => !s)}
+        onPress={() => setShow(true)}
         style={({ pressed }) => [styles.dateRow, pressed && { backgroundColor: colors.surfaceContainer }]}
       >
-        <Icon name="calendar" size={20} color={colors.onSurface} strokeWidth={1.9} />
-        <Text variant="bodyMd" style={styles.flex1} numberOfLines={1}>
+        <Icon name="calendar" size={18} color={colors.onSurfaceVariant} strokeWidth={1.9} />
+        <Text variant="bodyMd" style={[styles.flex1, styles.rowLabel]} numberOfLines={1}>
           {label}
         </Text>
         <Text variant="bodyMd" color="onSurfaceVariant">
@@ -536,84 +532,75 @@ function SheetDateRow({
         </Text>
         <Icon name="chevron-right" size={18} color={colors.outline} strokeWidth={1.9} />
       </Pressable>
-      {show ? (
-        <View style={styles.pickerWrap}>
-          <DateTimePicker
-            value={fromISODate(value)}
-            mode="date"
-            display={Platform.OS === 'ios' ? 'compact' : 'default'}
-            minimumDate={minimumDate ? fromISODate(minimumDate) : undefined}
-            onChange={onPick}
-          />
-        </View>
-      ) : null}
+      <PlatformDatePicker
+        visible={show}
+        value={value}
+        minimumDate={minimumDate}
+        onChange={onChange}
+        onClose={() => setShow(false)}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   flex1: { flex: 1 },
-  section: { gap: spacing.md },
-  amountCard: {
-    borderRadius: radii.xl - 4,
-    padding: spacing.lg,
-    gap: spacing.md,
-  },
-  chipRow: {
+  iconSection: { gap: 10 },
+  amountField: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'center',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    rowGap: 10,
+    columnGap: spacing.md,
+    borderRadius: 16,
+    paddingVertical: 14,
+    paddingHorizontal: spacing.lg,
+  },
+  amountSlot: { flexShrink: 1, maxWidth: '100%', flexDirection: 'row' },
+  amountSlotRow: { flexDirection: 'row' },
+  pillRow: {
+    flexDirection: 'row',
     gap: spacing.sm,
+  },
+  choice: {
+    height: 36,
+    paddingHorizontal: 14,
+    borderRadius: radii.full,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   dateRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.lg,
+    gap: spacing.md,
     minHeight: 56,
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    paddingVertical: spacing.sm,
   },
-  pickerWrap: {
-    alignItems: 'flex-start',
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.md,
+  rowLabel: { fontFamily: 'Geist_500Medium', fontWeight: '500' },
+  switchTrack: {
+    width: 50,
+    height: 30,
+    borderRadius: 15,
   },
-  preview: {
-    borderRadius: radii.xl,
-    padding: spacing.lg + 2,
-    gap: spacing.md,
+  switchKnob: {
+    position: 'absolute',
+    top: 3,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
   },
-  previewHead: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md - 2,
-  },
-  previewIcon: {
-    width: 36,
-    height: 36,
+  savedCard: {
     borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
+    padding: spacing.lg,
+    gap: 10,
   },
-  previewName: {
-    flex: 1,
-    fontFamily: 'Geist_500Medium',
-    fontWeight: '500',
-  },
-  previewAmounts: { gap: spacing.xs },
-  track: {
-    height: 8,
-    borderRadius: radii.full,
-    overflow: 'hidden',
-  },
-  fill: {
-    height: '100%',
-    borderRadius: radii.full,
-  },
-  previewMeta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  savedLabel: {
+    fontFamily: 'Geist_400Regular',
+    fontWeight: '400',
+    fontSize: 13,
+    lineHeight: 18,
   },
   adjustRow: {
     flexDirection: 'row',

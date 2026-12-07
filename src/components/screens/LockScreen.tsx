@@ -1,15 +1,20 @@
-import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Alert, StyleSheet, View } from 'react-native';
 
-import { Logo } from '@/components/ui/Logo';
+import {
+  INK_ERROR,
+  InkHeadline,
+  InkPinShell,
+  InkTextButton,
+  useInkCompact,
+} from '@/components/screens/InkPinShell';
 import { PinDots } from '@/components/ui/PinDots';
-import { PinKeypad } from '@/components/ui/PinKeypad';
+import { PinKeypad, usePinKeySize } from '@/components/ui/PinKeypad';
 import { Text } from '@/components/ui/Text';
+import { useProfile } from '@/hooks/useProfile';
 import { signOut } from '@/lib/auth';
-import { authenticate, canUseBiometric } from '@/lib/biometric';
+import { authenticate, canUseBiometric, getBiometricKind } from '@/lib/biometric';
 import {
   clearLockoutState,
   clearLocalSecurityForUser,
@@ -19,8 +24,8 @@ import {
 import { PIN_LENGTH, verifyPin } from '@/lib/pin';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useLockStore } from '@/stores/useLockStore';
-import { darkColors, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+import { useOverlayStatusBar } from '@/hooks/useScreenStatusBar';
 
 const RESET_DELAY_MS = 900;
 
@@ -29,11 +34,11 @@ const RESET_DELAY_MS = 900;
  * PIN veya (etkinse) biyometrik ile açılır. 5 yanlış denemede 30 sn kilitleme.
  */
 export function LockScreen() {
+  useOverlayStatusBar('light');
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const insets = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
-  const compact = height < 700;
+  const compact = useInkCompact();
+  const { data: profile } = useProfile();
 
   const unlock = useLockStore((s) => s.unlock);
   const resetLockState = useLockStore((s) => s.resetLockState);
@@ -45,6 +50,7 @@ export function LockScreen() {
   const [lockoutUntil, setLockoutUntil] = useState<number | null>(null);
   const [remaining, setRemaining] = useState(0);
   const [bioAvailable, setBioAvailable] = useState(false);
+  const [bioKind, setBioKind] = useState<'face' | 'fingerprint'>('face');
 
   const verifying = useRef(false);
 
@@ -91,6 +97,21 @@ export function LockScreen() {
     };
     // tryBiometric yalnızca mount'ta çalışmalı; bağımlılık dışı bırakıldı.
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Biyometrik tuş ikonu: parmak izi cihazlarda parmak izi, aksi halde yüz.
+  useEffect(() => {
+    let active = true;
+    void getBiometricKind()
+      .then((kind) => {
+        if (active && kind === 'fingerprint') {
+          setBioKind('fingerprint');
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
   }, []);
 
   // 6 hane dolunca doğrula.
@@ -227,127 +248,121 @@ export function LockScreen() {
     ]);
   };
 
-  // Başlık: "PIN'ini gir". Alt satır: lockout geri sayımı veya (biyometri açıksa) biyometrik ipucu.
+  // Selamlama: profil önbelleğindeki ad (dashboard zaten aynı sorguyu kullanıyor); yoksa "kilitli".
+  const firstName = profile?.fullName?.trim().split(/\s+/)[0] ?? '';
+  const initial = (firstName[0] ?? '').toUpperCase();
+
+  // Alt satır: lockout geri sayımı (kırmızı) > biyometrik ipucu > "PIN'ini gir".
   const subtitle = locked
     ? t('lock.tooManyAttempts', { seconds: remaining })
     : biometricEnabled
       ? t('lock.subtitleBiometric')
-      : null;
+      : t('lock.subtitle');
+
+  const keySize = usePinKeySize();
 
   return (
-    <View
-      style={[
-        styles.root,
-        {
-          backgroundColor: colors.hero,
-          paddingTop: insets.top + (compact ? 28 : 52),
-          paddingBottom: insets.bottom + 24,
-        },
-      ]}
-    >
-      <StatusBar style="light" />
-      <View style={styles.column}>
-        <View style={styles.header}>
-          <Logo tone="dark" size={20} />
-          <Text
-            variant="headlineLg"
-            style={[styles.title, { color: colors.onHero, marginTop: compact ? 12 : 18 }]}
-            accessibilityRole="header"
+    <InkPinShell
+      absolute
+      topRight={
+        initial ? (
+          <View
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={[styles.avatar, { backgroundColor: colors.accent }]}
           >
-            {t('lock.subtitle')}
-          </Text>
-          {subtitle ? (
+            <Text allowFontScaling={false} style={[styles.initial, { color: colors.onAccent }]}>
+              {initial}
+            </Text>
+          </View>
+        ) : null
+      }
+    >
+      <View style={{ marginTop: compact ? 22 : 40 }}>
+        <InkHeadline
+          title={
+            firstName
+              ? t('lock.welcomeBack', { defaultValue: 'Tekrar hoş geldin,' })
+              : t('lock.lockedTitle', { defaultValue: 'MoneyPad kilitli' })
+          }
+          accent={firstName || undefined}
+          subtitle={subtitle}
+          subtitleTone={locked ? 'error' : 'muted'}
+        />
+      </View>
+
+      <View style={[styles.spacer, { minHeight: compact ? 20 : 32 }]} />
+
+      <View style={styles.dotsWrap}>
+        <PinDots
+          length={PIN_LENGTH}
+          current={entered.length}
+          error={error}
+          tone="dark"
+          size={compact ? 14 : 16}
+        />
+        <View style={[styles.errorSlot, { marginTop: compact ? 10 : 14 }]}>
+          {error && !locked ? (
             <Text
-              variant="bodyMd"
-              style={[styles.subtitle, { color: locked ? darkColors.error : colors.onHeroVariant }]}
+              accessibilityLiveRegion="polite"
+              style={[styles.errorText, { color: INK_ERROR }]}
             >
-              {subtitle}
+              {t('lock.wrongPin')}
             </Text>
           ) : null}
         </View>
-
-        <View style={[styles.dotsWrap, { marginTop: compact ? 28 : 40 }]}>
-          <PinDots length={PIN_LENGTH} current={entered.length} error={error} tone="dark" />
-          <View style={styles.errorSlot}>
-            {error && !locked ? (
-              <Text variant="labelMd" style={[styles.errorText, { color: darkColors.error }]}>
-                {t('lock.wrongPin')}
-              </Text>
-            ) : null}
-          </View>
-        </View>
-
-        <View style={styles.spacer} />
-
-        <PinKeypad
-          tone="dark"
-          onDigit={handleDigit}
-          onDelete={handleDelete}
-          onBiometric={showBiometric ? () => void tryBiometric() : undefined}
-          disabled={locked}
-          deleteLabel={t('common.delete')}
-          biometricLabel={t('lock.biometricButtonLabel')}
-        />
-
-        <Pressable
-          accessibilityRole="button"
-          hitSlop={12}
-          onPress={handleForgotPin}
-          style={[styles.forgotWrap, { marginTop: compact ? 14 : 22 }]}
-        >
-          <Text variant="bodyMd" style={[styles.forgot, { color: colors.onHeroVariant }]}>
-            {t('lock.forgotPin')}
-          </Text>
-        </Pressable>
       </View>
-    </View>
+
+      <View style={{ height: compact ? 12 : Math.round(keySize * 0.3) }} />
+
+      <PinKeypad
+        tone="dark"
+        keySize={keySize}
+        onDigit={handleDigit}
+        onDelete={handleDelete}
+        onBiometric={showBiometric ? () => void tryBiometric() : undefined}
+        biometricKind={bioKind}
+        disabled={locked}
+        deleteLabel={t('common.delete')}
+        biometricLabel={t('lock.biometricButtonLabel')}
+      />
+
+      <View style={{ marginTop: compact ? 12 : 22 }}>
+        <InkTextButton label={t('lock.forgotPin')} onPress={handleForgotPin} />
+      </View>
+    </InkPinShell>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
-    ...StyleSheet.absoluteFillObject,
-    paddingHorizontal: spacing.xl,
-  },
-  column: {
-    flex: 1,
-    width: '100%',
-    maxWidth: 420,
-    alignSelf: 'center',
-  },
-  header: {
+  avatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: 'center',
-    gap: 10,
+    justifyContent: 'center',
   },
-  title: {
-    textAlign: 'center',
-    letterSpacing: -0.8,
+  initial: {
+    fontFamily: 'Geist_600SemiBold',
+    fontWeight: '600',
+    fontSize: 16,
+    lineHeight: 20,
   },
-  subtitle: {
-    textAlign: 'center',
+  spacer: {
+    flex: 1,
   },
   dotsWrap: {
     alignItems: 'center',
   },
   errorSlot: {
     minHeight: 20,
-    marginTop: spacing.lg,
     justifyContent: 'center',
   },
   errorText: {
     textAlign: 'center',
-  },
-  spacer: {
-    flex: 1,
-    minHeight: spacing.lg,
-  },
-  forgotWrap: {
-    alignSelf: 'center',
-  },
-  forgot: {
-    textAlign: 'center',
     fontFamily: 'Geist_500Medium',
     fontWeight: '500',
-    paddingVertical: spacing.xs,
+    fontSize: 14,
+    lineHeight: 20,
   },
 });

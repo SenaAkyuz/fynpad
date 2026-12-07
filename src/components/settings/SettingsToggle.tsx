@@ -1,9 +1,11 @@
-import { StyleSheet, Switch, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { Icon, type IconName } from '@/components/ui/Icon';
+import { CategoryIcon } from '@/components/ui/CategoryIcon';
+import type { IconName } from '@/components/ui/Icon';
+import { Switch } from '@/components/ui/Switch';
 import { Text } from '@/components/ui/Text';
+import type { ToneName } from '@/theme/tones';
 import { spacing } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
 
 export type SettingsToggleProps = {
   icon?: IconName;
@@ -13,11 +15,14 @@ export type SettingsToggleProps = {
   disabled?: boolean;
   /** Etiket altında küçük açıklama (örn. "Önce cihaz kilidi açılmalı"). */
   hint?: string;
+  /** İkon karosunun tonu. Varsayılan 'neutral'. */
+  tone?: ToneName;
 };
 
 /**
- * Toggle ayar satırı: sol icon + label (+ hint), sağ React Native Switch.
- * Açıkken mürekkep ray + lime top; SettingsRow ile aynı yükseklik/padding.
+ * Toggle ayar satırı (maket): sol 36pt nötr ikon karosu + label (+ hint), sağ 50×30 anahtar.
+ * Açık: mürekkep ray + lime top; kapalı: açık gri ray + beyaz top. Pasif satır soluklaştırılmaz
+ * (maket): neden pasif olduğunu hint söyler. SettingsRow ile aynı ölçüler.
  */
 export function SettingsToggle({
   icon,
@@ -26,43 +31,30 @@ export function SettingsToggle({
   onValueChange,
   disabled = false,
   hint,
+  tone = 'neutral',
 }: SettingsToggleProps) {
-  const { colors } = useTheme();
-
   return (
-    <View style={[styles.row, disabled && styles.disabled]}>
+    <View style={styles.row}>
       <View style={styles.left}>
-        {icon ? (
-          <View style={[styles.iconTile, { backgroundColor: colors.surfaceContainer }]}>
-            <Icon name={icon} size={18} color={colors.onSurface} strokeWidth={1.9} />
-          </View>
-        ) : null}
+        {icon ? <CategoryIcon icon={icon} tone={tone} size={36} shape="square" style={styles.tile} /> : null}
         <View style={styles.texts}>
-          <Text variant="bodyMd" numberOfLines={1}>
+          <Text variant="bodyMd" numberOfLines={1} style={styles.label}>
             {label}
           </Text>
           {hint ? (
-            <Text variant="labelSm" color="onSurfaceVariant">
+            <Text variant="labelSm" color="onSurfaceVariant" style={styles.hint}>
               {hint}
             </Text>
           ) : null}
         </View>
       </View>
 
-      <Switch
-        value={value}
-        onValueChange={onValueChange}
-        disabled={disabled}
-        trackColor={{ false: colors.surfaceContainerHighest, true: colors.onSurface }}
-        thumbColor={value ? colors.accent : colors.surfaceContainerLowest}
-        ios_backgroundColor={colors.surfaceContainerHighest}
-      />
+      <Switch value={value} onValueChange={onValueChange} accessibilityLabel={label} disabled={disabled} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  iconTile: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   row: {
     minHeight: 56,
     flexDirection: 'row',
@@ -70,19 +62,19 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
-    gap: spacing.md,
-  },
-  disabled: {
-    opacity: 0.5,
+    gap: 14,
   },
   left: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
+    gap: 14,
     flex: 1,
   },
+  tile: { borderRadius: 10 },
   texts: {
     flex: 1,
-    gap: spacing.xs,
+    gap: 2,
   },
+  label: { fontFamily: 'Geist_500Medium', fontWeight: '500' },
+  hint: { fontFamily: 'Geist_400Regular', fontWeight: '400', fontSize: 13, lineHeight: 18 },
 });

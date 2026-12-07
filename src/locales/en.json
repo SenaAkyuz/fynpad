@@ -73,7 +73,12 @@
       }
     },
     "savingsInsights": {
-      "title": "Savings insights"
+      "title": "Savings insights",
+      "perMonth": "/mo",
+      "byDate": "By {{date}}",
+      "onTrack": "You're on track this month",
+      "behind": "A little behind this month",
+      "required": "{{amount}} needed"
     },
     "targetDateShort": "Target date",
     "empty": "No goals yet",
@@ -121,6 +126,22 @@
       "targetDateInPast": "Target date cannot be in the past",
       "saveFailed": "Could not save goal",
       "deleteFailed": "Could not delete goal"
+    },
+    "reachedCaption": "Goal reached",
+    "card": {
+      "remainingLabel": "Remaining",
+      "remainingShort": "left",
+      "targetShort": "target"
+    },
+    "list": {
+      "activeTitle": "Your goals",
+      "completedTitle": "Completed"
+    },
+    "hero": {
+      "emptyTitle": "Save for what matters",
+      "emptyLine": "Set a goal and watch your progress grow.",
+      "completedLabel": "Completed",
+      "activeLabel": "Active goals"
     }
   },
   "dashboard": {
@@ -142,10 +163,10 @@
       "custom": "Custom"
     },
     "trend": {
-      "day": "today",
-      "month": "this month",
-      "year": "this year",
-      "custom": "this period"
+      "day": "vs yesterday",
+      "month": "vs last month",
+      "year": "vs last year",
+      "custom": "vs previous period"
     },
     "categories": {
       "salary": "Salary",
@@ -161,7 +182,10 @@
       "title": "No transactions yet",
       "subtitle": "Tap + to add your first transaction"
     },
-    "emptyChart": "No spending in this period"
+    "emptyChart": "No spending in this period",
+    "viewAllShort": "All",
+    "topCategory": "Top: {{name}} {{percent}}",
+    "currencyNoteShort": "Only {{currency}} transactions"
   },
   "transactions": {
     "title": "All transactions",
@@ -199,7 +223,10 @@
     "submit": "Save transaction",
     "cancel": "Cancel",
     "saving": "Saving...",
-    "saved": "Saved"
+    "saved": "Saved",
+    "savedExpenseNamed": "{{name}} expense saved",
+    "savedIncomeNamed": "{{name}} income saved",
+    "autoCloseHint": "This screen closes automatically"
   },
   "recurringEdit": {
     "isSubscriptionBanner": "This is marked as a subscription. Use Subscription Editor for service name, icon, and plan info.",
@@ -399,7 +426,9 @@
       "spentOf": "{{spent}} / {{total}}",
       "overBy": "Over by {{amount}}",
       "remaining": "{{amount}} remaining",
-      "noSpend": "No spending yet"
+      "noSpend": "No spending yet",
+      "leftShort": "left",
+      "overShort": "over"
     },
     "budgetEdit": {
       "createTitle": "New budget",
@@ -423,7 +452,12 @@
       "noBudgets": "You don't have any budgets yet",
       "noBudgetsHint": "Tap + to create your first budget"
     },
-    "savingsRateCaption": "Savings rate {{percent}}%"
+    "savingsRateCaption": "Savings rate {{percent}}%",
+    "totalSpending": "Total spending",
+    "netChip": "{{amount}} net",
+    "savingsRate": "Savings rate",
+    "avgDailyShort": "Daily avg.",
+    "currencyNoteShort": "{{currency}} transactions only"
   },
   "insights": {
     "strategicInsights": "Strategic insights",
@@ -457,7 +491,15 @@
       "titleNegative": "You're behind your monthly savings goal",
       "desc": "This month {{actual}} net savings · Required {{required}} · {{diff}}% off"
     },
-    "viewGoals": "View goals"
+    "viewGoals": "View goals",
+    "short": {
+      "budgetExceeded": "{{amount}} over",
+      "aboveAverage": "{{pct}}% above average",
+      "subscriptionReview": "Active for {{months}} months",
+      "goalDeadline": "{{days}} days left · {{percent}}%",
+      "requiredMonthlySavings": "{{amount}} per month",
+      "monthlySavingsCheck": "{{actual}} / {{required}}"
+    }
   },
   "auth": {
     "offlineLoginUnavailable": "Internet connection required to sign in",
@@ -525,6 +567,7 @@
     },
     "signOut": "Sign out",
     "loggedInAs": "Logged in as {{email}}",
+    "resendIn": "Resend in {{seconds}}s",
     "verifyEmailOtp": {
       "title": "Verify your email",
       "subtitle": "Enter the 6-digit code sent to {{email}}.",
@@ -549,7 +592,9 @@
     "biometricButtonLabel": "Biometrics",
     "biometricPrompt": "Unlock MoneyPad",
     "forgotPinFailedTitle": "Could not fully clear",
-    "forgotPinFailedMessage": "Some local lock data could not be removed. You will still be signed out."
+    "forgotPinFailedMessage": "Some local lock data could not be removed. You will still be signed out.",
+    "welcomeBack": "Welcome back,",
+    "lockedTitle": "MoneyPad is locked"
   },
   "pinSetup": {
     "welcomeTitle": "Lock MoneyPad",
@@ -570,7 +615,12 @@
     "doneSubtitle": "Device lock is on. You'll be asked for your PIN next time.",
     "doneContinue": "Continue",
     "saveFailedTitle": "Could not save PIN",
-    "saveFailedMessage": "Your PIN could not be stored securely on this device. Please try again."
+    "saveFailedMessage": "Your PIN could not be stored securely on this device. Please try again.",
+    "changeTitle": "Set a new PIN",
+    "featurePin": "Personal 6-digit PIN",
+    "featureBiometric": "Quick unlock with Face ID",
+    "featureFingerprint": "Quick unlock with fingerprint",
+    "featureAutoLock": "Auto-lock on every open"
   },
   "settings": {
     "title": "Settings",
@@ -582,11 +632,13 @@
       "notifications": "Notifications",
       "data": "Data",
       "about": "About",
-      "account": "Account"
+      "account": "Account",
+      "manage": "Manage"
     },
     "profile": {
       "editAction": "Edit",
-      "noName": "No name set"
+      "noName": "No name set",
+      "editProfile": "Edit profile"
     },
     "language": "Language",
     "languageTr": "Turkish",
@@ -599,9 +651,9 @@
     "theme": "Theme",
     "themeLight": "Light",
     "themeDark": "Dark",
-    "appLock": "App lock",
+    "appLock": "App lock (PIN)",
     "biometric": "Biometrics",
-    "biometricRequiresLock": "Enable App lock first",
+    "biometricRequiresLock": "Turn on app lock (PIN) first",
     "biometricUnavailable": "Set up fingerprint or face recognition in phone settings first.",
     "biometricUnavailableTitle": "Biometrics unavailable",
     "biometricLockedOut": "Too many failed attempts. Your device has temporarily disabled biometrics — use your PIN.",
@@ -631,9 +683,30 @@
     "setPassword": "Set password",
     "changePassword": "Change password",
     "lockDisableConfirmTitle": "Turn off lock",
-    "lockDisableConfirmMessage": "Are you sure you want to turn off device lock?",
+    "lockDisableConfirmMessage": "Are you sure you want to turn off app lock?",
     "lockDisableConfirmAction": "Turn off",
-    "lockDisableCancel": "Cancel"
+    "lockDisableCancel": "Cancel",
+    "currencyShort": "Currency",
+    "lockShort": "App lock",
+    "statusOn": "On",
+    "statusOff": "Off",
+    "categoriesCount_one": "{{count}} category",
+    "categoriesCount_other": "{{count}} categories",
+    "recurringCount_one": "{{count}} rule",
+    "recurringCount_other": "{{count}} rules",
+    "subscriptionsCount_one": "{{count}} subscription",
+    "subscriptionsCount_other": "{{count}} subscriptions",
+    "exportFormats": "CSV · PDF",
+    "securitySubtitle": "On this phone, works offline",
+    "appLockHint": "Asks for a 6-digit PIN on open",
+    "biometricFallbackLabel": "Fingerprint / face",
+    "biometricHint": "Quick unlock instead of PIN",
+    "biometricNeedsPinTitle": "{{name}} needs a PIN first",
+    "biometricNeedsPinMessage": "If {{name}} doesn't work, the app asks for your PIN.",
+    "createPin": "Create PIN",
+    "changePin": "Change PIN",
+    "accountPassword": "Account password",
+    "accountPasswordHint": "Used when signing in"
   },
   "profileEdit": {
     "title": "Edit profile",
@@ -727,7 +800,8 @@
     "addNew": "New category",
     "defaultBadge": "Default",
     "customCount": "{{count}} custom categories",
-    "emptyCustom": "No custom categories yet"
+    "emptyCustom": "No custom categories yet",
+    "emptyCustomHint": "Add your own with the + at the top right."
   },
   "deleteAccount": {
     "title": "Delete account",
@@ -834,7 +908,9 @@
       "invalidCredentials": "Invalid email or password. If you created this account with Google, please use 'Sign in with Google'.",
       "emailAlreadyInUse": "This email is already registered.",
       "weakPassword": "Password is too weak.",
+      "samePassword": "Your new password must be different from the old one.",
       "rateLimitEmail": "Too many attempts. Please wait 1 hour and try again.",
+      "resendCooldown": "Please wait a moment before requesting a new code.",
       "otpExpiredOrInvalid": "The code is invalid or has expired. Request a new one.",
       "redirectNotAllowed": "Redirect address not allowed. Check Supabase configuration.",
       "invalidEmail": "Please enter a valid email address.",

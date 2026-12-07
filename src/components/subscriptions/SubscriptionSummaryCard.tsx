@@ -9,6 +9,10 @@ import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Currency, Locale, Subscription } from '@/types';
 
+/** Mürekkep zemin üstünde okunur gider / gelir tonları (maket). */
+const ON_INK_EXPENSE = '#FF8A7E';
+const ON_INK_INCOME = '#5BD68B';
+
 export type SubscriptionSummaryCardProps = {
   totalMonthly: number;
   momPct: number | null;
@@ -52,13 +56,13 @@ export function SubscriptionSummaryCard({
       pct: fmtPct(momPct),
       vs: t('subscriptions.trend.vsLastMonth'),
     });
-    trendColor = colors.tertiaryFixedDim;
+    trendColor = ON_INK_EXPENSE;
   } else {
     trendText = t('subscriptions.trend.down', {
       pct: fmtPct(momPct),
       vs: t('subscriptions.trend.vsLastMonth'),
     });
-    trendColor = colors.secondaryFixedDim;
+    trendColor = ON_INK_INCOME;
   }
 
   const nextDueValue = nextDue
@@ -110,14 +114,12 @@ export function SubscriptionSummaryCard({
               style={[styles.statLabel, { color: colors.onHeroVariant }]}
               numberOfLines={1}
             >
-              {nextDue
-                ? `${t('subscriptions.nextDueLabel')} · ${nextDue.subscription.serviceName}`
-                : t('subscriptions.nextDueLabel')}
+              {t('subscriptions.nextDueLabel')}
             </Text>
             <Text
               variant="bodyLg"
               numberOfLines={1}
-              style={[styles.statValue, { color: nextDue ? colors.accent : colors.onHero }]}
+              style={[styles.statValue, styles.nextValue, { color: nextDue ? colors.accent : colors.onHero }]}
             >
               {nextDue ? formatRelativeFuture(nextDue.date, locale) : t('subscriptions.noUpcoming')}
             </Text>
@@ -139,11 +141,10 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   divider: {
-    height: StyleSheet.hairlineWidth * 2,
+    height: 1,
   },
   statsRow: {
     flexDirection: 'row',
-    gap: spacing.md,
   },
   stat: {
     flex: 1,
@@ -166,5 +167,10 @@ const styles = StyleSheet.create({
   statValue: {
     fontFamily: 'Geist_600SemiBold',
     fontWeight: '600',
+    fontSize: 17,
+    lineHeight: 22,
+  },
+  nextValue: {
+    fontSize: 16,
   },
 });

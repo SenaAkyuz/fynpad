@@ -1,36 +1,42 @@
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
-import { useTranslation } from 'react-i18next';
-import { Platform, StyleSheet, View } from 'react-native';
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useRouter } from "expo-router";
+import { useEffect, useState } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { useTranslation } from "react-i18next";
+import { Platform, StyleSheet, View } from "react-native";
 
+import { AppleSignInButton } from "@/components/auth/AppleSignInButton";
 import {
   AuthFooter,
   AuthShell,
+  AuthTextInput,
+  ConsentCheckbox,
   FormBanner,
   GoogleButton,
   OrDivider,
-} from '@/components/auth/AuthShell';
-import { Button } from '@/components/ui/Button';
-import { Checkbox } from '@/components/ui/Checkbox';
-import { Text } from '@/components/ui/Text';
-import { TextInput } from '@/components/ui/TextInput';
-import { getGoogleOAuthUrl, signInWithGoogle, signUpWithEmail } from '@/lib/auth';
-import { registerSchema, type RegisterForm } from '@/lib/validation';
-import { useAppStore } from '@/stores/useAppStore';
-import { useNetworkStore } from '@/stores/useNetworkStore';
-import { spacing } from '@/theme/tokens';
+} from "@/components/auth/AuthShell";
+import { Button } from "@/components/ui/Button";
+import { Text } from "@/components/ui/Text";
+import {
+  getGoogleOAuthUrl,
+  signInWithApple,
+  signInWithGoogle,
+  signUpWithEmail,
+} from "@/lib/auth";
+import { registerSchema, type RegisterForm } from "@/lib/validation";
+import { useAppStore } from "@/stores/useAppStore";
+import { useNetworkStore } from "@/stores/useNetworkStore";
+import { spacing } from "@/theme/tokens";
 
 export default function RegisterScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const locale = useAppStore((s) => s.locale);
   const isOnline = useNetworkStore((s) => s.isOnline);
-  const [formError, setFormError] = useState('');
+  const [formError, setFormError] = useState("");
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
-  const [googleOAuthUrl, setGoogleOAuthUrl] = useState('');
+  const [googleOAuthUrl, setGoogleOAuthUrl] = useState("");
   const [accepted, setAccepted] = useState(false);
 
   const {
@@ -39,11 +45,11 @@ export default function RegisterScreen() {
     formState: { errors },
   } = useForm<RegisterForm>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { email: '', password: '', confirmPassword: '' },
+    defaultValues: { email: "", password: "", confirmPassword: "" },
   });
 
   useEffect(() => {
-    if (Platform.OS !== 'web') return;
+    if (Platform.OS !== "web") return;
     let active = true;
     void getGoogleOAuthUrl().then((res) => {
       if (active && res.success) {
@@ -56,13 +62,13 @@ export default function RegisterScreen() {
   }, []);
 
   const onSubmit = async (values: RegisterForm) => {
-    setFormError('');
+    setFormError("");
     setLoading(true);
     const res = await signUpWithEmail({
       email: values.email,
       password: values.password,
       locale,
-      defaultCurrency: 'TRY',
+      defaultCurrency: "TRY",
     });
     setLoading(false);
     if (!res.success) {
@@ -72,7 +78,7 @@ export default function RegisterScreen() {
     if (res.requiresVerification) {
       // Email confirmation açık → 6 haneli kod ekranına yönlendir (e-postayı param geçir).
       router.replace({
-        pathname: '/(auth)/verify-email-otp',
+        pathname: "/(auth)/verify-email-otp",
         params: { email: values.email },
       });
     }
@@ -80,13 +86,13 @@ export default function RegisterScreen() {
   };
 
   const onGoogleSignIn = async () => {
-    setFormError('');
+    setFormError("");
     // Buton zaten disabled; yine de savunma amaçlı (hukuki: onay olmadan kayıt başlamaz).
     if (!accepted) {
-      setFormError(t('signUp.consentRequired'));
+      setFormError(t("signUp.consentRequired"));
       return;
     }
-    if (Platform.OS === 'web' && googleOAuthUrl) {
+    if (Platform.OS === "web" && googleOAuthUrl) {
       window.location.href = googleOAuthUrl;
       return;
     }
@@ -99,17 +105,30 @@ export default function RegisterScreen() {
     }
   };
 
+  const onAppleSignIn = async () => {
+    setFormError("");
+    setGoogleLoading(true);
+    const res = await signInWithApple();
+    setGoogleLoading(false);
+    if (!res.success && !res.cancelled) {
+      setFormError(t(res.errorKey));
+    }
+  };
+
   return (
-    <AuthShell title={t('auth.register.title')} subtitle={t('auth.register.subtitle')}>
+    <AuthShell
+      title={t("auth.register.title")}
+      subtitle={t("auth.register.subtitle")}
+    >
       <FormBanner tone="error" message={formError} />
 
       <Controller
         control={control}
         name="email"
         render={({ field: { onChange, onBlur, value } }) => (
-          <TextInput
-            label={t('auth.register.emailLabel')}
-            placeholder={t('auth.register.emailPlaceholder')}
+          <AuthTextInput
+            label={t("auth.register.emailLabel")}
+            placeholder={t("auth.register.emailPlaceholder")}
             value={value}
             onChangeText={onChange}
             onBlur={onBlur}
@@ -126,9 +145,9 @@ export default function RegisterScreen() {
         control={control}
         name="password"
         render={({ field: { onChange, onBlur, value } }) => (
-          <TextInput
-            label={t('auth.register.passwordLabel')}
-            placeholder={t('auth.register.passwordPlaceholder')}
+          <AuthTextInput
+            label={t("auth.register.passwordLabel")}
+            placeholder={t("auth.register.passwordPlaceholder")}
             value={value}
             onChangeText={onChange}
             onBlur={onBlur}
@@ -136,8 +155,10 @@ export default function RegisterScreen() {
             autoCapitalize="none"
             autoComplete="password-new"
             textContentType="newPassword"
-            hint={t('auth.register.passwordHint')}
-            error={errors.password?.message ? t(errors.password.message) : undefined}
+            hint={t("auth.register.passwordHint")}
+            error={
+              errors.password?.message ? t(errors.password.message) : undefined
+            }
           />
         )}
       />
@@ -146,84 +167,105 @@ export default function RegisterScreen() {
         control={control}
         name="confirmPassword"
         render={({ field: { onChange, onBlur, value } }) => (
-          <TextInput
-            label={t('auth.register.confirmPasswordLabel')}
-            placeholder={t('auth.register.confirmPasswordPlaceholder')}
+          <AuthTextInput
+            label={t("auth.register.confirmPasswordLabel")}
+            placeholder={t("auth.register.confirmPasswordPlaceholder")}
             value={value}
             onChangeText={onChange}
             onBlur={onBlur}
             secureTextEntry
             autoCapitalize="none"
-            error={errors.confirmPassword?.message ? t(errors.confirmPassword.message) : undefined}
+            error={
+              errors.confirmPassword?.message
+                ? t(errors.confirmPassword.message)
+                : undefined
+            }
           />
         )}
       />
 
       <View style={styles.consent}>
-        <Checkbox
+        <ConsentCheckbox
           value={accepted}
           onValueChange={setAccepted}
-          accessibilityLabel={t('signUp.consentTerms')}
+          accessibilityLabel={t("signUp.consentTerms")}
         />
-        <Text variant="labelMd" color="onSurfaceVariant" style={styles.consentText}>
-          {t('signUp.consentPrefix')}
+        <Text
+          variant="labelMd"
+          color="onSurfaceVariant"
+          style={styles.consentText}
+        >
+          {t("signUp.consentPrefix")}
           <Text
             variant="labelMd"
             color="onSurface"
             style={styles.link}
             accessibilityRole="link"
-            onPress={() => router.push('/terms')}
+            onPress={() => router.push("/terms")}
           >
-            {t('signUp.consentTerms')}
+            {t("signUp.consentTerms")}
           </Text>
-          {t('signUp.consentAnd')}
+          {t("signUp.consentAnd")}
           <Text
             variant="labelMd"
             color="onSurface"
             style={styles.link}
             accessibilityRole="link"
-            onPress={() => router.push('/privacy')}
+            onPress={() => router.push("/privacy")}
           >
-            {t('signUp.consentPrivacy')}
+            {t("signUp.consentPrivacy")}
           </Text>
-          {t('signUp.consentSuffix')}
+          {t("signUp.consentSuffix")}
         </Text>
       </View>
 
       {!isOnline ? (
-        <Text variant="labelSm" color="onSurfaceVariant" style={styles.centerText}>
-          {t('auth.offlineLoginUnavailable')}
+        <Text
+          variant="labelSm"
+          color="onSurfaceVariant"
+          style={styles.centerText}
+        >
+          {t("auth.offlineLoginUnavailable")}
         </Text>
       ) : null}
 
       <Button
-        label={t('auth.register.submit')}
+        label={t("auth.register.submit")}
         loading={loading}
         disabled={!accepted || !isOnline || googleLoading}
         onPress={handleSubmit(onSubmit)}
       />
 
-      <OrDivider label={t('auth.or')} />
+      <OrDivider label={t("auth.or")} />
 
       <View style={styles.googleGroup}>
         <GoogleButton
-          label={t('auth.continueWithGoogle')}
+          label={t("auth.continueWithGoogle")}
           // Şartlar kabul edilmeden Google ile KAYIT da başlamamalı (e-posta kaydıyla birebir
           // aynı kural). Web'de href doğrudan gezinir → kabul edilmeden href verilmez.
-          href={Platform.OS === 'web' && accepted ? googleOAuthUrl : undefined}
+          href={Platform.OS === "web" && accepted ? googleOAuthUrl : undefined}
           loading={googleLoading}
           disabled={!accepted || !isOnline || loading}
           onPress={onGoogleSignIn}
         />
-        <Text variant="labelSm" color="onSurfaceVariant" style={styles.centerText}>
-          {t('signUp.googleContinueHint')}
+
+        <AppleSignInButton
+          disabled={!accepted || !isOnline || loading || googleLoading}
+          onPress={onAppleSignIn}
+        />
+        <Text
+          variant="labelSm"
+          color="onSurfaceVariant"
+          style={styles.centerText}
+        >
+          {t("signUp.googleContinueHint")}
         </Text>
       </View>
 
       <AuthFooter
-        prompt={t('auth.register.haveAccount')}
-        action={t('auth.register.signIn')}
-        onPress={() => router.push('/(auth)/login')}
+        prompt={t("auth.register.haveAccount")}
+        action={t("auth.register.signIn")}
+        onPress={() => router.push("/(auth)/login")}
       />
     </AuthShell>
   );
@@ -231,22 +273,22 @@ export default function RegisterScreen() {
 
 const styles = StyleSheet.create({
   consent: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
+    flexDirection: "row",
+    alignItems: "flex-start",
     gap: spacing.md,
   },
   consentText: {
     flex: 1,
-    fontFamily: 'Geist_400Regular',
-    fontWeight: '400',
+    fontFamily: "Geist_400Regular",
+    fontWeight: "400",
     lineHeight: 20,
   },
   link: {
-    fontFamily: 'Geist_600SemiBold',
-    fontWeight: '600',
+    fontFamily: "Geist_600SemiBold",
+    fontWeight: "600",
   },
   centerText: {
-    textAlign: 'center',
+    textAlign: "center",
   },
   googleGroup: {
     gap: spacing.sm,

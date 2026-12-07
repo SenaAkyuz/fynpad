@@ -1,4 +1,5 @@
-import { TestIds } from 'react-native-google-mobile-ads';
+import { Platform } from "react-native";
+import { TestIds } from "react-native-google-mobile-ads";
 
 /**
  * Reklam birim ID'leri — gerçek AdMob ID'lerine geçiş TEK NOKTADAN buradan yapılır.
@@ -15,13 +16,27 @@ import { TestIds } from 'react-native-google-mobile-ads';
  * __DEV__ RN'in yerleşik global'i: development build'de true, production build'de false.
  * Yani test/gerçek ID geçişi otomatik olur — __PROD_IDS__ dolu olduğu sürece elle değişiklik gerekmez.
  */
-const __PROD_IDS__ = {
-  banner: 'ca-app-pub-5759922022739187/4734489912',
-  interstitial: 'ca-app-pub-5759922022739187/5361175873',
-  // AdMob Console'da oluşturulunca doldur (bkz. README/yayın notları):
-  rewarded: 'ca-app-pub-5759922022739187/8212723356', // Rewarded (ödüllü video) — export ekranında kullanılır
-  appOpen: 'ca-app-pub-5759922022739187/2940040362', // App Open — arka plandan dönüşte gösterilir
+/** Android reklam birimleri (AdMob → MoneyPad Android uygulaması). */
+const ANDROID_PROD_IDS = {
+  banner: "ca-app-pub-5759922022739187/4734489912",
+  interstitial: "ca-app-pub-5759922022739187/5361175873",
+  rewarded: "ca-app-pub-5759922022739187/8212723356", // Rewarded (ödüllü video) — export ekranında kullanılır
+  appOpen: "ca-app-pub-5759922022739187/2940040362", // App Open — arka plandan dönüşte gösterilir
 };
+
+/**
+ * iOS reklam birimleri — AdMob'da AYRI bir iOS uygulaması ve AYRI birimler gerekir (Android
+ * birimleri iOS'ta çalışmaz). Boş bırakılan format iOS production'da KAPALIDIR (güvenli).
+ * Doldurunca app.json → react-native-google-mobile-ads → iosAppId'yi de gerçek iOS App ID yap.
+ */
+const IOS_PROD_IDS = {
+  banner: "",
+  interstitial: "",
+  rewarded: "",
+  appOpen: "",
+};
+
+const __PROD_IDS__ = Platform.OS === "ios" ? IOS_PROD_IDS : ANDROID_PROD_IDS;
 
 export const AD_UNIT_IDS = {
   banner: __DEV__ ? TestIds.BANNER : __PROD_IDS__.banner,

@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
+import type { ToneName } from '@/theme/tones';
 import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
@@ -21,10 +23,12 @@ export type SettingsRowProps = {
   /** Tehlike rengi (Sign Out gibi). */
   danger?: boolean;
   disabled?: boolean;
+  /** İkon karosunun tonu. Maket tek renkli: her satır nötr karo; danger satırı açık kırmızı karo. */
+  tone?: ToneName;
 };
 
 /**
- * Tıklanır ayarlar satırı: sol icon + label, sağ değer/chevron veya özel slot.
+ * Tıklanır ayarlar satırı (maket): sol 36pt nötr ikon karosu + label, sağ değer/chevron veya özel slot.
  * Toggle satırları için SettingsToggle kullanılır.
  */
 export function SettingsRow({
@@ -37,9 +41,10 @@ export function SettingsRow({
   right,
   danger = false,
   disabled = false,
+  tone,
 }: SettingsRowProps) {
   const { colors } = useTheme();
-  const iconColor = danger ? colors.tertiary : colors.onSurface;
+  const tileTone: ToneName = tone ?? 'neutral';
   const labelColor = danger ? 'tertiary' : 'onSurface';
 
   return (
@@ -55,9 +60,13 @@ export function SettingsRow({
     >
       <View style={styles.left}>
         {icon ? (
-          <View style={[styles.iconTile, { backgroundColor: colors.surfaceContainer }]}>
-            <Icon name={icon} size={18} color={iconColor} strokeWidth={1.9} />
-          </View>
+          danger ? (
+            <View style={[styles.tile, { backgroundColor: colors.tertiaryContainer }]}>
+              <Icon name={icon} size={17} color={colors.tertiary} strokeWidth={1.9} />
+            </View>
+          ) : (
+            <CategoryIcon icon={icon} tone={tileTone} size={36} shape="square" style={styles.tileRadius} />
+          )
         ) : null}
         <View style={styles.labelColumn}>
           <Text
@@ -80,12 +89,12 @@ export function SettingsRow({
         {right ?? (
           <>
             {value ? (
-              <Text variant="bodyMd" color="onSurfaceVariant" numberOfLines={1}>
+              <Text variant="bodyMd" color="onSurfaceVariant" numberOfLines={1} style={styles.value}>
                 {value}
               </Text>
             ) : null}
             {showChevron ? (
-              <Icon name="chevron-right" size={18} color={colors.outline} strokeWidth={2} />
+              <Icon name="chevron-right" size={18} color={colors.outline} strokeWidth={1.9} />
             ) : null}
           </>
         )}
@@ -95,7 +104,6 @@ export function SettingsRow({
 }
 
 const styles = StyleSheet.create({
-  iconTile: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   row: {
     minHeight: 56,
     flexDirection: 'row',
@@ -103,15 +111,23 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
-    gap: spacing.md,
+    gap: 14,
   },
+  tile: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tileRadius: { borderRadius: 10 },
   disabled: {
     opacity: 0.5,
   },
   left: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
+    gap: 14,
     flex: 1,
   },
   labelColumn: {
@@ -120,14 +136,22 @@ const styles = StyleSheet.create({
   },
   label: {
     flexShrink: 1,
+    fontFamily: 'Geist_500Medium',
+    fontWeight: '500',
   },
   description: {
     flexShrink: 1,
+    fontFamily: 'Geist_400Regular',
+    fontWeight: '400',
+    fontSize: 13,
+    lineHeight: 18,
   },
   right: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
-    flexShrink: 0,
+    flexShrink: 1,
+    maxWidth: '55%',
   },
+  value: { flexShrink: 1 },
 });

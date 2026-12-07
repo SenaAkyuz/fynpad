@@ -129,19 +129,33 @@ export function netSavings(
   return income - expense;
 }
 
-/** Ortalama günlük harcama: toplam gider / dönemdeki takvim gün sayısı. */
+/**
+ * Ortalama günlük harcama: toplam gider / gün sayısı.
+ *
+ * Gün sayısı: dönem bugünü İÇERİYORSA (devam eden ay/yıl/özel aralık) dönem başından BUGÜNE
+ * kadar geçen gün (dahil); aksi halde dönemin tam takvim gün sayısı. Eskiden her zaman tam
+ * dönem kullanılıyordu → ayın 10'unda 700 harcama "700/31 = 22,6/gün" gibi ~3 kat düşük
+ * görünüyordu.
+ */
 export function avgDailySpend(
   transactions: Transaction[],
   filter: PeriodFilter,
   currency: Currency,
-  expenseType: ExpenseType = 'all'
+  expenseType: ExpenseType = 'all',
+  today: Date = new Date()
 ): number {
   transactions = filterByExpenseType(filterByCurrency(transactions, currency), expenseType);
   let expense = 0;
   for (const tx of transactions) {
     if (tx.kind === 'expense') expense += tx.amount;
   }
-  return expense / periodDayCount(filter);
+  const { from, to } = getPeriodRange(filter);
+  const todayISO = toISODate(today);
+  const days =
+    from <= todayISO && todayISO <= to
+      ? Math.round((fromISODate(todayISO).getTime() - fromISODate(from).getTime()) / MS_DAY) + 1
+      : periodDayCount(filter);
+  return expense / Math.max(1, days);
 }
 
 /**
@@ -186,10 +200,13 @@ export function computeMonthlyNetSavings(
   today: Date = new Date()
 ): MonthlyNetSavings {
   const startOfMonthISO = toISODate(new Date(today.getFullYear(), today.getMonth(), 1));
+  const endOfMonthISO = toISODate(new Date(today.getFullYear(), today.getMonth() + 1, 0));
   const byCurrency = new Map<Currency, number>();
 
   for (const tx of transactions) {
-    if (tx.date < startOfMonthISO) continue;
+    // Üst sınır da şart: çağıranlar TÜM işlemleri verir; ileri ay tarihli (planlanmış) bir
+    // gelir/gider bu ayın birikimine karışmamalı.
+    if (tx.date < startOfMonthISO || tx.date > endOfMonthISO) continue;
     const signed = tx.kind === 'income' ? tx.amount : -tx.amount;
     byCurrency.set(tx.currency, (byCurrency.get(tx.currency) ?? 0) + signed);
   }

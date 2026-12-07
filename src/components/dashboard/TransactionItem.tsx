@@ -3,9 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AmountText } from '@/components/ui/AmountText';
-import { Icon, type IconName } from '@/components/ui/Icon';
+import { CategoryIcon } from '@/components/ui/CategoryIcon';
+import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
-import { formatTransactionDate } from '@/lib/format';
+import { intlLocale, toISODate } from '@/lib/format';
 import { radii } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Category, Locale, Transaction } from '@/types';
@@ -18,18 +19,35 @@ export type TransactionItemProps = {
   /** verilirse satır tıklanabilir olur (→ düzenle/sil modal'ı) */
   onPress?: () => void;
   /**
-   * 'row' (varsayılan): zeminsiz satır — ListGroup içinde kullanılır (ayırıcıları grup çizer).
+   * 'row' (varsayılan): zeminsiz satır — gün kartı / ListGroup içinde kullanılır (ayırıcıları kap çizer).
    * 'card': kendi beyaz yuvarlak zemini olan tekil satır.
    */
   variant?: 'row' | 'card';
 };
 
-/** Satırlar arası ayırıcının soldan girintisi (16 padding + 40 ikon + 14 boşluk). */
-export const TRANSACTION_ROW_INSET = 70;
+const TILE = 44;
+const ROW_X = 16;
+const ROW_GAP = 14;
+
+/** Satırlar arası ayırıcının soldan girintisi (16 padding + 44 karo + 14 boşluk). */
+export const TRANSACTION_ROW_INSET = ROW_X + TILE + ROW_GAP;
 
 /**
- * İşlem satırı: nötr yuvarlak ikon + başlık (not) + alt satır (kategori, tarih) + tutar.
- * Gelir yeşil (+), gider mürekkep (−). onPress verilirse satır Pressable olur.
+ * Kayıt saati ("14:32"): yalnızca işlem, oluşturulduğu gün tarihlenmişse anlamlıdır
+ * (geçmişe tarihlenen işlemde kayıt saati yanıltıcı olur → gösterilmez).
+ */
+function formatEntryTime(tx: Transaction, locale: Locale): string {
+  // Tekrarlayan kuraldan üretilen işlemin "kayıt saati" sistemin işi oluşturduğu andır (ör. 03:05).
+  if (!tx.createdAt || tx.recurringRuleId) return '';
+  const created = new Date(tx.createdAt);
+  if (Number.isNaN(created.getTime()) || toISODate(created) !== tx.date) return '';
+  return new Intl.DateTimeFormat(intlLocale(locale), { hour: '2-digit', minute: '2-digit' }).format(created);
+}
+
+/**
+ * İşlem satırı: 44'lük karo (gelir yeşil tint, gider nötr; tekrarlayan işlemde köşede küçük
+ * "repeat" rozeti) + başlık (not ya da kategori) + alt satır (kategori · saat) + 16/600 tutar
+ * (gelir yeşil +, gider mürekkep −). Tarih gün başlığında durduğu için satırda tekrarlanmaz.
  */
 function TransactionItemBase({ transaction, category, locale, onPress, variant = 'row' }: TransactionItemProps) {
   const { t } = useTranslation();
@@ -38,8 +56,12 @@ function TransactionItemBase({ transaction, category, locale, onPress, variant =
   const income = transaction.kind === 'income';
   const categoryName = category ? t(category.name) : '';
   const title = transaction.note ?? categoryName;
-  const subtitle = [categoryName, formatTransactionDate(transaction.date, locale)].filter(Boolean).join(', ');
+  const time = formatEntryTime(transaction, locale);
+  const subtitle =
+    [transaction.note ? categoryName : '', time].filter(Boolean).join(' · ') ||
+    t(income ? 'transactions.filters.income' : 'transactions.filters.expense');
   const amountColor = income ? colors.secondary : colors.onSurface;
+  const recurring = Boolean(transaction.recurringRuleId);
 
   const containerStyle = [
     styles.row,
@@ -48,19 +70,29 @@ function TransactionItemBase({ transaction, category, locale, onPress, variant =
 
   const inner = (
     <>
-      <View style={[styles.iconBox, { backgroundColor: colors.surfaceContainer }]}>
-        <Icon name={(category?.icon as IconName) ?? 'more-horizontal'} size={19} color={colors.onSurface} />
+      <View style={styles.tile}>
+        <CategoryIcon
+          icon={category?.icon}
+          color={category?.color}
+          tone={income ? 'green' : 'neutral'}
+          size={TILE}
+        />
+        {/* Tekrarlayan işlem: karonun köşesinde küçük rozet (sabit/değişken ayırt edilebilsin). */}
+        {recurring ? (
+          <View
+            style={[
+              styles.badge,
+              { backgroundColor: colors.onSurface, borderColor: colors.surfaceContainerLowest },
+            ]}
+          >
+            <Icon name="repeat" size={9} color={colors.surfaceContainerLowest} strokeWidth={2.6} />
+          </View>
+        ) : null}
       </View>
       <View style={styles.texts}>
-        <View style={styles.titleRow}>
-          <Text numberOfLines={1} style={[styles.title, { color: colors.onSurface }]}>
-            {title}
-          </Text>
-          {/* Tekrarlayan işlem etiketi (brief: sabit/değişken ayırt edilebilsin). */}
-          {transaction.recurringRuleId ? (
-            <Icon name="repeat" size={13} color={colors.onSurfaceVariant} />
-          ) : null}
-        </View>
+        <Text numberOfLines={1} style={[styles.title, { color: colors.onSurface }]}>
+          {title}
+        </Text>
         <Text numberOfLines={1} style={[styles.subtitle, { color: colors.onSurfaceVariant }]}>
           {subtitle}
         </Text>
@@ -69,10 +101,13 @@ function TransactionItemBase({ transaction, category, locale, onPress, variant =
         amount={income ? transaction.amount : -transaction.amount}
         currency={transaction.currency}
         locale={locale}
-        size={15}
+        size={16}
+        weight="600"
         signed
         color={amountColor}
         dimColor={amountColor}
+        shrinkToFit
+        style={styles.amount}
       />
     </>
   );
@@ -82,7 +117,10 @@ function TransactionItemBase({ transaction, category, locale, onPress, variant =
       <Pressable
         accessibilityRole="button"
         onPress={onPress}
-        style={({ pressed }) => [containerStyle, pressed && { backgroundColor: colors.surfaceContainerLow }]}
+        style={({ pressed }) => [
+          containerStyle,
+          pressed && [styles.pressed, { backgroundColor: colors.surfaceContainerLow }],
+        ]}
       >
         {inner}
       </Pressable>
@@ -103,33 +141,38 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
+    gap: ROW_GAP,
     paddingVertical: 12,
-    paddingHorizontal: 16,
-    minHeight: 64,
+    paddingHorizontal: ROW_X,
+    minHeight: 68,
   },
   card: {
     borderRadius: radii.xl - 4,
   },
-  iconBox: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+  pressed: {
+    opacity: 0.85,
+  },
+  tile: {
+    width: TILE,
+    height: TILE,
+  },
+  badge: {
+    position: 'absolute',
+    right: -3,
+    bottom: -3,
+    width: 19,
+    height: 19,
+    borderRadius: 10,
+    borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
   texts: {
     flex: 1,
     minWidth: 0,
-    gap: 2,
-  },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
+    gap: 3,
   },
   title: {
-    flexShrink: 1,
     fontFamily: 'Geist_500Medium',
     fontWeight: '500',
     fontSize: 15,
@@ -140,5 +183,10 @@ const styles = StyleSheet.create({
     fontWeight: '400',
     fontSize: 13,
     lineHeight: 17,
+  },
+  amount: {
+    flexShrink: 0,
+    maxWidth: '48%',
+    textAlign: 'right',
   },
 });

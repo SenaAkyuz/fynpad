@@ -1,11 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as Crypto from 'expo-crypto';
 import { useRouter } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Children, Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, ZoomIn, useReducedMotion } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AmountInput } from '@/components/quick-add/AmountInput';
 import { CategoryEditModal } from '@/components/quick-add/CategoryEditModal';
@@ -16,12 +17,11 @@ import { KindToggle } from '@/components/quick-add/KindToggle';
 import { NoteInput } from '@/components/quick-add/NoteInput';
 import { RecurringConfig, defaultRecurringRule } from '@/components/quick-add/RecurringConfig';
 import { RecurringToggle } from '@/components/quick-add/RecurringToggle';
+import { SubmitButton } from '@/components/quick-add/SubmitButton';
 import { PreferencePicker, type PreferenceOption } from '@/components/settings/PreferencePicker';
 import { AmountText } from '@/components/ui/AmountText';
-import { Button } from '@/components/ui/Button';
 import { ErrorText } from '@/components/ui/ErrorText';
 import { Icon } from '@/components/ui/Icon';
-import { ListGroup } from '@/components/ui/ListGroup';
 import { SheetScreen } from '@/components/ui/SheetScreen';
 import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
@@ -51,8 +51,9 @@ type SuccessInfo = {
 
 /**
  * Quick Add modal (Design B: QuickAdd / QuickAddRecurring / QuickAddSuccess).
- * SheetScreen iskeleti: Gider/Gelir segmenti, büyük tutar + para birimi hapı, 4 sütun kategori
- * ızgarası, beyaz grupta Tarih / Not / Tekrarla, yapışkan alt "Kaydet". Online başarılı kayıtta
+ * Beyaz sheet: Gider/Gelir anahtarı, büyük ortalanmış tutar + para birimi hapı, 4 sütun nötr
+ * kategori ızgarası, #F2F3F5 grupta Tarih / Not / Tekrarla, yapışkan mürekkep "İşlemi kaydet".
+ * Online başarılı kayıtta
  * kısa bir onay ekranı gösterilir, ardından eskisiyle AYNI navigasyon (+ reklam) çalışır.
  */
 export default function QuickAddScreen() {
@@ -316,15 +317,15 @@ export default function QuickAddScreen() {
         onClose={() => router.back()}
         footer={
           <>
-            <ErrorText style={styles.centered}>{formError}</ErrorText>
-            <Button
+            {formError ? <ErrorText style={styles.centered}>{formError}</ErrorText> : null}
+            <SubmitButton
               label={t('quickAdd.submit')}
               loading={isOnline && (createTransaction.isPending || createRecurringRule.isPending)}
               disabled={!isValid || submitting}
               onPress={handleSubmit(onSubmit)}
             />
             {!isOnline ? (
-              <Text variant="labelSm" color="onSurfaceVariant" style={styles.centered}>
+              <Text variant="bodyMd" color="onSurfaceVariant" style={[styles.centered, styles.footNote]}>
                 {t('common.offlineSavedSyncLater')}
               </Text>
             ) : null}
@@ -346,12 +347,19 @@ export default function QuickAddScreen() {
           )}
         />
 
+        {/* Büyük ortalanmış tutar + para birimi hapı (maket: işaretsiz, soluk sembol ve ondalık). */}
         <View style={styles.amountBlock}>
           <Controller
             control={control}
             name="amount"
             render={({ field: { value, onChange } }) => (
-              <AmountInput value={value} onChange={onChange} currency={currency} locale={locale} size={56} />
+              <AmountInput
+                value={value}
+                onChange={onChange}
+                currency={currency}
+                locale={locale}
+                size={60}
+              />
             )}
           />
 
@@ -364,7 +372,9 @@ export default function QuickAddScreen() {
         </View>
 
         <View style={styles.section}>
-          <Text variant="labelMd">{t('quickAdd.category')}</Text>
+          <Text variant="labelMd" accessibilityRole="header">
+            {t('quickAdd.category')}
+          </Text>
           {categoriesLoading || !categories ? (
             <View style={styles.loading}>
               <Spinner />
@@ -392,7 +402,8 @@ export default function QuickAddScreen() {
           )}
         </View>
 
-        <ListGroup inset={46}>
+        {/* Tarih / Not / Tekrarla: #F2F3F5 grup, 18pt soluk ikonlar, ikon hizasından ayırıcı. */}
+        <PaperGroup>
           {/* Recurring ON iken "Tarih" gizlenir; yerine config'in "Başlangıç"ı geçer. */}
           {!recurring ? (
             <Controller
@@ -427,7 +438,7 @@ export default function QuickAddScreen() {
               />
             )}
           />
-        </ListGroup>
+        </PaperGroup>
 
         {recurring && recurringRule ? (
           <>
@@ -467,12 +478,28 @@ export default function QuickAddScreen() {
   );
 }
 
-/** Tekrar özeti: lime tonlu bilgi kutusu ("İlk kayıt … · Sonraki tekrar …"). */
+/** #F2F3F5 satır grubu (r18); satırlar arası ince çizgi ikon hizasından (16 + 18 + 12) başlar. */
+function PaperGroup({ children }: { children: ReactNode }) {
+  const { colors } = useTheme();
+  const rows = Children.toArray(children).filter(Boolean);
+  return (
+    <View style={[styles.group, { backgroundColor: colors.background }]}>
+      {rows.map((row, i) => (
+        <Fragment key={i}>
+          {i > 0 ? <View style={[styles.divider, { backgroundColor: colors.outlineVariant }]} /> : null}
+          {row}
+        </Fragment>
+      ))}
+    </View>
+  );
+}
+
+/** Tekrar özeti (maket): açık lime bilgi kutusu, info ikonu ("İlk kayıt … · sonraki tekrar …"). */
 function ScheduleSummary({ text }: { text: string }) {
   const { colors } = useTheme();
   return (
     <View style={[styles.summary, { backgroundColor: colors.primaryContainer }]}>
-      <Icon name="calendar" size={18} color={colors.onPrimaryContainer} strokeWidth={1.9} />
+      <Icon name="info" size={18} color={colors.onPrimaryContainer} strokeWidth={1.9} />
       <Text variant="bodyMd" color="onPrimaryContainer" style={styles.summaryText}>
         {text}
       </Text>
@@ -482,14 +509,24 @@ function ScheduleSummary({ text }: { text: string }) {
 
 /**
  * Kaydedildi onayı (QuickAddSuccess): tam sheet lime zemin, mürekkep daire içinde lime tik,
- * işaretli tutar ve "Kaydedildi". Hareket azaltılmışsa ölçek animasyonu yok, yalnızca belirir.
- * Dokunma bekleme süresini kısaltır (aynı kapanış adımlarını hemen çalıştırır).
+ * işaretli tutar, "<Kategori> harcaması kaydedildi" ve altta "Ekran kendiliğinden kapanır".
+ * Hareket azaltılmışsa ölçek animasyonu yok, yalnızca belirir. Dokunma bekleme süresini kısaltır
+ * (aynı kapanış adımlarını hemen çalıştırır).
  */
 function SuccessOverlay({ info, locale, onPress }: { info: SuccessInfo; locale: Locale; onPress: () => void }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
   const savedLabel = t('quickAdd.saved', { defaultValue: 'Kaydedildi' });
+  const message = info.categoryName
+    ? info.kind === 'expense'
+      ? t('quickAdd.savedExpenseNamed', {
+          name: info.categoryName,
+          defaultValue: '{{name}} harcaması kaydedildi',
+        })
+      : t('quickAdd.savedIncomeNamed', { name: info.categoryName, defaultValue: '{{name}} geliri kaydedildi' })
+    : savedLabel;
 
   return (
     <Animated.View
@@ -501,7 +538,7 @@ function SuccessOverlay({ info, locale, onPress }: { info: SuccessInfo; locale: 
         style={styles.successContent}
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={savedLabel}
+        accessibilityLabel={message}
       >
         <Animated.View
           entering={reduceMotion ? undefined : ZoomIn.duration(260)}
@@ -520,21 +557,45 @@ function SuccessOverlay({ info, locale, onPress }: { info: SuccessInfo; locale: 
           style={styles.successAmount}
         />
         <Text variant="bodyLg" style={[styles.successLabel, { color: colors.onPrimaryFixedVariant }]}>
-          {info.categoryName ? `${info.categoryName} · ${savedLabel}` : savedLabel}
+          {message}
         </Text>
       </Pressable>
+      <Text
+        variant="bodyMd"
+        style={[styles.successHint, { color: colors.onPrimaryFixedVariant, bottom: Math.max(insets.bottom, 14) + 34 }]}
+        pointerEvents="none"
+      >
+        {t('quickAdd.autoCloseHint', { defaultValue: 'Ekran kendiliğinden kapanır' })}
+      </Text>
     </Animated.View>
   );
 }
 
+/** Grup satırı ayırıcısı: satır iç boşluğu (16) + ikon (18) + boşluk (12). */
+const GROUP_INSET = spacing.lg + 18 + spacing.md;
+
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  footNote: {
+    fontSize: 13,
+    lineHeight: 18,
+  },
   amountBlock: {
     alignItems: 'center',
     gap: spacing.md,
+    paddingTop: 6,
+    paddingBottom: spacing.xs,
   },
   section: {
     gap: spacing.md,
+  },
+  group: {
+    borderRadius: 18,
+    overflow: 'hidden',
+  },
+  divider: {
+    height: StyleSheet.hairlineWidth,
+    marginLeft: GROUP_INSET,
   },
   loading: {
     paddingVertical: spacing.xl,
@@ -574,6 +635,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   successAmount: {
+    textAlign: 'center',
+  },
+  successHint: {
+    position: 'absolute',
+    left: spacing.xl,
+    right: spacing.xl,
+    fontSize: 13,
+    lineHeight: 18,
     textAlign: 'center',
   },
   successLabel: {

@@ -5,10 +5,9 @@ import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
-import { AuthLink, AuthShell, FormBanner } from '@/components/auth/AuthShell';
+import { AuthLink, AuthShell, AuthTextInput, FormBanner } from '@/components/auth/AuthShell';
 import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
-import { TextInput } from '@/components/ui/TextInput';
 import { sendPasswordResetEmail } from '@/lib/auth';
 import { forgotPasswordSchema, type ForgotPasswordForm } from '@/lib/validation';
 import { useNetworkStore } from '@/stores/useNetworkStore';
@@ -53,7 +52,7 @@ export default function ForgotPasswordScreen() {
         control={control}
         name="email"
         render={({ field: { onChange, onBlur, value } }) => (
-          <TextInput
+          <AuthTextInput
             label={t('auth.forgotPassword.emailLabel')}
             placeholder={t('auth.forgotPassword.emailPlaceholder')}
             value={value}

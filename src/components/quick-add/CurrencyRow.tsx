@@ -2,8 +2,10 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { Chip } from '@/components/ui/Chip';
+import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
+import { type ToneName } from '@/theme/tones';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Currency } from '@/types';
@@ -16,19 +18,25 @@ export type CurrencyRowProps = {
    * false (varsayılan) → tek başına duran dolgulu satır.
    */
   grouped?: boolean;
+  /** Verilirse ikon, bu tonda küçük kare karo (34) içinde çizilir (canlı grup satırları). */
+  tone?: ToneName;
 };
 
 const CURRENCIES: Currency[] = ['TRY', 'USD', 'EUR'];
 
 /** Para birimi satırı: ikon + etiket + 3 hap (TRY/USD/EUR). Dar ekranda haplar alt satıra iner. */
-export function CurrencyRow({ value, onChange, grouped = false }: CurrencyRowProps) {
+export function CurrencyRow({ value, onChange, grouped = false, tone }: CurrencyRowProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
 
   return (
     <View style={[styles.row, !grouped && [styles.standalone, { backgroundColor: colors.surfaceContainer }]]}>
       <View style={styles.left}>
-        <Icon name="dollar-sign" size={18} color={colors.onSurfaceVariant} strokeWidth={1.9} />
+        {tone ? (
+          <CategoryIcon icon="wallet" tone={tone} size={34} shape="square" />
+        ) : (
+          <Icon name="dollar-sign" size={18} color={colors.onSurfaceVariant} strokeWidth={1.9} />
+        )}
         <Text variant="labelMd" style={styles.label} numberOfLines={1}>
           {t('quickAdd.currency')}
         </Text>
@@ -36,6 +44,7 @@ export function CurrencyRow({ value, onChange, grouped = false }: CurrencyRowPro
       <View style={styles.chips}>
         {CURRENCIES.map((currency) => (
           <Chip
+            tone="filled"
             key={currency}
             label={currency}
             selected={currency === value}

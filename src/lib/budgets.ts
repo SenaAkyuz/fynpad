@@ -104,9 +104,10 @@ function currentYearMonth(asOf: Date = new Date()): string {
  */
 export function computeBudgetStatus(
   budget: CategoryBudget,
-  transactions: Transaction[]
+  transactions: Transaction[],
+  asOf: Date = new Date()
 ): BudgetStatus {
-  const ym = currentYearMonth();
+  const ym = currentYearMonth(asOf);
   let spent = 0;
   for (const tx of transactions) {
     if (

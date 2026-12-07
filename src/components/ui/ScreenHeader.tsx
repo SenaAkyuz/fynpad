@@ -41,11 +41,16 @@ export function ScreenHeader({ title, subtitle, back = true, onBack, right }: Sc
           {right ?? null}
         </View>
       ) : null}
-      <Text variant="headlineXlMobile" accessibilityRole="header" numberOfLines={2}>
+      <Text
+        variant="headlineXlMobile"
+        accessibilityRole="header"
+        numberOfLines={2}
+        style={back ? styles.stackTitle : styles.tabTitle}
+      >
         {title}
       </Text>
       {subtitle ? (
-        <Text variant="bodyMd" color="onSurfaceVariant">
+        <Text variant="bodyMd" color="onSurfaceVariant" style={back ? styles.stackSubtitle : styles.tabSubtitle}>
           {subtitle}
         </Text>
       ) : null}
@@ -58,12 +63,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.containerMargin - 4,
     paddingTop: spacing.sm,
     paddingBottom: spacing.lg,
-    gap: spacing.xs,
   },
+  // Maket: geri → başlık 18, başlık → alt yazı 6 (stack); sekmede alt yazı 4.
   topRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: spacing.md,
+    marginBottom: 18,
   },
+  stackTitle: { fontSize: 32, lineHeight: 38, letterSpacing: -1.1 },
+  tabTitle: { fontSize: 34, lineHeight: 40, letterSpacing: -1.3 },
+  stackSubtitle: { marginTop: 6 },
+  tabSubtitle: { marginTop: 4 },
 });

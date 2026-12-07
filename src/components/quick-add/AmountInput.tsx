@@ -14,6 +14,12 @@ export type AmountInputProps = {
   locale: Locale;
   /** Ana rakam boyutu (varsayılan 52). Uzun tutarlarda otomatik küçülür. */
   size?: number;
+  /** 'hero': mürekkep kart üstünde (kırık beyaz rakam, soluk ondalık). Varsayılan açık zemin. */
+  tone?: 'default' | 'hero';
+  /** Tutarın önündeki işaret ('−' gider / '+' gelir). */
+  sign?: '+' | '−';
+  /** İşaretin rengi (verilmezse soluk renk). */
+  signColor?: string;
 };
 
 /** Metin → sayı. Hem ',' hem '.' ondalık ayraç kabul; geçersiz → 0. */
@@ -27,31 +33,52 @@ function parseAmount(text: string): number {
  * Büyük ortalanmış tutar girişi: soluk para sembolü + Geist 600 rakamlar + küçük soluk ondalık.
  *
  * Görünen metin ayrı çizilir (ondalığı küçük/soluk gösterebilmek için); gerçek <TextInput />
- * üstte şeffaf durur ve dokunma/klavye/erişilebilirliği o yönetir. Odaktayken ince bir imleç
- * çubuğu gösterilir. keyboardType decimal-pad, validation pozitif > 0 (form şemasında).
+ * üstte görünmez (opacity 0) durur ve dokunma/klavye/erişilebilirliği o yönetir. Ekranda
+ * YALNIZCA çizilen metin görünür. Odaktayken ince bir imleç çubuğu gösterilir.
+ * keyboardType decimal-pad, validation pozitif > 0 (form şemasında).
  */
-export function AmountInput({ value, onChange, currency, locale, size = 52 }: AmountInputProps) {
+export function AmountInput({
+  value,
+  onChange,
+  currency,
+  locale,
+  size = 52,
+  tone = 'default',
+  sign,
+  signColor,
+}: AmountInputProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const inputRef = useRef<TextInput>(null);
-  const [text, setText] = useState(value > 0 ? String(value) : '');
+  const sep = locale === 'tr' ? ',' : '.';
+  const [text, setText] = useState(value > 0 ? String(value).replace('.', sep) : '');
   const [focused, setFocused] = useState(false);
 
-  // Dışarıdan sıfırlanırsa (form reset) input'u da temizle.
+  // Dışarıdan değişirse (form reset, hazır tutar seçimi) metni form değeriyle eşitle. Yalnızca
+  // `value` prop'u gerçekten değiştiğinde ve metnin gösterdiği sayıdan farklıysa çalışır; kullanıcı
+  // yazarken metin ile değer zaten aynı sayıdır ("12," → 12), bu yüzden yazım bozulmaz.
+  const textRef = useRef(text);
+  textRef.current = text;
+  const lastValue = useRef(value);
   useEffect(() => {
-    if (value === 0 && parseAmount(text) !== 0) {
-      setText('');
+    if (value === lastValue.current) return;
+    lastValue.current = value;
+    const safe = Number.isFinite(value) ? value : 0;
+    if (parseAmount(textRef.current) !== safe) {
+      setText(safe > 0 ? String(safe).replace('.', sep) : '');
     }
-  }, [value, text]);
+  }, [value, sep]);
 
-  const sep = locale === 'tr' ? ',' : '.';
+  const hero = tone === 'hero';
   const empty = text.length === 0;
   // "842,5" → "842" + ",5" (ondalık kısım küçük ve soluk).
   const splitAt = text.search(/[.,]/);
   const intPart = empty ? '0' : splitAt >= 0 ? text.slice(0, splitAt) : text;
   const decPart = empty ? `${sep}00` : splitAt >= 0 ? text.slice(splitAt) : '';
 
-  const mainColor = empty ? colors.outline : colors.onSurface;
+  const strong = hero ? colors.offWhite : colors.onSurface;
+  const dim = hero ? colors.onHeroVariant : colors.outline;
+  const mainColor = empty ? dim : strong;
 
   return (
     <View style={styles.wrap}>
@@ -76,15 +103,19 @@ export function AmountInput({ value, onChange, currency, locale, size = 52 }: Am
             },
           ]}
         >
-          <RNText style={[styles.symbol, { color: colors.outline }]}>{currencySymbol(currency)}</RNText>
+          {sign ? <RNText style={[styles.symbol, { color: signColor ?? dim }]}>{`${sign}`}</RNText> : null}
+          <RNText style={[styles.symbol, { color: dim }]}>{currencySymbol(currency)}</RNText>
           {intPart}
-          <RNText style={{ fontSize: Math.round(size * 0.62), letterSpacing: -0.5, color: colors.outline }}>
+          <RNText style={{ fontSize: Math.round(size * 0.62), letterSpacing: -0.5, color: dim }}>
             {decPart}
           </RNText>
         </RNText>
         {focused ? (
           <View
-            style={[styles.caret, { height: Math.round(size * 0.8), backgroundColor: colors.onSurface }]}
+            style={[
+              styles.caret,
+              { height: Math.round(size * 0.8), backgroundColor: hero ? colors.accent : colors.onSurface },
+            ]}
           />
         ) : null}
       </View>
@@ -101,7 +132,9 @@ export function AmountInput({ value, onChange, currency, locale, size = 52 }: Am
         keyboardType="decimal-pad"
         inputMode="decimal"
         caretHidden
+        contextMenuHidden
         selectionColor="transparent"
+        underlineColorAndroid="transparent"
         accessibilityLabel={t('quickAdd.amount')}
         accessibilityValue={{ text: empty ? t('quickAdd.amountPlaceholder') : `${text} ${currency}` }}
         style={[StyleSheet.absoluteFill, styles.hiddenInput]}
@@ -139,8 +172,13 @@ const styles = StyleSheet.create({
     width: 2,
     borderRadius: 1,
   },
+  // opacity 0: bazı Android sürümlerinde 'transparent' metin rengi yine çiziliyor ve görünen
+  // tutarın arkasında küçük ikinci bir rakam olarak beliriyordu. opacity 0 ile girdinin metni,
+  // seçim tutamakları ve alt çizgisi hiç çizilmez; dokunma/odak/klavye yine çalışır.
   hiddenInput: {
+    opacity: 0,
     color: 'transparent',
+    backgroundColor: 'transparent',
     fontSize: 16,
     textAlign: 'center',
     padding: 0,

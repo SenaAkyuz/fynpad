@@ -73,7 +73,12 @@
       }
     },
     "savingsInsights": {
-      "title": "Birikim önerileri"
+      "title": "Birikim önerileri",
+      "perMonth": "/ay",
+      "byDate": "{{date}} tarihine kadar",
+      "onTrack": "Bu ay yolundasın",
+      "behind": "Bu ay biraz geridesin",
+      "required": "Gereken {{amount}}"
     },
     "targetDateShort": "Son tarih",
     "empty": "Henüz hedefin yok",
@@ -121,6 +126,22 @@
       "targetDateInPast": "Hedef tarihi geçmişte olamaz",
       "saveFailed": "Hedef kaydedilemedi",
       "deleteFailed": "Hedef silinemedi"
+    },
+    "reachedCaption": "Hedefe ulaştın",
+    "card": {
+      "remainingLabel": "Kalan",
+      "remainingShort": "kaldı",
+      "targetShort": "hedef"
+    },
+    "list": {
+      "activeTitle": "Hedeflerin",
+      "completedTitle": "Tamamlananlar"
+    },
+    "hero": {
+      "emptyTitle": "Hayallerin için biriktir",
+      "emptyLine": "Bir hedef koy, ilerlemeni adım adım izle.",
+      "completedLabel": "Tamamlanan",
+      "activeLabel": "Aktif hedef"
     }
   },
   "dashboard": {
@@ -142,10 +163,10 @@
       "custom": "Özel"
     },
     "trend": {
-      "day": "bugün",
-      "month": "bu ay",
-      "year": "bu yıl",
-      "custom": "bu dönem"
+      "day": "düne göre",
+      "month": "geçen aya göre",
+      "year": "geçen yıla göre",
+      "custom": "önceki döneme göre"
     },
     "categories": {
       "salary": "Maaş",
@@ -161,7 +182,10 @@
       "title": "Henüz işlem yok",
       "subtitle": "+ tuşuna basarak ilk işlemini ekle"
     },
-    "emptyChart": "Bu dönem için harcama yok"
+    "emptyChart": "Bu dönem için harcama yok",
+    "viewAllShort": "Tümü",
+    "topCategory": "En çok: {{name}} {{percent}}",
+    "currencyNoteShort": "Yalnızca {{currency}} işlemleri"
   },
   "transactions": {
     "title": "Tüm işlemler",
@@ -199,7 +223,10 @@
     "submit": "İşlemi kaydet",
     "cancel": "İptal",
     "saving": "Kaydediliyor...",
-    "saved": "Kaydedildi"
+    "saved": "Kaydedildi",
+    "savedExpenseNamed": "{{name}} harcaması kaydedildi",
+    "savedIncomeNamed": "{{name}} geliri kaydedildi",
+    "autoCloseHint": "Ekran kendiliğinden kapanır"
   },
   "recurringEdit": {
     "isSubscriptionBanner": "Bu kayıt bir abonelik olarak işaretli. Servis adı, ikon ve plan bilgisi için Abonelik Düzenleyici'yi kullan.",
@@ -399,7 +426,9 @@
       "spentOf": "{{spent}} / {{total}}",
       "overBy": "{{amount}} aşıldı",
       "remaining": "{{amount}} kaldı",
-      "noSpend": "Henüz harcama yok"
+      "noSpend": "Henüz harcama yok",
+      "leftShort": "kaldı",
+      "overShort": "aşıldı"
     },
     "budgetEdit": {
       "createTitle": "Yeni bütçe",
@@ -423,7 +452,12 @@
       "noBudgets": "Henüz bütçen yok",
       "noBudgetsHint": "+ tuşuna basarak ilk bütçeni oluştur"
     },
-    "savingsRateCaption": "Birikim oranı %{{percent}}"
+    "savingsRateCaption": "Birikim oranı %{{percent}}",
+    "totalSpending": "Toplam harcama",
+    "netChip": "{{amount}} net",
+    "savingsRate": "Birikim oranı",
+    "avgDailyShort": "Günlük ort.",
+    "currencyNoteShort": "Yalnızca {{currency}} işlemleri"
   },
   "insights": {
     "strategicInsights": "Akıllı uyarılar",
@@ -457,7 +491,15 @@
       "titleNegative": "Aylık birikim hedefinin gerisindesin",
       "desc": "Bu ay {{actual}} net birikim · Gereken {{required}} · %{{diff}} fark"
     },
-    "viewGoals": "Hedefleri gör"
+    "viewGoals": "Hedefleri gör",
+    "short": {
+      "budgetExceeded": "{{amount}} fazla",
+      "aboveAverage": "Ortalamanın %{{pct}} üstünde",
+      "subscriptionReview": "{{months}} aydır aktif",
+      "goalDeadline": "{{days}} gün kaldı · %{{percent}}",
+      "requiredMonthlySavings": "Ayda {{amount}}",
+      "monthlySavingsCheck": "{{actual}} / {{required}}"
+    }
   },
   "auth": {
     "offlineLoginUnavailable": "Giriş için internet bağlantısı gerekli",
@@ -525,6 +567,7 @@
     },
     "signOut": "Çıkış yap",
     "loggedInAs": "Giriş yapılan hesap: {{email}}",
+    "resendIn": "Tekrar gönder ({{seconds}} sn)",
     "verifyEmailOtp": {
       "title": "E-postanı doğrula",
       "subtitle": "{{email}} adresine gönderilen 6 haneli kodu gir.",
@@ -549,7 +592,9 @@
     "biometricButtonLabel": "Biyometrik",
     "biometricPrompt": "MoneyPad'i aç",
     "forgotPinFailedTitle": "Tamamen temizlenemedi",
-    "forgotPinFailedMessage": "Bazı yerel kilit kayıtları silinemedi. Yine de çıkış yapılacak."
+    "forgotPinFailedMessage": "Bazı yerel kilit kayıtları silinemedi. Yine de çıkış yapılacak.",
+    "welcomeBack": "Tekrar hoş geldin,",
+    "lockedTitle": "MoneyPad kilitli"
   },
   "pinSetup": {
     "welcomeTitle": "MoneyPad'i kilitle",
@@ -570,7 +615,12 @@
     "doneSubtitle": "Cihaz kilidi etkin. Bir sonraki açılışta PIN sorulacak.",
     "doneContinue": "Devam",
     "saveFailedTitle": "PIN kaydedilemedi",
-    "saveFailedMessage": "PIN bu cihazda güvenli şekilde saklanamadı. Lütfen tekrar dene."
+    "saveFailedMessage": "PIN bu cihazda güvenli şekilde saklanamadı. Lütfen tekrar dene.",
+    "changeTitle": "Yeni PIN belirle",
+    "featurePin": "6 haneli kişisel PIN",
+    "featureBiometric": "Yüz tanımayla hızlı açılış",
+    "featureFingerprint": "Parmak iziyle hızlı açılış",
+    "featureAutoLock": "Her açılışta otomatik kilit"
   },
   "settings": {
     "title": "Ayarlar",
@@ -582,11 +632,13 @@
       "notifications": "Bildirimler",
       "data": "Veri",
       "about": "Hakkında",
-      "account": "Hesap"
+      "account": "Hesap",
+      "manage": "Yönet"
     },
     "profile": {
       "editAction": "Düzenle",
-      "noName": "İsim belirlenmedi"
+      "noName": "İsim belirlenmedi",
+      "editProfile": "Profili düzenle"
     },
     "language": "Dil",
     "languageTr": "Türkçe",
@@ -599,9 +651,9 @@
     "theme": "Tema",
     "themeLight": "Açık",
     "themeDark": "Koyu",
-    "appLock": "Cihaz kilidi",
+    "appLock": "Uygulama kilidi (PIN)",
     "biometric": "Biyometrik",
-    "biometricRequiresLock": "Önce cihaz kilidi açılmalı",
+    "biometricRequiresLock": "Önce uygulama kilidini (PIN) aç",
     "biometricUnavailable": "Önce telefon ayarlarından parmak izi veya yüz tanıma kur.",
     "biometricUnavailableTitle": "Biyometri kullanılamıyor",
     "biometricLockedOut": "Çok fazla başarısız deneme. Cihazın biyometriyi geçici olarak kapattı — PIN'ini kullan.",
@@ -631,9 +683,30 @@
     "setPassword": "Şifre oluştur",
     "changePassword": "Şifre değiştir",
     "lockDisableConfirmTitle": "Kilidi kapat",
-    "lockDisableConfirmMessage": "Cihaz kilidini kapatmak istediğine emin misin?",
+    "lockDisableConfirmMessage": "Uygulama kilidini kapatmak istediğine emin misin?",
     "lockDisableConfirmAction": "Kapat",
-    "lockDisableCancel": "Vazgeç"
+    "lockDisableCancel": "Vazgeç",
+    "currencyShort": "Para birimi",
+    "lockShort": "Uygulama kilidi",
+    "statusOn": "Aktif",
+    "statusOff": "Kapalı",
+    "categoriesCount_one": "{{count}} kategori",
+    "categoriesCount_other": "{{count}} kategori",
+    "recurringCount_one": "{{count}} kural",
+    "recurringCount_other": "{{count}} kural",
+    "subscriptionsCount_one": "{{count}} abonelik",
+    "subscriptionsCount_other": "{{count}} abonelik",
+    "exportFormats": "CSV · PDF",
+    "securitySubtitle": "Bu telefonda, çevrimdışı çalışır",
+    "appLockHint": "Açılışta 6 haneli PIN sorar",
+    "biometricFallbackLabel": "Parmak izi / yüz",
+    "biometricHint": "PIN yerine hızlı açılış",
+    "biometricNeedsPinTitle": "{{name}} için önce PIN gerekir",
+    "biometricNeedsPinMessage": "{{name}} çalışmadığında uygulama PIN'ini sorar.",
+    "createPin": "PIN oluştur",
+    "changePin": "PIN'i değiştir",
+    "accountPassword": "Hesap şifresi",
+    "accountPasswordHint": "Giriş yaparken kullanılır"
   },
   "profileEdit": {
     "title": "Profili düzenle",
@@ -727,7 +800,8 @@
     "addNew": "Yeni kategori",
     "defaultBadge": "Varsayılan",
     "customCount": "{{count}} özel kategori",
-    "emptyCustom": "Henüz özel kategori yok"
+    "emptyCustom": "Henüz özel kategori yok",
+    "emptyCustomHint": "Sağ üstteki + ile kendi kategorini ekleyebilirsin."
   },
   "deleteAccount": {
     "title": "Hesabı sil",
@@ -834,7 +908,9 @@
       "invalidCredentials": "E-posta veya şifre hatalı. Bu hesabı Google ile oluşturduysan 'Google ile Giriş Yap' seçeneğini kullan.",
       "emailAlreadyInUse": "Bu e-posta zaten kayıtlı.",
       "weakPassword": "Şifre çok zayıf.",
+      "samePassword": "Yeni şifre eskisiyle aynı olamaz.",
       "rateLimitEmail": "Çok fazla deneme yaptın. Lütfen 1 saat bekle ve tekrar dene.",
+      "resendCooldown": "Yeni kod için biraz bekle, sonra tekrar dene.",
       "otpExpiredOrInvalid": "Kod geçersiz veya süresi dolmuş. Yeni bir kod iste.",
       "redirectNotAllowed": "Yönlendirme adresi izinli değil. Supabase konfigürasyonunu kontrol et.",
       "invalidEmail": "Geçerli bir e-posta adresi gir.",

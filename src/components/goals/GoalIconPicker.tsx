@@ -1,25 +1,27 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { Icon, type IconName } from '@/components/ui/Icon';
-import { radii, spacing } from '@/theme/tokens';
+import { type ToneName } from '@/theme/tones';
 import { useTheme } from '@/theme/useTheme';
 
 /**
- * Hedef ikon kataloğu (Part 14). Line-art Icon; picker'da seçili olan lime yuvarlak karo.
- * Brief #13 "ikon tanımlar".
+ * Hedef ikon kataloğu (Part 14). Line-art Icon; maketler tek renkli olduğundan tüm ikonlar nötr
+ * ton taşır (alan geriye dönük uyumluluk için duruyor). Picker'da 46pt yuvarlak karolar, seçili
+ * olan lime zemin + mürekkep ikon (GoalEdit.dc.html).
  */
-type GoalIconDef = { key: string; icon: IconName };
+type GoalIconDef = { key: string; icon: IconName; tone: ToneName };
 
 export const GOAL_ICONS: GoalIconDef[] = [
-  { key: 'plane', icon: 'plane' }, // Tatil
-  { key: 'home', icon: 'home' }, // Ev
-  { key: 'car', icon: 'car' }, // Araba
-  { key: 'phone', icon: 'smartphone' }, // Telefon
-  { key: 'gift', icon: 'gift' }, // Hediye
-  { key: 'graduation', icon: 'graduation-cap' }, // Eğitim
-  { key: 'piggy', icon: 'piggy-bank' }, // Genel birikim
-  { key: 'heart', icon: 'heart' }, // Sağlık / Acil
-  { key: 'star', icon: 'star' }, // Diğer
+  { key: 'plane', icon: 'plane', tone: 'neutral' }, // Tatil
+  { key: 'home', icon: 'home', tone: 'neutral' }, // Ev
+  { key: 'car', icon: 'car', tone: 'neutral' }, // Araba
+  { key: 'phone', icon: 'smartphone', tone: 'neutral' }, // Telefon
+  { key: 'gift', icon: 'gift', tone: 'neutral' }, // Hediye
+  { key: 'graduation', icon: 'graduation-cap', tone: 'neutral' }, // Eğitim
+  { key: 'piggy', icon: 'piggy-bank', tone: 'neutral' }, // Genel birikim
+  { key: 'heart', icon: 'heart', tone: 'neutral' }, // Sağlık / Acil
+  { key: 'star', icon: 'star', tone: 'neutral' }, // Diğer
 ];
 
 const ICON_BY_KEY = new Map(GOAL_ICONS.map((g) => [g.key, g]));
@@ -33,22 +35,10 @@ export type GoalIconProps = {
   size?: number;
 };
 
-/** Bir icon_key'i görsele çevirir (GoalCard + picker seçili gösterimi için). */
+/** Bir icon_key'i görsele çevirir: nötr yuvarlatılmış kare karo. */
 export function GoalIcon({ iconKey, size = 48 }: GoalIconProps) {
-  const { colors } = useTheme();
   const def = getGoalIcon(iconKey);
-  const radius = size <= 40 ? radii.md : radii.lg;
-
-  return (
-    <View
-      style={[
-        styles.box,
-        { width: size, height: size, borderRadius: radius, backgroundColor: colors.surfaceContainerHighest },
-      ]}
-    >
-      <Icon name={def.icon} size={size * 0.5} color={colors.primary} strokeWidth={2} />
-    </View>
-  );
+  return <CategoryIcon icon={def.icon} tone={def.tone} size={size} shape="square" />;
 }
 
 export type GoalIconPickerProps = {
@@ -56,10 +46,12 @@ export type GoalIconPickerProps = {
   onChange: (key: string) => void;
 };
 
-/** İkon seçim grid'i: yuvarlak gri karolar; seçili olan lime zemin + mürekkep ikon. */
+/**
+ * İkon seçim satırı (GoalEdit.dc.html): 46pt yuvarlak karolar, 8pt aralık, sarar. Seçili → lime
+ * zemin; diğerleri beyaz sheet üstünde kâğıt (#F2F3F5) yüzey + mürekkep ikon.
+ */
 export function GoalIconPicker({ value, onChange }: GoalIconPickerProps) {
   const { colors } = useTheme();
-
   return (
     <View style={styles.grid}>
       {GOAL_ICONS.map((def) => {
@@ -71,8 +63,8 @@ export function GoalIconPicker({ value, onChange }: GoalIconPickerProps) {
             accessibilityState={{ selected: active }}
             onPress={() => onChange(def.key)}
             style={({ pressed }) => [
-              styles.cell,
-              { backgroundColor: active ? colors.accent : colors.surfaceContainerLowest },
+              styles.tile,
+              { backgroundColor: active ? colors.accent : colors.background },
               pressed && styles.pressed,
             ]}
           >
@@ -85,17 +77,12 @@ export function GoalIconPicker({ value, onChange }: GoalIconPickerProps) {
 }
 
 const styles = StyleSheet.create({
-  box: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing.sm,
+    gap: 8,
   },
-  cell: {
+  tile: {
     width: 46,
     height: 46,
     borderRadius: 23,
