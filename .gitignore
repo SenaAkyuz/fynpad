@@ -58,3 +58,4 @@ example
 # Mağaza/tasarım çıktıları (repoya ve build arşivine girmez)
 store-screenshots/
 MoneyPad-design-EN.pdf
+builds/
