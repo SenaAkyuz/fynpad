@@ -3,7 +3,9 @@ import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AdBannerDock } from '@/components/ads/AdBanner';
 import { PreferencePicker, type PreferenceOption } from '@/components/settings/PreferencePicker';
 import { ProfileCard } from '@/components/settings/ProfileCard';
 import { SettingsRow } from '@/components/settings/SettingsRow';
@@ -11,6 +13,7 @@ import { SettingsSection } from '@/components/settings/SettingsSection';
 import { SettingsToggle } from '@/components/settings/SettingsToggle';
 import { Icon } from '@/components/ui/Icon';
 import { Screen } from '@/components/ui/Screen';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { SyncStatusIndicator } from '@/components/ui/SyncStatusIndicator';
 import { Text } from '@/components/ui/Text';
 import { useCategories } from '@/hooks/useCategories';
@@ -23,11 +26,15 @@ import { clearLocalSecurityForUser } from '@/lib/lockSecurity';
 import { useAppStore, type Locale, type ThemeMode } from '@/stores/useAppStore';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useLockStore } from '@/stores/useLockStore';
-import { radii, spacing } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Currency } from '@/types';
 
 type PickerKind = 'language' | 'currency' | 'theme' | null;
+
+/** Yüzen alt menü (CustomTabBar) + sabit banner (AdBannerDock, ~60pt) için içerik altı payı. */
+const TAB_BAR_CLEARANCE = 96;
+const BANNER_CLEARANCE = 64;
 
 /**
  * Ayarlar ekranı (Part 10). Profil + tercihler (dil/para birimi/tema) + güvenlik (kilit/biyometrik)
@@ -38,6 +45,7 @@ export default function SettingsScreen() {
   const { t } = useTranslation();
   const { colors, mode, setMode } = useTheme();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
 
   const locale = useAppStore((s) => s.locale);
   const setLocale = useAppStore((s) => s.setLocale);
@@ -133,132 +141,136 @@ export default function SettingsScreen() {
 
   return (
     <Screen edges={['top']}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.titleBlock}>
-          <Text variant="headlineMd" style={styles.title}>
-            {t('settings.title')}
-          </Text>
-          <Text variant="bodyMd" color="onSurfaceVariant">
-            {t('settings.subtitle')}
-          </Text>
-        </View>
+      <ScrollView
+        contentContainerStyle={{
+          paddingBottom: insets.bottom + TAB_BAR_CLEARANCE + BANNER_CLEARANCE,
+        }}
+        showsVerticalScrollIndicator={false}
+      >
+        <ScreenHeader back={false} title={t('settings.title')} subtitle={t('settings.subtitle')} />
 
-        <ProfileCard
-          name={profile?.fullName ?? ''}
-          email={profile?.email ?? ''}
-          onPress={() => router.push('/profile-edit')}
-        />
+        <View style={styles.content}>
+          <ProfileCard
+            name={profile?.fullName ?? ''}
+            email={profile?.email ?? ''}
+            onPress={() => router.push('/profile-edit')}
+          />
 
-        <SettingsSection title={t('settings.sections.preferences')}>
-          <SettingsRow
-            icon="globe"
-            label={t('settings.language')}
-            value={locale === 'tr' ? t('settings.languageTr') : t('settings.languageEn')}
-            onPress={() => setPicker('language')}
-          />
-          <SettingsRow
-            icon="dollar-sign"
-            label={t('settings.currency')}
-            description={t('settings.currencyDescription')}
-            value={currency}
-            onPress={() => setPicker('currency')}
-          />
-          <SettingsRow
-            icon="sun"
-            label={t('settings.theme')}
-            value={mode === 'dark' ? t('settings.themeDark') : t('settings.themeLight')}
-            onPress={() => setPicker('theme')}
-          />
-        </SettingsSection>
-
-        <SecuritySection />
-
-        <SettingsSection title={t('settings.sections.data')}>
-          <SettingsRow
-            icon="tag"
-            label={t('settings.categories')}
-            value={t('settings.categoriesSubtitle', { defaults: defaultsCount, custom: customCount })}
-            onPress={() => router.push('/categories')}
-          />
-          <SettingsRow
-            icon="repeat"
-            label={t('settings.recurringTransactions')}
-            onPress={() => router.push('/recurring-rules')}
-          />
-          <SettingsRow
-            icon="credit-card"
-            label={t('settings.subscriptions')}
-            onPress={() => router.push('/subscriptions')}
-          />
-          <SettingsRow
-            icon="download"
-            label={t('settings.exportData')}
-            onPress={() => router.push('/export')}
-          />
-        </SettingsSection>
-
-        <SyncStatusIndicator />
-
-        <SettingsSection title={t('settings.sections.about')}>
-          <SettingsRow
-            icon="shield"
-            label={t('settings.privacyPolicy')}
-            onPress={() => router.push('/privacy')}
-          />
-          <SettingsRow
-            icon="file-text"
-            label={t('settings.termsOfService')}
-            onPress={() => router.push('/terms')}
-          />
-          {Platform.OS !== 'web' && showAdPreferencesRow && (
+          <SettingsSection title={t('settings.sections.preferences')}>
             <SettingsRow
-              icon="settings"
-              label={t('settings.adPreferences')}
-              onPress={onAdPreferences}
+              icon="globe"
+              label={t('settings.language')}
+              value={locale === 'tr' ? t('settings.languageTr') : t('settings.languageEn')}
+              onPress={() => setPicker('language')}
             />
-          )}
-          <SettingsRow icon="info" label={t('settings.version')} value={version} showChevron={false} />
-        </SettingsSection>
+            <SettingsRow
+              icon="dollar-sign"
+              label={t('settings.currency')}
+              description={t('settings.currencyDescription')}
+              value={currency}
+              onPress={() => setPicker('currency')}
+            />
+            <SettingsRow
+              icon="sun"
+              label={t('settings.theme')}
+              value={mode === 'dark' ? t('settings.themeDark') : t('settings.themeLight')}
+              onPress={() => setPicker('theme')}
+            />
+          </SettingsSection>
 
-        <SettingsSection title={t('settings.sections.account')}>
-          <SettingsRow
-            icon="key"
-            label={hasPassword ? t('settings.changePassword') : t('settings.setPassword')}
-            onPress={() =>
-              router.push({
-                pathname: '/set-password',
-                params: { mode: hasPassword ? 'change' : 'create' },
-              })
-            }
-          />
-        </SettingsSection>
+          <SecuritySection />
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ disabled: signingOut, busy: signingOut }}
-          disabled={signingOut}
-          onPress={onSignOut}
-          style={({ pressed }) => [
-            styles.signOut,
-            { backgroundColor: colors.tertiaryContainer },
-            pressed && styles.pressed,
-          ]}
-        >
-          <Icon name="log-out" size={20} color={colors.onTertiaryContainer} strokeWidth={2} />
-          <Text variant="labelMd" color="onTertiaryContainer">
-            {signingOut ? t('common.loading') : t('settings.signOut')}
-          </Text>
-        </Pressable>
+          <SettingsSection title={t('settings.sections.data')}>
+            <SettingsRow
+              icon="tag"
+              label={t('settings.categories')}
+              value={t('settings.categoriesSubtitle', {
+                defaults: defaultsCount,
+                custom: customCount,
+              })}
+              onPress={() => router.push('/categories')}
+            />
+            <SettingsRow
+              icon="repeat"
+              label={t('settings.recurringTransactions')}
+              onPress={() => router.push('/recurring-rules')}
+            />
+            <SettingsRow
+              icon="credit-card"
+              label={t('settings.subscriptions')}
+              onPress={() => router.push('/subscriptions')}
+            />
+            <SettingsRow
+              icon="download"
+              label={t('settings.exportData')}
+              onPress={() => router.push('/export')}
+            />
+          </SettingsSection>
 
-        <SettingsSection title={t('settings.dangerZone')}>
-          <SettingsRow
-            icon="trash-2"
-            label={t('settings.deleteAccount')}
-            danger
-            onPress={() => router.push('/delete-account')}
-          />
-        </SettingsSection>
+          <SyncStatusIndicator />
+
+          <SettingsSection title={t('settings.sections.about')}>
+            <SettingsRow
+              icon="shield"
+              label={t('settings.privacyPolicy')}
+              onPress={() => router.push('/privacy')}
+            />
+            <SettingsRow
+              icon="file-text"
+              label={t('settings.termsOfService')}
+              onPress={() => router.push('/terms')}
+            />
+            {Platform.OS !== 'web' && showAdPreferencesRow && (
+              <SettingsRow icon="settings" label={t('settings.adPreferences')} onPress={onAdPreferences} />
+            )}
+            <SettingsRow icon="info" label={t('settings.version')} value={version} showChevron={false} />
+          </SettingsSection>
+
+          <SettingsSection title={t('settings.sections.account')}>
+            <SettingsRow
+              icon="key"
+              label={hasPassword ? t('settings.changePassword') : t('settings.setPassword')}
+              onPress={() =>
+                router.push({
+                  pathname: '/set-password',
+                  params: { mode: hasPassword ? 'change' : 'create' },
+                })
+              }
+            />
+          </SettingsSection>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: signingOut, busy: signingOut }}
+            disabled={signingOut}
+            onPress={onSignOut}
+            style={({ pressed }) => [
+              styles.signOut,
+              {
+                backgroundColor: pressed ? colors.surfaceContainer : colors.surfaceContainerLowest,
+              },
+              signingOut && styles.busy,
+            ]}
+          >
+            <Icon name="log-out" size={18} color={colors.tertiary} strokeWidth={1.9} />
+            <Text variant="bodyLg" color="tertiary" style={styles.signOutLabel}>
+              {signingOut ? t('common.loading') : t('settings.signOut')}
+            </Text>
+          </Pressable>
+
+          <SettingsSection title={t('settings.dangerZone')}>
+            <SettingsRow
+              icon="trash-2"
+              label={t('settings.deleteAccount')}
+              danger
+              onPress={() => router.push('/delete-account')}
+            />
+          </SettingsSection>
+        </View>
       </ScrollView>
+
+      {/* Banner: tab bar'ın üstünde sabit (scroll dışında). */}
+      <AdBannerDock />
 
       <PreferencePicker
         visible={picker === 'language'}
@@ -271,6 +283,7 @@ export default function SettingsScreen() {
       <PreferencePicker
         visible={picker === 'currency'}
         title={t('settings.currency')}
+        description={t('settings.currencyDescription')}
         options={currencyOptions}
         selectedValue={currency}
         onSelect={(v) => updateProfile.mutate({ defaultCurrency: v })}
@@ -401,27 +414,26 @@ function SecuritySection() {
 
 const styles = StyleSheet.create({
   content: {
-    paddingHorizontal: spacing.containerMargin,
-    paddingTop: spacing.lg,
-    paddingBottom: 120,
-    gap: spacing.stackMd,
-  },
-  titleBlock: {
-    gap: spacing.xs,
-  },
-  title: {
-    fontWeight: '800',
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.xs,
+    gap: 22,
   },
   signOut: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
-    height: 52,
-    borderRadius: radii.md,
+    minHeight: 56,
+    borderRadius: 9999,
+    paddingHorizontal: spacing.xl,
   },
-  pressed: {
-    opacity: 0.9,
-    transform: [{ scale: 0.99 }],
+  signOutLabel: {
+    fontFamily: 'Geist_600SemiBold',
+    fontWeight: '600',
+    fontSize: 16,
+    lineHeight: 22,
+  },
+  busy: {
+    opacity: 0.6,
   },
 });

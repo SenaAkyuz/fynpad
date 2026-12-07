@@ -1,6 +1,7 @@
+import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Logo } from '@/components/ui/Logo';
@@ -18,7 +19,7 @@ import {
 import { PIN_LENGTH, verifyPin } from '@/lib/pin';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useLockStore } from '@/stores/useLockStore';
-import { spacing } from '@/theme/tokens';
+import { darkColors, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 const RESET_DELAY_MS = 900;
@@ -31,6 +32,8 @@ export function LockScreen() {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+  const compact = height < 700;
 
   const unlock = useLockStore((s) => s.unlock);
   const resetLockState = useLockStore((s) => s.resetLockState);
@@ -224,49 +227,75 @@ export function LockScreen() {
     ]);
   };
 
+  // Başlık: "PIN'ini gir". Alt satır: lockout geri sayımı veya (biyometri açıksa) biyometrik ipucu.
   const subtitle = locked
     ? t('lock.tooManyAttempts', { seconds: remaining })
     : biometricEnabled
       ? t('lock.subtitleBiometric')
-      : t('lock.subtitle');
+      : null;
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.background, paddingTop: insets.top + 60, paddingBottom: insets.bottom + 24 }]}>
-      {/* hafif primary glow (DESIGN.md Accent Glows, abartısız) */}
-      <View style={[styles.glow, { backgroundColor: colors.primary }]} pointerEvents="none" />
-
-      <View style={styles.header}>
-        <Logo />
-        <Text
-          variant="bodyMd"
-          color={locked ? 'error' : 'onSurfaceVariant'}
-          style={styles.subtitle}
-        >
-          {subtitle}
-        </Text>
-      </View>
-
-      <View style={styles.dotsWrap}>
-        <PinDots length={PIN_LENGTH} current={entered.length} error={error} />
-        <View style={styles.errorSlot}>
-          {error && !locked ? (
-            <Text variant="labelSm" color="error">
-              {t('lock.wrongPin')}
+    <View
+      style={[
+        styles.root,
+        {
+          backgroundColor: colors.hero,
+          paddingTop: insets.top + (compact ? 28 : 52),
+          paddingBottom: insets.bottom + 24,
+        },
+      ]}
+    >
+      <StatusBar style="light" />
+      <View style={styles.column}>
+        <View style={styles.header}>
+          <Logo tone="dark" size={20} />
+          <Text
+            variant="headlineLg"
+            style={[styles.title, { color: colors.onHero, marginTop: compact ? 12 : 18 }]}
+            accessibilityRole="header"
+          >
+            {t('lock.subtitle')}
+          </Text>
+          {subtitle ? (
+            <Text
+              variant="bodyMd"
+              style={[styles.subtitle, { color: locked ? darkColors.error : colors.onHeroVariant }]}
+            >
+              {subtitle}
             </Text>
           ) : null}
         </View>
-      </View>
 
-      <View style={styles.keypadWrap}>
+        <View style={[styles.dotsWrap, { marginTop: compact ? 28 : 40 }]}>
+          <PinDots length={PIN_LENGTH} current={entered.length} error={error} tone="dark" />
+          <View style={styles.errorSlot}>
+            {error && !locked ? (
+              <Text variant="labelMd" style={[styles.errorText, { color: darkColors.error }]}>
+                {t('lock.wrongPin')}
+              </Text>
+            ) : null}
+          </View>
+        </View>
+
+        <View style={styles.spacer} />
+
         <PinKeypad
+          tone="dark"
           onDigit={handleDigit}
           onDelete={handleDelete}
           onBiometric={showBiometric ? () => void tryBiometric() : undefined}
           disabled={locked}
+          deleteLabel={t('common.delete')}
+          biometricLabel={t('lock.biometricButtonLabel')}
         />
 
-        <Pressable accessibilityRole="button" hitSlop={12} onPress={handleForgotPin}>
-          <Text variant="labelMd" color="primary" style={styles.forgot}>
+        <Pressable
+          accessibilityRole="button"
+          hitSlop={12}
+          onPress={handleForgotPin}
+          style={[styles.forgotWrap, { marginTop: compact ? 14 : 22 }]}
+        >
+          <Text variant="bodyMd" style={[styles.forgot, { color: colors.onHeroVariant }]}>
             {t('lock.forgotPin')}
           </Text>
         </Pressable>
@@ -278,41 +307,47 @@ export function LockScreen() {
 const styles = StyleSheet.create({
   root: {
     ...StyleSheet.absoluteFillObject,
-    paddingHorizontal: spacing.containerMargin,
-    alignItems: 'center',
+    paddingHorizontal: spacing.xl,
   },
-  glow: {
-    position: 'absolute',
-    top: -120,
-    width: 280,
-    height: 280,
-    borderRadius: 140,
-    opacity: 0.12,
+  column: {
+    flex: 1,
+    width: '100%',
+    maxWidth: 420,
+    alignSelf: 'center',
   },
   header: {
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: 10,
+  },
+  title: {
+    textAlign: 'center',
+    letterSpacing: -0.8,
   },
   subtitle: {
     textAlign: 'center',
   },
   dotsWrap: {
-    marginTop: spacing['3xl'],
     alignItems: 'center',
-    gap: spacing.lg,
   },
   errorSlot: {
-    height: 16,
+    minHeight: 20,
+    marginTop: spacing.lg,
     justifyContent: 'center',
   },
-  keypadWrap: {
+  errorText: {
+    textAlign: 'center',
+  },
+  spacer: {
     flex: 1,
-    justifyContent: 'flex-end',
-    alignItems: 'center',
-    gap: spacing.xl,
+    minHeight: spacing.lg,
+  },
+  forgotWrap: {
+    alignSelf: 'center',
   },
   forgot: {
     textAlign: 'center',
-    paddingVertical: spacing.sm,
+    fontFamily: 'Geist_500Medium',
+    fontWeight: '500',
+    paddingVertical: spacing.xs,
   },
 });

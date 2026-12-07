@@ -1,8 +1,8 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
-import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg';
+import Svg, { Circle, Line, Path } from 'react-native-svg';
 
-import { GlassCard } from '@/components/ui/GlassCard';
 import { Text } from '@/components/ui/Text';
 import type { CashFlowBucket } from '@/lib/analytics';
 import { spacing } from '@/theme/tokens';
@@ -11,34 +11,21 @@ import { useTheme } from '@/theme/useTheme';
 export type CashFlowChartProps = {
   data: CashFlowBucket[];
   height?: number;
+  /** Kart başlığı (ör. "Nakit akışı"); verilirse lejantla aynı satırda solda gösterilir. */
+  title?: string;
 };
 
-// Dahili viewBox koordinatları (preserveAspectRatio="none" ile genişliğe esner).
-const VB_W = 320;
-const VB_H = 180;
-const PAD_X = 6;
-const PAD_Y = 14;
+const PAD_X = 8;
+const PAD_TOP = 14;
+const PAD_BOTTOM = 10;
+const GRID_LINES = 4;
 const MAX_LABELS = 7;
+const LABEL_W = 48;
 
 type Pt = { x: number; y: number };
 
-/** Catmull-Rom → cubic bezier ile yumuşak çizgi (tasarım: smooth area chart). */
-function smoothPath(points: Pt[]): string {
-  if (points.length === 0) return '';
-  if (points.length === 1) return `M ${points[0].x},${points[0].y}`;
-  let d = `M ${points[0].x},${points[0].y}`;
-  for (let i = 0; i < points.length - 1; i++) {
-    const p0 = points[i - 1] ?? points[i];
-    const p1 = points[i];
-    const p2 = points[i + 1];
-    const p3 = points[i + 2] ?? p2;
-    const cp1x = p1.x + (p2.x - p0.x) / 6;
-    const cp1y = p1.y + (p2.y - p0.y) / 6;
-    const cp2x = p2.x - (p3.x - p1.x) / 6;
-    const cp2y = p2.y - (p3.y - p1.y) / 6;
-    d += ` C ${cp1x},${cp1y} ${cp2x},${cp2y} ${p2.x},${p2.y}`;
-  }
-  return d;
+function linePath(points: Pt[]): string {
+  return points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x},${p.y}`).join(' ');
 }
 
 /** Hangi label index'lerinin gösterileceği (kalabalıksa seyreltilir). */
@@ -51,70 +38,72 @@ function visibleLabelIndices(n: number): Set<number> {
 }
 
 /**
- * Nakit akışı grafiği — tasarım advanced_analytics: glass kart içinde alan dolgulu (gradient)
- * çift çizgi. Gelir = secondary (Emerald) düz çizgi + glow; gider = tertiary (Coral) kesik çizgi
- * (FynPad'in app-geneli gelir/gider renk semantiğiyle tutarlı). Subtle dikey grid + X ekseni.
+ * Nakit akışı grafiği: beyaz kart; gelir = mürekkep düz çizgi + altında %35 lime alan,
+ * gider = kırmızı kesik çizgi; yatay ince ızgara, son gelir noktasında lime halkalı nokta.
+ * Gerçek piksel genişliği ölçülerek çizilir (çizgiler/kesikler esnemesin).
  */
-export function CashFlowChart({ data, height = 200 }: CashFlowChartProps) {
+export function CashFlowChart({ data, height = 200, title }: CashFlowChartProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const [width, setWidth] = useState(0);
 
   const rawMax = Math.max(0, ...data.map((d) => Math.max(d.income, d.expense)));
   const isEmpty = data.length === 0 || rawMax <= 0;
 
+  const plotH = height - PAD_TOP - PAD_BOTTOM;
+  const baseY = height - PAD_BOTTOM;
+  const xAt = (i: number) =>
+    data.length > 1 ? PAD_X + (i / (data.length - 1)) * (width - PAD_X * 2) : width / 2;
+
   const buildPoints = (key: 'income' | 'expense'): Pt[] => {
     const max = rawMax * 1.1 || 1;
-    const baseY = VB_H - PAD_Y;
-    const plotH = VB_H - PAD_Y * 2;
-    const xAt = (i: number) =>
-      data.length > 1 ? PAD_X + (i / (data.length - 1)) * (VB_W - PAD_X * 2) : VB_W / 2;
     const yAt = (v: number) => baseY - (v / max) * plotH;
-
     if (data.length === 1) {
       const y = yAt(data[0][key]);
       // tek bucket (day) → düz çizgi olarak göster
       return [
         { x: PAD_X, y },
-        { x: VB_W - PAD_X, y },
+        { x: width - PAD_X, y },
       ];
     }
     return data.map((d, i) => ({ x: xAt(i), y: yAt(d[key]) }));
   };
 
-  const incomePts = isEmpty ? [] : buildPoints('income');
-  const expensePts = isEmpty ? [] : buildPoints('expense');
-  const baseY = VB_H - PAD_Y;
+  const ready = !isEmpty && width > 0;
+  const incomePts = ready ? buildPoints('income') : [];
+  const expensePts = ready ? buildPoints('expense') : [];
 
-  const incomeLine = smoothPath(incomePts);
-  const expenseLine = smoothPath(expensePts);
+  const incomeLine = linePath(incomePts);
+  const expenseLine = linePath(expensePts);
   const incomeArea =
     incomePts.length > 1
       ? `${incomeLine} L ${incomePts[incomePts.length - 1].x},${baseY} L ${incomePts[0].x},${baseY} Z`
       : '';
-  const expenseArea =
-    expensePts.length > 1
-      ? `${expenseLine} L ${expensePts[expensePts.length - 1].x},${baseY} L ${expensePts[0].x},${baseY} Z`
-      : '';
 
-  const gridCount = Math.min(Math.max(data.length, 2), 7);
   const labelVisible = visibleLabelIndices(data.length);
   const lastIncome = incomePts[incomePts.length - 1];
 
   return (
-    <GlassCard>
+    <View style={[styles.card, { backgroundColor: colors.surfaceContainerLowest }]}>
       <View style={styles.header}>
+        {title ? (
+          <Text numberOfLines={1} style={[styles.title, { color: colors.onSurface }]}>
+            {title}
+          </Text>
+        ) : (
+          <View />
+        )}
         <View style={styles.legend}>
           <View style={styles.legendItem}>
-            <View style={[styles.dot, { backgroundColor: colors.secondary }]} />
-            <Text variant="labelSm" color="onSurfaceVariant">
-              {t('analytics.income')}
-            </Text>
+            <View style={[styles.legendLine, { backgroundColor: colors.onSurface }]} />
+            <Text style={[styles.legendText, { color: colors.onSurfaceVariant }]}>{t('analytics.income')}</Text>
           </View>
           <View style={styles.legendItem}>
-            <View style={[styles.dot, { backgroundColor: colors.tertiary }]} />
-            <Text variant="labelSm" color="onSurfaceVariant">
-              {t('analytics.expense')}
-            </Text>
+            <View style={styles.legendDashes}>
+              <View style={[styles.dash, { backgroundColor: colors.tertiary }]} />
+              <View style={[styles.dash, { backgroundColor: colors.tertiary }]} />
+            </View>
+            <Text style={[styles.legendText, { color: colors.onSurfaceVariant }]}>{t('analytics.expense')}</Text>
           </View>
         </View>
       </View>
@@ -126,109 +115,149 @@ export function CashFlowChart({ data, height = 200 }: CashFlowChartProps) {
           </Text>
         </View>
       ) : (
-        <>
-          <Svg width="100%" height={height} viewBox={`0 0 ${VB_W} ${VB_H}`} preserveAspectRatio="none">
-            <Defs>
-              <LinearGradient id="cfIncome" x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0" stopColor={colors.secondary} stopOpacity={0.25} />
-                <Stop offset="1" stopColor={colors.secondary} stopOpacity={0} />
-              </LinearGradient>
-              <LinearGradient id="cfExpense" x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0" stopColor={colors.tertiary} stopOpacity={0.18} />
-                <Stop offset="1" stopColor={colors.tertiary} stopOpacity={0} />
-              </LinearGradient>
-            </Defs>
+        <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+          <View style={{ height }}>
+            {ready ? (
+              <Svg width={width} height={height}>
+                {Array.from({ length: GRID_LINES }, (_, i) => {
+                  const y = PAD_TOP + ((i + 1) / GRID_LINES) * plotH;
+                  return (
+                    <Line
+                      key={i}
+                      x1={PAD_X}
+                      y1={y}
+                      x2={width - PAD_X}
+                      y2={y}
+                      stroke={colors.surfaceContainerHigh}
+                      strokeWidth={1}
+                    />
+                  );
+                })}
 
-            {/* subtle dikey grid */}
-            {Array.from({ length: gridCount }, (_, i) => {
-              const x = PAD_X + (i / (gridCount - 1)) * (VB_W - PAD_X * 2);
-              return (
-                <Line
-                  key={i}
-                  x1={x}
-                  y1={0}
-                  x2={x}
-                  y2={VB_H}
-                  stroke={colors.onSurfaceVariant}
-                  strokeOpacity={0.06}
-                  strokeWidth={1}
+                {incomeArea ? <Path d={incomeArea} fill={colors.accent} fillOpacity={0.35} /> : null}
+
+                {/* gider — kesik çizgi */}
+                <Path
+                  d={expenseLine}
+                  fill="none"
+                  stroke={colors.tertiary}
+                  strokeWidth={2}
+                  strokeDasharray="5 5"
+                  strokeLinejoin="round"
                 />
-              );
-            })}
-
-            {expenseArea ? <Path d={expenseArea} fill="url(#cfExpense)" /> : null}
-            {incomeArea ? <Path d={incomeArea} fill="url(#cfIncome)" /> : null}
-
-            {/* gider — kesik çizgi */}
-            <Path
-              d={expenseLine}
-              fill="none"
-              stroke={colors.tertiary}
-              strokeWidth={2.5}
-              strokeDasharray="7 4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            {/* gelir — glow underlay + düz çizgi */}
-            <Path d={incomeLine} fill="none" stroke={colors.secondary} strokeOpacity={0.25} strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" />
-            <Path
-              d={incomeLine}
-              fill="none"
-              stroke={colors.secondary}
-              strokeWidth={2.5}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            {lastIncome ? <Circle cx={lastIncome.x} cy={lastIncome.y} r={4} fill={colors.secondary} /> : null}
-          </Svg>
+                {/* gelir — mürekkep düz çizgi */}
+                <Path
+                  d={incomeLine}
+                  fill="none"
+                  stroke={colors.onSurface}
+                  strokeWidth={2.5}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                {lastIncome ? (
+                  <Circle
+                    cx={lastIncome.x}
+                    cy={lastIncome.y}
+                    r={5}
+                    fill={colors.onSurface}
+                    stroke={colors.accent}
+                    strokeWidth={3}
+                  />
+                ) : null}
+              </Svg>
+            ) : null}
+          </View>
 
           <View style={styles.labels}>
-            {data.map((b, i) => (
-              <View key={b.date} style={styles.labelSlot}>
-                {labelVisible.has(i) ? (
-                  <Text variant="labelSm" color="onSurfaceVariant" numberOfLines={1}>
-                    {b.label}
-                  </Text>
-                ) : null}
-              </View>
-            ))}
+            {width > 0
+              ? data.map((b, i) => {
+                  if (!labelVisible.has(i)) return null;
+                  const x = data.length > 1 ? xAt(i) : width / 2;
+                  const left = Math.min(Math.max(x - LABEL_W / 2, 0), width - LABEL_W);
+                  return (
+                    <View key={b.date} style={[styles.labelSlot, { left }]}>
+                      <Text numberOfLines={1} style={[styles.labelText, { color: colors.onSurfaceVariant }]}>
+                        {b.label}
+                      </Text>
+                    </View>
+                  );
+                })
+              : null}
           </View>
-        </>
+        </View>
       )}
-    </GlassCard>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  card: {
+    borderRadius: 20,
+    paddingTop: 18,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: 10,
+    gap: 10,
+  },
   header: {
     flexDirection: 'row',
-    justifyContent: 'flex-end',
-    marginBottom: spacing.sm,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+  },
+  title: {
+    flexShrink: 1,
+    fontFamily: 'Geist_600SemiBold',
+    fontWeight: '600',
+    fontSize: 17,
+    lineHeight: 22,
   },
   legend: {
     flexDirection: 'row',
-    gap: spacing.lg,
+    gap: spacing.md,
   },
   legendItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
+    gap: 6,
   },
-  dot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+  legendLine: {
+    width: 14,
+    height: 3,
+    borderRadius: 2,
+  },
+  legendDashes: {
+    width: 14,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  dash: {
+    width: 5,
+    height: 2,
+  },
+  legendText: {
+    fontFamily: 'Geist_400Regular',
+    fontWeight: '400',
+    fontSize: 13,
+    lineHeight: 17,
   },
   empty: {
     alignItems: 'center',
     justifyContent: 'center',
   },
   labels: {
-    flexDirection: 'row',
-    marginTop: spacing.sm,
+    height: 18,
+    marginTop: spacing.xs,
   },
   labelSlot: {
-    flex: 1,
+    position: 'absolute',
+    top: 0,
+    width: LABEL_W,
     alignItems: 'center',
+  },
+  labelText: {
+    fontFamily: 'Geist_400Regular',
+    fontWeight: '400',
+    fontSize: 11,
+    lineHeight: 14,
   },
 });

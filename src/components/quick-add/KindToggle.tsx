@@ -1,9 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Text } from '@/components/ui/Text';
-import { radii, spacing } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import type { CategoryKind } from '@/types';
 
 export type KindToggleProps = {
@@ -11,55 +8,22 @@ export type KindToggleProps = {
   onChange: (kind: CategoryKind) => void;
 };
 
-const PAD = 4;
-
 /**
- * Quick Add kind seçici (design: segmented control). Brief 7.3 gereği aktif segment
- * semantik renkli: Gelir → yeşil (secondary), Gider → kırmızı (tertiary).
+ * Gider / Gelir seçici: ortak SegmentedControl (gri ray + mürekkep hap, kayan geçiş, haptik).
+ * Sıra tasarımdaki gibi önce Gider (en sık kullanılan).
  */
 export function KindToggle({ value, onChange }: KindToggleProps) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
-
-  const segment = (kind: CategoryKind, label: string, activeBg: string, activeFg: string) => {
-    const active = value === kind;
-    return (
-      <Pressable
-        key={kind}
-        accessibilityRole="button"
-        accessibilityState={{ selected: active }}
-        style={[styles.segment, active && { backgroundColor: activeBg }]}
-        onPress={() => onChange(kind)}
-      >
-        <Text variant="labelMd" style={{ color: active ? activeFg : colors.onSurfaceVariant }}>
-          {label}
-        </Text>
-      </Pressable>
-    );
-  };
 
   return (
-    <View style={[styles.track, { backgroundColor: colors.surfaceContainer }]}>
-      {segment('income', t('quickAdd.kindIncome'), colors.secondary, colors.onSecondary)}
-      {segment('expense', t('quickAdd.kindExpense'), colors.tertiary, colors.onTertiary)}
-    </View>
+    <SegmentedControl
+      options={[
+        { value: 'expense', label: t('quickAdd.kindExpense') },
+        { value: 'income', label: t('quickAdd.kindIncome') },
+      ]}
+      value={value}
+      onChange={(next) => onChange(next as CategoryKind)}
+      tone="ink"
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  track: {
-    flexDirection: 'row',
-    borderRadius: radii.full,
-    padding: PAD,
-    gap: PAD,
-  },
-  segment: {
-    flex: 1,
-    height: 44,
-    borderRadius: radii.full,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.xs,
-  },
-});

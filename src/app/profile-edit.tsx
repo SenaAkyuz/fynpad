@@ -1,17 +1,14 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, Text as RNText, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { ErrorText } from '@/components/ui/ErrorText';
-import { Icon } from '@/components/ui/Icon';
-import { Screen } from '@/components/ui/Screen';
-import { Text } from '@/components/ui/Text';
+import { SheetScreen } from '@/components/ui/SheetScreen';
 import { TextInput } from '@/components/ui/TextInput';
 import { useProfile, useUpdateProfile } from '@/hooks/useProfile';
 import { useNetworkStore } from '@/stores/useNetworkStore';
-import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 /**
@@ -69,102 +66,65 @@ export default function ProfileEditScreen() {
   };
 
   return (
-    <Screen edges={['top', 'bottom']}>
-      <View style={styles.header}>
-        <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.back()}>
-          <Icon name="x" size={26} color={colors.primary} strokeWidth={2} />
-        </Pressable>
-        <Text variant="headlineMd">{t('profileEdit.title')}</Text>
-        <View style={styles.headerSpacer} />
+    <SheetScreen
+      title={t('profileEdit.title')}
+      footer={<Button label={t('profileEdit.save')} loading={updateProfile.isPending} onPress={onSave} />}
+    >
+      <View style={styles.avatarWrap}>
+        <View
+          style={[styles.avatar, { backgroundColor: colors.hero }]}
+          accessible
+          accessibilityRole="image"
+          accessibilityLabel={name.trim() || email}
+        >
+          <RNText allowFontScaling={false} style={[styles.avatarText, { color: colors.accent }]}>
+            {initial}
+          </RNText>
+        </View>
       </View>
 
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <ScrollView
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={styles.avatarWrap}>
-            <View style={[styles.avatar, { backgroundColor: colors.primaryContainer }]}>
-              <Text variant="headlineMd" color="onPrimaryContainer">
-                {initial}
-              </Text>
-            </View>
-          </View>
+      <TextInput
+        label={t('profileEdit.emailLabel')}
+        value={email}
+        editable={false}
+        hint={t('profileEdit.emailHelper')}
+      />
 
-          <TextInput
-            label={t('profileEdit.emailLabel')}
-            value={email}
-            editable={false}
-          />
-          <Text variant="labelSm" color="onSurfaceVariant" style={styles.helper}>
-            {t('profileEdit.emailHelper')}
-          </Text>
+      <TextInput
+        label={t('profileEdit.nameLabel')}
+        placeholder={t('profileEdit.namePlaceholder')}
+        value={name}
+        onChangeText={setName}
+        maxLength={60}
+        autoCapitalize="words"
+        returnKeyType="done"
+        onSubmitEditing={onSave}
+      />
 
-          <TextInput
-            label={t('profileEdit.nameLabel')}
-            placeholder={t('profileEdit.namePlaceholder')}
-            value={name}
-            onChangeText={setName}
-            maxLength={60}
-            autoCapitalize="words"
-            returnKeyType="done"
-            onSubmitEditing={onSave}
-          />
-
-          <ErrorText style={styles.error}>{error}</ErrorText>
-
-          <Button
-            label={t('profileEdit.save')}
-            loading={updateProfile.isPending}
-            onPress={onSave}
-            style={styles.submit}
-          />
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </Screen>
+      {error ? <ErrorText style={styles.error}>{error}</ErrorText> : null}
+    </SheetScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.containerMargin,
-    paddingVertical: spacing.md,
-  },
-  headerSpacer: {
-    width: 26,
-  },
-  content: {
-    paddingHorizontal: spacing.containerMargin,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.stackLg,
-    gap: spacing.lg,
-  },
   avatarWrap: {
     alignItems: 'center',
-    marginBottom: spacing.sm,
+    paddingVertical: 8,
   },
   avatar: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
+    width: 96,
+    height: 96,
+    borderRadius: 48,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  helper: {
-    marginTop: -spacing.sm,
+  avatarText: {
+    fontFamily: 'Geist_600SemiBold',
+    fontWeight: '600',
+    fontSize: 38,
+    lineHeight: 44,
   },
   error: {
     textAlign: 'center',
-  },
-  submit: {
-    marginTop: spacing.sm,
   },
 });

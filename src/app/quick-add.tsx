@@ -4,7 +4,8 @@ import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
+import Animated, { FadeIn, ZoomIn, useReducedMotion } from 'react-native-reanimated';
 
 import { AmountInput } from '@/components/quick-add/AmountInput';
 import { CategoryEditModal } from '@/components/quick-add/CategoryEditModal';
@@ -16,10 +17,12 @@ import { NoteInput } from '@/components/quick-add/NoteInput';
 import { RecurringConfig, defaultRecurringRule } from '@/components/quick-add/RecurringConfig';
 import { RecurringToggle } from '@/components/quick-add/RecurringToggle';
 import { PreferencePicker, type PreferenceOption } from '@/components/settings/PreferencePicker';
+import { AmountText } from '@/components/ui/AmountText';
 import { Button } from '@/components/ui/Button';
 import { ErrorText } from '@/components/ui/ErrorText';
 import { Icon } from '@/components/ui/Icon';
-import { Screen } from '@/components/ui/Screen';
+import { ListGroup } from '@/components/ui/ListGroup';
+import { SheetScreen } from '@/components/ui/SheetScreen';
 import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
 import { useCategories } from '@/hooks/useCategories';
@@ -32,20 +35,28 @@ import { maybeShowInterstitial } from '@/lib/interstitialAd';
 import { quickAddSchema, type QuickAddForm } from '@/lib/validation';
 import { useAppStore } from '@/stores/useAppStore';
 import { useNetworkStore } from '@/stores/useNetworkStore';
-import type { Currency } from '@/types';
-import { spacing } from '@/theme/tokens';
+import type { CategoryKind, Currency, Locale } from '@/types';
+import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
+/** Başarılı kayıttan sonra kısa onay ekranı süresi (ms). */
+const SUCCESS_HOLD_MS = 900;
+
+type SuccessInfo = {
+  amount: number;
+  currency: Currency;
+  kind: CategoryKind;
+  categoryName: string | null;
+};
+
 /**
- * Quick Add modal (design: quick_add_transaction_*.html).
- * Düzen kararları (brief NE > design NASIL):
- *  - Kind toggle aktif renkleri semantik (Gelir yeşil / Gider kırmızı), Transfer disabled. [brief 7.3]
- *  - Tarih / Para Birimi / Not satırları HTML'de yok ama brief/şema gerektiriyor → eklendi.
- *  - Recurring toggle HTML'de var; brief kararı (7.3) gereği GİZLENDİ — Part 6'da etkinleşecek.
+ * Quick Add modal (Design B: QuickAdd / QuickAddRecurring / QuickAddSuccess).
+ * SheetScreen iskeleti: Gider/Gelir segmenti, büyük tutar + para birimi hapı, 4 sütun kategori
+ * ızgarası, beyaz grupta Tarih / Not / Tekrarla, yapışkan alt "Kaydet". Online başarılı kayıtta
+ * kısa bir onay ekranı gösterilir, ardından eskisiyle AYNI navigasyon (+ reklam) çalışır.
  */
 export default function QuickAddScreen() {
   const { t } = useTranslation();
-  const { colors } = useTheme();
   const router = useRouter();
   const locale = useAppStore((s) => s.locale);
   const isOnline = useNetworkStore((s) => s.isOnline);
@@ -73,6 +84,46 @@ export default function QuickAddScreen() {
    * (React Query'nin kendi ağ retry'ı zaten aynı `variables`'ı tekrar kullanır.)
    */
   const recurringRequestId = useRef<string | null>(null);
+
+  /**
+   * Başarı onay ekranı (yalnızca görsel). Kayıt TAMAMLANDIKTAN sonra gösterilir; süre dolunca
+   * (ya da ekrana dokununca) daha önce doğrudan çalışan adımlar aynı sırayla çalışır:
+   * router.back() → (düz işlemse) maybeShowInterstitial(). Kullanıcı bu sırada sheet'i kendisi
+   * kapatırsa (swipe / geri tuşu) navigasyon zaten olmuştur → yalnızca reklam adımı çalışır.
+   */
+  const [success, setSuccess] = useState<SuccessInfo | null>(null);
+  const successTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const afterSuccess = useRef<{ isRecurring: boolean } | null>(null);
+
+  const finishSuccess = () => {
+    const pending = afterSuccess.current;
+    if (!pending) return;
+    afterSuccess.current = null;
+    if (successTimer.current) {
+      clearTimeout(successTimer.current);
+      successTimer.current = null;
+    }
+    router.back();
+    // Reklam yalnızca düz işlem eklemede (recurring kural değil) tetiklenir; frequency
+    // cap (her 3 işlem + min 90 sn) interstitialAd servisinde kontrol edilir. Web'de no-op.
+    if (!pending.isRecurring) {
+      void maybeShowInterstitial();
+    }
+  };
+
+  useEffect(
+    () => () => {
+      // Onay ekranı sırasında sheet dışarıdan kapandıysa: zamanlayıcıyı iptal et, navigasyon
+      // tekrarlanmaz (ekran zaten kapandı) ama reklam adımı atlanmaz.
+      if (successTimer.current) clearTimeout(successTimer.current);
+      const pending = afterSuccess.current;
+      afterSuccess.current = null;
+      if (pending && !pending.isRecurring) {
+        void maybeShowInterstitial();
+      }
+    },
+    []
+  );
 
 
   const {
@@ -235,12 +286,17 @@ export default function QuickAddScreen() {
     try {
       await (isRecurring ? runRecurring() : runTransaction());
       recurringRequestId.current = null;
-      router.back();
-      // Reklam yalnızca düz işlem eklemede (recurring kural değil) tetiklenir; frequency
-      // cap (her 3 işlem + min 90 sn) interstitialAd servisinde kontrol edilir. Web'de no-op.
-      if (!isRecurring) {
-        void maybeShowInterstitial();
-      }
+      // Kısa onay ekranı → ardından router.back() + (düz işlemse) reklam (bkz. finishSuccess).
+      const category = categories?.find((c) => c.id === values.categoryId);
+      afterSuccess.current = { isRecurring };
+      setSuccess({
+        amount: values.amount,
+        currency: values.currency,
+        kind: values.kind,
+        categoryName: category ? t(category.name) : null,
+      });
+      AccessibilityInfo.announceForAccessibility(t('quickAdd.saved', { defaultValue: 'Kaydedildi' }));
+      successTimer.current = setTimeout(finishSuccess, SUCCESS_HOLD_MS);
     } catch {
       // Anahtar BİLEREK sıfırlanmaz: kullanıcı aynı kaydı yeniden denerse aynı idempotency
       // anahtarıyla gider ve DB'de ikinci bir rule oluşmaz.
@@ -251,161 +307,140 @@ export default function QuickAddScreen() {
     }
   };
 
+  const currency = watch('currency');
+
   return (
-    <Screen edges={['top', 'bottom']}>
-      <View style={styles.header}>
-        <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.back()}>
-          <Icon name="x" size={26} color={colors.primary} strokeWidth={2} />
-        </Pressable>
-        <Text variant="headlineMd">{t('quickAdd.title')}</Text>
-        <View style={styles.headerSpacer} />
-      </View>
-
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    <View style={styles.flex}>
+      <SheetScreen
+        title={t('quickAdd.title')}
+        onClose={() => router.back()}
+        footer={
+          <>
+            <ErrorText style={styles.centered}>{formError}</ErrorText>
+            <Button
+              label={t('quickAdd.submit')}
+              loading={isOnline && (createTransaction.isPending || createRecurringRule.isPending)}
+              disabled={!isValid || submitting}
+              onPress={handleSubmit(onSubmit)}
+            />
+            {!isOnline ? (
+              <Text variant="labelSm" color="onSurfaceVariant" style={styles.centered}>
+                {t('common.offlineSavedSyncLater')}
+              </Text>
+            ) : null}
+          </>
+        }
       >
-        <ScrollView
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          <Controller
-            control={control}
-            name="kind"
-            render={({ field: { value, onChange } }) => (
-              <KindToggle
-                value={value}
-                onChange={(next) => {
-                  onChange(next);
-                  // kind değişince kategori seçimi sıfırlanır (liste kind'a göre filtreli)
-                  setValue('categoryId', '', { shouldValidate: true });
-                }}
-              />
-            )}
-          />
+        <Controller
+          control={control}
+          name="kind"
+          render={({ field: { value, onChange } }) => (
+            <KindToggle
+              value={value}
+              onChange={(next) => {
+                onChange(next);
+                // kind değişince kategori seçimi sıfırlanır (liste kind'a göre filtreli)
+                setValue('categoryId', '', { shouldValidate: true });
+              }}
+            />
+          )}
+        />
 
+        <View style={styles.amountBlock}>
           <Controller
             control={control}
             name="amount"
             render={({ field: { value, onChange } }) => (
-              <AmountInput
-                value={value}
-                onChange={onChange}
-                currency={watch('currency')}
-                locale={locale}
-              />
+              <AmountInput value={value} onChange={onChange} currency={currency} locale={locale} size={56} />
             )}
           />
 
-          {/* Kompakt para birimi seçici — tutarın hemen altında. Tam genişlikteki
-              3 butonluk satırın yerine geçer; varsayılan profildeki defaultCurrency. */}
+          {/* Kompakt para birimi seçici — tutarın hemen altında; varsayılan profildeki defaultCurrency. */}
           <CurrencyChip
-            value={watch('currency')}
+            value={currency}
             label={t('quickAdd.currency')}
             onPress={() => setShowCurrencyPicker(true)}
           />
+        </View>
 
-          <View style={styles.section}>
-            <Text variant="labelSm" color="onSurfaceVariant" style={styles.sectionLabel}>
-              {t('quickAdd.category')}
-            </Text>
-            {categoriesLoading || !categories ? (
-              <View style={styles.loading}>
-                <Spinner />
-              </View>
-            ) : (
-              <Controller
-                control={control}
-                name="categoryId"
-                render={({ field: { value, onChange } }) => (
-                  <CategoryPicker
-                    categories={categories}
-                    kind={kind}
-                    value={value}
-                    onChange={onChange}
-                    onAddPress={() => setShowCategoryModal(true)}
-                    onSubscriptionPress={() => {
-                      // "Abonelikler" kategorisi → Quick Add'i kapat, subscription-edit'i aç.
-                      // İki modal arası geçiş: router.replace modal→modal'da tutarsız → dismiss + push.
-                      router.dismiss();
-                      router.push('/subscription-edit');
-                    }}
-                  />
-                )}
-              />
-            )}
-          </View>
-
-          <View style={styles.rows}>
-            {/* Recurring ON iken "Tarih" gizlenir; yerine config'in "Başlangıç"ı geçer. */}
-            {!recurring ? (
-              <Controller
-                control={control}
-                name="date"
-                render={({ field: { value, onChange } }) => (
-                  <DateRow value={value} onChange={onChange} locale={locale} />
-                )}
-              />
-            ) : null}
+        <View style={styles.section}>
+          <Text variant="labelMd">{t('quickAdd.category')}</Text>
+          {categoriesLoading || !categories ? (
+            <View style={styles.loading}>
+              <Spinner />
+            </View>
+          ) : (
             <Controller
               control={control}
-              name="note"
+              name="categoryId"
               render={({ field: { value, onChange } }) => (
-                <NoteInput value={value ?? ''} onChange={onChange} />
-              )}
-            />
-
-            <Controller
-              control={control}
-              name="recurring"
-              render={({ field: { value, onChange } }) => (
-                <RecurringToggle
-                  value={!!value}
-                  onChange={(next) => {
-                    onChange(next);
-                    // Açılırken makul varsayılan kural (transaction tarihinden); kapanırken temizle.
-                    setValue('recurringRule', next ? defaultRecurringRule(watch('date')) : null, {
-                      shouldValidate: true,
-                    });
+                <CategoryPicker
+                  categories={categories}
+                  kind={kind}
+                  value={value}
+                  onChange={onChange}
+                  onAddPress={() => setShowCategoryModal(true)}
+                  onSubscriptionPress={() => {
+                    // "Abonelikler" kategorisi → Quick Add'i kapat, subscription-edit'i aç.
+                    // İki modal arası geçiş: router.replace modal→modal'da tutarsız → dismiss + push.
+                    router.dismiss();
+                    router.push('/subscription-edit');
                   }}
                 />
               )}
             />
+          )}
+        </View>
 
-            {recurring && recurringRule ? (
-              <>
-                <RecurringConfig
-                  value={recurringRule}
-                  onChange={(next) => setValue('recurringRule', next, { shouldValidate: true })}
-                  locale={locale}
-                />
-                {/* Kullanıcının asıl sorusunu cevaplar: ilk kayıt ne zaman, sonraki ne zaman.
-                    Tekrar ayarlarının hemen altında kalır. */}
-                <Text variant="labelSm" color="onSurfaceVariant" style={styles.scheduleSummary}>
-                  {scheduleSummary}
-                </Text>
-              </>
-            ) : null}
-          </View>
-
-          <ErrorText style={styles.error}>{formError}</ErrorText>
-
-          <Button
-            label={t('quickAdd.submit')}
-            loading={isOnline && (createTransaction.isPending || createRecurringRule.isPending)}
-            disabled={!isValid || submitting}
-            onPress={handleSubmit(onSubmit)}
-            style={styles.submit}
-          />
-
-          {!isOnline ? (
-            <Text variant="labelSm" color="onSurfaceVariant" style={styles.offlineHint}>
-              {t('common.offlineSavedSyncLater')}
-            </Text>
+        <ListGroup inset={46}>
+          {/* Recurring ON iken "Tarih" gizlenir; yerine config'in "Başlangıç"ı geçer. */}
+          {!recurring ? (
+            <Controller
+              control={control}
+              name="date"
+              render={({ field: { value, onChange } }) => (
+                <DateRow grouped value={value} onChange={onChange} locale={locale} />
+              )}
+            />
           ) : null}
-        </ScrollView>
-      </KeyboardAvoidingView>
+          <Controller
+            control={control}
+            name="note"
+            render={({ field: { value, onChange } }) => (
+              <NoteInput inline value={value ?? ''} onChange={onChange} />
+            )}
+          />
+          <Controller
+            control={control}
+            name="recurring"
+            render={({ field: { value, onChange } }) => (
+              <RecurringToggle
+                grouped
+                value={!!value}
+                onChange={(next) => {
+                  onChange(next);
+                  // Açılırken makul varsayılan kural (transaction tarihinden); kapanırken temizle.
+                  setValue('recurringRule', next ? defaultRecurringRule(watch('date')) : null, {
+                    shouldValidate: true,
+                  });
+                }}
+              />
+            )}
+          />
+        </ListGroup>
+
+        {recurring && recurringRule ? (
+          <>
+            <RecurringConfig
+              value={recurringRule}
+              onChange={(next) => setValue('recurringRule', next, { shouldValidate: true })}
+              locale={locale}
+            />
+            {/* Kullanıcının asıl sorusunu cevaplar: ilk kayıt ne zaman, sonraki ne zaman. */}
+            {scheduleSummary ? <ScheduleSummary text={scheduleSummary} /> : null}
+          </>
+        ) : null}
+      </SheetScreen>
 
       <CategoryEditModal
         visible={showCategoryModal}
@@ -422,57 +457,129 @@ export default function QuickAddScreen() {
         visible={showCurrencyPicker}
         title={t('quickAdd.currency')}
         options={currencyOptions}
-        selectedValue={watch('currency')}
+        selectedValue={currency}
         onSelect={(next) => setValue('currency', next, { shouldValidate: true })}
         onClose={() => setShowCurrencyPicker(false)}
       />
-    </Screen>
+
+      {success ? <SuccessOverlay info={success} locale={locale} onPress={finishSuccess} /> : null}
+    </View>
+  );
+}
+
+/** Tekrar özeti: lime tonlu bilgi kutusu ("İlk kayıt … · Sonraki tekrar …"). */
+function ScheduleSummary({ text }: { text: string }) {
+  const { colors } = useTheme();
+  return (
+    <View style={[styles.summary, { backgroundColor: colors.primaryContainer }]}>
+      <Icon name="calendar" size={18} color={colors.onPrimaryContainer} strokeWidth={1.9} />
+      <Text variant="bodyMd" color="onPrimaryContainer" style={styles.summaryText}>
+        {text}
+      </Text>
+    </View>
+  );
+}
+
+/**
+ * Kaydedildi onayı (QuickAddSuccess): tam sheet lime zemin, mürekkep daire içinde lime tik,
+ * işaretli tutar ve "Kaydedildi". Hareket azaltılmışsa ölçek animasyonu yok, yalnızca belirir.
+ * Dokunma bekleme süresini kısaltır (aynı kapanış adımlarını hemen çalıştırır).
+ */
+function SuccessOverlay({ info, locale, onPress }: { info: SuccessInfo; locale: Locale; onPress: () => void }) {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const reduceMotion = useReducedMotion();
+  const savedLabel = t('quickAdd.saved', { defaultValue: 'Kaydedildi' });
+
+  return (
+    <Animated.View
+      entering={reduceMotion ? undefined : FadeIn.duration(150)}
+      style={[StyleSheet.absoluteFill, styles.successRoot, { backgroundColor: colors.accent }]}
+      accessibilityViewIsModal
+    >
+      <Pressable
+        style={styles.successContent}
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={savedLabel}
+      >
+        <Animated.View
+          entering={reduceMotion ? undefined : ZoomIn.duration(260)}
+          style={[styles.successCircle, { backgroundColor: colors.onAccent }]}
+        >
+          <Icon name="check" size={40} color={colors.accent} strokeWidth={3} />
+        </Animated.View>
+        <AmountText
+          amount={info.kind === 'expense' ? -info.amount : info.amount}
+          signed
+          currency={info.currency}
+          locale={locale}
+          size={48}
+          color={colors.onAccent}
+          dimColor={colors.onPrimaryFixedVariant}
+          style={styles.successAmount}
+        />
+        <Text variant="bodyLg" style={[styles.successLabel, { color: colors.onPrimaryFixedVariant }]}>
+          {info.categoryName ? `${info.categoryName} · ${savedLabel}` : savedLabel}
+        </Text>
+      </Pressable>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  header: {
-    flexDirection: 'row',
+  amountBlock: {
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.containerMargin,
-    paddingVertical: spacing.md,
-  },
-  headerSpacer: {
-    width: 26,
-  },
-  content: {
-    paddingHorizontal: spacing.containerMargin,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.stackLg,
-    gap: spacing.stackMd,
+    gap: spacing.md,
   },
   section: {
     gap: spacing.md,
   },
-  sectionLabel: {
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-  },
-  rows: {
-    gap: spacing.md,
-  },
   loading: {
-    paddingVertical: spacing.stackMd,
+    paddingVertical: spacing.xl,
     alignItems: 'center',
   },
-  error: {
+  centered: {
     textAlign: 'center',
   },
-  scheduleSummary: {
+  summary: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.md - 2,
+    paddingVertical: spacing.md + 2,
     paddingHorizontal: spacing.lg,
+    borderRadius: radii.lg,
   },
-  submit: {
-    marginTop: spacing.sm,
+  summaryText: {
+    flex: 1,
+    fontSize: 14,
+    lineHeight: 20,
   },
-  offlineHint: {
+  successRoot: {
+    zIndex: 10,
+  },
+  successContent: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.lg + 2,
+    paddingHorizontal: spacing.xl,
+  },
+  successCircle: {
+    width: 84,
+    height: 84,
+    borderRadius: 42,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  successAmount: {
     textAlign: 'center',
-    marginTop: spacing.xs,
+  },
+  successLabel: {
+    fontFamily: 'Geist_500Medium',
+    fontWeight: '500',
+    fontSize: 16,
+    textAlign: 'center',
   },
 });

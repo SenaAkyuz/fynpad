@@ -1,60 +1,19 @@
-import { Children, Fragment, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import type { ReactNode } from 'react';
 
-import { Text } from '@/components/ui/Text';
-import { radii, spacing } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { ListGroup } from '@/components/ui/ListGroup';
+import { spacing } from '@/theme/tokens';
 
 export type SettingsSectionProps = {
-  /** Üst başlık (örn. "TERCİHLER"). Verilmezse başlıksız kart. */
+  /** Bölüm başlığı (cümle düzeni, ör. "Güvenlik"). Verilmezse başlıksız grup. */
   title?: string;
   children: ReactNode;
 };
 
-/**
- * Ayarlar bölümü: opsiyonel başlık + içindeki row'ları saran kart.
- * Row'lar arasına 1px hairline ayraç koyar (DESIGN.md outlineVariant).
- */
+/** Ayarlar bölümü: başlık + beyaz grup; ayırıcı ikon hizasından başlar. */
 export function SettingsSection({ title, children }: SettingsSectionProps) {
-  const { colors } = useTheme();
-  const rows = Children.toArray(children).filter(Boolean);
-
   return (
-    <View style={styles.wrapper}>
-      {title ? (
-        <Text variant="labelMd" color="onSurfaceVariant" style={styles.title}>
-          {title}
-        </Text>
-      ) : null}
-      <View style={[styles.card, { backgroundColor: colors.surfaceContainerLow }]}>
-        {rows.map((row, index) => (
-          <Fragment key={index}>
-            {index > 0 ? (
-              <View style={[styles.divider, { backgroundColor: colors.outlineVariant }]} />
-            ) : null}
-            {row}
-          </Fragment>
-        ))}
-      </View>
-    </View>
+    <ListGroup title={title} titleVariant="small" inset={spacing.lg + 36 + spacing.md}>
+      {children}
+    </ListGroup>
   );
 }
-
-const styles = StyleSheet.create({
-  wrapper: {
-    gap: spacing.md,
-  },
-  title: {
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-    marginLeft: spacing.xs,
-  },
-  card: {
-    borderRadius: radii.xl,
-    overflow: 'hidden',
-  },
-  divider: {
-    height: StyleSheet.hairlineWidth,
-    marginLeft: spacing.lg,
-  },
-});

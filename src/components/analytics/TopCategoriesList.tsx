@@ -1,11 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
-import { GlassCard } from '@/components/ui/GlassCard';
+import { AmountText } from '@/components/ui/AmountText';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import type { TopCategory } from '@/lib/analytics';
-import { formatCurrency } from '@/lib/format';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Category, Currency, Locale } from '@/types';
@@ -18,103 +17,92 @@ export type TopCategoriesListProps = {
 };
 
 /**
- * En çok harcanan kategoriler (brief 4.5). Tasarım advanced_analytics: satır başına ikon + ad
- * (sol), tutar + % (sağ), altında kategori renginde oransal yatay bar.
+ * En çok harcanan kategoriler: tek beyaz kart; satır başına yuvarlak nötr ikon + ad, tutar + %,
+ * altında oransal ince bar (en büyük kategori mürekkep, diğerleri gri; en büyüğe göre ölçekli).
  */
 export function TopCategoriesList({ items, categories, currency, locale }: TopCategoriesListProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const byId = new Map(categories.map((c) => [c.id, c]));
+  const maxPercent = Math.max(0, ...items.map((i) => i.percent)) || 1;
 
   if (items.length === 0) {
     return (
-      <GlassCard>
-        <View style={styles.empty}>
-          <Text variant="bodyMd" color="onSurfaceVariant">
-            {t('analytics.empty.noTransactions')}
-          </Text>
-        </View>
-      </GlassCard>
+      <View style={[styles.card, styles.empty, { backgroundColor: colors.surfaceContainerLowest }]}>
+        <Text variant="bodyMd" color="onSurfaceVariant">
+          {t('analytics.empty.noTransactions')}
+        </Text>
+      </View>
     );
   }
 
   return (
-    <GlassCard>
-      <View style={styles.list}>
-        {items.map((item) => {
-          const cat = byId.get(item.categoryId);
-          const name = cat ? t(cat.name) : t('dashboard.categories.other');
-          const color = cat?.color ?? colors.onSurfaceVariant;
-          return (
-            <View key={item.categoryId} style={styles.row}>
-              <View style={styles.top}>
-                <View style={styles.left}>
-                  <View style={[styles.iconBox, { backgroundColor: colors.surfaceContainerHigh }]}>
-                    <Icon
-                      name={(cat?.icon as IconName) ?? 'more-horizontal'}
-                      size={18}
-                      color={color}
-                      strokeWidth={2}
-                    />
-                  </View>
-                  <Text variant="labelMd" numberOfLines={1} style={styles.name}>
-                    {name}
-                  </Text>
-                </View>
-                <View style={styles.amounts}>
-                  <Text variant="labelMd">{formatCurrency(item.total, currency, locale)}</Text>
-                  <Text variant="labelSm" color="onSurfaceVariant">
-                    {`%${item.percent.toFixed(0)}`}
-                  </Text>
-                </View>
+    <View style={[styles.card, { backgroundColor: colors.surfaceContainerLowest }]}>
+      {items.map((item, index) => {
+        const cat = byId.get(item.categoryId);
+        const name = cat ? t(cat.name) : t('dashboard.categories.other');
+        const fill = index === 0 ? colors.onSurface : colors.onSurfaceVariant;
+        const width = Math.min((item.percent / maxPercent) * 99, 100);
+        return (
+          <View key={item.categoryId} style={styles.row}>
+            <View style={styles.top}>
+              <View style={[styles.iconBox, { backgroundColor: colors.surfaceContainer }]}>
+                <Icon name={(cat?.icon as IconName) ?? 'more-horizontal'} size={17} color={colors.onSurface} />
               </View>
-              <View style={[styles.track, { backgroundColor: colors.surfaceContainerHighest }]}>
-                <View
-                  style={[
-                    styles.fill,
-                    { width: `${Math.min(item.percent, 100)}%`, backgroundColor: color },
-                  ]}
-                />
-              </View>
+              <Text numberOfLines={1} style={[styles.name, { color: colors.onSurface }]}>
+                {name}
+              </Text>
+              <AmountText amount={item.total} currency={currency} locale={locale} size={15} />
+              <Text style={[styles.pct, { color: colors.onSurfaceVariant }]} numberOfLines={1}>
+                {`%${item.percent.toFixed(0)}`}
+              </Text>
             </View>
-          );
-        })}
-      </View>
-    </GlassCard>
+            <View style={[styles.track, { backgroundColor: colors.surfaceContainer }]}>
+              <View style={[styles.fill, { width: `${width}%`, backgroundColor: fill }]} />
+            </View>
+          </View>
+        );
+      })}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  list: {
-    gap: spacing.lg,
+  card: {
+    borderRadius: 20,
+    paddingVertical: spacing.xs,
   },
   row: {
     gap: spacing.sm,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
   },
   top: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
     gap: spacing.md,
-  },
-  left: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    flex: 1,
   },
   iconBox: {
     width: 36,
     height: 36,
-    borderRadius: radii.md,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
   },
   name: {
-    flexShrink: 1,
+    flex: 1,
+    fontFamily: 'Geist_500Medium',
+    fontWeight: '500',
+    fontSize: 15,
+    lineHeight: 20,
   },
-  amounts: {
-    alignItems: 'flex-end',
+  pct: {
+    width: 40,
+    textAlign: 'right',
+    fontFamily: 'Geist_400Regular',
+    fontWeight: '400',
+    fontSize: 13,
+    lineHeight: 17,
   },
   track: {
     height: 6,
@@ -127,6 +115,7 @@ const styles = StyleSheet.create({
   },
   empty: {
     alignItems: 'center',
-    paddingVertical: spacing.md,
+    paddingVertical: spacing.xl,
+    paddingHorizontal: spacing.lg,
   },
 });

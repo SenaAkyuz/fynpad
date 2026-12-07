@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { useToastStore } from '@/stores/useToastStore';
 import { radii, shadows, spacing } from '@/theme/tokens';
@@ -35,13 +36,9 @@ export function Toast() {
     return null;
   }
 
-  const bg =
-    type === 'error'
-      ? colors.tertiary
-      : type === 'success'
-        ? colors.secondary
-        : colors.surfaceContainerHighest;
-  const fg = type === 'info' ? colors.onSurface : colors.onPrimary;
+  // Tek görünüm: koyu hap; tür, soldaki küçük ikonla ayrılır.
+  const icon = type === 'error' ? 'alert-triangle' : type === 'success' ? 'check' : 'info';
+  const iconColor = type === 'error' ? '#ff8a80' : type === 'success' ? colors.accent : colors.onHeroVariant;
 
   return (
     <Animated.View
@@ -49,8 +46,9 @@ export function Toast() {
       pointerEvents="none"
       style={[styles.container, { top: insets.top + spacing.sm }]}
     >
-      <View style={[styles.toast, { backgroundColor: bg, ...shadows.floating, shadowColor: '#0f172a' }]}>
-        <Text variant="labelMd" style={[styles.text, { color: fg }]}>
+      <View accessibilityLiveRegion="polite" style={[styles.toast, { backgroundColor: colors.hero, ...shadows.floating }]}>
+        <Icon name={icon} size={16} color={iconColor} strokeWidth={2.2} />
+        <Text variant="labelMd" style={[styles.text, { color: colors.onHero }]}>
           {t(messageKey)}
         </Text>
       </View>
@@ -68,12 +66,15 @@ const styles = StyleSheet.create({
     zIndex: 1000,
   },
   toast: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
     maxWidth: 420,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.lg,
     borderRadius: radii.full,
   },
   text: {
-    textAlign: 'center',
+    flexShrink: 1,
   },
 });

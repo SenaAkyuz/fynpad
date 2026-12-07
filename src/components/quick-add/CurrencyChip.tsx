@@ -14,14 +14,9 @@ export type CurrencyChipProps = {
 };
 
 /**
- * Tutarın altındaki kompakt para birimi seçici: `TRY ⌄`.
- *
- * Tam genişlikteki 3 butonluk CurrencyRow'un yerine geçer (Quick Add'e özel — diğer
- * ekranlar CurrencyRow'u kullanmaya devam eder). Dokununca projedeki yerleşik
- * <PreferencePicker /> alt-sheet'i açılır; yeni bir seçim pattern'i getirilmez.
- *
- * Dokunma alanı min 44x44 (erişilebilirlik); renkler tema token'larından geldiği için
- * light/dark ikisinde de doğru görünür.
+ * Tutarın altındaki kompakt para birimi seçici: `TRY ⌄` hapı.
+ * Dokununca projedeki <PreferencePicker /> alt-sheet'i açılır. Görsel 32pt; hitSlop ile
+ * dokunma alanı 44pt'ye tamamlanır.
  */
 export function CurrencyChip({ value, onPress, label }: CurrencyChipProps) {
   const { colors } = useTheme();
@@ -33,18 +28,16 @@ export function CurrencyChip({ value, onPress, label }: CurrencyChipProps) {
         accessibilityLabel={label}
         accessibilityValue={{ text: value }}
         onPress={onPress}
-        hitSlop={8}
+        hitSlop={{ top: 6, bottom: 6, left: 8, right: 8 }}
         style={({ pressed }) => [
           styles.chip,
-          {
-            backgroundColor: pressed ? colors.surfaceContainerHigh : colors.surfaceContainerHighest,
-          },
+          { backgroundColor: pressed ? colors.surfaceContainerHighest : colors.surfaceContainerHigh },
         ]}
       >
-        <Text variant="labelMd" color="onSurfaceVariant">
+        <Text variant="labelSm" style={styles.text}>
           {value}
         </Text>
-        <Icon name="chevron-down" size={16} color={colors.onSurfaceVariant} strokeWidth={2} />
+        <Icon name="chevron-down" size={14} color={colors.onSurface} strokeWidth={1.9} />
       </Pressable>
     </View>
   );
@@ -59,9 +52,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.xs,
-    minHeight: 44,
-    minWidth: 88,
+    height: 32,
     paddingHorizontal: spacing.md,
     borderRadius: radii.full,
+  },
+  text: {
+    fontFamily: 'Geist_600SemiBold',
+    fontWeight: '600',
+    fontSize: 13,
   },
 });

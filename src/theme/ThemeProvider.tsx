@@ -3,7 +3,6 @@ import { StatusBar } from 'expo-status-bar';
 
 import { useAppStore, type ThemeMode } from '@/stores/useAppStore';
 import {
-  blur,
   darkColors,
   lightColors,
   radii,
@@ -25,7 +24,6 @@ export type Theme = {
   spacing: typeof spacing;
   radii: typeof radii;
   shadows: typeof shadows;
-  blur: typeof blur;
   setMode: (mode: ThemeMode) => void;
 };
 
@@ -46,7 +44,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       spacing,
       radii,
       shadows,
-      blur,
       setMode: setThemeMode,
     }),
     [mode, resolved, setThemeMode]

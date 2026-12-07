@@ -1,15 +1,17 @@
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { AdBannerInline } from '@/components/ads/AdBanner';
 import { CurrencyScopeSelector } from '@/components/CurrencyScopeSelector';
 import { SubscriptionGrowthChart } from '@/components/subscriptions/SubscriptionGrowthChart';
 import { SubscriptionList } from '@/components/subscriptions/SubscriptionList';
 import { SubscriptionSummaryCard } from '@/components/subscriptions/SubscriptionSummaryCard';
-import { GlassCard } from '@/components/ui/GlassCard';
 import { Icon } from '@/components/ui/Icon';
+import { SectionTitle } from '@/components/ui/ListGroup';
 import { Screen } from '@/components/ui/Screen';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
 import { useProfile } from '@/hooks/useProfile';
@@ -41,113 +43,82 @@ export default function SubscriptionsScreen() {
   // Seçici yalnızca birden fazla para biriminde abonelik varsa görünür (koşullu).
   const currencies = useMemo(() => distinctCurrencies(subscriptions), [subscriptions]);
 
-  const { monthly, momPct, growthHistory, nextDue, count } = useSubscriptionTotals(
-    subscriptions,
-    currency
-  );
+  const { monthly, momPct, growthHistory, nextDue, count } = useSubscriptionTotals(subscriptions, currency);
   const hasSubs = subscriptions.length > 0;
 
   const openEdit = (sub: Subscription) => router.push(`/subscription-edit?id=${sub.id}`);
 
   return (
     <Screen edges={['top']}>
-      {/* Artık tab değil, stack route (Settings → Abonelikler). Geri butonu eklendi. */}
-      <View style={styles.header}>
-        <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.back()}>
-          <Icon name="chevron-left" size={26} color={colors.primary} strokeWidth={2} />
-        </Pressable>
-        <Text variant="headlineMd">{t('subscriptions.title')}</Text>
-        <View style={styles.headerSpacer} />
-      </View>
+      {/* Artık tab değil, stack route (Settings → Abonelikler). Geri butonu ScreenHeader'da. */}
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        <ScreenHeader title={t('subscriptions.title')} subtitle={t('subscriptions.subtitle')} />
 
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.titleBlock}>
-          <Text variant="bodyMd" color="onSurfaceVariant">
-            {t('subscriptions.subtitle')}
-          </Text>
-        </View>
+        <View style={styles.content}>
+          <CurrencyScopeSelector
+            currencies={currencies}
+            value={currency}
+            onChange={(c) => void setReportingCurrency(c)}
+          />
 
-        <CurrencyScopeSelector
-          currencies={currencies}
-          value={currency}
-          onChange={(c) => void setReportingCurrency(c)}
-        />
+          <SubscriptionSummaryCard
+            totalMonthly={monthly}
+            momPct={momPct}
+            count={count}
+            nextDue={nextDue}
+            currency={currency}
+            locale={locale}
+          />
 
-        <SubscriptionSummaryCard
-          totalMonthly={monthly}
-          momPct={momPct}
-          count={count}
-          nextDue={nextDue}
-          currency={currency}
-          locale={locale}
-        />
-
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text variant="headlineSm">{t('subscriptions.active')}</Text>
+          <View style={styles.section}>
             {/* Ekleme yalnızca genel "+" (Quick Add → Yeni Abonelik Oluştur) üzerinden yapılır.
                 Bu ekran salt görüntüleme + düzenleme; buradan ekleme girişi yok. */}
-          </View>
-          {isLoading && !hasSubs ? (
-            <View style={styles.loading}>
-              <Spinner />
-            </View>
-          ) : hasSubs ? (
-            <SubscriptionList items={subscriptions} locale={locale} onItemPress={openEdit} />
-          ) : (
-            <GlassCard style={styles.empty}>
-              <View style={[styles.emptyIcon, { backgroundColor: colors.surfaceContainerHigh }]}>
-                <Icon name="repeat" size={28} color={colors.primary} strokeWidth={2} />
+            <SectionTitle title={t('subscriptions.active')} />
+            {isLoading && !hasSubs ? (
+              <View style={styles.loading}>
+                <Spinner />
               </View>
-              <Text variant="headlineSm" style={styles.emptyText}>
-                {t('subscriptions.empty')}
-              </Text>
-              <Text variant="bodyMd" color="onSurfaceVariant" style={styles.emptyText}>
-                {t('subscriptions.emptyHint')}
-              </Text>
-            </GlassCard>
-          )}
-        </View>
-
-        {hasSubs ? (
-          <View style={styles.section}>
-            <Text variant="headlineSm">{t('subscriptions.growth')}</Text>
-            <SubscriptionGrowthChart data={growthHistory} locale={locale} />
+            ) : hasSubs ? (
+              <SubscriptionList items={subscriptions} locale={locale} onItemPress={openEdit} />
+            ) : (
+              <View style={[styles.empty, { backgroundColor: colors.surfaceContainerLowest }]}>
+                <View style={[styles.emptyIcon, { backgroundColor: colors.surfaceContainer }]}>
+                  <Icon name="repeat" size={24} color={colors.onSurface} />
+                </View>
+                <Text variant="bodyLg" style={[styles.emptyText, styles.emptyTitle]}>
+                  {t('subscriptions.empty')}
+                </Text>
+                <Text variant="bodyMd" color="onSurfaceVariant" style={styles.emptyText}>
+                  {t('subscriptions.emptyHint')}
+                </Text>
+              </View>
+            )}
           </View>
-        ) : null}
+
+          {hasSubs ? (
+            <View style={styles.section}>
+              <SectionTitle title={t('subscriptions.growth')} />
+              <SubscriptionGrowthChart data={growthHistory} locale={locale} />
+            </View>
+          ) : null}
+        </View>
       </ScrollView>
+
+      <AdBannerInline bottomInset />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.containerMargin,
-    paddingVertical: spacing.md,
-  },
-  headerSpacer: {
-    width: 26,
+  scroll: {
+    paddingBottom: spacing['2xl'],
   },
   content: {
-    paddingHorizontal: spacing.containerMargin,
-    paddingTop: spacing.sm,
-    // Floating bottom nav clearance (dashboard/settings ile tutarlı). FAB yok artık.
-    paddingBottom: 120,
-    gap: spacing.stackMd,
-  },
-  titleBlock: {
-    gap: spacing.xs,
+    paddingHorizontal: spacing.containerMargin - 4,
+    gap: 22,
   },
   section: {
-    gap: spacing.stackSm,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: spacing.md,
   },
   loading: {
     paddingVertical: spacing.stackLg,
@@ -155,7 +126,10 @@ const styles = StyleSheet.create({
   },
   empty: {
     alignItems: 'center',
-    gap: spacing.md,
+    gap: 10,
+    paddingVertical: 28,
+    paddingHorizontal: spacing.lg + 4,
+    borderRadius: radii.xl - 4,
   },
   emptyIcon: {
     width: 56,
@@ -163,7 +137,10 @@ const styles = StyleSheet.create({
     borderRadius: radii.full,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: spacing.sm,
+  },
+  emptyTitle: {
+    fontFamily: 'Geist_600SemiBold',
+    fontWeight: '600',
   },
   emptyText: {
     textAlign: 'center',

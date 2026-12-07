@@ -1,11 +1,12 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, BackHandler, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, BackHandler, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/Button';
-import { Logo } from '@/components/ui/Logo';
+import { Icon, type IconName } from '@/components/ui/Icon';
+import { IconButton } from '@/components/ui/IconButton';
 import { PinDots } from '@/components/ui/PinDots';
 import { PinKeypad } from '@/components/ui/PinKeypad';
 import { Text } from '@/components/ui/Text';
@@ -25,6 +26,8 @@ export default function PinSetupScreen() {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+  const compact = height < 700;
   const router = useRouter();
 
   const setLockEnabled = useLockStore((s) => s.setLockEnabled);
@@ -157,95 +160,104 @@ export default function PinSetupScreen() {
         styles.root,
         {
           backgroundColor: colors.background,
-          paddingTop: insets.top + spacing.lg,
-          paddingBottom: insets.bottom + spacing.xl,
+          paddingTop: insets.top + (compact ? spacing.sm : spacing.md),
+          paddingBottom: insets.bottom + (compact ? spacing.lg : spacing.xl),
         },
       ]}
     >
-      {cancelable ? (
-        <Pressable
-          accessibilityRole="button"
-          hitSlop={12}
-          onPress={() => router.back()}
-          style={styles.close}
-        >
-          <Text variant="headlineSm" color="onSurfaceVariant">
-            {'✕'}
-          </Text>
-        </Pressable>
-      ) : (
-        <View style={styles.close} />
-      )}
-
-      {stage === 'welcome' ? (
-        <CenteredStage
-          title={t('pinSetup.welcomeTitle')}
-          subtitle={t('pinSetup.welcomeSubtitle')}
-          icon={<LockGlyph color={colors.primary} />}
-        >
-          <Button label={t('pinSetup.welcomeContinue')} onPress={() => setStage('create')} />
-          <Button
-            label={t('pinSetup.welcomeCancel')}
-            variant="secondary"
-            onPress={() => router.back()}
-          />
-        </CenteredStage>
-      ) : null}
-
-      {stage === 'create' || stage === 'confirm' ? (
-        <View style={styles.pinStage}>
-          <View style={styles.header}>
-            <Logo variant="headlineSm" />
-            <Text variant="headlineMd" style={styles.title}>
-              {stage === 'create' ? t('pinSetup.createTitle') : t('pinSetup.confirmTitle')}
-            </Text>
-            <Text variant="bodyMd" color="onSurfaceVariant" style={styles.subtitle}>
-              {stage === 'create' ? t('pinSetup.createSubtitle') : t('pinSetup.confirmSubtitle')}
-            </Text>
-          </View>
-
-          <View style={styles.dotsWrap}>
-            <PinDots length={PIN_LENGTH} current={entered.length} error={error} />
-            <View style={styles.errorSlot}>
-              {error ? (
-                <Text variant="labelSm" color="error">
-                  {t('pinSetup.pinMismatch')}
-                </Text>
-              ) : null}
-            </View>
-          </View>
-
-          <View style={styles.keypadWrap}>
-            <PinKeypad onDigit={handleDigit} onDelete={handleDelete} />
-          </View>
+      <View style={styles.column}>
+        <View style={styles.topBar}>
+          {cancelable ? (
+            <IconButton
+              icon="x"
+              accessibilityLabel={t('common.close')}
+              onPress={() => router.back()}
+            />
+          ) : (
+            <View style={styles.topBarPlaceholder} />
+          )}
         </View>
-      ) : null}
 
-      {stage === 'biometric' ? (
-        <CenteredStage
-          title={t('pinSetup.biometricTitle')}
-          subtitle={t('pinSetup.biometricSubtitle')}
-          icon={<BiometricGlyph color={colors.primary} />}
-        >
-          {error ? (
-            <Text variant="labelSm" color="error" style={styles.centerText}>
-              {t('pinSetup.biometricFailed')}
-            </Text>
-          ) : null}
-          <Button label={t('pinSetup.biometricEnable')} onPress={handleEnableBiometric} />
-          <Button label={t('pinSetup.biometricSkip')} variant="secondary" onPress={skipBiometric} />
-        </CenteredStage>
-      ) : null}
+        {stage === 'welcome' ? (
+          <CenteredStage
+            title={t('pinSetup.welcomeTitle')}
+            subtitle={t('pinSetup.welcomeSubtitle')}
+            icon={<StageIcon name="lock" />}
+          >
+            <Button label={t('pinSetup.welcomeContinue')} onPress={() => setStage('create')} />
+            <Button
+              label={t('pinSetup.welcomeCancel')}
+              variant="secondary"
+              onPress={() => router.back()}
+            />
+          </CenteredStage>
+        ) : null}
 
-      {stage === 'done' ? (
-        <CenteredStage
-          title={t('pinSetup.doneTitle')}
-          subtitle={t('pinSetup.doneSubtitle')}
-          icon={<CheckGlyph color={colors.secondary} />}
-        >
-          <Button label={t('pinSetup.doneContinue')} onPress={handleDone} />
-        </CenteredStage>
-      ) : null}
+        {stage === 'create' || stage === 'confirm' ? (
+          <View style={styles.pinStage}>
+            <View style={[styles.header, { marginTop: compact ? spacing.md : 28 }]}>
+              <Text
+                style={[styles.pinTitle, { color: colors.onSurface }]}
+                accessibilityRole="header"
+              >
+                {stage === 'create' ? t('pinSetup.createTitle') : t('pinSetup.confirmTitle')}
+              </Text>
+              <Text variant="bodyMd" color="onSurfaceVariant" style={styles.centerText}>
+                {stage === 'create' ? t('pinSetup.createSubtitle') : t('pinSetup.confirmSubtitle')}
+              </Text>
+            </View>
+
+            <View style={[styles.dotsWrap, { marginTop: compact ? 28 : 40 }]}>
+              <PinDots length={PIN_LENGTH} current={entered.length} error={error} />
+              <View style={styles.errorSlot}>
+                {error ? (
+                  <Text variant="labelMd" color="error" style={styles.centerText}>
+                    {t('pinSetup.pinMismatch')}
+                  </Text>
+                ) : null}
+              </View>
+            </View>
+
+            <View style={styles.spacer} />
+
+            <PinKeypad
+              onDigit={handleDigit}
+              onDelete={handleDelete}
+              deleteLabel={t('common.delete')}
+            />
+          </View>
+        ) : null}
+
+        {stage === 'biometric' ? (
+          <CenteredStage
+            title={t('pinSetup.biometricTitle')}
+            subtitle={t('pinSetup.biometricSubtitle')}
+            icon={<StageIcon name="scan-face" />}
+          >
+            {error ? (
+              <Text variant="labelMd" color="error" style={styles.centerText}>
+                {t('pinSetup.biometricFailed')}
+              </Text>
+            ) : null}
+            <Button label={t('pinSetup.biometricEnable')} onPress={handleEnableBiometric} />
+            <Button
+              label={t('pinSetup.biometricSkip')}
+              variant="secondary"
+              onPress={skipBiometric}
+            />
+          </CenteredStage>
+        ) : null}
+
+        {stage === 'done' ? (
+          <CenteredStage
+            title={t('pinSetup.doneTitle')}
+            subtitle={t('pinSetup.doneSubtitle')}
+            icon={<StageIcon name="check" done />}
+          >
+            <Button label={t('pinSetup.doneContinue')} onPress={handleDone} />
+          </CenteredStage>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -261,14 +273,15 @@ function CenteredStage({
   icon: React.ReactNode;
   children: React.ReactNode;
 }) {
+  const { colors } = useTheme();
   return (
     <View style={styles.centered}>
       <View style={styles.centeredContent}>
         {icon}
-        <Text variant="headlineMd" style={styles.title}>
+        <Text style={[styles.pinTitle, { color: colors.onSurface }]} accessibilityRole="header">
           {title}
         </Text>
-        <Text variant="bodyMd" color="onSurfaceVariant" style={styles.subtitle}>
+        <Text variant="bodyMd" color="onSurfaceVariant" style={styles.centerText}>
           {subtitle}
         </Text>
       </View>
@@ -277,130 +290,100 @@ function CenteredStage({
   );
 }
 
-/** Daire içinde büyük glyph — dekoratif stage ikonları (ikon kütüphanesi yok). */
-function IconCircle({ color, children }: { color: string; children: React.ReactNode }) {
+/**
+ * Aşama ikonu: beyaz daire + mürekkep ikon. "done" aşamasında mürekkep daire + lime onay
+ * (lime yalnızca koyu yüzey üstünde).
+ */
+function StageIcon({ name, done = false }: { name: IconName; done?: boolean }) {
+  const { colors } = useTheme();
   return (
-    <View style={[styles.iconCircle, { backgroundColor: `${color}1f`, borderColor: color }]}>
-      {children}
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={[
+        styles.iconCircle,
+        { backgroundColor: done ? colors.hero : colors.surfaceContainerLowest },
+      ]}
+    >
+      <Icon
+        name={name}
+        size={34}
+        color={done ? colors.accent : colors.onSurface}
+        strokeWidth={done ? 2.4 : 1.9}
+      />
     </View>
-  );
-}
-
-function LockGlyph({ color }: { color: string }) {
-  return (
-    <IconCircle color={color}>
-      <Text style={[styles.glyph, { color }]}>{'🔒'}</Text>
-    </IconCircle>
-  );
-}
-
-function CheckGlyph({ color }: { color: string }) {
-  return (
-    <IconCircle color={color}>
-      <Text style={[styles.glyph, { color }]}>{'✓'}</Text>
-    </IconCircle>
-  );
-}
-
-/** Üç iç içe kemerden parmak izi benzeri ikon. */
-function BiometricGlyph({ color }: { color: string }) {
-  const size = 44;
-  return (
-    <IconCircle color={color}>
-      <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'flex-end' }}>
-        {[0, 1, 2].map((i) => {
-          const s = size - i * 12;
-          return (
-            <View
-              key={i}
-              style={{
-                position: 'absolute',
-                bottom: 6,
-                width: s,
-                height: s,
-                borderColor: color,
-                borderWidth: 2,
-                borderBottomWidth: 0,
-                borderTopLeftRadius: s / 2,
-                borderTopRightRadius: s / 2,
-              }}
-            />
-          );
-        })}
-      </View>
-    </IconCircle>
   );
 }
 
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    paddingHorizontal: spacing.containerMargin,
+    paddingHorizontal: spacing.xl,
   },
-  close: {
-    height: 32,
-    width: 32,
-    alignItems: 'center',
-    justifyContent: 'center',
+  column: {
+    flex: 1,
+    width: '100%',
+    maxWidth: 480,
+    alignSelf: 'center',
+  },
+  topBar: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+  },
+  topBarPlaceholder: {
+    height: 40,
   },
   centered: {
     flex: 1,
     justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: spacing['3xl'],
+    paddingTop: spacing.xl,
   },
   centeredContent: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    gap: spacing.lg,
+    gap: 10,
   },
   actions: {
     width: '100%',
-    maxWidth: 420,
-    gap: spacing.md,
+    gap: 10,
   },
   pinStage: {
     flex: 1,
-    alignItems: 'center',
   },
   header: {
     alignItems: 'center',
-    gap: spacing.sm,
-    marginTop: spacing.lg,
+    gap: 10,
   },
-  title: {
-    textAlign: 'center',
-  },
-  subtitle: {
+  pinTitle: {
+    fontFamily: 'Geist_600SemiBold',
+    fontWeight: '600',
+    fontSize: 30,
+    lineHeight: 36,
+    letterSpacing: -1,
     textAlign: 'center',
   },
   centerText: {
     textAlign: 'center',
   },
   dotsWrap: {
-    marginTop: spacing['2xl'],
     alignItems: 'center',
-    gap: spacing.lg,
   },
   errorSlot: {
-    height: 16,
+    minHeight: 20,
+    marginTop: spacing.lg,
     justifyContent: 'center',
   },
-  keypadWrap: {
+  spacer: {
     flex: 1,
-    justifyContent: 'flex-end',
+    minHeight: spacing.lg,
   },
   iconCircle: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    borderWidth: 1.5,
+    width: 80,
+    height: 80,
+    borderRadius: 40,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  glyph: {
-    fontSize: 44,
-    lineHeight: 52,
+    marginBottom: spacing.md,
   },
 });

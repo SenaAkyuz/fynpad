@@ -1,21 +1,31 @@
-import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
 
-import { DateRow } from '@/components/quick-add/DateRow';
+import { AmountText } from '@/components/ui/AmountText';
 import { Button } from '@/components/ui/Button';
+import { Chip } from '@/components/ui/Chip';
 import { ErrorText } from '@/components/ui/ErrorText';
-import { Icon } from '@/components/ui/Icon';
-import { Screen } from '@/components/ui/Screen';
+import { Icon, type IconName } from '@/components/ui/Icon';
+import { SheetScreen } from '@/components/ui/SheetScreen';
 import { Text } from '@/components/ui/Text';
 import { useProfile } from '@/hooks/useProfile';
 import { useTransactions } from '@/hooks/useTransactions';
 import { ExportError, exportTransactions, type ExportFormat, type QuickPick } from '@/lib/export';
-import { toISODate } from '@/lib/format';
+import { fromISODate, intlLocale, toISODate } from '@/lib/format';
+import {
+  grantExportUnlock,
+  isExportUnlocked,
+  isRewardedReady,
+  prepareRewarded,
+  showRewardedAd,
+} from '@/lib/rewardedAd';
+import { getTotals } from '@/lib/transactions';
 import { useAppStore } from '@/stores/useAppStore';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+import type { Locale, Transaction } from '@/types';
 
 /** Hızlı seçim → {from, to} ISO aralığı (yerel saat). */
 function rangeFor(pick: QuickPick): { from: string; to: string } {
@@ -38,7 +48,36 @@ function rangeFor(pick: QuickPick): { from: string; to: string } {
   }
 }
 
-const QUICK_PICKS: QuickPick[] = ['thisMonth', 'lastMonth', 'thisYear', 'last3Months', 'allTime'];
+const QUICK_PICKS: QuickPick[] = ['thisMonth', 'lastMonth', 'last3Months', 'thisYear', 'allTime'];
+
+const BAR_COUNT = 12;
+
+/** Kısa tarih "1 Oca 2026" / "Jan 1, 2026". */
+function formatShortDate(iso: string, locale: Locale): string {
+  return new Intl.DateTimeFormat(intlLocale(locale), { day: 'numeric', month: 'short', year: 'numeric' }).format(
+    fromISODate(iso)
+  );
+}
+
+/**
+ * Önizleme mini grafiği: aralığı (ilk işlemden itibaren) 12 eşit dilime böler, her dilimdeki
+ * işlem sayısını 0..1 oranına çevirir. Yalnızca ekranın zaten yüklediği listeden hesaplanır.
+ */
+function activityBars(transactions: Transaction[], from: string, to: string): number[] {
+  if (transactions.length === 0) return Array.from({ length: BAR_COUNT }, () => 0);
+  const earliest = transactions.reduce((min, tx) => (tx.date < min ? tx.date : min), to);
+  const start = fromISODate(earliest > from ? earliest : from).getTime();
+  const end = fromISODate(to).getTime();
+  const span = Math.max(1, end - start + 1);
+  const counts = Array.from({ length: BAR_COUNT }, () => 0);
+  for (const tx of transactions) {
+    const ts = fromISODate(tx.date).getTime();
+    const idx = Math.min(BAR_COUNT - 1, Math.max(0, Math.floor(((ts - start) / span) * BAR_COUNT)));
+    counts[idx] += 1;
+  }
+  const max = Math.max(...counts, 1);
+  return counts.map((c) => c / max);
+}
 
 /**
  * Veri dışa aktarma modal'ı (brief 5 madde 2). Tarih aralığı + format → CSV/PDF üret → share sheet.
@@ -46,10 +85,15 @@ const QUICK_PICKS: QuickPick[] = ['thisMonth', 'lastMonth', 'thisYear', 'last3Mo
 export default function ExportScreen() {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const router = useRouter();
   const locale = useAppStore((s) => s.locale);
   const reportingCurrency = useAppStore((s) => s.reportingCurrency);
   const { data: profile } = useProfile();
+  const adsAllowed = useAppStore((s) => s.adsAllowed);
+
+  // Ekran açılınca ödüllü reklamı hazırla (ilk yükleme başarısız olduysa yeniden dener).
+  useEffect(() => {
+    prepareRewarded();
+  }, []);
 
   const initial = rangeFor('thisYear');
   const [from, setFrom] = useState(initial.from);
@@ -58,6 +102,7 @@ export default function ExportScreen() {
   const [format, setFormat] = useState<ExportFormat>('csv');
   const [error, setError] = useState('');
   const [exporting, setExporting] = useState(false);
+  const [picking, setPicking] = useState<'from' | 'to' | null>(null);
 
   const invalidRange = to < from;
 
@@ -70,6 +115,16 @@ export default function ExportScreen() {
       ? t('export.noData')
       : t('export.transactionCount', { count: transactions.length });
   }, [invalidRange, transactions.length, t]);
+
+  const summaryCurrency = reportingCurrency ?? profile?.defaultCurrency ?? 'TRY';
+  const totals = useMemo(
+    () => (invalidRange ? null : getTotals(transactions, summaryCurrency)),
+    [invalidRange, transactions, summaryCurrency]
+  );
+  const bars = useMemo(
+    () => (invalidRange ? activityBars([], from, to) : activityBars(transactions, from, to)),
+    [invalidRange, transactions, from, to]
+  );
 
   const applyPick = (pick: QuickPick) => {
     const range = rangeFor(pick);
@@ -90,12 +145,52 @@ export default function ExportScreen() {
     setError('');
   };
 
-  const onSubmit = async () => {
+  const onPickDate = (event: DateTimePickerEvent, selected?: Date) => {
+    const which = picking;
+    // Android: dialog kapanır; iOS: compact picker açık kalır.
+    if (Platform.OS === 'android') {
+      setPicking(null);
+    }
+    if (event.type === 'set' && selected && which) {
+      const iso = toISODate(selected);
+      if (which === 'from') onChangeFrom(iso);
+      else onChangeTo(iso);
+    }
+  };
+
+  // Ödüllü video: kullanıcı onaylarsa izletilir; izlediyse bir süre (EXPORT_UNLOCK_MS) tekrar
+  // sorulmaz. Reklam hazır değilse / consent yoksa / web'deyse export ENGELLENMEZ (fail-open).
+  const watchThenExport = async () => {
+    setExporting(true);
+    const result = await showRewardedAd();
+    if (result === 'dismissed') {
+      setExporting(false);
+      setError(t('errors.export.rewardedIncomplete'));
+      return;
+    }
+    if (result === 'earned') {
+      grantExportUnlock();
+    }
+    await runExport();
+  };
+
+  const onSubmit = () => {
     setError('');
     if (invalidRange) {
       setError(t('errors.export.invalidDateRange'));
       return;
     }
+    if (adsAllowed && !isExportUnlocked() && isRewardedReady()) {
+      Alert.alert(t('export.rewardedTitle'), t('export.rewardedBody'), [
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('export.rewardedWatch'), onPress: () => void watchThenExport() },
+      ]);
+      return;
+    }
+    void runExport();
+  };
+
+  const runExport = async () => {
     setExporting(true);
     try {
       await exportTransactions({
@@ -126,112 +221,224 @@ export default function ExportScreen() {
     }
   };
 
+  const showRewardHint = adsAllowed && !isExportUnlocked() && isRewardedReady();
+
   return (
-    <Screen edges={['top', 'bottom']}>
-      <View style={styles.header}>
-        <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.back()}>
-          <Icon name="x" size={26} color={colors.primary} strokeWidth={2} />
-        </Pressable>
-        <Text variant="headlineMd">{t('export.title')}</Text>
-        <View style={styles.headerSpacer} />
-      </View>
-
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text variant="bodyMd" color="onSurfaceVariant">
-          {t('export.subtitle')}
-        </Text>
-
-        {/* Tarih Aralığı */}
-        <View style={styles.section}>
-          <Text variant="labelSm" color="onSurfaceVariant" style={styles.sectionLabel}>
-            {t('export.dateRange')}
-          </Text>
-          <View style={styles.rows}>
-            <DateRow value={from} onChange={onChangeFrom} locale={locale} label={t('export.from')} />
-            <DateRow
-              value={to}
-              onChange={onChangeTo}
-              locale={locale}
-              label={t('export.to')}
-              minimumDate={from}
-            />
-          </View>
-
-          <View style={styles.chips}>
-            {QUICK_PICKS.map((pick) => {
-              const active = activePick === pick;
-              return (
-                <Pressable
-                  key={pick}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: active }}
-                  onPress={() => applyPick(pick)}
-                  style={[
-                    styles.chip,
-                    {
-                      backgroundColor: active ? colors.primaryContainer : colors.surfaceContainerHigh,
-                      borderColor: active ? colors.primary : colors.outlineVariant,
-                    },
-                  ]}
-                >
-                  <Text
-                    variant="labelSm"
-                    color={active ? 'onPrimaryContainer' : 'onSurfaceVariant'}
-                  >
-                    {t(`export.quickPicks.${pick}`)}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-
-          {countLabel ? (
-            <Text variant="labelSm" color="onSurfaceVariant">
-              {countLabel}
+    <SheetScreen
+      title={t('export.title')}
+      subtitle={t('export.subtitle')}
+      footer={
+        <>
+          <Button
+            label={exporting ? t('export.exporting') : t('export.submit')}
+            icon="download"
+            loading={exporting}
+            disabled={invalidRange || transactions.length === 0}
+            onPress={onSubmit}
+          />
+          {showRewardHint ? (
+            <Text variant="labelSm" color="onSurfaceVariant" style={styles.center}>
+              {t('export.rewardedHint', { defaultValue: 'Aktarmadan önce kısa bir video izlenir' })}
             </Text>
           ) : null}
-        </View>
-
-        {/* Format */}
-        <View style={styles.section}>
-          <Text variant="labelSm" color="onSurfaceVariant" style={styles.sectionLabel}>
-            {t('export.format')}
+        </>
+      }
+    >
+      {/* Mürekkep rapor önizlemesi */}
+      <View style={[styles.preview, { backgroundColor: colors.hero }]}>
+        <View style={styles.previewHead}>
+          <Text variant="labelMd" style={{ color: colors.onHeroVariant }}>
+            {t('export.previewTitle', { defaultValue: 'Rapor önizlemesi' })}
           </Text>
-          <View style={styles.rows}>
-            <FormatOption
-              label={t('export.formatCsv')}
-              selected={format === 'csv'}
-              onPress={() => setFormat('csv')}
-            />
-            <FormatOption
-              label={t('export.formatPdf')}
-              selected={format === 'pdf'}
-              onPress={() => setFormat('pdf')}
-            />
+          <View style={styles.previewRange}>
+            <Icon name="calendar" size={14} color={colors.onHero} strokeWidth={1.9} />
+            <Text variant="labelSm" style={{ color: colors.onHero }} numberOfLines={1}>
+              {`${formatShortDate(from, locale)} – ${formatShortDate(to, locale)}`}
+            </Text>
           </View>
         </View>
 
-        <ErrorText style={styles.error}>{error}</ErrorText>
+        {invalidRange || transactions.length === 0 ? (
+          <Text variant="bodyLg" style={{ color: colors.onHero }}>
+            {invalidRange ? t('errors.export.invalidDateRange') : countLabel}
+          </Text>
+        ) : (
+          <View style={styles.countRow} accessible accessibilityLabel={countLabel ?? undefined}>
+            <Text style={[styles.count, { color: colors.onHero }]}>{transactions.length}</Text>
+            <Text variant="bodyLg" style={{ color: colors.onHeroVariant }}>
+              {t('export.transactionsUnit', { count: transactions.length, defaultValue: 'işlem' })}
+            </Text>
+          </View>
+        )}
 
-        <Button
-          label={exporting ? t('export.exporting') : t('export.submit')}
-          loading={exporting}
-          disabled={invalidRange || transactions.length === 0}
-          onPress={onSubmit}
-          style={styles.submit}
-        />
-      </ScrollView>
-    </Screen>
+        <View style={styles.bars} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          {bars.map((ratio, i) => (
+            <View
+              key={i}
+              style={[
+                styles.bar,
+                {
+                  height: `${Math.max(8, ratio * 100)}%`,
+                  backgroundColor:
+                    i === bars.length - 1 && ratio > 0 ? colors.accent : colors.heroContainer,
+                },
+              ]}
+            />
+          ))}
+        </View>
+
+        {totals ? (
+          <View style={styles.totalsRow}>
+            <View style={styles.totalCol}>
+              <Text variant="labelSm" style={{ color: colors.onHeroVariant }}>
+                {t('export.kindIncome')}
+              </Text>
+              <AmountText
+                amount={totals.income}
+                currency={summaryCurrency}
+                locale={locale}
+                size={16}
+                color={colors.onHero}
+                dimColor={colors.onHeroVariant}
+              />
+            </View>
+            <View style={styles.totalCol}>
+              <Text variant="labelSm" style={{ color: colors.onHeroVariant }}>
+                {t('export.kindExpense')}
+              </Text>
+              <AmountText
+                amount={totals.expense}
+                currency={summaryCurrency}
+                locale={locale}
+                size={16}
+                color={colors.onHero}
+                dimColor={colors.onHeroVariant}
+              />
+            </View>
+          </View>
+        ) : null}
+      </View>
+
+      {/* Dönem: hızlı seçim + başlangıç/bitiş */}
+      <View style={styles.section}>
+        <Text variant="labelMd">{t('export.dateRange')}</Text>
+        <View style={styles.chips}>
+          {QUICK_PICKS.map((pick) => (
+            <Chip
+              key={pick}
+              label={t(`export.quickPicks.${pick}`)}
+              selected={activePick === pick}
+              onPress={() => applyPick(pick)}
+            />
+          ))}
+        </View>
+        <View style={[styles.dateTrack, { backgroundColor: colors.surfaceContainer }]}>
+          <DateTile
+            label={t('export.from')}
+            value={formatShortDate(from, locale)}
+            active={picking === 'from'}
+            onPress={() => setPicking((p) => (p === 'from' ? null : 'from'))}
+          />
+          <Icon name="chevron-right" size={16} color={colors.outline} strokeWidth={1.9} />
+          <DateTile
+            label={t('export.to')}
+            value={formatShortDate(to, locale)}
+            active={picking === 'to'}
+            onPress={() => setPicking((p) => (p === 'to' ? null : 'to'))}
+          />
+        </View>
+        {picking ? (
+          <View style={styles.pickerWrap}>
+            <DateTimePicker
+              value={fromISODate(picking === 'from' ? from : to)}
+              mode="date"
+              display={Platform.OS === 'ios' ? 'compact' : 'default'}
+              minimumDate={picking === 'to' ? fromISODate(from) : undefined}
+              onChange={onPickDate}
+            />
+          </View>
+        ) : null}
+      </View>
+
+      {/* Format */}
+      <View style={styles.section}>
+        <Text variant="labelMd">{t('export.format')}</Text>
+        <View style={styles.formatRow}>
+          <FormatTile
+            title="CSV"
+            hint={t('export.formatCsvHint', { defaultValue: 'Excel uyumlu' })}
+            a11yLabel={t('export.formatCsv')}
+            icon="file-spreadsheet"
+            selected={format === 'csv'}
+            onPress={() => setFormat('csv')}
+          />
+          <FormatTile
+            title="PDF"
+            hint={t('export.formatPdfHint', { defaultValue: 'Rapor' })}
+            a11yLabel={t('export.formatPdf')}
+            icon="file-text"
+            selected={format === 'pdf'}
+            onPress={() => setFormat('pdf')}
+          />
+        </View>
+      </View>
+
+      {error ? <ErrorText style={styles.center}>{error}</ErrorText> : null}
+    </SheetScreen>
   );
 }
 
-/** Radyo benzeri format seçim satırı. */
-function FormatOption({
+/** Başlangıç / bitiş karosu (yan yana). */
+function DateTile({
   label,
-  selected,
+  value,
+  active,
   onPress,
 }: {
   label: string;
+  value: string;
+  active: boolean;
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${label}, ${value}`}
+      accessibilityState={{ expanded: active }}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.dateTile,
+        {
+          backgroundColor: colors.surfaceContainerLowest,
+          borderColor: active ? colors.onSurface : 'transparent',
+        },
+        pressed && styles.pressed,
+      ]}
+    >
+      <Text variant="labelSm" color="onSurfaceVariant" numberOfLines={1}>
+        {label}
+      </Text>
+      <Text variant="bodyMd" numberOfLines={1} style={styles.semibold}>
+        {value}
+      </Text>
+    </Pressable>
+  );
+}
+
+/** Büyük format karosu: seçili = mürekkep zemin + lime onay. */
+function FormatTile({
+  title,
+  hint,
+  a11yLabel,
+  icon,
+  selected,
+  onPress,
+}: {
+  title: string;
+  hint: string;
+  a11yLabel: string;
+  icon: IconName;
   selected: boolean;
   onPress: () => void;
 }) {
@@ -239,95 +446,142 @@ function FormatOption({
   return (
     <Pressable
       accessibilityRole="radio"
+      accessibilityLabel={a11yLabel}
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={[
-        styles.formatRow,
-        {
-          backgroundColor: selected ? colors.primaryContainer : colors.surfaceContainerLow,
-          borderColor: selected ? colors.primary : colors.outlineVariant,
-        },
+      style={({ pressed }) => [
+        styles.formatTile,
+        { backgroundColor: selected ? colors.hero : colors.surfaceContainerLowest },
+        pressed && styles.pressed,
       ]}
     >
-      <Text variant="bodyMd" color={selected ? 'onPrimaryContainer' : 'onSurface'}>
-        {label}
-      </Text>
+      {selected ? (
+        <View style={[styles.check, { backgroundColor: colors.accent }]}>
+          <Icon name="check" size={13} color={colors.onAccent} strokeWidth={3} />
+        </View>
+      ) : null}
       <View
         style={[
-          styles.radio,
-          { borderColor: selected ? colors.primary : colors.outline },
+          styles.formatIcon,
+          { backgroundColor: selected ? colors.heroContainer : colors.surfaceContainer },
         ]}
       >
-        {selected ? <View style={[styles.radioDot, { backgroundColor: colors.primary }]} /> : null}
+        <Icon name={icon} size={22} color={selected ? colors.accent : colors.onSurface} strokeWidth={1.9} />
+      </View>
+      <View style={styles.formatTexts}>
+        <Text variant="bodyLg" style={[styles.semibold, { color: selected ? colors.onHero : colors.onSurface }]}>
+          {title}
+        </Text>
+        <Text variant="labelSm" style={{ color: selected ? colors.onHeroVariant : colors.onSurfaceVariant }}>
+          {hint}
+        </Text>
       </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  header: {
+  section: { gap: spacing.md },
+  center: { textAlign: 'center' },
+  semibold: { fontFamily: 'Geist_600SemiBold', fontWeight: '600' },
+  preview: {
+    gap: spacing.md + 2,
+    padding: spacing.xl - 4,
+    borderRadius: radii.xl,
+  },
+  previewHead: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: spacing.containerMargin,
-    paddingVertical: spacing.md,
+    gap: spacing.sm,
   },
-  headerSpacer: {
-    width: 26,
+  previewRange: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs + 2,
+    flexShrink: 1,
   },
-  content: {
-    paddingHorizontal: spacing.containerMargin,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.stackLg,
-    gap: spacing.stackMd,
+  countRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: spacing.md - 2,
   },
-  section: {
-    gap: spacing.md,
+  count: {
+    fontFamily: 'Geist_600SemiBold',
+    fontWeight: '600',
+    fontSize: 40,
+    lineHeight: 46,
+    letterSpacing: -1.6,
+    fontVariant: ['tabular-nums'],
   },
-  sectionLabel: {
-    textTransform: 'uppercase',
-    letterSpacing: 1,
+  bars: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: spacing.xs,
+    height: 44,
   },
-  rows: {
-    gap: spacing.md,
+  bar: {
+    flex: 1,
+    borderRadius: 3,
+  },
+  totalsRow: {
+    flexDirection: 'row',
+    gap: spacing.md - 2,
+  },
+  totalCol: {
+    flex: 1,
+    gap: 2,
   },
   chips: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.sm,
   },
-  chip: {
+  dateTrack: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    padding: spacing.xs + 2,
+    borderRadius: radii.lg + 2,
+  },
+  dateTile: {
+    flex: 1,
+    gap: 2,
+    paddingVertical: spacing.md - 2,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radii.full,
-    borderWidth: 1,
+    borderRadius: 14,
+    borderWidth: 1.5,
+  },
+  pickerWrap: {
+    alignItems: 'flex-start',
   },
   formatRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    minHeight: 56,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radii.lg,
-    borderWidth: 1,
+    gap: spacing.md - 2,
   },
-  radio: {
+  formatTile: {
+    flex: 1,
+    gap: spacing.md + 2,
+    padding: spacing.lg,
+    borderRadius: 20,
+  },
+  check: {
+    position: 'absolute',
+    right: spacing.md,
+    top: spacing.md,
     width: 22,
     height: 22,
-    borderRadius: radii.full,
-    borderWidth: 2,
+    borderRadius: 11,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  radioDot: {
-    width: 10,
-    height: 10,
-    borderRadius: radii.full,
+  formatIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  error: {
-    textAlign: 'center',
-  },
-  submit: {
-    marginTop: spacing.sm,
-  },
+  formatTexts: { gap: 2 },
+  pressed: { opacity: 0.85 },
 });

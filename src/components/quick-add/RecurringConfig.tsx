@@ -1,7 +1,10 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Switch, View } from 'react-native';
 
 import { DateRow } from '@/components/quick-add/DateRow';
+import { Chip } from '@/components/ui/Chip';
+import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { fromISODate, toISODate } from '@/lib/format';
 import { radii, spacing } from '@/theme/tokens';
@@ -29,8 +32,8 @@ const DAYS = Array.from({ length: 30 }, (_, i) => i + 1); // 1..30, 31 = "Son g�
 const LAST_DAY = 31;
 
 /**
- * Tekrarlama yapılandırması (Part 6) — recurring toggle açıkken görünür.
- * Tasarım kaynağı yok; sistem-içi (DESIGN.md tokenları + quick-add chip pattern'i).
+ * Tekrarlama yapılandırması — recurring toggle açıkken görünür (QuickAddRecurring tasarımı):
+ * sıklık hapları, ayın günü ızgarası, başlangıç/süresiz/bitiş beyaz grubu.
  * Sıklığa göre koşullu picker: weekly→gün, monthly→ayın günü, yearly→ay + gün.
  */
 export function RecurringConfig({ value, onChange, locale }: RecurringConfigProps) {
@@ -53,48 +56,54 @@ export function RecurringConfig({ value, onChange, locale }: RecurringConfigProp
     });
   };
 
-  const Chip = ({
-    label,
-    active,
-    onPress,
-    wide = false,
-  }: {
-    label: string;
-    active: boolean;
-    onPress: () => void;
-    wide?: boolean;
-  }) => (
+  const noEndDate = value.endDate == null;
+
+  // Ayın günü ızgarası: tasarımdaki gibi 8 sütun (çok dar ekranda 7). Hücre genişliği
+  // ölçülen genişlikten hesaplanır; "Son gün" iki hücre kaplar.
+  const [gridWidth, setGridWidth] = useState(0);
+  const cols = gridWidth > 0 && gridWidth < 260 ? 7 : 8;
+  const cell = gridWidth > 0 ? Math.floor((gridWidth - DAY_GAP * (cols - 1)) / cols) : 0;
+
+  const DayCell = ({ label, active, onPress, span = 1 }: { label: string; active: boolean; onPress: () => void; span?: number }) => (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
       onPress={onPress}
-      style={[
-        styles.chip,
-        wide && styles.chipWide,
-        { backgroundColor: active ? colors.primary : colors.surfaceContainerHighest },
+      style={({ pressed }) => [
+        styles.dayCell,
+        { width: cell * span + DAY_GAP * (span - 1) },
+        active
+          ? { backgroundColor: colors.primary }
+          : {
+              backgroundColor: colors.surfaceContainerLowest,
+              borderColor: colors.outlineVariant,
+              borderWidth: StyleSheet.hairlineWidth,
+            },
+        pressed && styles.pressed,
       ]}
     >
-      <Text variant="labelMd" style={{ color: active ? colors.onPrimary : colors.onSurfaceVariant }}>
+      <Text
+        variant="labelMd"
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        style={{ color: active ? colors.onPrimary : colors.onSurface }}
+      >
         {label}
       </Text>
     </Pressable>
   );
 
-  const noEndDate = value.endDate == null;
-
   return (
     <View style={styles.container}>
       {/* Sıklık */}
       <View style={styles.field}>
-        <Text variant="labelSm" color="onSurfaceVariant" style={styles.label}>
-          {t('recurring.frequency')}
-        </Text>
+        <Text variant="labelMd">{t('recurring.frequency')}</Text>
         <View style={styles.chips}>
           {FREQUENCIES.map((f) => (
             <Chip
               key={f.value}
               label={t(f.labelKey)}
-              active={value.frequency === f.value}
+              selected={value.frequency === f.value}
               onPress={() => onFrequency(f.value)}
             />
           ))}
@@ -104,15 +113,13 @@ export function RecurringConfig({ value, onChange, locale }: RecurringConfigProp
       {/* weekly → hangi gün */}
       {value.frequency === 'weekly' ? (
         <View style={styles.field}>
-          <Text variant="labelSm" color="onSurfaceVariant" style={styles.label}>
-            {t('recurring.dayOfWeek')}
-          </Text>
+          <Text variant="labelMd">{t('recurring.dayOfWeek')}</Text>
           <View style={styles.chips}>
             {WEEKDAYS.map((d) => (
               <Chip
                 key={d}
                 label={t(`recurring.weekdays.${d}`)}
-                active={value.dayOfWeek === d}
+                selected={value.dayOfWeek === d}
                 onPress={() => patch({ dayOfWeek: d })}
               />
             ))}
@@ -123,15 +130,13 @@ export function RecurringConfig({ value, onChange, locale }: RecurringConfigProp
       {/* yearly → hangi ay */}
       {value.frequency === 'yearly' ? (
         <View style={styles.field}>
-          <Text variant="labelSm" color="onSurfaceVariant" style={styles.label}>
-            {t('recurring.monthOfYear')}
-          </Text>
+          <Text variant="labelMd">{t('recurring.monthOfYear')}</Text>
           <View style={styles.chips}>
             {MONTHS.map((m) => (
               <Chip
                 key={m}
                 label={t(`recurring.months.${m}`)}
-                active={value.monthOfYear === m}
+                selected={value.monthOfYear === m}
                 onPress={() => patch({ monthOfYear: m })}
               />
             ))}
@@ -142,65 +147,73 @@ export function RecurringConfig({ value, onChange, locale }: RecurringConfigProp
       {/* monthly + yearly → ayın günü */}
       {value.frequency === 'monthly' || value.frequency === 'yearly' ? (
         <View style={styles.field}>
-          <Text variant="labelSm" color="onSurfaceVariant" style={styles.label}>
-            {t('recurring.dayOfMonth')}
-          </Text>
-          <View style={styles.chips}>
-            {DAYS.map((d) => (
-              <Chip
-                key={d}
-                label={String(d)}
-                active={value.dayOfMonth === d}
-                onPress={() => patch({ dayOfMonth: d })}
-              />
-            ))}
-            <Chip
-              label={t('recurring.lastDayOfMonth')}
-              active={value.dayOfMonth === LAST_DAY}
-              onPress={() => patch({ dayOfMonth: LAST_DAY })}
-              wide
-            />
+          <Text variant="labelMd">{t('recurring.dayOfMonth')}</Text>
+          <View style={styles.dayGrid} onLayout={(e) => setGridWidth(e.nativeEvent.layout.width)}>
+            {cell > 0 ? (
+              <>
+                {DAYS.map((d) => (
+                  <DayCell
+                    key={d}
+                    label={String(d)}
+                    active={value.dayOfMonth === d}
+                    onPress={() => patch({ dayOfMonth: d })}
+                  />
+                ))}
+                <DayCell
+                  label={t('recurring.lastDayOfMonth')}
+                  active={value.dayOfMonth === LAST_DAY}
+                  onPress={() => patch({ dayOfMonth: LAST_DAY })}
+                  span={2}
+                />
+              </>
+            ) : null}
           </View>
         </View>
       ) : null}
 
-      {/* Başlangıç */}
-      <DateRow
-        label={t('recurring.startDate')}
-        value={value.startDate}
-        onChange={(iso) => {
-          // Bitiş başlangıçtan önce kalmasın.
-          const fixEnd = value.endDate && value.endDate < iso ? iso : value.endDate;
-          patch({ startDate: iso, endDate: fixEnd });
-        }}
-        locale={locale}
-      />
-
-      {/* Bitiş — "Süresiz" toggle; kapalıyken date picker */}
-      <View style={[styles.endRow, { backgroundColor: colors.surfaceContainerLow }]}>
-        <Text variant="labelMd" color="onSurfaceVariant">
-          {t('recurring.noEndDate')}
-        </Text>
-        <Switch
-          value={noEndDate}
-          onValueChange={(noEnd) =>
-            patch({ endDate: noEnd ? null : value.startDate })
-          }
-          trackColor={{ false: colors.surfaceContainerHighest, true: colors.primary }}
-          thumbColor={noEndDate ? colors.onPrimary : colors.surfaceContainerLowest}
-          ios_backgroundColor={colors.surfaceContainerHighest}
-        />
-      </View>
-
-      {!noEndDate ? (
+      {/* Başlangıç / Süresiz / Bitiş — beyaz grup */}
+      <View style={[styles.group, { backgroundColor: colors.surfaceContainerLowest }]}>
         <DateRow
-          label={t('recurring.endDate')}
-          value={value.endDate ?? value.startDate}
-          minimumDate={value.startDate}
-          onChange={(iso) => patch({ endDate: iso })}
+          grouped
+          label={t('recurring.startDate')}
+          value={value.startDate}
+          onChange={(iso) => {
+            // Bitiş başlangıçtan önce kalmasın.
+            const fixEnd = value.endDate && value.endDate < iso ? iso : value.endDate;
+            patch({ startDate: iso, endDate: fixEnd });
+          }}
           locale={locale}
         />
-      ) : null}
+        <View style={[styles.divider, { backgroundColor: colors.outlineVariant }]} />
+        {/* Bitiş — "Süresiz" toggle; kapalıyken date picker */}
+        <View style={styles.endRow}>
+          <Icon name="rotate-ccw" size={18} color={colors.onSurfaceVariant} strokeWidth={1.9} />
+          <Text variant="labelMd" style={styles.endLabel} numberOfLines={1}>
+            {t('recurring.noEndDate')}
+          </Text>
+          <Switch
+            accessibilityLabel={t('recurring.noEndDate')}
+            value={noEndDate}
+            onValueChange={(noEnd) => patch({ endDate: noEnd ? null : value.startDate })}
+            trackColor={{ false: colors.surfaceContainerHighest, true: colors.onSurface }}
+            thumbColor={noEndDate ? colors.accent : colors.surfaceContainerLowest}
+            ios_backgroundColor={colors.surfaceContainerHighest}
+          />
+        </View>
+        {!noEndDate ? (
+          <>
+            <View style={[styles.divider, { backgroundColor: colors.outlineVariant }]} />
+            <DateRow
+              grouped
+              label={t('recurring.endDate')}
+              value={value.endDate ?? value.startDate}
+              minimumDate={value.startDate}
+              onChange={(iso) => patch({ endDate: iso })}
+              locale={locale}
+            />
+          </>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -223,39 +236,53 @@ export function todayISO(): string {
   return toISODate(new Date());
 }
 
+const DAY_GAP = 6;
+
 const styles = StyleSheet.create({
   container: {
-    gap: spacing.lg,
+    gap: spacing.xl - 2,
   },
   field: {
-    gap: spacing.sm,
-  },
-  label: {
-    textTransform: 'uppercase',
-    letterSpacing: 1,
+    gap: spacing.md - 2,
   },
   chips: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.sm,
   },
-  chip: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radii.full,
-    minWidth: 44,
-    alignItems: 'center',
+  dayGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: DAY_GAP,
   },
-  chipWide: {
-    paddingHorizontal: spacing.lg,
+  dayCell: {
+    height: 38,
+    borderRadius: radii.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 2,
+  },
+  pressed: {
+    opacity: 0.7,
+  },
+  group: {
+    borderRadius: radii.xl - 4,
+    overflow: 'hidden',
+  },
+  divider: {
+    height: StyleSheet.hairlineWidth,
+    marginLeft: 46,
   },
   endRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radii.lg,
+    gap: spacing.md,
     minHeight: 56,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+  },
+  endLabel: {
+    flex: 1,
+    fontSize: 15,
   },
 });

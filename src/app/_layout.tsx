@@ -21,6 +21,7 @@ import { LockScreen } from '@/components/screens/LockScreen';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { Toast } from '@/components/ui/Toast';
 import { useAppLifecycle } from '@/hooks/useAppLifecycle';
+import { useForegroundAppOpenAd } from '@/hooks/useForegroundAppOpenAd';
 import { useSubscriptions } from '@/hooks/useSubscriptions';
 import { transactionsKey } from '@/hooks/useTransactions';
 import { getConsentReady } from '@/lib/adsConsent';
@@ -32,7 +33,9 @@ import {
   rescheduleAll,
   syncDailyExpenseReminders,
 } from '@/lib/notifications';
+import { initAppOpen } from '@/lib/appOpenAd';
 import { initInterstitial } from '@/lib/interstitialAd';
+import { initRewarded } from '@/lib/rewardedAd';
 import { registerMutationDefaults } from '@/lib/offlineMutations';
 import { applyOrientationPolicy } from '@/lib/orientation';
 import { asyncStoragePersister, queryClient } from '@/lib/queryClient';
@@ -44,6 +47,7 @@ import { useAuthStore } from '@/stores/useAuthStore';
 import { useLockStore } from '@/stores/useLockStore';
 import { useToastStore } from '@/stores/useToastStore';
 import { ThemeProvider } from '@/theme/ThemeProvider';
+import { darkColors, lightColors } from '@/theme/tokens';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -109,6 +113,9 @@ function NotificationsBootstrap() {
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(fontMap);
   const hydrated = useAppStore((s) => s.hydrated);
+  // Ekran geçişlerinde beyaz/siyah flaş olmasın: stack zemini temanın kâğıt rengi.
+  const themeMode = useAppStore((s) => s.themeMode);
+  const stackBackground = (themeMode === 'dark' ? darkColors : lightColors).background;
   const dailyExpenseRemindersEnabled = useAppStore((s) => s.dailyExpenseRemindersEnabled);
   const remindersUserId = useAppStore((s) => s.remindersUserId);
   const hydrateDailyReminders = useAppStore((s) => s.hydrateDailyReminders);
@@ -158,6 +165,8 @@ export default function RootLayout() {
 
   // Arka plana düşünce kilitle (kilit açık + oturum varsa).
   useAppLifecycle();
+  // Arka plandan dönüşte App Open reklamı (consent + oturum + frequency cap kapılı).
+  useForegroundAppOpenAd();
 
   // Ağ izleme: NetInfo → görsel store + React Query onlineManager (otomatik resume/sync).
   useEffect(() => {
@@ -186,9 +195,11 @@ export default function RootLayout() {
         }
         await mobileAds().initialize();
         initInterstitial();
+        initRewarded();
+        initAppOpen();
         setAdsAllowed(true);
       } catch (e) {
-        if (__DEV__) console.warn('[FynPad] AdMob init skipped:', e);
+        if (__DEV__) console.warn('[MoneyPad] AdMob init skipped:', e);
       }
     })();
   }, [setAdsAllowed]);
@@ -219,7 +230,7 @@ export default function RootLayout() {
       } catch (e) {
         // Session storage okunamıyor (bozuk kayıt/SecureStore hatası) → GÜVENLİ TARAF:
         // oturumsuz başla. Kullanıcı tekrar giriş yapar; yanlış oturumla açılmaktan iyidir.
-        if (__DEV__) console.warn('[FynPad/auth] getSession failed, starting signed out:', e);
+        if (__DEV__) console.warn('[MoneyPad/auth] getSession failed, starting signed out:', e);
         if (mounted) {
           setSession(null);
         }
@@ -244,7 +255,7 @@ export default function RootLayout() {
         // sonraki hesap önceki kullanıcının verisini görebiliyor / kuyruğunu resume
         // edebiliyordu. clearAppCache signOut ile AYNI helper (bkz. lib/clearAppCache.ts).
         void clearAppCache().catch((e) => {
-          if (__DEV__) console.warn('[FynPad/auth] involuntary sign-out cache clear failed:', e);
+          if (__DEV__) console.warn('[MoneyPad/auth] involuntary sign-out cache clear failed:', e);
         });
         // Zamanlanmış bildirimler de bu kullanıcıya aitti — cihazda çalışmaya devam etmesin.
         if (previousUserId) {
@@ -333,11 +344,18 @@ export default function RootLayout() {
           <ThemeProvider>
             <View style={{ flex: 1 }}>
               <ErrorBoundary>
-              <Stack screenOptions={{ headerShown: false }}>
-                <Stack.Screen name="index" />
-                <Stack.Screen name="auth/callback" />
+              <Stack
+                screenOptions={{
+                  headerShown: false,
+                  animation: 'slide_from_right',
+                  gestureEnabled: true,
+                  contentStyle: { backgroundColor: stackBackground },
+                }}
+              >
+                <Stack.Screen name="index" options={{ animation: 'fade' }} />
+                <Stack.Screen name="auth/callback" options={{ animation: 'fade' }} />
                 <Stack.Screen name="(auth)" />
-                <Stack.Screen name="(tabs)" />
+                <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
                 <Stack.Screen name="pin-setup" />
                 <Stack.Screen name="recurring-rules" />
                 <Stack.Screen name="transactions" />

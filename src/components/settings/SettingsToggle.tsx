@@ -17,7 +17,7 @@ export type SettingsToggleProps = {
 
 /**
  * Toggle ayar satırı: sol icon + label (+ hint), sağ React Native Switch.
- * Renkler tema primary'sinden gelir; SettingsRow ile aynı yükseklik/padding.
+ * Açıkken mürekkep ray + lime top; SettingsRow ile aynı yükseklik/padding.
  */
 export function SettingsToggle({
   icon,
@@ -32,7 +32,11 @@ export function SettingsToggle({
   return (
     <View style={[styles.row, disabled && styles.disabled]}>
       <View style={styles.left}>
-        {icon ? <Icon name={icon} size={20} color={colors.onSurfaceVariant} strokeWidth={2} /> : null}
+        {icon ? (
+          <View style={[styles.iconTile, { backgroundColor: colors.surfaceContainer }]}>
+            <Icon name={icon} size={18} color={colors.onSurface} strokeWidth={1.9} />
+          </View>
+        ) : null}
         <View style={styles.texts}>
           <Text variant="bodyMd" numberOfLines={1}>
             {label}
@@ -49,8 +53,8 @@ export function SettingsToggle({
         value={value}
         onValueChange={onValueChange}
         disabled={disabled}
-        trackColor={{ false: colors.surfaceContainerHighest, true: colors.primary }}
-        thumbColor={value ? colors.onPrimary : colors.surfaceContainerLowest}
+        trackColor={{ false: colors.surfaceContainerHighest, true: colors.onSurface }}
+        thumbColor={value ? colors.accent : colors.surfaceContainerLowest}
         ios_backgroundColor={colors.surfaceContainerHighest}
       />
     </View>
@@ -58,6 +62,7 @@ export function SettingsToggle({
 }
 
 const styles = StyleSheet.create({
+  iconTile: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   row: {
     minHeight: 56,
     flexDirection: 'row',
@@ -73,7 +78,7 @@ const styles = StyleSheet.create({
   left: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.lg,
+    gap: spacing.md,
     flex: 1,
   },
   texts: {

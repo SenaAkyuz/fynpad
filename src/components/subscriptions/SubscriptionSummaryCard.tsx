@@ -1,10 +1,12 @@
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
-import { GlassCard } from '@/components/ui/GlassCard';
-import { Text, type TextColor } from '@/components/ui/Text';
-import { formatCurrency, formatRelativeFuture } from '@/lib/format';
-import { spacing } from '@/theme/tokens';
+import { ServiceIcon } from '@/components/subscriptions/ServiceIconPicker';
+import { AmountText } from '@/components/ui/AmountText';
+import { Text } from '@/components/ui/Text';
+import { formatRelativeFuture } from '@/lib/format';
+import { radii, spacing } from '@/theme/tokens';
+import { useTheme } from '@/theme/useTheme';
 import type { Currency, Locale, Subscription } from '@/types';
 
 export type SubscriptionSummaryCardProps = {
@@ -17,8 +19,8 @@ export type SubscriptionSummaryCardProps = {
 };
 
 /**
- * Üst özet kart (design subscription_manager: 4 bilgi). Üst satır: aylık toplam + trend chip;
- * alt satır: aktif abonelik sayısı + sıradaki yenilenme. (Part 7 clarification: design kazandı.)
+ * Üst özet (mürekkep kart, her iki temada koyu): aylık toplam + geçen aya göre değişim;
+ * alt satır: aktif abonelik sayısı + sıradaki yenilenme (logo + kalan süre, lime).
  */
 export function SubscriptionSummaryCard({
   totalMonthly,
@@ -29,26 +31,34 @@ export function SubscriptionSummaryCard({
   locale,
 }: SubscriptionSummaryCardProps) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
 
   const fmtPct = (v: number) => {
     const s = Math.abs(v).toFixed(1);
     return locale === 'tr' ? s.replace('.', ',') : s;
   };
 
+  // Koyu kartta okunur tonlar: artış (daha çok harcama) açık kırmızı, düşüş açık yeşil.
   let trendText: string;
-  let trendColor: TextColor;
+  let trendColor: string;
   if (momPct == null) {
     trendText = t('subscriptions.trend.new');
-    trendColor = 'onSurfaceVariant';
+    trendColor = colors.onHeroVariant;
   } else if (Math.abs(momPct) < 0.05) {
     trendText = t('subscriptions.trend.flat');
-    trendColor = 'onSurfaceVariant';
+    trendColor = colors.onHeroVariant;
   } else if (momPct > 0) {
-    trendText = t('subscriptions.trend.up', { pct: fmtPct(momPct), vs: t('subscriptions.trend.vsLastMonth') });
-    trendColor = 'secondary';
+    trendText = t('subscriptions.trend.up', {
+      pct: fmtPct(momPct),
+      vs: t('subscriptions.trend.vsLastMonth'),
+    });
+    trendColor = colors.tertiaryFixedDim;
   } else {
-    trendText = t('subscriptions.trend.down', { pct: fmtPct(momPct), vs: t('subscriptions.trend.vsLastMonth') });
-    trendColor = 'tertiary';
+    trendText = t('subscriptions.trend.down', {
+      pct: fmtPct(momPct),
+      vs: t('subscriptions.trend.vsLastMonth'),
+    });
+    trendColor = colors.secondaryFixedDim;
   }
 
   const nextDueValue = nextDue
@@ -59,62 +69,102 @@ export function SubscriptionSummaryCard({
     : t('subscriptions.noUpcoming');
 
   return (
-    <GlassCard glow>
-      <Text variant="labelMd" color="onSurfaceVariant" style={styles.label}>
+    <View style={[styles.card, { backgroundColor: colors.hero }]}>
+      <Text variant="labelMd" style={{ color: colors.onHeroVariant }}>
         {t('subscriptions.totalMonthly')}
       </Text>
 
-      <View style={styles.amountRow}>
-        <Text variant="headlineXlMobile" color="primary">
-          {formatCurrency(totalMonthly, currency, locale)}
-        </Text>
-        <Text variant="labelMd" color={trendColor} style={styles.trend}>
-          {trendText}
-        </Text>
-      </View>
+      <AmountText
+        amount={totalMonthly}
+        currency={currency}
+        locale={locale}
+        size={40}
+        color={colors.onHero}
+        dimColor={colors.onHeroVariant}
+      />
+
+      <Text variant="bodyMd" style={[styles.trend, { color: trendColor }]}>
+        {trendText}
+      </Text>
+
+      <View style={[styles.divider, { backgroundColor: colors.heroContainer }]} />
 
       <View style={styles.statsRow}>
         <View style={styles.stat}>
-          <Text variant="labelSm" color="onSurfaceVariant">
+          <Text variant="bodyMd" style={[styles.statLabel, { color: colors.onHeroVariant }]}>
             {t('subscriptions.activeSubs')}
           </Text>
-          <Text variant="headlineSm">{count}</Text>
+          <Text variant="bodyLg" style={[styles.statValue, { color: colors.onHero }]}>
+            {count}
+          </Text>
         </View>
-        <View style={styles.stat}>
-          <Text variant="labelSm" color="onSurfaceVariant">
-            {t('subscriptions.nextDueLabel')}
-          </Text>
-          <Text variant="labelMd" numberOfLines={1}>
-            {nextDueValue}
-          </Text>
+        <View
+          style={[styles.stat, styles.nextStat]}
+          accessible
+          accessibilityLabel={`${t('subscriptions.nextDueLabel')}: ${nextDueValue}`}
+        >
+          {nextDue ? <ServiceIcon iconKey={nextDue.subscription.iconKey} size={36} /> : null}
+          <View style={styles.nextTexts}>
+            <Text
+              variant="bodyMd"
+              style={[styles.statLabel, { color: colors.onHeroVariant }]}
+              numberOfLines={1}
+            >
+              {nextDue
+                ? `${t('subscriptions.nextDueLabel')} · ${nextDue.subscription.serviceName}`
+                : t('subscriptions.nextDueLabel')}
+            </Text>
+            <Text
+              variant="bodyLg"
+              numberOfLines={1}
+              style={[styles.statValue, { color: nextDue ? colors.accent : colors.onHero }]}
+            >
+              {nextDue ? formatRelativeFuture(nextDue.date, locale) : t('subscriptions.noUpcoming')}
+            </Text>
+          </View>
         </View>
       </View>
-    </GlassCard>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  label: {
-    textTransform: 'uppercase',
-    letterSpacing: 1.2,
-    marginBottom: spacing.base,
-  },
-  amountRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    flexWrap: 'wrap',
-    gap: spacing.base,
+  card: {
+    borderRadius: radii.xl,
+    padding: spacing.lg + 4,
+    gap: spacing.md,
   },
   trend: {
-    flexShrink: 1,
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  divider: {
+    height: StyleSheet.hairlineWidth * 2,
   },
   statsRow: {
     flexDirection: 'row',
-    marginTop: spacing.stackMd,
-    gap: spacing.stackMd,
+    gap: spacing.md,
   },
   stat: {
     flex: 1,
-    gap: spacing.xs,
+    gap: 2,
+  },
+  nextStat: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  nextTexts: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  statLabel: {
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  statValue: {
+    fontFamily: 'Geist_600SemiBold',
+    fontWeight: '600',
   },
 });

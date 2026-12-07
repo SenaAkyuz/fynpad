@@ -1,7 +1,17 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import {
+  Alert,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AmountInput } from '@/components/quick-add/AmountInput';
 import { CategoryPicker } from '@/components/quick-add/CategoryPicker';
@@ -11,6 +21,7 @@ import { RecurringConfig } from '@/components/quick-add/RecurringConfig';
 import { Button } from '@/components/ui/Button';
 import { ErrorText } from '@/components/ui/ErrorText';
 import { Icon } from '@/components/ui/Icon';
+import { IconButton } from '@/components/ui/IconButton';
 import { Text } from '@/components/ui/Text';
 import { useDeleteRecurringRule, useUpdateRecurringRule } from '@/hooks/useRecurringRules';
 import { recurringRuleSchema, type RecurringRuleForm } from '@/lib/validation';
@@ -43,18 +54,14 @@ function ruleToForm(rule: RecurringRule): RecurringRuleForm {
  * reuse eder. Brief 4.3: kaydet yalnızca ileri tarihli üretimi etkiler (geçmiş işlemler durur);
  * sil → FK ON DELETE SET NULL ile geçmiş işlemler korunur. kind sabittir (oluşturmada belirlenir).
  */
-export function RecurringRuleEditModal({
-  rule,
-  categories,
-  locale,
-  onClose,
-}: RecurringRuleEditModalProps) {
+export function RecurringRuleEditModal({ rule, categories, locale, onClose }: RecurringRuleEditModalProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const router = useRouter();
   const updateRule = useUpdateRecurringRule();
   const deleteRule = useDeleteRecurringRule();
   const isOnline = useNetworkStore((s) => s.isOnline);
+  const insets = useSafeAreaInsets();
 
   const [amount, setAmount] = useState(rule.amount);
   const [categoryId, setCategoryId] = useState(rule.categoryId);
@@ -138,134 +145,197 @@ export function RecurringRuleEditModal({
   const busy = updateRule.isPending || deleteRule.isPending;
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable
-          style={[styles.card, { backgroundColor: colors.surfaceContainerLowest }]}
-          onPress={(e) => e.stopPropagation()}
-        >
-          <View style={styles.header}>
-            <Text variant="headlineSm">{t('recurring.editTitle')}</Text>
-            <Pressable accessibilityRole="button" hitSlop={8} onPress={onClose}>
-              <Icon name="x" size={22} color={colors.onSurfaceVariant} strokeWidth={2} />
-            </Pressable>
-          </View>
-
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.body}>
-            {/* Bu kural zaten abonelik → metadata (servis/ikon/plan) için abonelik editor'üne yönlendir. */}
-            {rule.isSubscription ? (
-              <View style={[styles.banner, { backgroundColor: colors.surfaceContainerHigh }]}>
-                <Icon name="credit-card" size={18} color={colors.primary} strokeWidth={2} />
-                <View style={styles.bannerText}>
-                  <Text variant="labelSm" color="onSurfaceVariant" style={styles.bannerHint}>
-                    {t('recurringEdit.isSubscriptionBanner')}
-                  </Text>
-                  <Pressable
-                    accessibilityRole="button"
-                    hitSlop={6}
-                    onPress={() => openSubscriptionEditor({ id: rule.id })}
-                  >
-                    <Text variant="labelMd" color="primary">
-                      {t('recurringEdit.editAsSubscription')}
-                    </Text>
-                  </Pressable>
-                </View>
-              </View>
-            ) : null}
-
-            <AmountInput value={amount} onChange={setAmount} currency={currency} locale={locale} />
-
-            <View style={styles.section}>
-              <Text variant="labelSm" color="onSurfaceVariant" style={styles.sectionLabel}>
-                {t('quickAdd.category')}
+    <Modal visible transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <View style={styles.backdrop}>
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            accessibilityRole="button"
+            accessibilityLabel={t('common.close', { defaultValue: 'Close' })}
+            onPress={onClose}
+          />
+          <View
+            style={[
+              styles.sheet,
+              {
+                backgroundColor: colors.background,
+                marginTop: insets.top + spacing.xl,
+              },
+            ]}
+          >
+            <View style={[styles.grabber, { backgroundColor: colors.outlineVariant }]} />
+            <View style={styles.header}>
+              <Text variant="headlineMd" accessibilityRole="header" numberOfLines={2} style={styles.title}>
+                {t('recurring.editTitle')}
               </Text>
-              <CategoryPicker
-                categories={categories}
-                kind={rule.kind}
-                value={categoryId}
-                onChange={setCategoryId}
-                onAddPress={() => undefined}
+              <IconButton
+                icon="x"
+                size={36}
+                accessibilityLabel={t('common.close', {
+                  defaultValue: 'Close',
+                })}
+                onPress={onClose}
               />
             </View>
 
-            <CurrencyRow value={currency} onChange={setCurrency} />
-            <NoteInput value={note} onChange={setNote} />
+            <ScrollView
+              style={styles.scroll}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={styles.body}
+            >
+              {/* Bu kural zaten abonelik → metadata (servis/ikon/plan) için abonelik editor'üne yönlendir. */}
+              {rule.isSubscription ? (
+                <View style={[styles.banner, { backgroundColor: colors.surfaceContainerLowest }]}>
+                  <Icon name="credit-card" size={18} color={colors.onSurface} strokeWidth={2} />
+                  <View style={styles.bannerText}>
+                    <Text variant="bodyMd" color="onSurfaceVariant" style={styles.bannerHint}>
+                      {t('recurringEdit.isSubscriptionBanner')}
+                    </Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      hitSlop={6}
+                      onPress={() => openSubscriptionEditor({ id: rule.id })}
+                    >
+                      <Text variant="labelMd" color="onSurface" style={styles.link}>
+                        {t('recurringEdit.editAsSubscription')}
+                      </Text>
+                    </Pressable>
+                  </View>
+                </View>
+              ) : null}
 
-            <RecurringConfig value={config} onChange={setConfig} locale={locale} />
+              <AmountInput value={amount} onChange={setAmount} currency={currency} locale={locale} />
 
-            {/* Plain recurring (gider) → aboneliğe çevirme girişi (subscription-edit convert mode). */}
-            {rule.kind === 'expense' && !rule.isSubscription ? (
+              <View style={styles.section}>
+                <Text variant="labelMd" color="onSurfaceVariant">
+                  {t('quickAdd.category')}
+                </Text>
+                <CategoryPicker
+                  categories={categories}
+                  kind={rule.kind}
+                  value={categoryId}
+                  onChange={setCategoryId}
+                  onAddPress={() => undefined}
+                />
+              </View>
+
+              <CurrencyRow value={currency} onChange={setCurrency} />
+              <NoteInput value={note} onChange={setNote} />
+
+              <RecurringConfig value={config} onChange={setConfig} locale={locale} />
+
+              {/* Plain recurring (gider) → aboneliğe çevirme girişi (subscription-edit convert mode). */}
+              {rule.kind === 'expense' && !rule.isSubscription ? (
+                <Button
+                  label={t('recurringEdit.convertToSubscription')}
+                  variant="outline"
+                  onPress={() => openSubscriptionEditor({ fromRecurringId: rule.id })}
+                />
+              ) : null}
+
+              <ErrorText style={styles.error}>{error}</ErrorText>
+            </ScrollView>
+
+            <View
+              style={[
+                styles.footer,
+                {
+                  borderTopColor: colors.outlineVariant,
+                  paddingBottom: Math.max(insets.bottom, spacing.lg),
+                },
+              ]}
+            >
+              <Button label={t('categoryEdit.save')} loading={updateRule.isPending} onPress={onSave} />
               <Button
-                label={t('recurringEdit.convertToSubscription')}
-                variant="secondary"
-                onPress={() => openSubscriptionEditor({ fromRecurringId: rule.id })}
+                label={t('recurring.deleteConfirmAction')}
+                variant="ghostDanger"
+                loading={deleteRule.isPending}
+                disabled={busy}
+                onPress={onDelete}
               />
-            ) : null}
-
-            <ErrorText style={styles.error}>{error}</ErrorText>
-
-            <Button label={t('categoryEdit.save')} loading={updateRule.isPending} onPress={onSave} />
-            <Button
-              label={t('recurring.deleteConfirmAction')}
-              variant="secondary"
-              loading={deleteRule.isPending}
-              disabled={busy}
-              onPress={onDelete}
-              style={styles.delete}
-            />
-          </ScrollView>
-        </Pressable>
-      </Pressable>
+            </View>
+          </View>
+        </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
+  flex: {
+    flex: 1,
+  },
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'center',
-    paddingHorizontal: spacing.containerMargin,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    justifyContent: 'flex-end',
   },
-  card: {
-    borderRadius: radii.xl,
-    padding: spacing.stackMd,
-    maxHeight: '88%',
+  sheet: {
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    paddingTop: spacing.sm,
+    maxHeight: '100%',
+    width: '100%',
+    maxWidth: 600,
+    alignSelf: 'center',
+    flexShrink: 1,
+  },
+  grabber: {
+    alignSelf: 'center',
+    width: 36,
+    height: 5,
+    borderRadius: 3,
+    marginBottom: spacing.md,
   },
   header: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
-    marginBottom: spacing.lg,
+    gap: spacing.md,
+    paddingHorizontal: spacing.xl,
+    paddingBottom: spacing.lg,
+  },
+  title: {
+    flex: 1,
+    paddingTop: 4,
+  },
+  scroll: {
+    flexShrink: 1,
   },
   body: {
-    gap: spacing.lg,
+    paddingHorizontal: spacing.xl,
+    paddingBottom: spacing.xl,
+    gap: spacing.xl,
   },
   banner: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: spacing.sm,
+    gap: spacing.md,
     padding: spacing.lg,
-    borderRadius: radii.lg,
+    borderRadius: radii.lg + 4,
   },
   bannerText: {
     flex: 1,
     gap: spacing.sm,
   },
   bannerHint: {
-    lineHeight: 18,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  link: {
+    textDecorationLine: 'underline',
   },
   section: {
     gap: spacing.md,
   },
-  sectionLabel: {
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-  },
   error: {
     textAlign: 'center',
   },
-  delete: {
-    marginTop: spacing.xs,
+  footer: {
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.md,
+    gap: spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
 });

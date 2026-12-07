@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import * as Haptics from 'expo-haptics';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { Text } from '@/components/ui/Text';
-import { radii, shadows } from '@/theme/tokens';
+import { radii } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 export type SegmentOption = { value: string; label: string };
@@ -12,17 +13,22 @@ export type SegmentedControlProps = {
   options: SegmentOption[];
   value: string;
   onChange: (value: string) => void;
+  /** 'hero': koyu bakiye alanında kullanılan koyu ray + açık seçili hap. */
+  tone?: 'default' | 'hero' | 'ink';
 };
 
 const PAD = 4;
-const HEIGHT = 44;
+const HEIGHT = 40;
 
 /**
- * DESIGN.md "Segmented Controls": recessed track (surfaceContainer), aktif tile
- * glass-morphic floating (surfaceContainerHighest + shadow), seçenekler arası smooth slide.
+ * Segment seçici: gri ray, seçili segment beyaz hap (hero tonunda koyu ray + açık hap),
+ * seçenekler arası yumuşak kayma. Haptik seçim geri bildirimi.
  */
-export function SegmentedControl({ options, value, onChange }: SegmentedControlProps) {
+export function SegmentedControl({ options, value, onChange, tone = 'default' }: SegmentedControlProps) {
   const { colors } = useTheme();
+  const hero = tone === 'hero';
+  const ink = tone === 'ink';
+  const reduceMotion = useReducedMotion();
   const [trackWidth, setTrackWidth] = useState(0);
 
   const count = options.length;
@@ -34,8 +40,8 @@ export function SegmentedControl({ options, value, onChange }: SegmentedControlP
 
   const tx = useSharedValue(0);
   useEffect(() => {
-    tx.value = withTiming(index * tileWidth, { duration: 220 });
-  }, [index, tileWidth, tx]);
+    tx.value = reduceMotion ? index * tileWidth : withTiming(index * tileWidth, { duration: 220 });
+  }, [index, tileWidth, tx, reduceMotion]);
 
   const tileStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: tx.value }],
@@ -43,7 +49,8 @@ export function SegmentedControl({ options, value, onChange }: SegmentedControlP
 
   return (
     <View
-      style={[styles.track, { backgroundColor: colors.surfaceContainer }]}
+      accessibilityRole="tablist"
+      style={[styles.track, { backgroundColor: hero ? colors.heroContainer : colors.surfaceContainerHigh }]}
       onLayout={(e) => setTrackWidth(e.nativeEvent.layout.width)}
     >
       {tileWidth > 0 ? (
@@ -54,9 +61,7 @@ export function SegmentedControl({ options, value, onChange }: SegmentedControlP
             tileStyle,
             {
               width: tileWidth,
-              backgroundColor: colors.surfaceContainerHighest,
-              ...shadows.floating,
-              shadowColor: '#0f172a',
+              backgroundColor: hero ? colors.onHero : ink ? colors.primary : colors.surfaceContainerLowest,
             },
           ]}
         />
@@ -67,12 +72,29 @@ export function SegmentedControl({ options, value, onChange }: SegmentedControlP
         return (
           <Pressable
             key={o.value}
-            accessibilityRole="button"
+            accessibilityRole="tab"
             accessibilityState={{ selected: active }}
             style={styles.segment}
-            onPress={() => onChange(o.value)}
+            onPress={() => {
+              if (!active) void Haptics.selectionAsync();
+              onChange(o.value);
+            }}
           >
-            <Text variant="labelMd" color={active ? 'onSurface' : 'onSurfaceVariant'}>
+            <Text
+              variant="labelMd"
+              numberOfLines={1}
+              style={{
+                color: hero
+                  ? active
+                    ? colors.hero
+                    : colors.onHeroVariant
+                  : active
+                    ? ink
+                      ? colors.onPrimary
+                      : colors.onSurface
+                    : colors.onSurfaceVariant,
+              }}
+            >
               {o.label}
             </Text>
           </Pressable>

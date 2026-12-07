@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/Button';
 import { ErrorText } from '@/components/ui/ErrorText';
 import { Icon, type IconName } from '@/components/ui/Icon';
+import { IconButton } from '@/components/ui/IconButton';
 import { Text } from '@/components/ui/Text';
 import { TextInput } from '@/components/ui/TextInput';
 import { useCreateCategory, useDeleteCategory, useUpdateCategory } from '@/hooks/useCategories';
@@ -71,7 +73,8 @@ export type CategoryEditModalProps = {
 };
 
 /**
- * Kategori oluşturma/düzenleme sheet'i: isim + ikon grid + renk swatch + kaydet (+ sil).
+ * Kategori oluşturma/düzenleme alt sheet'i (tutamak, solda başlık, yuvarlak kapat):
+ * isim + ikon ızgarası (seçili ikon seçilen renkte önizlenir) + renk swatch + yapışkan kaydet (+ sil).
  * Quick Add'den create, Categories ekranından create + edit olarak çağrılır.
  */
 export function CategoryEditModal({
@@ -85,6 +88,7 @@ export function CategoryEditModal({
 }: CategoryEditModalProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const createCategory = useCreateCategory();
   const updateCategory = useUpdateCategory();
   const deleteCategory = useDeleteCategory();
@@ -187,171 +191,206 @@ export function CategoryEditModal({
   const saving = createCategory.isPending || updateCategory.isPending;
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={close}>
-      <Pressable style={styles.backdrop} onPress={close}>
-        <Pressable
-          style={[styles.card, { backgroundColor: colors.surfaceContainerLowest }]}
-          onPress={(e) => e.stopPropagation()}
-        >
-          <View style={styles.header}>
-            <Text variant="headlineSm">
-              {isEdit ? t('categoryEdit.editTitle') : t('categoryEdit.createTitle')}
-            </Text>
-            <Pressable accessibilityRole="button" hitSlop={8} onPress={close}>
-              <Icon name="x" size={22} color={colors.onSurfaceVariant} strokeWidth={2} />
-            </Pressable>
-          </View>
-
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.body}>
-            <TextInput
-              label={t('categoryEdit.nameLabel')}
-              placeholder={t('categoryEdit.namePlaceholder')}
-              value={name}
-              onChangeText={setName}
-              maxLength={40}
-              autoFocus={!isEdit}
-            />
-
-            <View style={styles.section}>
-              <Text variant="labelSm" color="onSurfaceVariant" style={styles.sectionLabel}>
-                {t('categoryEdit.iconLabel')}
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={close}>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <Pressable style={styles.backdrop} onPress={close} accessibilityLabel={t('common.close')}>
+          <Pressable
+            style={[
+              styles.sheet,
+              {
+                backgroundColor: colors.surfaceContainerLowest,
+                paddingBottom: Math.max(insets.bottom, spacing.lg),
+              },
+            ]}
+            onPress={(e) => e.stopPropagation()}
+          >
+            <View style={[styles.grabber, { backgroundColor: colors.outlineVariant }]} />
+            <View style={styles.header}>
+              <Text variant="headlineMd" accessibilityRole="header" style={styles.title} numberOfLines={2}>
+                {isEdit ? t('categoryEdit.editTitle') : t('categoryEdit.createTitle')}
               </Text>
-              <View style={styles.iconGrid}>
-                {CATEGORY_ICON_OPTIONS.map((name) => {
-                  const active = name === icon;
-                  return (
-                    <Pressable
-                      key={name}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: active }}
-                      onPress={() => setIcon(name)}
-                      style={[
-                        styles.iconTile,
-                        {
-                          backgroundColor: active ? colors.primary : colors.surfaceContainerHigh,
-                          borderColor: active ? colors.primary : colors.outlineVariant,
-                        },
-                      ]}
-                    >
-                      <Icon
-                        name={name}
-                        size={20}
-                        color={active ? colors.onPrimary : colors.onSurfaceVariant}
-                        strokeWidth={2}
-                      />
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-
-            <View style={styles.section}>
-              <Text variant="labelSm" color="onSurfaceVariant" style={styles.sectionLabel}>
-                {t('categoryEdit.colorLabel')}
-              </Text>
-              <View style={styles.colorRow}>
-                {COLOR_SWATCHES.map((swatch) => {
-                  const active = swatch === color;
-                  return (
-                    <Pressable
-                      key={swatch}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: active }}
-                      onPress={() => setColor(swatch)}
-                      style={[
-                        styles.swatch,
-                        { backgroundColor: swatch, borderColor: colors.onSurface },
-                        active && styles.swatchActive,
-                      ]}
-                    />
-                  );
-                })}
-              </View>
-            </View>
-
-            <ErrorText style={styles.error}>{error}</ErrorText>
-
-            <Button
-              label={t('categoryEdit.save')}
-              loading={saving}
-              onPress={onSave}
-              style={styles.save}
-            />
-
-            {isEdit ? (
-              <Button
-                label={t('categoryEdit.delete')}
-                variant="secondary"
-                loading={deleteCategory.isPending}
-                onPress={onDelete}
+              <IconButton
+                icon="x"
+                size={36}
+                accessibilityLabel={t('common.close')}
+                onPress={close}
+                style={{ backgroundColor: colors.surfaceContainer, borderWidth: 0 }}
               />
-            ) : null}
-          </ScrollView>
+            </View>
+
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={styles.body}
+            >
+              <TextInput
+                label={t('categoryEdit.nameLabel')}
+                placeholder={t('categoryEdit.namePlaceholder')}
+                value={name}
+                onChangeText={setName}
+                maxLength={40}
+                autoFocus={!isEdit}
+              />
+
+              <View style={styles.section}>
+                <Text variant="labelMd">{t('categoryEdit.iconLabel')}</Text>
+                <View style={styles.iconGrid}>
+                  {CATEGORY_ICON_OPTIONS.map((name) => {
+                    const active = name === icon;
+                    return (
+                      <Pressable
+                        key={name}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: active }}
+                        onPress={() => setIcon(name)}
+                        style={({ pressed }) => [
+                          styles.iconTile,
+                          { backgroundColor: active ? color : colors.surfaceContainer },
+                          pressed && styles.pressed,
+                        ]}
+                      >
+                        <Icon
+                          name={name}
+                          size={20}
+                          color={active ? '#FFFFFF' : colors.onSurface}
+                          strokeWidth={1.9}
+                        />
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+
+              <View style={styles.section}>
+                <Text variant="labelMd">{t('categoryEdit.colorLabel')}</Text>
+                <View style={styles.colorRow}>
+                  {COLOR_SWATCHES.map((swatch) => {
+                    const active = swatch === color;
+                    return (
+                      <Pressable
+                        key={swatch}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: active }}
+                        onPress={() => setColor(swatch)}
+                        style={[styles.swatchRing, { borderColor: active ? colors.onSurface : 'transparent' }]}
+                      >
+                        <View style={[styles.swatch, { backgroundColor: swatch }]}>
+                          {active ? <Icon name="check" size={16} color="#FFFFFF" strokeWidth={2.5} /> : null}
+                        </View>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            </ScrollView>
+
+            <View style={[styles.footer, { borderTopColor: colors.outlineVariant }]}>
+              <ErrorText style={styles.error}>{error}</ErrorText>
+              <Button label={t('categoryEdit.save')} loading={saving} onPress={onSave} />
+              {isEdit ? (
+                <Button
+                  label={t('categoryEdit.delete')}
+                  variant="ghostDanger"
+                  loading={deleteCategory.isPending}
+                  onPress={onDelete}
+                />
+              ) : null}
+            </View>
+          </Pressable>
         </Pressable>
-      </Pressable>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
+  flex: {
+    flex: 1,
+  },
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'center',
-    paddingHorizontal: spacing.containerMargin,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    justifyContent: 'flex-end',
   },
-  card: {
-    borderRadius: radii.xl,
-    padding: spacing.stackMd,
-    maxHeight: '85%',
+  sheet: {
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    paddingTop: spacing.sm,
+    maxHeight: '92%',
+    width: '100%',
+    maxWidth: 600,
+    alignSelf: 'center',
+  },
+  grabber: {
+    alignSelf: 'center',
+    width: 36,
+    height: 5,
+    borderRadius: 3,
+    marginBottom: spacing.md,
   },
   header: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
-    marginBottom: spacing.lg,
+    gap: spacing.md,
+    paddingHorizontal: spacing.xl - 4,
+    paddingBottom: spacing.lg,
+  },
+  title: {
+    flex: 1,
+    paddingTop: 4,
   },
   body: {
-    gap: spacing.lg,
+    paddingHorizontal: spacing.xl - 4,
+    paddingBottom: spacing.lg,
+    gap: spacing.xl,
   },
   section: {
     gap: spacing.md,
   },
-  sectionLabel: {
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-  },
   iconGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing.sm,
+    gap: spacing.sm + 2,
   },
   iconTile: {
-    width: 44,
-    height: 44,
-    borderRadius: radii.md,
-    borderWidth: 1,
+    width: 46,
+    height: 46,
+    borderRadius: 23,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  pressed: {
+    opacity: 0.7,
   },
   colorRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing.md,
+    gap: spacing.sm,
+  },
+  swatchRing: {
+    width: 44,
+    height: 44,
+    borderRadius: radii.full,
+    borderWidth: 2,
+    padding: 3,
   },
   swatch: {
-    width: 36,
-    height: 36,
+    flex: 1,
     borderRadius: radii.full,
-    borderWidth: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  swatchActive: {
-    borderWidth: 3,
+  footer: {
+    paddingHorizontal: spacing.xl - 4,
+    paddingTop: spacing.md,
+    gap: spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
   error: {
     textAlign: 'center',
-  },
-  save: {
-    marginTop: spacing.sm,
   },
 });

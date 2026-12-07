@@ -1,12 +1,12 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/ui/Icon';
-import { radii, shadows, spacing } from '@/theme/tokens';
+import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 /**
- * Hedef ikon kataloğu (Part 14). ServiceIconPicker pattern'i ile aynı görsel dil — line-art
- * Icon kutusu + seçili olanda primary outline + glow. Brief #13 "ikon tanımlar".
+ * Hedef ikon kataloğu (Part 14). Line-art Icon; picker'da seçili olan lime yuvarlak karo.
+ * Brief #13 "ikon tanımlar".
  */
 type GoalIconDef = { key: string; icon: IconName };
 
@@ -56,7 +56,7 @@ export type GoalIconPickerProps = {
   onChange: (key: string) => void;
 };
 
-/** İkon seçim grid'i. Seçili olan primary outline + glow ile vurgulu. */
+/** İkon seçim grid'i: yuvarlak gri karolar; seçili olan lime zemin + mürekkep ikon. */
 export function GoalIconPicker({ value, onChange }: GoalIconPickerProps) {
   const { colors } = useTheme();
 
@@ -69,19 +69,14 @@ export function GoalIconPicker({ value, onChange }: GoalIconPickerProps) {
             key={def.key}
             accessibilityRole="button"
             accessibilityState={{ selected: active }}
-            style={styles.cell}
             onPress={() => onChange(def.key)}
+            style={({ pressed }) => [
+              styles.cell,
+              { backgroundColor: active ? colors.accent : colors.surfaceContainerLowest },
+              pressed && styles.pressed,
+            ]}
           >
-            <View
-              style={[
-                styles.iconWrap,
-                active
-                  ? { borderColor: colors.primary, ...shadows.primaryGlow, shadowColor: colors.primary }
-                  : { borderColor: 'transparent' },
-              ]}
-            >
-              <GoalIcon iconKey={def.key} size={48} />
-            </View>
+            <Icon name={def.icon} size={20} color={active ? colors.onAccent : colors.onSurface} strokeWidth={1.9} />
           </Pressable>
         );
       })}
@@ -98,14 +93,16 @@ const styles = StyleSheet.create({
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing.lg,
+    gap: spacing.sm,
   },
   cell: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  iconWrap: {
-    borderRadius: radii.lg,
-    borderWidth: 2,
-    padding: 2,
+  pressed: {
+    opacity: 0.8,
   },
 });

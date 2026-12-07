@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Text as RNText, StyleSheet, TextInput, View } from 'react-native';
 
-import { Text } from '@/components/ui/Text';
 import { currencySymbol } from '@/lib/format';
 import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
@@ -12,6 +12,8 @@ export type AmountInputProps = {
   onChange: (value: number) => void;
   currency: Currency;
   locale: Locale;
+  /** Ana rakam boyutu (varsayılan 52). Uzun tutarlarda otomatik küçülür. */
+  size?: number;
 };
 
 /** Metin → sayı. Hem ',' hem '.' ondalık ayraç kabul; geçersiz → 0. */
@@ -22,12 +24,18 @@ function parseAmount(text: string): number {
 }
 
 /**
- * Quick Add tutar girişi (design: ortalanmış büyük headline-xl, currency sembol prefix,
- * altında primary gradient çizgi). keyboardType decimal-pad, validation pozitif > 0.
+ * Büyük ortalanmış tutar girişi: soluk para sembolü + Geist 600 rakamlar + küçük soluk ondalık.
+ *
+ * Görünen metin ayrı çizilir (ondalığı küçük/soluk gösterebilmek için); gerçek <TextInput />
+ * üstte şeffaf durur ve dokunma/klavye/erişilebilirliği o yönetir. Odaktayken ince bir imleç
+ * çubuğu gösterilir. keyboardType decimal-pad, validation pozitif > 0 (form şemasında).
  */
-export function AmountInput({ value, onChange, currency, locale }: AmountInputProps) {
+export function AmountInput({ value, onChange, currency, locale, size = 52 }: AmountInputProps) {
+  const { t } = useTranslation();
   const { colors } = useTheme();
+  const inputRef = useRef<TextInput>(null);
   const [text, setText] = useState(value > 0 ? String(value) : '');
+  const [focused, setFocused] = useState(false);
 
   // Dışarıdan sıfırlanırsa (form reset) input'u da temizle.
   useEffect(() => {
@@ -36,61 +44,105 @@ export function AmountInput({ value, onChange, currency, locale }: AmountInputPr
     }
   }, [value, text]);
 
-  const placeholder = locale === 'tr' ? '0,00' : '0.00';
+  const sep = locale === 'tr' ? ',' : '.';
+  const empty = text.length === 0;
+  // "842,5" → "842" + ",5" (ondalık kısım küçük ve soluk).
+  const splitAt = text.search(/[.,]/);
+  const intPart = empty ? '0' : splitAt >= 0 ? text.slice(0, splitAt) : text;
+  const decPart = empty ? `${sep}00` : splitAt >= 0 ? text.slice(splitAt) : '';
+
+  const mainColor = empty ? colors.outline : colors.onSurface;
 
   return (
     <View style={styles.wrap}>
-      <View style={styles.row}>
-        <Text variant="headlineLg" style={[styles.symbol, { color: colors.onSurfaceVariant }]}>
-          {currencySymbol(currency)}
-        </Text>
-        <TextInput
-          value={text}
-          onChangeText={(next) => {
-            setText(next);
-            onChange(parseAmount(next));
-          }}
-          placeholder={placeholder}
-          placeholderTextColor={colors.outlineVariant}
-          keyboardType="decimal-pad"
-          inputMode="decimal"
-          style={[styles.input, { color: colors.primary }]}
-        />
+      <View
+        style={styles.row}
+        importantForAccessibility="no-hide-descendants"
+        accessibilityElementsHidden
+        pointerEvents="none"
+      >
+        <RNText
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.5}
+          maxFontSizeMultiplier={1.15}
+          style={[
+            styles.amount,
+            {
+              fontSize: size,
+              lineHeight: Math.round(size * 1.15),
+              letterSpacing: -size * 0.04,
+              color: mainColor,
+            },
+          ]}
+        >
+          <RNText style={[styles.symbol, { color: colors.outline }]}>{currencySymbol(currency)}</RNText>
+          {intPart}
+          <RNText style={{ fontSize: Math.round(size * 0.62), letterSpacing: -0.5, color: colors.outline }}>
+            {decPart}
+          </RNText>
+        </RNText>
+        {focused ? (
+          <View
+            style={[styles.caret, { height: Math.round(size * 0.8), backgroundColor: colors.onSurface }]}
+          />
+        ) : null}
       </View>
-      <View style={[styles.divider, { backgroundColor: colors.primary }]} />
+
+      <TextInput
+        ref={inputRef}
+        value={text}
+        onChangeText={(next) => {
+          setText(next);
+          onChange(parseAmount(next));
+        }}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        keyboardType="decimal-pad"
+        inputMode="decimal"
+        caretHidden
+        selectionColor="transparent"
+        accessibilityLabel={t('quickAdd.amount')}
+        accessibilityValue={{ text: empty ? t('quickAdd.amountPlaceholder') : `${text} ${currency}` }}
+        style={[StyleSheet.absoluteFill, styles.hiddenInput]}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: {
+    alignSelf: 'stretch',
     alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.stackSm,
+    justifyContent: 'center',
+    paddingVertical: spacing.xs,
   },
   row: {
     flexDirection: 'row',
-    alignItems: 'baseline',
+    alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.sm,
+    maxWidth: '100%',
+    gap: 2,
+  },
+  amount: {
+    flexShrink: 1,
+    fontFamily: 'Geist_600SemiBold',
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
+    textAlign: 'center',
   },
   symbol: {
-    opacity: 0.6,
+    fontFamily: 'Geist_500Medium',
+    fontWeight: '500',
   },
-  input: {
-    fontFamily: 'Inter_800ExtraBold',
-    fontSize: 40,
-    lineHeight: 48,
-    letterSpacing: -0.8,
-    textAlign: 'center',
-    minWidth: 140,
-    maxWidth: 240,
-    padding: 0,
-  },
-  divider: {
-    height: 2,
-    width: 128,
+  caret: {
+    width: 2,
     borderRadius: 1,
-    opacity: 0.4,
+  },
+  hiddenInput: {
+    color: 'transparent',
+    fontSize: 16,
+    textAlign: 'center',
+    padding: 0,
   },
 });

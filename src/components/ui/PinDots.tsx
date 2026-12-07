@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 
-import { spacing } from '@/theme/tokens';
+import { darkColors } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 export type PinDotsProps = {
@@ -11,35 +12,69 @@ export type PinDotsProps = {
   current: number;
   /** hata durumu — tüm dots error rengine döner + shake */
   error?: boolean;
+  /** 'dark': mürekkep zemin (kilit ekranı) — dolu lime, boş koyu. 'light': kâğıt zemin. */
+  tone?: 'light' | 'dark';
 };
 
 const DOT_SIZE = 14;
 
-/** 6 dot, dolu = primary, boş = outline border. Hata: error rengi + yatay shake. */
-export function PinDots({ length, current, error = false }: PinDotsProps) {
+/** Dolu/boş PIN noktaları (kenarsız, düz dolgu). Hata: error rengi + yatay shake (reduce motion'da yok). */
+export function PinDots({ length, current, error = false, tone = 'light' }: PinDotsProps) {
   const { colors } = useTheme();
+  const reduceMotion = useReducedMotion();
   const shake = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    if (!error) {
+    if (!error || reduceMotion) {
       return;
     }
     Animated.sequence([
-      Animated.timing(shake, { toValue: 1, duration: 50, useNativeDriver: true }),
-      Animated.timing(shake, { toValue: -1, duration: 50, useNativeDriver: true }),
-      Animated.timing(shake, { toValue: 1, duration: 50, useNativeDriver: true }),
-      Animated.timing(shake, { toValue: -1, duration: 50, useNativeDriver: true }),
-      Animated.timing(shake, { toValue: 0, duration: 50, useNativeDriver: true }),
+      Animated.timing(shake, {
+        toValue: 1,
+        duration: 50,
+        useNativeDriver: true,
+      }),
+      Animated.timing(shake, {
+        toValue: -1,
+        duration: 50,
+        useNativeDriver: true,
+      }),
+      Animated.timing(shake, {
+        toValue: 1,
+        duration: 50,
+        useNativeDriver: true,
+      }),
+      Animated.timing(shake, {
+        toValue: -1,
+        duration: 50,
+        useNativeDriver: true,
+      }),
+      Animated.timing(shake, {
+        toValue: 0,
+        duration: 50,
+        useNativeDriver: true,
+      }),
     ]).start();
-  }, [error, shake]);
+  }, [error, shake, reduceMotion]);
 
   const translateX = shake.interpolate({
     inputRange: [-1, 1],
     outputRange: [-8, 8],
   });
 
+  const dark = tone === 'dark';
+  const filledColor = dark ? colors.accent : colors.onSurface;
+  const emptyColor = dark ? colors.heroContainer : colors.surfaceContainerHighest;
+  // Koyu zeminde açık hata rengi (her iki temada okunur).
+  const errorColor = dark ? darkColors.error : colors.error;
+
   return (
-    <Animated.View style={[styles.row, { transform: [{ translateX }] }]}>
+    <Animated.View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityValue={{ min: 0, max: length, now: current }}
+      style={[styles.row, { transform: [{ translateX }] }]}
+    >
       {Array.from({ length }).map((_, i) => {
         const filled = i < current;
         return (
@@ -47,11 +82,9 @@ export function PinDots({ length, current, error = false }: PinDotsProps) {
             key={i}
             style={[
               styles.dot,
-              error
-                ? { backgroundColor: colors.error, borderColor: colors.error }
-                : filled
-                  ? { backgroundColor: colors.primary, borderColor: colors.primary }
-                  : { backgroundColor: 'transparent', borderColor: colors.outline },
+              {
+                backgroundColor: error ? errorColor : filled ? filledColor : emptyColor,
+              },
             ]}
           />
         );
@@ -63,7 +96,7 @@ export function PinDots({ length, current, error = false }: PinDotsProps) {
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
-    gap: spacing.lg,
+    gap: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -71,6 +104,5 @@ const styles = StyleSheet.create({
     width: DOT_SIZE,
     height: DOT_SIZE,
     borderRadius: DOT_SIZE / 2,
-    borderWidth: 2,
   },
 });

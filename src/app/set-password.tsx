@@ -4,19 +4,11 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Controller, useForm, type Resolver } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { ErrorText } from '@/components/ui/ErrorText';
-import { GlassCard } from '@/components/ui/GlassCard';
-import { Screen } from '@/components/ui/Screen';
+import { SheetScreen } from '@/components/ui/SheetScreen';
 import { Text } from '@/components/ui/Text';
 import { TextInput } from '@/components/ui/TextInput';
 import { authCapabilitiesKey } from '@/hooks/useAuthCapabilities';
@@ -25,7 +17,8 @@ import { passwordFormSchema, type ChangePasswordForm } from '@/lib/validation';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useNetworkStore } from '@/stores/useNetworkStore';
 import { useToastStore } from '@/stores/useToastStore';
-import { spacing } from '@/theme/tokens';
+import { radii, spacing } from '@/theme/tokens';
+import { useTheme } from '@/theme/useTheme';
 
 /**
  * Ayarlar → Hesap'tan açılır. Google ile giren (şifresiz) kullanıcı hesabına şifre ekler
@@ -34,6 +27,7 @@ import { spacing } from '@/theme/tokens';
  */
 export default function SetPasswordScreen() {
   const { t } = useTranslation();
+  const { colors } = useTheme();
   const router = useRouter();
   const { mode } = useLocalSearchParams<{ mode?: string }>();
   const isChange = mode === 'change';
@@ -98,167 +92,107 @@ export default function SetPasswordScreen() {
   };
 
   return (
-    <Screen>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <ScrollView
-          contentContainerStyle={styles.scroll}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={styles.header}>
-            <Text variant="headlineSm" style={styles.centerText}>
-              {t(isChange ? 'setPassword.changeTitle' : 'setPassword.createTitle')}
+    <SheetScreen
+      title={t(isChange ? 'setPassword.changeTitle' : 'setPassword.createTitle')}
+      subtitle={t(isChange ? 'setPassword.changeSubtitle' : 'setPassword.createSubtitle')}
+      footer={
+        <>
+          {!isOnline ? (
+            <Text variant="labelSm" color="onSurfaceVariant" style={styles.center}>
+              {t('auth.offlineLoginUnavailable')}
             </Text>
-            <Text variant="bodyMd" color="onSurfaceVariant" style={styles.subtitle}>
-              {t(isChange ? 'setPassword.changeSubtitle' : 'setPassword.createSubtitle')}
-            </Text>
-          </View>
-
-          <GlassCard style={styles.card}>
-            {formError ? (
-              <View style={styles.banner}>
-                <ErrorText>{formError}</ErrorText>
-              </View>
-            ) : null}
-
-            {isChange ? (
-              <View style={styles.field}>
-                <Controller
-                  control={control}
-                  name="currentPassword"
-                  render={({ field: { onChange, onBlur, value } }) => (
-                    <TextInput
-                      label={t('setPassword.currentPasswordLabel')}
-                      placeholder={t('setPassword.currentPasswordPlaceholder')}
-                      value={value}
-                      onChangeText={onChange}
-                      onBlur={onBlur}
-                      secureTextEntry
-                      autoCapitalize="none"
-                      error={
-                        errors.currentPassword?.message
-                          ? t(errors.currentPassword.message)
-                          : undefined
-                      }
-                    />
-                  )}
-                />
-              </View>
-            ) : null}
-
-            <Controller
-              control={control}
-              name="password"
-              render={({ field: { onChange, onBlur, value } }) => (
-                <TextInput
-                  label={t('setPassword.passwordLabel')}
-                  placeholder={t('setPassword.passwordPlaceholder')}
-                  value={value}
-                  onChangeText={onChange}
-                  onBlur={onBlur}
-                  secureTextEntry
-                  autoCapitalize="none"
-                  error={errors.password?.message ? t(errors.password.message) : undefined}
-                />
-              )}
-            />
-
-            <View style={styles.field}>
-              <Controller
-                control={control}
-                name="confirmPassword"
-                render={({ field: { onChange, onBlur, value } }) => (
-                  <TextInput
-                    label={t('setPassword.confirmPasswordLabel')}
-                    placeholder={t('setPassword.confirmPasswordPlaceholder')}
-                    value={value}
-                    onChangeText={onChange}
-                    onBlur={onBlur}
-                    secureTextEntry
-                    autoCapitalize="none"
-                    error={
-                      errors.confirmPassword?.message
-                        ? t(errors.confirmPassword.message)
-                        : undefined
-                    }
-                  />
-                )}
-              />
-            </View>
-
-            {!isOnline ? (
-              <Text variant="labelSm" color="onSurfaceVariant" style={styles.offlineHint}>
-                {t('auth.offlineLoginUnavailable')}
-              </Text>
-            ) : null}
-
+          ) : null}
+          <Button
+            label={t('setPassword.submit')}
+            loading={loading}
+            disabled={!isOnline}
+            onPress={handleSubmit(onSubmit)}
+          />
+          {isChange ? (
             <Button
-              label={t('setPassword.submit')}
-              loading={loading}
-              disabled={!isOnline}
-              onPress={handleSubmit(onSubmit)}
-              style={styles.submit}
+              label={t('setPassword.forgotPassword')}
+              variant="ghost"
+              disabled={!isOnline || loading}
+              onPress={() => void onForgotPassword()}
             />
-            {isChange ? (
-              <Pressable
-                accessibilityRole="button"
-                disabled={!isOnline || loading}
-                onPress={() => void onForgotPassword()}
-                style={styles.forgotPassword}
-              >
-                <Text variant="labelMd" color="primary">
-                  {t('setPassword.forgotPassword')}
-                </Text>
-              </Pressable>
-            ) : null}
-          </GlassCard>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </Screen>
+          ) : null}
+        </>
+      }
+    >
+      {formError ? (
+        <View style={[styles.banner, { backgroundColor: colors.errorContainer }]}>
+          <ErrorText>{formError}</ErrorText>
+        </View>
+      ) : null}
+
+      {isChange ? (
+        <Controller
+          control={control}
+          name="currentPassword"
+          render={({ field: { onChange, onBlur, value } }) => (
+            <TextInput
+              label={t('setPassword.currentPasswordLabel')}
+              placeholder={t('setPassword.currentPasswordPlaceholder')}
+              value={value}
+              onChangeText={onChange}
+              onBlur={onBlur}
+              secureTextEntry
+              autoCapitalize="none"
+              error={errors.currentPassword?.message ? t(errors.currentPassword.message) : undefined}
+            />
+          )}
+        />
+      ) : null}
+
+      <View style={styles.fields}>
+        <Controller
+          control={control}
+          name="password"
+          render={({ field: { onChange, onBlur, value } }) => (
+            <TextInput
+              label={t('setPassword.passwordLabel')}
+              placeholder={t('setPassword.passwordPlaceholder')}
+              value={value}
+              onChangeText={onChange}
+              onBlur={onBlur}
+              secureTextEntry
+              autoCapitalize="none"
+              error={errors.password?.message ? t(errors.password.message) : undefined}
+            />
+          )}
+        />
+
+        <Controller
+          control={control}
+          name="confirmPassword"
+          render={({ field: { onChange, onBlur, value } }) => (
+            <TextInput
+              label={t('setPassword.confirmPasswordLabel')}
+              placeholder={t('setPassword.confirmPasswordPlaceholder')}
+              value={value}
+              onChangeText={onChange}
+              onBlur={onBlur}
+              secureTextEntry
+              autoCapitalize="none"
+              error={errors.confirmPassword?.message ? t(errors.confirmPassword.message) : undefined}
+            />
+          )}
+        />
+      </View>
+    </SheetScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  scroll: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    paddingHorizontal: spacing.containerMargin,
-    paddingVertical: spacing.stackLg,
-    gap: spacing.stackMd,
-  },
-  header: {
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  centerText: {
+  center: {
     textAlign: 'center',
-  },
-  subtitle: {
-    textAlign: 'center',
-  },
-  card: {
-    width: '100%',
   },
   banner: {
-    marginBottom: spacing.md,
+    borderRadius: radii.lg,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
   },
-  field: {
-    marginTop: spacing.lg,
-  },
-  offlineHint: {
-    marginTop: spacing.lg,
-    textAlign: 'center',
-  },
-  submit: {
-    marginTop: spacing.xl,
-  },
-  forgotPassword: {
-    alignSelf: 'center',
-    marginTop: spacing.md,
-    padding: spacing.sm,
+  fields: {
+    gap: spacing.lg,
   },
 });

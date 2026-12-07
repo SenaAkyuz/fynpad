@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Chip } from '@/components/ui/Chip';
+import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
@@ -9,42 +11,38 @@ import type { Currency } from '@/types';
 export type CurrencyRowProps = {
   value: Currency;
   onChange: (currency: Currency) => void;
+  /**
+   * true → beyaz bir grubun (ListGroup) içindeki satır: kendi zemini/köşesi yok.
+   * false (varsayılan) → tek başına duran dolgulu satır.
+   */
+  grouped?: boolean;
 };
 
 const CURRENCIES: Currency[] = ['TRY', 'USD', 'EUR'];
 
-/** Para birimi satırı: etiket + 3 chip (TRY/USD/EUR). Default profil currency'sinden gelir. */
-export function CurrencyRow({ value, onChange }: CurrencyRowProps) {
+/** Para birimi satırı: ikon + etiket + 3 hap (TRY/USD/EUR). Dar ekranda haplar alt satıra iner. */
+export function CurrencyRow({ value, onChange, grouped = false }: CurrencyRowProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
 
   return (
-    <View style={[styles.row, { backgroundColor: colors.surfaceContainerLow }]}>
-      <Text variant="labelMd" color="onSurfaceVariant">
-        {t('quickAdd.currency')}
-      </Text>
+    <View style={[styles.row, !grouped && [styles.standalone, { backgroundColor: colors.surfaceContainer }]]}>
+      <View style={styles.left}>
+        <Icon name="dollar-sign" size={18} color={colors.onSurfaceVariant} strokeWidth={1.9} />
+        <Text variant="labelMd" style={styles.label} numberOfLines={1}>
+          {t('quickAdd.currency')}
+        </Text>
+      </View>
       <View style={styles.chips}>
-        {CURRENCIES.map((currency) => {
-          const active = currency === value;
-          return (
-            <Pressable
-              key={currency}
-              accessibilityRole="button"
-              accessibilityState={{ selected: active }}
-              onPress={() => onChange(currency)}
-              style={[
-                styles.chip,
-                {
-                  backgroundColor: active ? colors.primary : colors.surfaceContainerHighest,
-                },
-              ]}
-            >
-              <Text variant="labelMd" style={{ color: active ? colors.onPrimary : colors.onSurfaceVariant }}>
-                {currency}
-              </Text>
-            </Pressable>
-          );
-        })}
+        {CURRENCIES.map((currency) => (
+          <Chip
+            key={currency}
+            label={currency}
+            selected={currency === value}
+            onPress={() => onChange(currency)}
+            style={styles.chip}
+          />
+        ))}
       </View>
     </View>
   );
@@ -53,22 +51,34 @@ export function CurrencyRow({ value, onChange }: CurrencyRowProps) {
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
+    rowGap: spacing.sm,
+    columnGap: spacing.md,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.lg,
-    borderRadius: radii.lg,
-    minHeight: 56,
+    minHeight: 60,
+  },
+  standalone: {
+    borderRadius: 18,
+  },
+  left: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    flexGrow: 1,
+  },
+  label: {
+    fontSize: 15,
   },
   chips: {
     flexDirection: 'row',
     gap: spacing.sm,
   },
   chip: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
+    minHeight: 36,
+    paddingHorizontal: spacing.md + 2,
     borderRadius: radii.full,
-    minWidth: 52,
-    alignItems: 'center',
   },
 });

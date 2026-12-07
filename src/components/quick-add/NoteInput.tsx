@@ -1,24 +1,78 @@
 import { useTranslation } from 'react-i18next';
+import { TextInput as RNTextInput, StyleSheet, View } from 'react-native';
 
+import { ErrorText } from '@/components/ui/ErrorText';
+import { Icon } from '@/components/ui/Icon';
 import { TextInput } from '@/components/ui/TextInput';
+import { spacing } from '@/theme/tokens';
+import { useTheme } from '@/theme/useTheme';
 
 export type NoteInputProps = {
   value: string;
   onChange: (text: string) => void;
   error?: string;
+  /**
+   * true → beyaz bir grubun içinde ikonlu, kenarsız satır (Quick Add / işlem düzenleme).
+   * false (varsayılan) → etiketli dolgulu alan.
+   */
+  inline?: boolean;
 };
 
 /** Opsiyonel not (tek satır, max 200 karakter). */
-export function NoteInput({ value, onChange, error }: NoteInputProps) {
+export function NoteInput({ value, onChange, error, inline = false }: NoteInputProps) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
+
+  if (!inline) {
+    return (
+      <TextInput
+        label={t('quickAdd.note')}
+        placeholder={t('quickAdd.notePlaceholder')}
+        value={value}
+        onChangeText={onChange}
+        maxLength={200}
+        error={error}
+      />
+    );
+  }
+
   return (
-    <TextInput
-      label={t('quickAdd.note')}
-      placeholder={t('quickAdd.notePlaceholder')}
-      value={value}
-      onChangeText={onChange}
-      maxLength={200}
-      error={error}
-    />
+    <View>
+      <View style={styles.row}>
+        <Icon name="edit-3" size={18} color={colors.onSurfaceVariant} strokeWidth={1.9} />
+        <RNTextInput
+          accessibilityLabel={t('quickAdd.note')}
+          placeholder={t('quickAdd.notePlaceholder')}
+          placeholderTextColor={colors.outline}
+          value={value}
+          onChangeText={onChange}
+          maxLength={200}
+          returnKeyType="done"
+          style={[styles.input, { color: colors.onSurface }]}
+        />
+      </View>
+      {error ? <ErrorText style={styles.error}>{error}</ErrorText> : null}
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    minHeight: 56,
+    paddingHorizontal: spacing.lg,
+  },
+  input: {
+    flex: 1,
+    fontFamily: 'Geist_400Regular',
+    fontSize: 15,
+    lineHeight: 20,
+    paddingVertical: spacing.md,
+  },
+  error: {
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.sm,
+  },
+});

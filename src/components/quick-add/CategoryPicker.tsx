@@ -4,7 +4,7 @@ import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { useDeleteCategory } from '@/hooks/useCategories';
-import { radii, shadows, spacing } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Category, CategoryKind } from '@/types';
 
@@ -26,8 +26,8 @@ export type CategoryPickerProps = {
 };
 
 /**
- * Kategori grid (design: 4 sütun, ikon kutusu + etiket). Aktif kategori primary
- * glow + dolu ikon kutusu. Son slot "+" (yeni kategori). Custom kategoriler
+ * Kategori grid (4 sütun, yuvarlak ikon kutusu + etiket). Seçili kategori lime zemin +
+ * mürekkep ikon (gölge/parıltı yok). Son slot "+" (yeni kategori). Custom kategoriler
  * long-press ile silinebilir → işlemleri "Diğer"e taşınır. Default'lar silinemez.
  */
 export function CategoryPicker({
@@ -83,37 +83,33 @@ export function CategoryPicker({
             key={category.id}
             accessibilityRole="button"
             accessibilityState={{ selected: active }}
-            style={styles.cell}
+            style={({ pressed }) => [styles.cell, pressed && styles.pressed]}
             onPress={() => (isSubEntry ? onSubscriptionPress!() : onChange(category.id))}
             onLongPress={() => onLongPress(category)}
           >
             <View
               style={[
                 styles.iconBox,
-                {
-                  backgroundColor: active ? colors.primary : colors.surfaceContainerHigh,
-                  borderColor: active ? colors.primary : colors.outlineVariant,
-                },
-                active && { ...shadows.primaryGlow, shadowColor: colors.primary },
+                { backgroundColor: active ? colors.accent : colors.surfaceContainerHigh },
               ]}
             >
               <Icon
                 name={(category.icon as IconName) ?? 'more-horizontal'}
                 size={22}
-                color={active ? colors.onPrimary : category.color}
-                strokeWidth={2}
+                color={active ? colors.onAccent : colors.onSurface}
+                strokeWidth={1.9}
               />
               {isSubEntry ? (
-                <View style={[styles.entryBadge, { backgroundColor: colors.primaryContainer }]}>
-                  <Icon name="arrow-up-right" size={11} color={colors.onPrimaryContainer} strokeWidth={2.5} />
+                <View style={[styles.entryBadge, { backgroundColor: colors.onSurface }]}>
+                  <Icon name="arrow-up-right" size={12} color={colors.surfaceContainerLowest} strokeWidth={2.5} />
                 </View>
               ) : null}
             </View>
             <Text
               variant="labelSm"
-              color={active ? 'primary' : 'onSurfaceVariant'}
+              color={active ? 'onSurface' : 'onSurfaceVariant'}
               numberOfLines={1}
-              style={styles.label}
+              style={[styles.label, active && styles.labelActive]}
             >
               {t(category.name)}
             </Text>
@@ -125,11 +121,11 @@ export function CategoryPicker({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('quickAdd.addCategory')}
-        style={styles.cell}
+        style={({ pressed }) => [styles.cell, pressed && styles.pressed]}
         onPress={onAddPress}
       >
-        <View style={[styles.iconBox, styles.addBox, { borderColor: colors.outlineVariant }]}>
-          <Icon name="plus" size={22} color={colors.primary} strokeWidth={2} />
+        <View style={[styles.iconBox, styles.addBox, { borderColor: colors.outline }]}>
+          <Icon name="plus" size={22} color={colors.onSurfaceVariant} strokeWidth={1.9} />
         </View>
         <Text variant="labelSm" color="onSurfaceVariant" numberOfLines={1} style={styles.label}>
           {t('quickAdd.addCategory')}
@@ -143,36 +139,43 @@ const styles = StyleSheet.create({
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    rowGap: spacing.lg,
+    rowGap: spacing.md + 2,
   },
   cell: {
-    width: '22%',
+    width: '25%',
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: spacing.xs + 2,
+    paddingHorizontal: 2,
+  },
+  pressed: {
+    opacity: 0.7,
   },
   iconBox: {
     width: 52,
     height: 52,
-    borderRadius: radii.md,
-    borderWidth: 1,
+    borderRadius: 26,
     alignItems: 'center',
     justifyContent: 'center',
   },
   addBox: {
+    borderWidth: 1.5,
     borderStyle: 'dashed',
   },
   entryBadge: {
     position: 'absolute',
-    top: -5,
-    right: -5,
-    width: 18,
-    height: 18,
-    borderRadius: 9,
+    top: -2,
+    right: -2,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
   label: {
     textAlign: 'center',
+  },
+  labelActive: {
+    fontFamily: 'Geist_600SemiBold',
+    fontWeight: '600',
   },
 });

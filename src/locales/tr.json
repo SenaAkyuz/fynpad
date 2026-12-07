@@ -11,7 +11,9 @@
     "loading": "Yükleniyor...",
     "errorTitle": "Bir şeyler ters gitti",
     "errorMessage": "Beklenmeyen bir hata oluştu. Tekrar deneyebilirsin.",
-    "errorRetry": "Tekrar dene"
+    "errorRetry": "Tekrar dene",
+    "back": "Geri",
+    "close": "Kapat"
   },
   "period": {
     "goToCurrent": {
@@ -20,45 +22,49 @@
       "year": "Bu yıla dön"
     },
     "customRange": {
-      "title": "Tarih Aralığı Seç",
+      "title": "Tarih aralığı seç",
       "from": "Başlangıç",
       "to": "Bitiş"
-    }
+    },
+    "previous": "Önceki dönem",
+    "next": "Sonraki dönem"
   },
   "welcome": {
-    "title": "FynPad",
-    "subtitle": "Finansını gör, dene, kontrol et.",
-    "signIn": "Giriş Yap",
-    "createAccount": "Hesap Oluştur"
+    "title": "MoneyPad",
+    "subtitle": "Gelir, gider, abonelik ve hedeflerin tek yerde.",
+    "signIn": "Giriş yap",
+    "createAccount": "Hesap oluştur",
+    "headline": "Paran.\nPlanın.\nKontrol sende.",
+    "savingsRate": "Birikim oranı"
   },
   "placeholder": {
-    "login": "Giriş (Part 2)",
-    "register": "Kayıt (Part 2)",
-    "dashboard": "Dashboard (Part 4)",
+    "login": "Giriş (part 2)",
+    "register": "Kayıt (part 2)",
+    "dashboard": "Dashboard (part 4)",
     "back": "Geri",
-    "subscriptions": "Abonelikler (Part 7)",
-    "analytics": "Analiz (Part 8)",
-    "settings": "Ayarlar (Part 10)"
+    "subscriptions": "Abonelikler (part 7)",
+    "analytics": "Analiz (part 8)",
+    "settings": "Ayarlar (part 10)"
   },
   "tabs": {
-    "dashboard": "Ana Sayfa",
+    "dashboard": "Ana sayfa",
     "add": "Ekle",
     "analytics": "Analiz",
     "goals": "Hedefler",
     "settings": "Ayarlar"
   },
   "goals": {
-    "title": "Finansal Hedefler",
+    "title": "Hedefler",
     "subtitle": "Birikim hedeflerini takip et",
-    "addGoal": "Yeni Hedef",
+    "addGoal": "Yeni hedef",
     "totalProgress": {
-      "label": "Toplam Birikim",
+      "label": "Toplam birikim",
       "ofTarget": "/ {{target}}"
     },
-    "newGoalCta": "Yeni Hedef",
+    "newGoalCta": "Yeni hedef",
     "completedCount": "{{completed}} / {{total}} tamamlandı",
     "monthlySavings": {
-      "label": "Aylık Birikim Hedefi",
+      "label": "Aylık birikim hedefi",
       "thisMonth": "Bu ay: {{actual}}",
       "status": {
         "over": "Hedefi aştı",
@@ -67,9 +73,9 @@
       }
     },
     "savingsInsights": {
-      "title": "Birikim Önerileri"
+      "title": "Birikim önerileri"
     },
-    "targetDateShort": "Son Tarih",
+    "targetDateShort": "Son tarih",
     "empty": "Henüz hedefin yok",
     "emptyHint": "İlk birikim hedefini oluşturmak için dokun",
     "completed": "Tamamlandı",
@@ -84,24 +90,24 @@
       "subtitle": "Hedefe ulaşman için {{remaining}} kaldı"
     },
     "form": {
-      "createTitle": "Yeni Hedef",
-      "editTitle": "Hedefi Düzenle",
-      "nameLabel": "Hedef Adı",
-      "namePlaceholder": "Örn. Tatil, Yeni telefon",
+      "createTitle": "Yeni hedef",
+      "editTitle": "Hedefi düzenle",
+      "nameLabel": "Hedef adı",
+      "namePlaceholder": "Örn. tatil, yeni telefon",
       "descriptionLabel": "Açıklama",
-      "descriptionPlaceholder": "Örn. Sahil evi için peşinat",
+      "descriptionPlaceholder": "Örn. sahil evi için peşinat",
       "iconLabel": "İkon",
-      "targetLabel": "Hedef Tutar",
-      "currencyLabel": "Para Birimi",
-      "deadlineLabel": "Son Tarih",
+      "targetLabel": "Hedef tutar",
+      "currencyLabel": "Para birimi",
+      "deadlineLabel": "Son tarih",
       "deadlineToggle": "Tarih belirle",
       "noDeadline": "Süresiz",
-      "currentLabel": "Mevcut Birikim",
-      "addProgress": "+ Ekle",
-      "subtractProgress": "- Çıkar",
+      "currentLabel": "Mevcut birikim",
+      "addProgress": "+ ekle",
+      "subtractProgress": "- çıkar",
       "progressDialogTitle": "Miktar gir",
       "save": "Kaydet",
-      "delete": "Hedefi Sil",
+      "delete": "Hedefi sil",
       "deleteCancel": "Vazgeç",
       "deleteConfirmAction": "Sil",
       "deleteConfirmTitle": "Hedefi sil",
@@ -118,16 +124,16 @@
     }
   },
   "dashboard": {
-    "totalBalance": "Toplam Net Değer",
+    "totalBalance": "Toplam net değer",
     "income": "Gelir",
     "expense": "Gider",
-    "spendingBreakdown": "Harcama Dağılımı",
-    "recentTransactions": "Son İşlemler",
+    "spendingBreakdown": "Harcama dağılımı",
+    "recentTransactions": "Son işlemler",
     "viewAll": "Tümünü gör",
     "total": "Toplam",
     "currencyNote": "Özetler yalnızca {{currency}} işlemlerine göre hesaplanır. Diğer para birimleri toplamlara dahil edilmez.",
     "noCurrencyTransactions": "Bu dönemde {{currency}} işlemi bulunmuyor.",
-    "currencyChangeHint": "Para birimini Ayarlar'dan değiştirebilirsiniz.",
+    "currencyChangeHint": "Para birimini ayarlar'dan değiştirebilirsiniz.",
     "noTransactions": "Bu dönemde işlem yok",
     "period": {
       "day": "Gün",
@@ -158,27 +164,27 @@
     "emptyChart": "Bu dönem için harcama yok"
   },
   "transactions": {
-    "title": "Tüm İşlemler",
+    "title": "Tüm işlemler",
     "filters": {
       "all": "Tümü",
       "income": "Gelir",
       "expense": "Gider",
       "category": "Kategori",
-      "allCategories": "Tüm Kategoriler",
+      "allCategories": "Tüm kategoriler",
       "dateRange": "Tarih",
-      "allDates": "Tüm Tarihler",
-      "thisMonth": "Bu Ay",
-      "thisYear": "Bu Yıl",
-      "last30days": "Son 30 Gün",
-      "currency": "Para Birimi",
-      "allCurrencies": "Tüm Para Birimleri"
+      "allDates": "Tüm tarihler",
+      "thisMonth": "Bu ay",
+      "thisYear": "Bu yıl",
+      "last30days": "Son 30 gün",
+      "currency": "Para birimi",
+      "allCurrencies": "Tüm para birimleri"
     },
     "empty": "Bu filtrelerle eşleşen işlem yok",
-    "clearFilters": "Filtreleri Temizle",
+    "clearFilters": "Filtreleri temizle",
     "count": "{{count}} işlem"
   },
   "quickAdd": {
-    "title": "Yeni İşlem",
+    "title": "Yeni işlem",
     "kindIncome": "Gelir",
     "kindExpense": "Gider",
     "kindTransfer": "Transfer",
@@ -187,21 +193,22 @@
     "category": "Kategori",
     "addCategory": "Yeni kategori",
     "date": "Tarih",
-    "currency": "Para Birimi",
+    "currency": "Para birimi",
     "note": "Not (opsiyonel)",
     "notePlaceholder": "Bir not ekle...",
-    "submit": "İşlemi Kaydet",
+    "submit": "İşlemi kaydet",
     "cancel": "İptal",
-    "saving": "Kaydediliyor..."
+    "saving": "Kaydediliyor...",
+    "saved": "Kaydedildi"
   },
   "recurringEdit": {
     "isSubscriptionBanner": "Bu kayıt bir abonelik olarak işaretli. Servis adı, ikon ve plan bilgisi için Abonelik Düzenleyici'yi kullan.",
     "editAsSubscription": "Abonelik olarak düzenle",
-    "convertToSubscription": "Aboneliğe Çevir"
+    "convertToSubscription": "Aboneliğe çevir"
   },
   "categoryEdit": {
-    "createTitle": "Yeni Kategori",
-    "editTitle": "Kategoriyi Düzenle",
+    "createTitle": "Yeni kategori",
+    "editTitle": "Kategoriyi düzenle",
     "nameLabel": "İsim",
     "namePlaceholder": "Kategori adı",
     "iconLabel": "İkon",
@@ -215,8 +222,8 @@
   },
   "recurring": {
     "toggle": "Tekrarla",
-    "scheduleSummary": "İlk kayıt: {{first}} · Sonraki tekrar: {{next}}",
-    "scheduleSummaryNoNext": "İlk kayıt: {{first}} · Sonraki tekrar yok",
+    "scheduleSummary": "İlk kayıt: {{first}} · sonraki tekrar: {{next}}",
+    "scheduleSummaryNoNext": "İlk kayıt: {{first}} · sonraki tekrar yok",
     "pastStartSummary": "Geçmiş tarihli başlangıç: {{count}} işlem oluşturulacak ({{from}}'tan itibaren)",
     "frequency": "Sıklık",
     "freqDaily": "Günlük",
@@ -230,7 +237,7 @@
     "startDate": "Başlangıç",
     "endDate": "Bitiş",
     "noEndDate": "Süresiz",
-    "editTitle": "Tekrarlamayı Düzenle",
+    "editTitle": "Tekrarlamayı düzenle",
     "weekdays": {
       "0": "Pzr",
       "1": "Pzt",
@@ -259,22 +266,33 @@
     "summaryMonthly": "Her ayın {{day}}'ı",
     "summaryMonthlyLast": "Her ayın son günü",
     "summaryYearly": "Her yıl {{day}} {{month}}",
-    "listTitle": "Tekrarlayan İşlemler",
+    "listTitle": "Tekrarlayan işlemler",
     "listEmpty": "Henüz tekrarlayan kuralın yok. Quick Add'de Tekrarla'yı açıp oluştur.",
     "deleteConfirmTitle": "Tekrarlama kuralını sil",
     "deleteConfirmMessage": "Bu kuralı silersen ileride yeni işlem üretilmez. Geçmiş işlemler aynen kalır.",
     "deleteConfirmAction": "Sil",
-    "deleteCancel": "Vazgeç"
+    "deleteCancel": "Vazgeç",
+    "subtitle": "Otomatik eklenen gelir ve giderlerin",
+    "overview": {
+      "title": "Her ay otomatik",
+      "remaining": "Sabit ödemelerden sonra ayda {{amount}} kalıyor",
+      "deficit": "Sabit ödemeler gelirini ayda {{amount}} aşıyor"
+    },
+    "upcoming": "Yaklaşan",
+    "groupIncome": "Gelirler",
+    "groupExpense": "Giderler",
+    "subscriptionBadge": "Abonelik",
+    "listHint": "Bir kurala dokunarak tutarı, kategoriyi veya sıklığı değiştirebilirsin. Yeni kural için hızlı eklemede Tekrarla'yı aç."
   },
   "subscriptions": {
     "title": "Abonelikler",
     "subtitle": "Aylık tekrarlanan ödemeler",
-    "totalMonthly": "Aylık Abonelik Harcaması",
-    "activeSubs": "Aktif Abonelik",
+    "totalMonthly": "Aylık abonelik harcaması",
+    "activeSubs": "Aktif abonelik",
     "activeCount": "{{count}} aktif abonelik",
-    "active": "Aktif Abonelikler",
-    "growth": "Abonelik Büyümesi",
-    "addSubscription": "Yeni Abonelik",
+    "active": "Aktif abonelikler",
+    "growth": "Abonelik büyümesi",
+    "addSubscription": "Yeni abonelik",
     "empty": "Henüz aboneliğin yok",
     "emptyHint": "Aboneliklerini eklemek için alttaki + butonunu kullan",
     "perMonth": "/ay",
@@ -299,20 +317,20 @@
       "news": "Haber",
       "other": "Diğer"
     },
-    "notificationChannel": "Abonelik Yenilenmeleri",
+    "notificationChannel": "Abonelik yenilenmeleri",
     "renewalNotificationTitle": "{{name}} 2 gün sonra yenileniyor",
     "renewalNotificationBody": "{{amount}} — {{date}}",
     "form": {
-      "editTitle": "Aboneliği Düzenle",
-      "convertTitle": "Aboneliğe Çevir",
+      "editTitle": "Aboneliği düzenle",
+      "convertTitle": "Aboneliğe çevir",
       "convertHint": "Mevcut tekrarlayan kaydın bilgileri dolduruldu. Servis adı ve ikonu ekleyip kaydet.",
-      "serviceName": "Servis Adı",
+      "serviceName": "Servis adı",
       "serviceNamePlaceholder": "örn. Netflix",
       "planName": "Plan",
       "planNamePlaceholder": "örn. Premium (opsiyonel)",
       "icon": "İkon",
       "amount": "Ücret",
-      "currency": "Para Birimi",
+      "currency": "Para birimi",
       "frequency": "Sıklık",
       "freqMonthly": "Aylık",
       "freqYearly": "Yıllık",
@@ -322,9 +340,9 @@
       "endDate": "Bitiş",
       "noEndDate": "Süresiz",
       "note": "Not (opsiyonel)",
-      "submitCreate": "Aboneliği Ekle",
+      "submitCreate": "Aboneliği ekle",
       "submitUpdate": "Kaydet",
-      "delete": "Aboneliği Sil",
+      "delete": "Aboneliği sil",
       "deleteConfirmTitle": "Aboneliği sil",
       "deleteConfirmMessage": "Bu aboneliği silersen ileride yeni işlem üretilmez. Geçmiş işlemler aynen kalır.",
       "deleteConfirmAction": "Sil",
@@ -332,7 +350,7 @@
     },
     "permissions": {
       "denied": "Bildirim izni verilmedi. Yenilenme hatırlatmaları çalışmayacak. Cihaz ayarlarından sonradan açabilirsin.",
-      "openSettings": "Ayarları Aç"
+      "openSettings": "Ayarları aç"
     },
     "errors": {
       "serviceNameRequired": "Servis adı zorunlu",
@@ -344,10 +362,10 @@
     }
   },
   "notifications": {
-    "dailyChannel": "Günlük Hatırlatmalar",
-    "dailyMorningTitle": "FynPad",
+    "dailyChannel": "Günlük hatırlatmalar",
+    "dailyMorningTitle": "MoneyPad",
     "dailyMorningBody": "Harcamalarını eklemeyi unutma.",
-    "dailyEveningTitle": "FynPad",
+    "dailyEveningTitle": "MoneyPad",
     "dailyEveningBody": "Bugünkü hareketlerini kaydettin mi?"
   },
   "reminders": {
@@ -362,9 +380,9 @@
   "analytics": {
     "title": "Analiz",
     "subtitle": "Finansal akışına dair içgörüler",
-    "cashFlow": "Nakit Akışı",
-    "cashFlowFixed": "Nakit Akışı · Sabit Giderler",
-    "cashFlowVariable": "Nakit Akışı · Değişken Giderler",
+    "cashFlow": "Nakit akışı",
+    "cashFlowFixed": "Nakit akışı · sabit giderler",
+    "cashFlowVariable": "Nakit akışı · değişken giderler",
     "expenseTypeFilter": {
       "all": "Tümü",
       "fixed": "Sabit",
@@ -372,11 +390,11 @@
     },
     "income": "Gelir",
     "expense": "Gider",
-    "netSavings": "Net Birikim",
-    "avgDailySpend": "Günlük Ortalama Harcama",
-    "topCategories": "En Çok Harcanan Kategoriler",
-    "budgets": "Aylık Bütçeler",
-    "addBudget": "Bütçe Ekle",
+    "netSavings": "Net birikim",
+    "avgDailySpend": "Günlük ortalama harcama",
+    "topCategories": "En çok harcanan kategoriler",
+    "budgets": "Aylık bütçeler",
+    "addBudget": "Bütçe ekle",
     "budgetItem": {
       "spentOf": "{{spent}} / {{total}}",
       "overBy": "{{amount}} aşıldı",
@@ -384,28 +402,31 @@
       "noSpend": "Henüz harcama yok"
     },
     "budgetEdit": {
-      "createTitle": "Yeni Bütçe",
-      "editTitle": "Bütçeyi Düzenle",
+      "createTitle": "Yeni bütçe",
+      "editTitle": "Bütçeyi düzenle",
       "categoryLabel": "Kategori",
       "categoryPlaceholder": "Kategori seç",
       "noCategories": "Tüm gider kategorilerinin zaten bir bütçesi var.",
-      "amountLabel": "Aylık Limit",
-      "currencyLabel": "Para Birimi",
+      "amountLabel": "Aylık limit",
+      "currencyLabel": "Para birimi",
       "save": "Kaydet",
-      "delete": "Bütçeyi Sil",
+      "delete": "Bütçeyi sil",
       "deleteConfirmTitle": "Bütçeyi sil",
       "deleteConfirmMessage": "Bu bütçeyi silmek istediğine emin misin?",
       "deleteConfirmAction": "Sil",
-      "deleteCancel": "Vazgeç"
+      "deleteCancel": "Vazgeç",
+      "previewTitle": "{{category}}, bu ay",
+      "previewUsed": "%{{percent}} kullanıldı"
     },
     "empty": {
       "noTransactions": "Bu dönem için veri yok",
       "noBudgets": "Henüz bütçen yok",
       "noBudgetsHint": "+ tuşuna basarak ilk bütçeni oluştur"
-    }
+    },
+    "savingsRateCaption": "Birikim oranı %{{percent}}"
   },
   "insights": {
-    "strategicInsights": "Akıllı Uyarılar",
+    "strategicInsights": "Akıllı uyarılar",
     "subtitle": "Harcama paternlerinden çıkarımlar",
     "empty": "Şu an uyarı yok",
     "viewBudget": "Bütçeyi gör",
@@ -443,19 +464,19 @@
     "or": "veya",
     "continueWithGoogle": "Google ile devam et",
     "login": {
-      "title": "Tekrar Hoş Geldin",
+      "title": "Tekrar hoş geldin",
       "subtitle": "Hesabına giriş yap",
       "emailLabel": "E-posta",
       "emailPlaceholder": "ornek@email.com",
       "passwordLabel": "Şifre",
       "passwordPlaceholder": "Şifreni gir",
       "forgotPassword": "Şifremi unuttum",
-      "submit": "Giriş Yap",
+      "submit": "Giriş yap",
       "noAccount": "Hesabın yok mu?",
       "signUp": "Kayıt ol"
     },
     "register": {
-      "title": "Hesap Oluştur",
+      "title": "Hesap oluştur",
       "subtitle": "Finansını kontrol altına al",
       "emailLabel": "E-posta",
       "emailPlaceholder": "ornek@email.com",
@@ -464,58 +485,58 @@
       "passwordHint": "En az 8 karakter, harf ve rakam içermeli",
       "confirmPasswordLabel": "Şifre tekrar",
       "confirmPasswordPlaceholder": "Şifreni tekrar gir",
-      "submit": "Hesap Oluştur",
+      "submit": "Hesap oluştur",
       "haveAccount": "Zaten hesabın var mı?",
       "signIn": "Giriş yap"
     },
     "forgotPassword": {
-      "title": "Şifremi Unuttum",
+      "title": "Şifremi unuttum",
       "subtitle": "E-postanı gir, sıfırlama kodu gönderelim",
       "emailLabel": "E-posta",
       "emailPlaceholder": "ornek@email.com",
-      "submit": "Sıfırlama Kodu Gönder",
+      "submit": "Sıfırlama kodu gönder",
       "backToLogin": "Girişe dön",
       "successTitle": "E-postanı kontrol et",
       "successMessage": "{{email}} adresine sıfırlama kodu gönderdik."
     },
     "resetPassword": {
-      "title": "Yeni Şifre",
+      "title": "Yeni şifre",
       "subtitle": "Yeni şifreni belirle",
-      "newPasswordLabel": "Yeni Şifre",
+      "newPasswordLabel": "Yeni şifre",
       "newPasswordPlaceholder": "Yeni şifreni gir",
-      "confirmPasswordLabel": "Yeni Şifre (Tekrar)",
+      "confirmPasswordLabel": "Yeni şifre (tekrar)",
       "confirmPasswordPlaceholder": "Yeni şifreni tekrar gir",
-      "submit": "Şifreyi Güncelle",
+      "submit": "Şifreyi güncelle",
       "invalidLink": "Bu link geçersiz veya süresi dolmuş.",
       "requestNew": "Yeni link iste"
     },
     "resetPasswordOtp": {
-      "title": "Şifre Sıfırlama",
+      "title": "Şifre sıfırlama",
       "subtitle": "{{email}} adresine gönderdiğimiz kodu ve yeni şifreni gir.",
-      "codeLabel": "Sıfırlama Kodu",
-      "newPasswordLabel": "Yeni Şifre",
+      "codeLabel": "Sıfırlama kodu",
+      "newPasswordLabel": "Yeni şifre",
       "newPasswordPlaceholder": "En az 8 karakter",
-      "confirmPasswordLabel": "Yeni Şifre (Tekrar)",
+      "confirmPasswordLabel": "Yeni şifre (tekrar)",
       "confirmPasswordPlaceholder": "Yeni şifreni tekrar gir",
-      "submit": "Şifreyi Güncelle",
+      "submit": "Şifreyi güncelle",
       "resend": "Kodu tekrar gönder",
       "resending": "Gönderiliyor...",
       "otpResent": "Yeni kod gönderildi"
     },
-    "signOut": "Çıkış Yap",
+    "signOut": "Çıkış yap",
     "loggedInAs": "Giriş yapılan hesap: {{email}}",
     "verifyEmailOtp": {
-      "title": "E-postanı Doğrula",
+      "title": "E-postanı doğrula",
       "subtitle": "{{email}} adresine gönderilen 6 haneli kodu gir.",
-      "codeLabel": "Doğrulama Kodu",
+      "codeLabel": "Doğrulama kodu",
       "submit": "Doğrula",
-      "resend": "Kodu Tekrar Gönder",
+      "resend": "Kodu tekrar gönder",
       "resending": "Gönderiliyor…",
       "otpResent": "Yeni kod gönderildi."
     }
   },
   "lock": {
-    "title": "FynPad",
+    "title": "MoneyPad",
     "subtitle": "PIN'ini gir",
     "subtitleBiometric": "Yüzünü tara veya PIN'ini gir",
     "forgotPin": "PIN'imi unuttum",
@@ -526,12 +547,12 @@
     "wrongPin": "Yanlış PIN, tekrar dene",
     "tooManyAttempts": "Çok fazla deneme. {{seconds}} saniye bekle.",
     "biometricButtonLabel": "Biyometrik",
-    "biometricPrompt": "FynPad'i aç",
+    "biometricPrompt": "MoneyPad'i aç",
     "forgotPinFailedTitle": "Tamamen temizlenemedi",
     "forgotPinFailedMessage": "Bazı yerel kilit kayıtları silinemedi. Yine de çıkış yapılacak."
   },
   "pinSetup": {
-    "welcomeTitle": "FynPad'i kilitle",
+    "welcomeTitle": "MoneyPad'i kilitle",
     "welcomeSubtitle": "Verilerini PIN ve biyometrikle koru.",
     "welcomeContinue": "Devam et",
     "welcomeCancel": "İptal",
@@ -570,15 +591,15 @@
     "language": "Dil",
     "languageTr": "Türkçe",
     "languageEn": "İngilizce",
-    "currency": "Varsayılan Para Birimi",
+    "currency": "Varsayılan para birimi",
     "currencyDescription": "Yeni işlemlerde otomatik seçilir ve raporlar bu para birimiyle açılır. Mevcut işlemler değişmez; farklı para birimleri birbirine dönüştürülmez.",
     "currencyTry": "Türk Lirası (₺)",
-    "currencyUsd": "ABD Doları ($)",
+    "currencyUsd": "ABD doları ($)",
     "currencyEur": "Euro (€)",
     "theme": "Tema",
     "themeLight": "Açık",
     "themeDark": "Koyu",
-    "appLock": "Cihaz Kilidi",
+    "appLock": "Cihaz kilidi",
     "biometric": "Biyometrik",
     "biometricRequiresLock": "Önce cihaz kilidi açılmalı",
     "biometricUnavailable": "Önce telefon ayarlarından parmak izi veya yüz tanıma kur.",
@@ -589,50 +610,50 @@
     "dailyExpenseReminders": "Günlük harcama hatırlatmaları",
     "dailyExpenseRemindersHint": "Her gün 10:00 ve 20:00'de kısa bir kontrol bildirimi gönderir.",
     "notificationPermissionDeniedTitle": "Bildirim izni kapalı",
-    "notificationPermissionDeniedMessage": "Günlük hatırlatmaları kullanmak için cihaz ayarlarından FynPad bildirimlerine izin vermen gerekiyor.",
+    "notificationPermissionDeniedMessage": "Günlük hatırlatmaları kullanmak için cihaz ayarlarından MoneyPad bildirimlerine izin vermen gerekiyor.",
     "categories": "Kategoriler",
     "categoriesSubtitle": "{{defaults}} varsayılan + {{custom}} özel",
-    "recurringTransactions": "Tekrarlayan İşlemler",
+    "recurringTransactions": "Tekrarlayan işlemler",
     "subscriptions": "Abonelikler",
-    "exportData": "Veriyi Dışa Aktar",
+    "exportData": "Veriyi dışa aktar",
     "version": "Sürüm",
-    "signOut": "Çıkış Yap",
+    "signOut": "Çıkış yap",
     "signOutFailed": "Çıkış yapılamadı. Lütfen tekrar dene.",
     "signOutConfirmTitle": "Çıkış yapmak istediğine emin misin?",
-    "signOutConfirmAction": "Çıkış Yap",
+    "signOutConfirmAction": "Çıkış yap",
     "signOutCancel": "Vazgeç",
-    "dangerZone": "Tehlikeli Alan",
-    "deleteAccount": "Hesabı Sil",
-    "privacyPolicy": "Gizlilik Politikası",
-    "termsOfService": "Kullanım Koşulları",
-    "adPreferences": "Reklam Tercihleri",
+    "dangerZone": "Tehlikeli alan",
+    "deleteAccount": "Hesabı sil",
+    "privacyPolicy": "Gizlilik politikası",
+    "termsOfService": "Kullanım koşulları",
+    "adPreferences": "Reklam tercihleri",
     "adPreferencesUnavailable": "Reklam tercihleri şu anda kullanılamıyor.",
-    "setPassword": "Şifre Oluştur",
-    "changePassword": "Şifre Değiştir",
+    "setPassword": "Şifre oluştur",
+    "changePassword": "Şifre değiştir",
     "lockDisableConfirmTitle": "Kilidi kapat",
     "lockDisableConfirmMessage": "Cihaz kilidini kapatmak istediğine emin misin?",
     "lockDisableConfirmAction": "Kapat",
     "lockDisableCancel": "Vazgeç"
   },
   "profileEdit": {
-    "title": "Profili Düzenle",
+    "title": "Profili düzenle",
     "emailLabel": "E-posta",
     "emailHelper": "E-posta değişikliği şu an desteklenmiyor",
-    "nameLabel": "Tam Ad",
+    "nameLabel": "Tam ad",
     "namePlaceholder": "İsmin (opsiyonel)",
     "save": "Kaydet",
     "cancel": "İptal"
   },
   "setPassword": {
-    "createTitle": "Şifre Oluştur",
-    "changeTitle": "Şifre Değiştir",
+    "createTitle": "Şifre oluştur",
+    "changeTitle": "Şifre değiştir",
     "createSubtitle": "Hesabına bir şifre belirle; böylece Google'ın yanı sıra e-posta ve şifrenle de giriş yapabilirsin.",
     "changeSubtitle": "Hesabın için yeni bir şifre belirle.",
-    "currentPasswordLabel": "Mevcut Şifre",
+    "currentPasswordLabel": "Mevcut şifre",
     "currentPasswordPlaceholder": "Mevcut şifreni gir",
-    "passwordLabel": "Yeni Şifre",
+    "passwordLabel": "Yeni şifre",
     "passwordPlaceholder": "En az 8 karakter",
-    "confirmPasswordLabel": "Yeni Şifre (Tekrar)",
+    "confirmPasswordLabel": "Yeni şifre (tekrar)",
     "confirmPasswordPlaceholder": "Yeni şifreni tekrar gir",
     "submit": "Kaydet",
     "createSuccess": "Şifren oluşturuldu. Artık e-posta ve şifre ile de giriş yapabilirsin.",
@@ -640,17 +661,17 @@
     "forgotPassword": "Şifremi unuttum"
   },
   "transactionEdit": {
-    "title": "İşlemi Düzenle",
-    "delete": "İşlemi Sil",
+    "title": "İşlemi düzenle",
+    "delete": "İşlemi sil",
     "deleteConfirmTitle": "İşlemi sil",
     "deleteConfirmMessage": "Bu işlemi silmek istediğine emin misin? Bu işlem geri alınamaz.",
     "fromRecurring": "Bu işlem tekrarlayan bir kuraldan oluştu. Düzenlemen kuralı veya gelecek tekrarları etkilemez.",
     "notFound": "İşlem bulunamadı."
   },
   "export": {
-    "title": "Veriyi Dışa Aktar",
+    "title": "Veriyi dışa aktar",
     "subtitle": "Seçili dönemdeki işlemleri CSV veya PDF olarak indir",
-    "dateRange": "Tarih Aralığı",
+    "dateRange": "Tarih aralığı",
     "from": "Başlangıç",
     "to": "Bitiş",
     "quickPicks": {
@@ -662,16 +683,19 @@
     },
     "format": "Format",
     "formatCsv": "CSV (Excel uyumlu)",
-    "formatPdf": "PDF (Rapor)",
-    "submit": "Dışa Aktar",
+    "formatPdf": "PDF (rapor)",
+    "submit": "Dışa aktar",
     "exporting": "Hazırlanıyor...",
+    "rewardedTitle": "Kısa bir video izle",
+    "rewardedBody": "MoneyPad reklamlar sayesinde ücretsiz. Verilerini dışa aktarmak için kısa bir video izle — 30 dakika boyunca tekrar sorulmaz.",
+    "rewardedWatch": "İzle ve aktar",
     "noData": "Bu aralıkta işlem yok",
     "transactionCount": "{{count}} işlem",
     "report": {
-      "title": "İşlem Raporu",
+      "title": "İşlem raporu",
       "period": "Dönem",
-      "totalIncome": "Toplam Gelir",
-      "totalExpense": "Toplam Gider",
+      "totalIncome": "Toplam gelir",
+      "totalExpense": "Toplam gider",
       "net": "Net",
       "generatedAt": "Oluşturulma",
       "summaryCurrency": "Özet {{currency}} cinsinden (diğer para birimleri toplamlara dahil değil)"
@@ -681,58 +705,64 @@
       "kind": "Tür",
       "category": "Kategori",
       "amount": "Tutar",
-      "currency": "Para Birimi",
+      "currency": "Para birimi",
       "note": "Not",
       "recurring": "Tekrarlayan"
     },
     "kindIncome": "Gelir",
     "kindExpense": "Gider",
     "yes": "Evet",
-    "no": "Hayır"
+    "no": "Hayır",
+    "previewTitle": "Rapor önizlemesi",
+    "transactionsUnit_one": "işlem",
+    "transactionsUnit_other": "işlem",
+    "formatCsvHint": "Excel uyumlu",
+    "formatPdfHint": "Rapor",
+    "rewardedHint": "Aktarmadan önce kısa bir video izlenir"
   },
   "categoriesScreen": {
     "title": "Kategoriler",
     "filterIncome": "Gelir",
     "filterExpense": "Gider",
-    "addNew": "Yeni Kategori",
+    "addNew": "Yeni kategori",
     "defaultBadge": "Varsayılan",
     "customCount": "{{count}} özel kategori",
     "emptyCustom": "Henüz özel kategori yok"
   },
   "deleteAccount": {
-    "title": "Hesabı Sil",
+    "title": "Hesabı sil",
     "warningTitle": "Hesabını silmek üzeresin",
     "warningPoints": [
       "Tüm işlemlerin kalıcı olarak silinecek",
       "Tüm bütçelerin silinecek",
       "Tüm aboneliklerin silinecek",
       "Bu işlem geri alınamaz",
-      "Aynı Google hesabıyla daha sonra devam edersen yeni ve boş bir FynPad hesabı oluşturulur; silinen veriler geri gelmez"
+      "Aynı Google hesabıyla daha sonra devam edersen yeni ve boş bir MoneyPad hesabı oluşturulur; silinen veriler geri gelmez"
     ],
     "confirmPrompt": "Devam etmek için aşağıya {{keyword}} yazın",
     "confirmKeyword": "SİL",
     "confirmPlaceholder": "Onay kelimesi",
-    "submit": "Hesabımı Kalıcı Olarak Sil",
+    "submit": "Hesabımı kalıcı olarak sil",
     "submitting": "Siliniyor...",
     "offlineHint": "Hesap silmek için internet bağlantısı gerekli",
     "errorAuth": "Oturum süresi dolmuş, lütfen tekrar giriş yapın",
     "errorGeneric": "Hesap silinemedi"
   },
   "privacy": {
-    "title": "Gizlilik Politikası",
+    "title": "Gizlilik politikası",
     "effectiveDate": "Yürürlük tarihi: {{date}}",
-    "intro": "FynPad olarak ('biz', 'bizim', 'uygulama') gizliliğinize önem veriyoruz. Bu politika, FynPad mobil uygulamasını kullandığınızda kişisel verilerinizin nasıl toplandığını, kullanıldığını ve korunduğunu açıklar.",
+    "intro": "MoneyPad olarak ('biz', 'bizim', 'uygulama') gizliliğinize önem veriyoruz. Bu politika, MoneyPad mobil uygulamasını kullandığınızda kişisel verilerinizin nasıl toplandığını, kullanıldığını ve korunduğunu açıklar.",
     "sections": {
       "collected": {
-        "title": "1. Topladığımız Veriler",
+        "title": "1. Topladığımız veriler",
         "body": "E-posta adresiniz, hesap doğrulama ve oturum açma için. Google ile giriş yaptığınızda Google hesabınızdan adınız, e-posta adresiniz, profil fotoğrafınız ve Google kullanıcı kimliğiniz alınabilir. Eklediğiniz finansal kayıtlar (gelir, gider, kategori, tarih, miktar, not). Cihaz dili ve tema tercihi. Uygulama içinde tanımladığınız bütçe limitleri ve abonelik bilgileri. Biyometrik veri veya PIN kodunuz cihazınızda yerel olarak saklanır — sunucularımıza GÖNDERİLMEZ. Uygulama içi reklamlar için Google AdMob, cihazınızın reklam kimliğini (advertising ID), yaklaşık konum ve reklam etkileşim verilerini işleyebilir."
       },
       "purpose": {
-        "title": "2. Verilerin Kullanım Amacı",
+        "title": "2. Verilerin kullanım amacı",
         "body": "Hesabınızı oluşturmak, Google veya e-posta ile oturum açmanızı sağlamak, profilinizi yönetmek, finansal kayıtlarınızı saklayıp size göstermek, analitik ve bütçe karşılaştırması sunmak için. Uygulamayı ücretsiz sunabilmek adına Google AdMob aracılığıyla uygulama içinde reklam gösteririz. FİNANSAL kayıtlarınızı (gelir, gider, işlem verileri) pazarlama veya reklam amacıyla üçüncü taraflarla PAYLAŞMAYIZ; reklamlar cihaz reklam kimliği üzerinden çalışır, finansal verilerinize erişmez."
       },
       "thirdParty": {
-        "title": "3. Üçüncü Taraf İşleyiciler",
+        "title": "3. Üçüncü taraf işleyiciler",
         "body": "Veri tabanı ve kimlik doğrulama: Supabase Inc. (ABD). Google ile giriş: Google LLC. E-posta gönderimi: Supabase üzerinden Resend (kayıt onayı, şifre sıfırlama). Reklam: Google AdMob (Google LLC) — uygulama içi reklamları sunar ve cihazınızın reklam kimliğini kullanabilir. Bu sağlayıcılar veri işleyici, reklam ağı veya kimlik sağlayıcı sıfatıyla kendi gizlilik politikalarına tabidir."
       },
       "rights": {
@@ -744,47 +774,47 @@
         "body": "Tüm veri iletişimi HTTPS üzerinden şifrelenir. Şifreniz hash'lenmiş olarak saklanır. Cihaz kilidiniz (PIN) cihazınızdan ayrılmaz."
       },
       "retention": {
-        "title": "6. Veri Saklama Süresi",
+        "title": "6. Veri saklama süresi",
         "body": "Verileriniz hesabınız aktif olduğu sürece saklanır. Hesabınızı silmenizle birlikte tüm finansal kayıtlarınız anında kalıcı olarak silinir."
       },
       "changes": {
-        "title": "7. Politika Değişiklikleri",
+        "title": "7. Politika değişiklikleri",
         "body": "Bu politikayı zaman zaman güncelleyebiliriz. Önemli değişikliklerde uygulama içi bildirim ile sizi haberdar ederiz."
       }
     },
     "contact": "Sorularınız için: info@theordino.com"
   },
   "terms": {
-    "title": "Kullanım Koşulları",
+    "title": "Kullanım koşulları",
     "effectiveDate": "Yürürlük tarihi: {{date}}",
-    "intro": "FynPad'i kullanarak aşağıdaki koşulları kabul etmiş sayılırsınız.",
+    "intro": "MoneyPad'i kullanarak aşağıdaki koşulları kabul etmiş sayılırsınız.",
     "sections": {
       "use": {
-        "title": "1. Hizmetin Kullanımı",
-        "body": "FynPad kişisel finans takibi için tasarlanmıştır. Yalnızca kendi hesabınız üzerinden ve kendi finansal verilerinizle kullanabilirsiniz. Hizmeti yasalara aykırı veya başkalarına zarar verecek şekilde kullanmamayı kabul edersiniz."
+        "title": "1. Hizmetin kullanımı",
+        "body": "MoneyPad kişisel finans takibi için tasarlanmıştır. Yalnızca kendi hesabınız üzerinden ve kendi finansal verilerinizle kullanabilirsiniz. Hizmeti yasalara aykırı veya başkalarına zarar verecek şekilde kullanmamayı kabul edersiniz."
       },
       "account": {
-        "title": "2. Hesap Sorumluluğu",
+        "title": "2. Hesap sorumluluğu",
         "body": "Hesabınızın güvenliğinden siz sorumlusunuz. Şifrenizi ve cihaz kilidi PIN'inizi kimseyle paylaşmayın. Yetkisiz erişim şüphesinde şifrenizi derhal değiştirin."
       },
       "data": {
-        "title": "3. Veri ve İçerik",
-        "body": "Eklediğiniz finansal veriler size aittir. FynPad bu verileri size hizmet sunmak dışında kullanmaz. Hesabınızı sildiğinizde tüm verileriniz kalıcı olarak silinir."
+        "title": "3. Veri ve içerik",
+        "body": "Eklediğiniz finansal veriler size aittir. MoneyPad bu verileri size hizmet sunmak dışında kullanmaz. Hesabınızı sildiğinizde tüm verileriniz kalıcı olarak silinir."
       },
       "warranty": {
-        "title": "4. Sorumluluk Reddi",
-        "body": "FynPad finansal danışmanlık hizmeti SUNMAZ. Sağlanan analizler ve uyarılar bilgilendirme amaçlıdır. Finansal kararlarınızdan tek başınıza sorumlu olursunuz. Hizmet 'olduğu gibi' (as is) sunulur — kesintisiz veya hatasız olacağı garanti edilmez."
+        "title": "4. Sorumluluk reddi",
+        "body": "MoneyPad finansal danışmanlık hizmeti SUNMAZ. Sağlanan analizler ve uyarılar bilgilendirme amaçlıdır. Finansal kararlarınızdan tek başınıza sorumlu olursunuz. Hizmet 'olduğu gibi' (as is) sunulur — kesintisiz veya hatasız olacağı garanti edilmez."
       },
       "termination": {
-        "title": "5. Hesap Kapatma",
+        "title": "5. Hesap kapatma",
         "body": "Hesabınızı dilediğiniz zaman uygulama içinden silebilirsiniz. Koşulları ihlal eden hesapları bildirim yapmaksızın askıya alabilir veya kapatabiliriz."
       },
       "changes": {
-        "title": "6. Koşul Değişiklikleri",
+        "title": "6. Koşul değişiklikleri",
         "body": "Bu koşulları zaman zaman güncelleyebiliriz. Önemli değişikliklerde sizi bilgilendiririz."
       },
       "governing": {
-        "title": "7. Uygulanacak Hukuk",
+        "title": "7. Uygulanacak hukuk",
         "body": "Bu koşullar Türkiye Cumhuriyeti yasalarına tabidir. Anlaşmazlıklar İstanbul Mahkemeleri'nde çözümlenir."
       }
     },
@@ -792,9 +822,9 @@
   },
   "signUp": {
     "consentPrefix": "Kayıt olarak ",
-    "consentTerms": "Kullanım Koşulları",
+    "consentTerms": "Kullanım koşulları",
     "consentAnd": " ve ",
-    "consentPrivacy": "Gizlilik Politikası",
+    "consentPrivacy": "Gizlilik politikası",
     "consentSuffix": "'nı kabul ediyorum.",
     "consentRequired": "Devam etmek için kullanım koşullarını kabul edin.",
     "googleContinueHint": "Google ile devam etmek mevcut hesabında oturum açabilir veya yeni bir hesap oluşturabilir."
@@ -821,7 +851,8 @@
       "failed": "Dışa aktarma başarısız",
       "noTransactions": "Seçili tarih aralığında işlem yok",
       "invalidDateRange": "Bitiş tarihi başlangıçtan önce olamaz",
-      "sharingUnavailable": "Bu cihazda paylaşım kullanılamıyor"
+      "sharingUnavailable": "Bu cihazda paylaşım kullanılamıyor",
+      "rewardedIncomplete": "Verilerini dışa aktarmak için videoyu sonuna kadar izle"
     },
     "budget": {
       "categoryRequired": "Kategori zorunlu",
@@ -837,7 +868,7 @@
       "amountPositive": "Tutar 0'dan büyük olmalı",
       "categoryRequired": "Kategori seç",
       "noteTooLong": "Not 200 karakteri geçemez",
-      "createFailed": "İşlem kaydedilemedi. Tekrar dene.",
+      "createFailed": "İşlem kaydedilemedi. tekrar dene.",
       "updateFailed": "İşlem güncellenemedi",
       "deleteFailed": "İşlem silinemedi"
     },

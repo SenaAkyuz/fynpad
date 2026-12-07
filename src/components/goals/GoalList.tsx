@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { GoalCard } from '@/components/goals/GoalCard';
-import { GlassCard } from '@/components/ui/GlassCard';
 import { Icon } from '@/components/ui/Icon';
 import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
@@ -38,18 +37,24 @@ export function GoalList({ onItemPress, onAddPress }: GoalListProps) {
 
   if (goals.length === 0) {
     return (
-      <Pressable accessibilityRole="button" onPress={onAddPress}>
-        <GlassCard style={styles.empty}>
-          <View style={[styles.emptyIcon, { backgroundColor: colors.surfaceContainerHigh }]}>
-            <Icon name="target" size={28} color={colors.primary} strokeWidth={2} />
-          </View>
-          <Text variant="headlineSm" style={styles.center}>
-            {t('goals.empty')}
-          </Text>
-          <Text variant="bodyMd" color="onSurfaceVariant" style={styles.center}>
-            {t('goals.emptyHint')}
-          </Text>
-        </GlassCard>
+      <Pressable
+        accessibilityRole="button"
+        onPress={onAddPress}
+        style={({ pressed }) => [
+          styles.empty,
+          { backgroundColor: colors.surfaceContainerLowest },
+          pressed && styles.pressed,
+        ]}
+      >
+        <View style={[styles.emptyIcon, { backgroundColor: colors.surfaceContainer }]}>
+          <Icon name="target" size={26} color={colors.onSurface} strokeWidth={1.9} />
+        </View>
+        <Text variant="bodyLg" style={[styles.center, styles.emptyTitle]}>
+          {t('goals.empty')}
+        </Text>
+        <Text variant="bodyMd" color="onSurfaceVariant" style={styles.center}>
+          {t('goals.emptyHint')}
+        </Text>
       </Pressable>
     );
   }
@@ -76,21 +81,28 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   list: {
-    gap: spacing.md,
+    gap: 14,
   },
   center: {
     textAlign: 'center',
   },
   empty: {
     alignItems: 'center',
-    gap: spacing.md,
+    gap: spacing.sm,
+    padding: spacing.xl,
+    borderRadius: 20,
   },
+  emptyTitle: {
+    fontFamily: 'Geist_600SemiBold',
+    fontWeight: '600',
+  },
+  pressed: { opacity: 0.92 },
   emptyIcon: {
     width: 56,
     height: 56,
     borderRadius: radii.full,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: spacing.sm,
+    marginBottom: spacing.xs,
   },
 });

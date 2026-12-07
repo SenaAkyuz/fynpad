@@ -1,20 +1,21 @@
-import { useRouter } from 'expo-router';
-import { useMemo } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AdBanner } from '@/components/ads/AdBanner';
-import { CurrencyScopeSelector } from '@/components/CurrencyScopeSelector';
 import { CategoryBreakdown } from '@/components/dashboard/CategoryBreakdown';
 import { DashboardHeader } from '@/components/dashboard/DashboardHeader';
+import { HeroCurrencyPills } from '@/components/dashboard/HeroCurrencyPills';
 import { IncomeExpenseCards } from '@/components/dashboard/IncomeExpenseCards';
+import { GoToCurrentLink, HeroPeriodNav, usePeriodControls } from '@/components/dashboard/PeriodControls';
 import { RecentTransactionsList } from '@/components/dashboard/RecentTransactionsList';
 import { TotalBalanceCard } from '@/components/dashboard/TotalBalanceCard';
-import { PeriodSelector } from '@/components/PeriodSelector';
-import { GlassCard } from '@/components/ui/GlassCard';
 import { Icon } from '@/components/ui/Icon';
-import { Screen } from '@/components/ui/Screen';
+import { OfflineBanner } from '@/components/ui/OfflineBanner';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
 import { useCategories } from '@/hooks/useCategories';
@@ -25,7 +26,7 @@ import { distinctCurrencies, filterByCurrency, hasOtherCurrencies } from '@/lib/
 import { getBreakdown, getTotals } from '@/lib/transactions';
 import { useAppStore } from '@/stores/useAppStore';
 import { usePeriodStore } from '@/stores/usePeriodStore';
-import { radii, spacing } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Currency } from '@/types';
 
@@ -33,6 +34,7 @@ export default function DashboardScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
   const locale = useAppStore((s) => s.locale);
   const filter = usePeriodStore((s) => s.filter);
 
@@ -67,74 +69,125 @@ export default function DashboardScreen() {
 
   const trendKey = filter.type === 'custom' ? 'custom' : filter.type;
 
+  const period = usePeriodControls();
+
+  // Koyu hero durum çubuğunun altına uzanır → bu sekme odaktayken açık (light) durum çubuğu.
+  // Sekmeler mount'ta kaldığı için yalnızca odaktayken render edilir; çıkınca kök ayarına döner.
+  const [focused, setFocused] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      setFocused(true);
+      return () => setFocused(false);
+    }, [])
+  );
+
   return (
-    <Screen edges={['top']}>
-      <View style={styles.header}>
-        <DashboardHeader />
-      </View>
+    <View style={[styles.root, { backgroundColor: colors.background }]}>
+      {focused ? <StatusBar style="light" /> : null}
 
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <TotalBalanceCard
-          balance={totals.net}
-          currency={currency}
-          locale={locale}
-          trendPercent={trendPercent}
-          trendLabel={t(`dashboard.trend.${trendKey}`)}
-        />
+      <ScrollView
+        style={styles.flex}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: Math.max(190, insets.bottom + 170) }]}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* HERO — koyu, durum çubuğunun altına uzanır. */}
+        <View style={[styles.hero, { backgroundColor: colors.hero, paddingTop: insets.top }]}>
+          {/* iOS'ta yukarı çekince (bounce) üstte kâğıt rengi görünmesin. */}
+          <View style={[styles.heroOverscroll, { backgroundColor: colors.hero }]} pointerEvents="none" />
+          <OfflineBanner />
+          <View style={styles.heroInner}>
+            <DashboardHeader />
 
-        <PeriodSelector />
+            <View style={styles.balance}>
+              <TotalBalanceCard
+                balance={totals.net}
+                currency={currency}
+                locale={locale}
+                trendPercent={trendPercent}
+                trendLabel={t(`dashboard.trend.${trendKey}`)}
+                showTrend={hasCurrencyTransactions}
+                periodNav={<HeroPeriodNav controls={period} />}
+                accessory={
+                  <HeroCurrencyPills
+                    currencies={currencies}
+                    value={currency}
+                    onChange={(c) => void setReportingCurrency(c)}
+                  />
+                }
+              />
+            </View>
 
-        <CurrencyScopeSelector
-          currencies={currencies}
-          value={currency}
-          onChange={(c) => void setReportingCurrency(c)}
-        />
+            {!period.isCurrent ? (
+              <View style={styles.today}>
+                <GoToCurrentLink controls={period} tone="hero" />
+              </View>
+            ) : null}
 
-        <IncomeExpenseCards
-          income={totals.income}
-          expense={totals.expense}
-          currency={currency}
-          locale={locale}
-        />
+            <View style={styles.segment}>
+              <SegmentedControl
+                tone="hero"
+                options={period.options}
+                value={period.filter.type}
+                onChange={period.onChangeType}
+              />
+            </View>
 
-        <CategoryBreakdown
-          segments={breakdown.segments}
-          total={breakdown.total}
-          currency={currency}
-          locale={locale}
-        />
-
-        {/* Yalnızca gerçekten dışarıda kalan işlem varsa göster (bkz. lib/currencyScope.ts). */}
-        {hasExcludedCurrencies ? (
-          <Text variant="labelSm" color="onSurfaceVariant" style={styles.currencyNote}>
-            {t('dashboard.currencyNote', { currency })}
-          </Text>
-        ) : null}
-
-        {hasTransactions && !hasCurrencyTransactions ? (
-          // Seçili para biriminde bu dönem veri yok. Para birimi seçici artık üstte görünür
-          // olduğu için "Ayarlar'dan değiştir" ipucu kaldırıldı — net boş durum metni yeterli.
-          <Text variant="bodyMd" color="onSurfaceVariant">
-            {t('dashboard.noCurrencyTransactions', { currency })}
-          </Text>
-        ) : null}
-
-        {isLoading && !hasTransactions ? (
-          <View style={styles.loading}>
-            <Spinner />
+            <IncomeExpenseCards
+              income={totals.income}
+              expense={totals.expense}
+              currency={currency}
+              locale={locale}
+            />
           </View>
-        ) : hasTransactions ? (
-          <RecentTransactionsList items={recent} categories={categories} locale={locale} />
-        ) : (
-          <DashboardEmptyState onAdd={() => router.push('/quick-add')} />
-        )}
+        </View>
+
+        {/* KÂĞIT SAYFA — hero'nun altına biner. */}
+        <View style={[styles.sheet, { backgroundColor: colors.background }]}>
+          <View style={[styles.grabber, { backgroundColor: colors.outlineVariant }]} />
+
+          <View style={styles.sheetInner}>
+            <CategoryBreakdown
+              segments={breakdown.segments}
+              total={breakdown.total}
+              currency={currency}
+              locale={locale}
+            />
+
+            {/* Yalnızca gerçekten dışarıda kalan işlem varsa göster (bkz. lib/currencyScope.ts). */}
+            {hasExcludedCurrencies ? (
+              <Text variant="labelSm" color="onSurfaceVariant" style={styles.note}>
+                {t('dashboard.currencyNote', { currency })}
+              </Text>
+            ) : null}
+
+            {hasTransactions && !hasCurrencyTransactions ? (
+              // Seçili para biriminde bu dönem veri yok. Para birimi seçici artık üstte görünür
+              // olduğu için "Ayarlar'dan değiştir" ipucu kaldırıldı — net boş durum metni yeterli.
+              <Text variant="bodyMd" color="onSurfaceVariant" style={styles.note}>
+                {t('dashboard.noCurrencyTransactions', { currency })}
+              </Text>
+            ) : null}
+
+            {isLoading && !hasTransactions ? (
+              <View style={styles.loading}>
+                <Spinner />
+              </View>
+            ) : hasTransactions ? (
+              <RecentTransactionsList items={recent} categories={categories} locale={locale} />
+            ) : (
+              <DashboardEmptyState onAdd={() => router.push('/quick-add')} />
+            )}
+          </View>
+        </View>
+
+        {period.pickerModal}
       </ScrollView>
 
       {/* Banner: tab bar'ın üstünde sabit (scroll dışında). */}
       <View style={[styles.adBanner, { bottom: insets.bottom + 80 }]} pointerEvents="box-none">
         <AdBanner />
       </View>
-    </Screen>
+    </View>
   );
 }
 
@@ -143,32 +196,90 @@ function DashboardEmptyState({ onAdd }: { onAdd: () => void }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   return (
-    <Pressable accessibilityRole="button" onPress={onAdd}>
-      <GlassCard style={styles.empty}>
-        <View style={[styles.emptyIcon, { backgroundColor: colors.surfaceContainerHigh }]}>
-          <Icon name="coffee" size={28} color={colors.primary} strokeWidth={2} />
-        </View>
-        <Text variant="headlineSm" style={styles.emptyTitle}>
-          {t('dashboard.emptyState.title')}
-        </Text>
-        <Text variant="bodyMd" color="onSurfaceVariant" style={styles.emptyTitle}>
-          {t('dashboard.emptyState.subtitle')}
-        </Text>
-      </GlassCard>
+    <Pressable
+      accessibilityRole="button"
+      onPress={onAdd}
+      style={({ pressed }) => [
+        styles.empty,
+        { backgroundColor: colors.surfaceContainerLowest },
+        pressed && styles.pressed,
+      ]}
+    >
+      <View style={[styles.emptyIcon, { backgroundColor: colors.accent }]}>
+        <Icon name="plus" size={26} color={colors.onAccent} strokeWidth={2.5} />
+      </View>
+      <Text style={[styles.emptyTitle, { color: colors.onSurface }]}>{t('dashboard.emptyState.title')}</Text>
+      <Text variant="labelMd" color="onSurfaceVariant" style={styles.emptyBody}>
+        {t('dashboard.emptyState.subtitle')}
+      </Text>
     </Pressable>
   );
 }
 
+const SHEET_RADIUS = 28;
+const CONTENT_MAX_WIDTH = 600;
+
 const styles = StyleSheet.create({
-  header: {
-    paddingHorizontal: spacing.containerMargin,
-    paddingVertical: spacing.base,
+  root: {
+    flex: 1,
   },
-  content: {
-    paddingHorizontal: spacing.containerMargin,
-    paddingTop: spacing.base,
-    paddingBottom: 190, // banner + floating tab bar için ekstra pay
-    gap: spacing.stackMd,
+  flex: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+  },
+  hero: {
+    paddingBottom: 22 + SHEET_RADIUS,
+  },
+  heroOverscroll: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: -1000,
+    height: 1000,
+  },
+  heroInner: {
+    width: '100%',
+    maxWidth: CONTENT_MAX_WIDTH,
+    alignSelf: 'center',
+    paddingHorizontal: 20,
+    paddingTop: spacing.sm,
+  },
+  balance: {
+    marginTop: 30,
+  },
+  today: {
+    alignItems: 'flex-start',
+    marginTop: spacing.md,
+  },
+  segment: {
+    marginTop: 22,
+    marginBottom: spacing.md,
+  },
+  sheet: {
+    flexGrow: 1,
+    marginTop: -SHEET_RADIUS,
+    borderTopLeftRadius: SHEET_RADIUS,
+    borderTopRightRadius: SHEET_RADIUS,
+    paddingTop: 10,
+  },
+  grabber: {
+    width: 36,
+    height: 5,
+    borderRadius: 3,
+    alignSelf: 'center',
+  },
+  sheetInner: {
+    width: '100%',
+    maxWidth: CONTENT_MAX_WIDTH,
+    alignSelf: 'center',
+    paddingHorizontal: spacing.lg,
+    paddingTop: 22,
+    gap: 22,
+  },
+  note: {
+    paddingHorizontal: spacing.xs,
   },
   adBanner: {
     position: 'absolute',
@@ -180,23 +291,33 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.stackLg,
     alignItems: 'center',
   },
-  currencyNote: {
-    paddingHorizontal: spacing.gutter,
-    paddingTop: spacing.stackSm,
-  },
   empty: {
     alignItems: 'center',
-    gap: spacing.md,
+    gap: 10,
+    paddingVertical: 28,
+    paddingHorizontal: 20,
+    borderRadius: 20,
   },
   emptyIcon: {
     width: 56,
     height: 56,
-    borderRadius: radii.full,
+    borderRadius: 28,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: spacing.sm,
   },
   emptyTitle: {
+    fontFamily: 'Geist_600SemiBold',
+    fontWeight: '600',
+    fontSize: 17,
+    lineHeight: 22,
     textAlign: 'center',
+  },
+  emptyBody: {
+    fontFamily: 'Geist_400Regular',
+    fontWeight: '400',
+    textAlign: 'center',
+  },
+  pressed: {
+    opacity: 0.8,
   },
 });

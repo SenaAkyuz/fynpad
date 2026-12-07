@@ -1,23 +1,25 @@
 import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, SectionList, StyleSheet, View } from 'react-native';
+import { memo, useMemo, useState } from 'react';
+import { Pressable, ScrollView, SectionList, StyleSheet, View } from 'react-native';
 
-import { TransactionItem } from '@/components/dashboard/TransactionItem';
+import { AdBannerInline } from '@/components/ads/AdBanner';
 import { PreferencePicker } from '@/components/settings/PreferencePicker';
+import { AmountText } from '@/components/ui/AmountText';
 import { Button } from '@/components/ui/Button';
-import { Icon } from '@/components/ui/Icon';
+import { Icon, type IconName } from '@/components/ui/Icon';
 import { Screen } from '@/components/ui/Screen';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Text } from '@/components/ui/Text';
 import { useCategories } from '@/hooks/useCategories';
 import { useTransactions } from '@/hooks/useTransactions';
 import { distinctCurrencies } from '@/lib/currencyScope';
-import { formatMonthYear, toISODate } from '@/lib/format';
+import { formatMonthYear, formatTransactionDate, toISODate } from '@/lib/format';
 import { useAppStore } from '@/stores/useAppStore';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
-import type { CategoryKind, Currency, Transaction } from '@/types';
+import type { Category, CategoryKind, Currency, Locale, Transaction } from '@/types';
 
 type KindFilter = 'all' | CategoryKind;
 type DateRange = 'all' | 'thisMonth' | 'thisYear' | 'last30days';
@@ -64,10 +66,7 @@ export default function TransactionsScreen() {
   const [datePickerOpen, setDatePickerOpen] = useState(false);
   const [currencyPickerOpen, setCurrencyPickerOpen] = useState(false);
 
-  const categoryById = useMemo(
-    () => new Map(categories.map((c) => [c.id, c])),
-    [categories]
-  );
+  const categoryById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
 
   // Para birimi filtresi YALNIZCA birden fazla para birimi varsa gösterilir (dashboard'daki
   // seçiciyle aynı koşul). Tek para birimi kullananın filtre şeridi eskisi gibi kalır.
@@ -138,10 +137,8 @@ export default function TransactionsScreen() {
     ? t(categoryById.get(categoryFilter)?.name ?? 'transactions.filters.category')
     : t('transactions.filters.allCategories');
   const dateChipLabel =
-    dateOptions.find((o) => o.value === dateRange)?.label ??
-    t('transactions.filters.allDates');
-  const currencyChipLabel =
-    currencyFilter === 'all' ? t('transactions.filters.currency') : currencyFilter;
+    dateOptions.find((o) => o.value === dateRange)?.label ?? t('transactions.filters.allDates');
+  const currencyChipLabel = currencyFilter === 'all' ? t('transactions.filters.currency') : currencyFilter;
 
   const clearFilters = () => {
     setKindFilter('all');
@@ -150,47 +147,12 @@ export default function TransactionsScreen() {
     setCurrencyFilter('all');
   };
 
-  const renderChip = (label: string, active: boolean, onPress: () => void) => (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.chip,
-        {
-          backgroundColor: active ? colors.primaryContainer : colors.surfaceContainerLow,
-          borderColor: active ? colors.primary : colors.outlineVariant,
-          opacity: pressed ? 0.85 : 1,
-        },
-      ]}
-    >
-      <Text
-        variant="labelSm"
-        color={active ? 'onPrimaryContainer' : 'onSurfaceVariant'}
-        numberOfLines={1}
-        style={styles.chipLabel}
-      >
-        {label}
-      </Text>
-      <Icon
-        name="chevron-right"
-        size={16}
-        color={active ? colors.onPrimaryContainer : colors.onSurfaceVariant}
-        strokeWidth={2}
-      />
-    </Pressable>
-  );
-
   return (
     <Screen edges={['top', 'bottom']}>
-      <View style={styles.header}>
-        <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.back()}>
-          <Icon name="chevron-left" size={26} color={colors.primary} strokeWidth={2} />
-        </Pressable>
-        <Text variant="headlineMd">{t('transactions.title')}</Text>
-        <Text variant="labelSm" color="onSurfaceVariant" style={styles.count}>
-          {t('transactions.count', { count: filtered.length })}
-        </Text>
-      </View>
+      <ScreenHeader
+        title={t('transactions.title')}
+        subtitle={t('transactions.count', { count: filtered.length })}
+      />
 
       <View style={styles.filters}>
         <SegmentedControl
@@ -198,17 +160,30 @@ export default function TransactionsScreen() {
           value={kindFilter}
           onChange={(v) => setKindFilter(v as KindFilter)}
         />
-        <View style={styles.chipRow}>
-          {renderChip(categoryChipLabel, categoryFilter !== null, () =>
-            setCategoryPickerOpen(true)
-          )}
-          {renderChip(dateChipLabel, dateRange !== 'all', () => setDatePickerOpen(true))}
-          {showCurrencyFilter
-            ? renderChip(currencyChipLabel, currencyFilter !== 'all', () =>
-                setCurrencyPickerOpen(true)
-              )
-            : null}
-        </View>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chipRow}
+          style={styles.chipScroll}
+        >
+          <FilterChip
+            label={categoryChipLabel}
+            active={categoryFilter !== null}
+            onPress={() => setCategoryPickerOpen(true)}
+          />
+          <FilterChip
+            label={dateChipLabel}
+            active={dateRange !== 'all'}
+            onPress={() => setDatePickerOpen(true)}
+          />
+          {showCurrencyFilter ? (
+            <FilterChip
+              label={currencyChipLabel}
+              active={currencyFilter !== 'all'}
+              onPress={() => setCurrencyPickerOpen(true)}
+            />
+          ) : null}
+        </ScrollView>
       </View>
 
       {filtered.length > 0 ? (
@@ -228,19 +203,28 @@ export default function TransactionsScreen() {
               {section.title}
             </Text>
           )}
-          renderItem={({ item }) => (
-            <TransactionItem
+          renderItem={({ item, index, section }) => (
+            <TransactionRow
               transaction={item}
               category={categoryById.get(item.categoryId)}
               locale={locale}
-              onPress={() => router.push({ pathname: '/transaction-edit', params: { id: item.id } })}
+              first={index === 0}
+              last={index === section.data.length - 1}
+              onPress={() =>
+                router.push({
+                  pathname: '/transaction-edit',
+                  params: { id: item.id },
+                })
+              }
             />
           )}
-          ItemSeparatorComponent={() => <View style={styles.separator} />}
+          ItemSeparatorComponent={RowSeparator}
         />
       ) : (
         <View style={styles.empty}>
-          <Icon name="file-text" size={48} color={colors.onSurfaceVariant} strokeWidth={1.5} />
+          <View style={[styles.emptyIcon, { backgroundColor: colors.surfaceContainer }]}>
+            <Icon name="file-text" size={24} color={colors.onSurface} />
+          </View>
           <Text variant="bodyMd" color="onSurfaceVariant" style={styles.emptyText}>
             {t('transactions.empty')}
           </Text>
@@ -252,6 +236,8 @@ export default function TransactionsScreen() {
           />
         </View>
       )}
+
+      <AdBannerInline />
 
       <PreferencePicker
         visible={categoryPickerOpen}
@@ -281,65 +267,214 @@ export default function TransactionsScreen() {
   );
 }
 
+/** Filtre hapı: beyaz + ince kenar; aktifken mürekkep dolgu. Sağda aşağı ok (seçici açar). */
+function FilterChip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
+  const { colors } = useTheme();
+  const fg = active ? colors.onPrimary : colors.onSurface;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: active }}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.chip,
+        active
+          ? { backgroundColor: colors.primary, borderColor: colors.primary }
+          : {
+              backgroundColor: colors.surfaceContainerLowest,
+              borderColor: colors.outlineVariant,
+            },
+        pressed && { opacity: 0.8 },
+      ]}
+    >
+      <Text variant="labelMd" numberOfLines={1} style={[styles.chipLabel, { color: fg }]}>
+        {label}
+      </Text>
+      <Icon name="chevron-down" size={16} color={fg} strokeWidth={2} />
+    </Pressable>
+  );
+}
+
+function RowSeparator() {
+  const { colors } = useTheme();
+  return (
+    <View style={{ backgroundColor: colors.surfaceContainerLowest }}>
+      <View style={[styles.separator, { backgroundColor: colors.outlineVariant }]} />
+    </View>
+  );
+}
+
+type TransactionRowProps = {
+  transaction: Transaction;
+  category?: Category;
+  locale: Locale;
+  first: boolean;
+  last: boolean;
+  onPress: () => void;
+};
+
+/**
+ * Liste satırı: yuvarlak nötr ikon + başlık (not / kategori) + "Kategori, tarih" + tutar.
+ * Bölümün ilk/son satırı köşeleri yuvarlar → her ay beyaz bir grup gibi görünür (sanallaştırma korunur).
+ */
+const TransactionRow = memo(function TransactionRow({
+  transaction,
+  category,
+  locale,
+  first,
+  last,
+  onPress,
+}: TransactionRowProps) {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const income = transaction.kind === 'income';
+  const categoryName = category ? t(category.name) : '';
+  const title = transaction.note ?? categoryName;
+  const date = formatTransactionDate(transaction.date, locale);
+  const subtitle = categoryName ? `${categoryName}, ${date}` : date;
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.row,
+        { backgroundColor: colors.surfaceContainerLowest },
+        first && styles.rowFirst,
+        last && styles.rowLast,
+        pressed && { opacity: 0.7 },
+      ]}
+    >
+      <View style={[styles.rowIcon, { backgroundColor: colors.surfaceContainer }]}>
+        <Icon name={(category?.icon as IconName) ?? 'more-horizontal'} size={20} color={colors.onSurface} />
+      </View>
+      <View style={styles.rowTexts}>
+        <View style={styles.rowTitleLine}>
+          <Text variant="labelMd" numberOfLines={1} style={styles.rowTitle}>
+            {title}
+          </Text>
+          {transaction.recurringRuleId ? (
+            <Icon name="repeat" size={14} color={colors.onSurfaceVariant} strokeWidth={2} />
+          ) : null}
+        </View>
+        <Text variant="bodyMd" color="onSurfaceVariant" numberOfLines={1} style={styles.rowSubtitle}>
+          {subtitle}
+        </Text>
+      </View>
+      <AmountText
+        amount={income ? transaction.amount : -transaction.amount}
+        currency={transaction.currency}
+        locale={locale}
+        size={15}
+        signed
+        color={income ? colors.secondary : colors.onSurface}
+      />
+    </Pressable>
+  );
+});
+
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.containerMargin,
-    paddingVertical: spacing.md,
-  },
-  count: {
-    minWidth: 26,
-    textAlign: 'right',
-  },
   filters: {
-    paddingHorizontal: spacing.containerMargin,
-    paddingBottom: spacing.md,
-    gap: spacing.md,
+    paddingHorizontal: spacing.containerMargin - 4,
+    paddingBottom: spacing.sm,
+    gap: spacing.lg,
+  },
+  chipScroll: {
+    marginHorizontal: -(spacing.containerMargin - 4),
+    flexGrow: 0,
   },
   chipRow: {
     flexDirection: 'row',
     gap: spacing.sm,
+    paddingHorizontal: spacing.containerMargin - 4,
   },
   chip: {
-    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    height: 40,
-    paddingHorizontal: spacing.lg,
+    height: 36,
+    paddingHorizontal: 14,
     borderRadius: radii.full,
     borderWidth: 1,
-    gap: spacing.xs,
+    gap: 6,
+    maxWidth: 220,
   },
   chipLabel: {
     flexShrink: 1,
   },
   listContent: {
-    paddingHorizontal: spacing.containerMargin,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.stackLg,
+    paddingHorizontal: spacing.containerMargin - 4,
+    paddingBottom: spacing.xl,
   },
   sectionHeader: {
-    paddingTop: spacing.lg,
+    paddingTop: spacing.lg + 2,
     paddingBottom: spacing.sm,
+    paddingHorizontal: spacing.xs,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
+  },
+  rowFirst: {
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+  },
+  rowLast: {
+    borderBottomLeftRadius: 20,
+    borderBottomRightRadius: 20,
+  },
+  rowIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rowTexts: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  rowTitleLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  rowTitle: {
+    flexShrink: 1,
+    fontSize: 15,
+    lineHeight: 20,
+  },
+  rowSubtitle: {
+    fontSize: 13,
+    lineHeight: 18,
   },
   separator: {
-    height: spacing.base,
+    height: StyleSheet.hairlineWidth,
+    marginLeft: 70,
   },
   empty: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: spacing.stackMd,
-    gap: spacing.lg,
+    paddingHorizontal: spacing.xl,
+    gap: spacing.md,
+  },
+  emptyIcon: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   emptyText: {
     textAlign: 'center',
     lineHeight: 22,
   },
   clearButton: {
-    paddingHorizontal: spacing.stackMd,
+    marginTop: spacing.sm,
+    paddingHorizontal: spacing.xl,
   },
 });

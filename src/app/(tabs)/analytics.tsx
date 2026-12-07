@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AdBanner } from '@/components/ads/AdBanner';
@@ -11,10 +11,13 @@ import { BudgetList } from '@/components/analytics/BudgetList';
 import { CashFlowChart } from '@/components/analytics/CashFlowChart';
 import { NetSavingsCard } from '@/components/analytics/NetSavingsCard';
 import { TopCategoriesList } from '@/components/analytics/TopCategoriesList';
+import { GoToCurrentLink, PeriodNav, usePeriodControls } from '@/components/dashboard/PeriodControls';
 import { InsightsList } from '@/components/insights/InsightsList';
-import { PeriodSelector } from '@/components/PeriodSelector';
+import { Chip } from '@/components/ui/Chip';
+import { SectionTitle } from '@/components/ui/ListGroup';
 import { Screen } from '@/components/ui/Screen';
-import { SegmentedControl, type SegmentOption } from '@/components/ui/SegmentedControl';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
 import { useBudgets } from '@/hooks/useBudgets';
@@ -102,7 +105,12 @@ export default function AnalyticsScreen() {
 
   const trendKey = filter.type === 'custom' ? 'custom' : filter.type;
 
-  const expenseTypeOptions: SegmentOption[] = [
+  const period = usePeriodControls();
+  const { width: windowWidth } = useWindowDimensions();
+  // Çok dar telefonlarda (<360) iki özet kutucuğu alt alta; aksi hâlde yan yana.
+  const tilesStacked = windowWidth < 360;
+
+  const expenseTypeOptions: { value: ExpenseType; label: string }[] = [
     { value: 'all', label: t('analytics.expenseTypeFilter.all') },
     { value: 'fixed', label: t('analytics.expenseTypeFilter.fixed') },
     { value: 'variable', label: t('analytics.expenseTypeFilter.variable') },
@@ -122,90 +130,102 @@ export default function AnalyticsScreen() {
 
   return (
     <Screen edges={['top']}>
-      <View style={styles.titleBlock}>
-        <Text variant="headlineMd" style={styles.title}>
-          {t('analytics.title')}
-        </Text>
-        <Text variant="bodyMd" color="onSurfaceVariant">
-          {t('analytics.subtitle')}
-        </Text>
-      </View>
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: Math.max(190, insets.bottom + 170) }}
+        showsVerticalScrollIndicator={false}
+      >
+        <ScreenHeader title={t('analytics.title')} subtitle={t('analytics.subtitle')} back={false} />
 
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.selectors}>
-          <PeriodSelector />
-          <CurrencyScopeSelector
-            currencies={currencies}
-            value={currency}
-            onChange={(c) => void setReportingCurrency(c)}
+        <View style={styles.content}>
+          <View style={styles.selectors}>
+            <SegmentedControl options={period.options} value={period.filter.type} onChange={period.onChangeType} />
+            <PeriodNav controls={period} />
+            {!period.isCurrent ? (
+              <View style={styles.today}>
+                <GoToCurrentLink controls={period} />
+              </View>
+            ) : null}
+            <CurrencyScopeSelector
+              currencies={currencies}
+              value={currency}
+              onChange={(c) => void setReportingCurrency(c)}
+            />
+            <View style={styles.chips}>
+              {expenseTypeOptions.map((o) => (
+                <Chip
+                  key={o.value}
+                  label={o.label}
+                  selected={expenseType === o.value}
+                  onPress={() => setExpenseType(o.value)}
+                />
+              ))}
+            </View>
+          </View>
+
+          {/* Yalnızca gerçekten dışarıda kalan işlem varsa göster (bkz. lib/currencyScope.ts). */}
+          {hasExcludedCurrencies ? (
+            <Text variant="labelSm" color="onSurfaceVariant" style={styles.note}>
+              {t('dashboard.currencyNote', { currency })}
+            </Text>
+          ) : null}
+
+          {hasTransactions && !hasCurrencyTransactions ? (
+            // Para birimi seçici üstte görünür olduğundan "Ayarlar'dan değiştir" ipucu kaldırıldı.
+            <Text variant="bodyMd" color="onSurfaceVariant" style={styles.note}>
+              {t('dashboard.noCurrencyTransactions', { currency })}
+            </Text>
+          ) : null}
+
+          {isLoading && !hasTransactions ? (
+            <View style={styles.loading}>
+              <Spinner />
+            </View>
+          ) : (
+            <>
+              <CashFlowChart data={cashFlow.buckets} height={190} title={cashFlowTitle} />
+
+              <View style={[styles.tiles, tilesStacked && styles.tilesStacked]}>
+                <NetSavingsCard
+                  value={totals.net}
+                  currency={currency}
+                  locale={locale}
+                  savingsRate={savingsRate}
+                  style={tilesStacked ? undefined : styles.tile}
+                />
+                <AvgDailySpendCard
+                  value={avgDaily}
+                  currency={currency}
+                  locale={locale}
+                  periodLabel={t(`dashboard.trend.${trendKey}`)}
+                  style={tilesStacked ? undefined : styles.tile}
+                />
+              </View>
+
+              <View style={styles.section}>
+                <SectionTitle title={t('analytics.topCategories')} />
+                <TopCategoriesList
+                  items={topCats}
+                  categories={categories}
+                  currency={currency}
+                  locale={locale}
+                />
+              </View>
+            </>
+          )}
+
+          <BudgetList
+            budgets={budgetStatuses}
+            categories={categories}
+            locale={locale}
+            onAddPress={openAddBudget}
+            onItemPress={openEditBudget}
           />
-          <SegmentedControl
-            options={expenseTypeOptions}
-            value={expenseType}
-            onChange={(v) => setExpenseType(v as ExpenseType)}
-          />
+
+          {/* Akıllı uyarılar — analytics'in son bölümü (brief 5/3). */}
+          <InsightsList />
         </View>
 
-        {/* Yalnızca gerçekten dışarıda kalan işlem varsa göster (bkz. lib/currencyScope.ts). */}
-        {hasExcludedCurrencies ? (
-          <Text variant="labelSm" color="onSurfaceVariant">
-            {t('dashboard.currencyNote', { currency })}
-          </Text>
-        ) : null}
-
-        {hasTransactions && !hasCurrencyTransactions ? (
-          // Para birimi seçici üstte görünür olduğundan "Ayarlar'dan değiştir" ipucu kaldırıldı.
-          <Text variant="bodyMd" color="onSurfaceVariant">
-            {t('dashboard.noCurrencyTransactions', { currency })}
-          </Text>
-        ) : null}
-
-        {isLoading && !hasTransactions ? (
-          <View style={styles.loading}>
-            <Spinner />
-          </View>
-        ) : (
-          <>
-            <View style={styles.section}>
-              <Text variant="headlineSm">{cashFlowTitle}</Text>
-              <CashFlowChart data={cashFlow.buckets} height={200} />
-            </View>
-
-            <NetSavingsCard
-              value={totals.net}
-              currency={currency}
-              locale={locale}
-              savingsRate={savingsRate}
-            />
-            <AvgDailySpendCard
-              value={avgDaily}
-              currency={currency}
-              locale={locale}
-              periodLabel={t(`dashboard.trend.${trendKey}`)}
-            />
-
-            <View style={styles.section}>
-              <Text variant="headlineSm">{t('analytics.topCategories')}</Text>
-              <TopCategoriesList
-                items={topCats}
-                categories={categories}
-                currency={currency}
-                locale={locale}
-              />
-            </View>
-          </>
-        )}
-
-        <BudgetList
-          budgets={budgetStatuses}
-          categories={categories}
-          locale={locale}
-          onAddPress={openAddBudget}
-          onItemPress={openEditBudget}
-        />
-
-        {/* Strategic Insights — tasarımda analytics'in son section'ı (brief 5/3). */}
-        <InsightsList />
+        {period.pickerModal}
       </ScrollView>
 
       {/* Banner: tab bar'ın üstünde sabit (scroll dışında). */}
@@ -217,20 +237,10 @@ export default function AnalyticsScreen() {
 }
 
 const styles = StyleSheet.create({
-  titleBlock: {
-    paddingHorizontal: spacing.containerMargin,
-    paddingTop: spacing.base,
-    paddingBottom: spacing.sm,
-    gap: spacing.xs,
-  },
-  title: {
-    fontWeight: '800',
-  },
   content: {
-    paddingHorizontal: spacing.containerMargin,
-    paddingTop: spacing.sm,
-    paddingBottom: 190, // banner + floating tab bar için ekstra pay
-    gap: spacing.stackMd,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.xs,
+    gap: 22,
   },
   adBanner: {
     position: 'absolute',
@@ -241,8 +251,30 @@ const styles = StyleSheet.create({
   selectors: {
     gap: spacing.md,
   },
+  today: {
+    alignItems: 'center',
+  },
+  chips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  note: {
+    paddingHorizontal: spacing.xs,
+  },
+  tiles: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  tilesStacked: {
+    flexDirection: 'column',
+  },
+  tile: {
+    flex: 1,
+    minWidth: 0,
+  },
   section: {
-    gap: spacing.stackSm,
+    gap: spacing.md,
   },
   loading: {
     paddingVertical: spacing.stackLg,

@@ -1,8 +1,8 @@
 import * as Haptics from 'expo-haptics';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
-import { radii } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 export type PinKeypadProps = {
@@ -11,18 +11,33 @@ export type PinKeypadProps = {
   /** verilirse 4. satırın sol tuşu biyometrik tetikler */
   onBiometric?: () => void;
   disabled?: boolean;
+  /** 'dark': mürekkep zemin (kilit ekranı) koyu tuşlar. 'light': kâğıt zemin beyaz tuşlar. */
+  tone?: 'light' | 'dark';
+  /** Erişilebilirlik etiketleri (i18n çağıran tarafta). */
+  deleteLabel?: string;
+  biometricLabel?: string;
 };
 
-const BTN_SIZE = 72;
-const ICON_SIZE = 28;
-const STROKE = 1.5;
+const GAP = 10;
 
 /**
- * 4×3 PIN keypad. Numara butonları: 72px, surfaceContainerHigh, full radius,
- * basışta scale 0.95 + surfaceContainerHighest. Her basışta light haptic.
- * 4. satır: [bio?][0][del].
+ * 4×3 PIN keypad: 3 kolonlu ızgara, 64pt yükseklik (kısa ekranda 56), 20 köşe.
+ * Her basışta light haptic. 4. satır: [bio?][0][del].
  */
-export function PinKeypad({ onDigit, onDelete, onBiometric, disabled = false }: PinKeypadProps) {
+export function PinKeypad({
+  onDigit,
+  onDelete,
+  onBiometric,
+  disabled = false,
+  tone = 'light',
+  deleteLabel,
+  biometricLabel,
+}: PinKeypadProps) {
+  const { colors } = useTheme();
+  const { height } = useWindowDimensions();
+  const keyHeight = height < 700 ? 56 : 64;
+  const dark = tone === 'dark';
+  const fg = dark ? colors.onHero : colors.onSurface;
   const rows = ['123', '456', '789'];
 
   const press = (fn: () => void) => () => {
@@ -33,34 +48,53 @@ export function PinKeypad({ onDigit, onDelete, onBiometric, disabled = false }: 
     fn();
   };
 
+  const digitKey = (d: string) => (
+    <KeyButton
+      key={d}
+      label={d}
+      height={keyHeight}
+      tone={tone}
+      onPress={press(() => onDigit(d))}
+      disabled={disabled}
+    >
+      <Text allowFontScaling={false} style={[styles.digit, { color: fg }]}>
+        {d}
+      </Text>
+    </KeyButton>
+  );
+
   return (
     <View style={[styles.grid, disabled && styles.gridDisabled]}>
       {rows.map((row) => (
         <View key={row} style={styles.row}>
-          {row.split('').map((d) => (
-            <KeyButton key={d} onPress={press(() => onDigit(d))} disabled={disabled}>
-              <Text variant="headlineMd" color="onSurface" style={styles.digit}>
-                {d}
-              </Text>
-            </KeyButton>
-          ))}
+          {row.split('').map(digitKey)}
         </View>
       ))}
       <View style={styles.row}>
         {onBiometric ? (
-          <KeyButton onPress={press(onBiometric)} disabled={disabled} ghost>
-            <BiometricIcon />
+          <KeyButton
+            label={biometricLabel}
+            height={keyHeight}
+            tone={tone}
+            onPress={press(onBiometric)}
+            disabled={disabled}
+            ghost
+          >
+            <Icon name="scan-face" size={26} color={dark ? colors.accent : colors.onSurface} />
           </KeyButton>
         ) : (
-          <View style={styles.slot} />
+          <View style={[styles.key, { height: keyHeight }]} />
         )}
-        <KeyButton onPress={press(() => onDigit('0'))} disabled={disabled}>
-          <Text variant="headlineMd" color="onSurface" style={styles.digit}>
-            0
-          </Text>
-        </KeyButton>
-        <KeyButton onPress={press(onDelete)} disabled={disabled} ghost>
-          <DeleteIcon />
+        {digitKey('0')}
+        <KeyButton
+          label={deleteLabel}
+          height={keyHeight}
+          tone={tone}
+          onPress={press(onDelete)}
+          disabled={disabled}
+          ghost
+        >
+          <Icon name="delete" size={24} color={fg} />
         </KeyButton>
       </View>
     </View>
@@ -71,24 +105,32 @@ function KeyButton({
   children,
   onPress,
   disabled,
+  height,
+  tone,
+  label,
   ghost = false,
 }: {
   children: React.ReactNode;
   onPress: () => void;
   disabled: boolean;
+  height: number;
+  tone: 'light' | 'dark';
+  label?: string;
   /** ghost = arka plansız (bio / delete tuşları) */
   ghost?: boolean;
 }) {
   const { colors } = useTheme();
+  const bg = tone === 'dark' ? colors.heroContainer : colors.surfaceContainerLowest;
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={label}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
-        styles.slot,
-        !ghost && { backgroundColor: colors.surfaceContainerHigh },
-        !ghost && pressed && { backgroundColor: colors.surfaceContainerHighest },
+        styles.key,
+        { height },
+        !ghost && { backgroundColor: bg },
         pressed && styles.pressed,
       ]}
     >
@@ -97,76 +139,35 @@ function KeyButton({
   );
 }
 
-/** Üç iç içe kemerden oluşan parmak izi benzeri ikon (ikon kütüphanesi yok). */
-function BiometricIcon() {
-  const { colors } = useTheme();
-  return (
-    <View style={styles.icon}>
-      {[0, 1, 2].map((i) => {
-        const size = ICON_SIZE - i * 8;
-        return (
-          <View
-            key={i}
-            style={{
-              position: 'absolute',
-              bottom: 2,
-              width: size,
-              height: size,
-              borderColor: colors.onSurfaceVariant,
-              borderWidth: STROKE,
-              borderBottomWidth: 0,
-              borderTopLeftRadius: size / 2,
-              borderTopRightRadius: size / 2,
-            }}
-          />
-        );
-      })}
-    </View>
-  );
-}
-
-function DeleteIcon() {
-  return (
-    <Text variant="headlineSm" color="onSurfaceVariant" style={styles.delete}>
-      {'⌫'}
-    </Text>
-  );
-}
-
 const styles = StyleSheet.create({
   grid: {
-    gap: 16,
+    width: '100%',
+    maxWidth: 400,
+    alignSelf: 'center',
+    gap: GAP,
   },
   gridDisabled: {
     opacity: 0.5,
   },
   row: {
     flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 24,
+    gap: GAP,
   },
-  slot: {
-    width: BTN_SIZE,
-    height: BTN_SIZE,
-    borderRadius: radii.full,
+  key: {
+    flex: 1,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },
   pressed: {
-    transform: [{ scale: 0.95 }],
-    opacity: 0.9,
+    opacity: 0.7,
+    transform: [{ scale: 0.97 }],
   },
   digit: {
-    fontWeight: '600',
-  },
-  icon: {
-    width: ICON_SIZE,
-    height: ICON_SIZE,
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-  },
-  delete: {
+    fontFamily: 'Geist_500Medium',
+    fontWeight: '500',
     fontSize: 26,
-    lineHeight: 30,
+    lineHeight: 32,
+    fontVariant: ['tabular-nums'],
   },
 });

@@ -39,7 +39,7 @@ export function SettingsRow({
   disabled = false,
 }: SettingsRowProps) {
   const { colors } = useTheme();
-  const iconColor = danger ? colors.tertiary : colors.onSurfaceVariant;
+  const iconColor = danger ? colors.tertiary : colors.onSurface;
   const labelColor = danger ? 'tertiary' : 'onSurface';
 
   return (
@@ -54,7 +54,11 @@ export function SettingsRow({
       ]}
     >
       <View style={styles.left}>
-        {icon ? <Icon name={icon} size={20} color={iconColor} strokeWidth={2} /> : null}
+        {icon ? (
+          <View style={[styles.iconTile, { backgroundColor: colors.surfaceContainer }]}>
+            <Icon name={icon} size={18} color={iconColor} strokeWidth={1.9} />
+          </View>
+        ) : null}
         <View style={styles.labelColumn}>
           <Text
             variant="bodyMd"
@@ -81,7 +85,7 @@ export function SettingsRow({
               </Text>
             ) : null}
             {showChevron ? (
-              <Icon name="chevron-right" size={20} color={colors.onSurfaceVariant} strokeWidth={2} />
+              <Icon name="chevron-right" size={18} color={colors.outline} strokeWidth={2} />
             ) : null}
           </>
         )}
@@ -91,6 +95,7 @@ export function SettingsRow({
 }
 
 const styles = StyleSheet.create({
+  iconTile: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   row: {
     minHeight: 56,
     flexDirection: 'row',
@@ -106,7 +111,7 @@ const styles = StyleSheet.create({
   left: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.lg,
+    gap: spacing.md,
     flex: 1,
   },
   labelColumn: {

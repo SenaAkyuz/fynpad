@@ -1,0 +1,57 @@
+import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+
+import { Icon, type IconName } from '@/components/ui/Icon';
+import { Text } from '@/components/ui/Text';
+import { radii, spacing } from '@/theme/tokens';
+import { useTheme } from '@/theme/useTheme';
+
+export type ChipProps = {
+  label: string;
+  selected?: boolean;
+  onPress?: () => void;
+  icon?: IconName;
+  /** İkon rengi (seçili değilken), ör. kategori rengi. */
+  iconColor?: string;
+  disabled?: boolean;
+  style?: StyleProp<ViewStyle>;
+};
+
+/** Hap seçici: seçili = mürekkep dolgu + açık metin; değil = beyaz + ince kenar. */
+export function Chip({ label, selected = false, onPress, icon, iconColor, disabled, style }: ChipProps) {
+  const { colors } = useTheme();
+  const fg = selected ? colors.onPrimary : colors.onSurface;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected, disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.chip,
+        selected
+          ? { backgroundColor: colors.primary, borderColor: colors.primary }
+          : { backgroundColor: colors.surfaceContainerLowest, borderColor: colors.outlineVariant },
+        pressed && { opacity: 0.8 },
+        disabled && !selected && { opacity: 0.5 },
+        style,
+      ]}
+    >
+      {icon ? <Icon name={icon} size={16} color={selected ? fg : (iconColor ?? fg)} strokeWidth={2} /> : null}
+      <Text variant="labelMd" style={{ color: fg }} numberOfLines={1}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs + 2,
+    minHeight: 38,
+    paddingHorizontal: spacing.lg - 2,
+    borderRadius: radii.full,
+    borderWidth: 1,
+  },
+});

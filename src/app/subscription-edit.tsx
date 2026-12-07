@@ -1,27 +1,22 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import {
-  Alert,
-  KeyboardAvoidingView,
-  Linking,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Switch,
-  View,
-} from 'react-native';
+import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { ServiceIconPicker } from '@/components/subscriptions/ServiceIconPicker';
+import { ServiceIcon, ServiceIconPicker } from '@/components/subscriptions/ServiceIconPicker';
 import { AmountInput } from '@/components/quick-add/AmountInput';
-import { CurrencyRow } from '@/components/quick-add/CurrencyRow';
-import { DateRow } from '@/components/quick-add/DateRow';
 import { NoteInput } from '@/components/quick-add/NoteInput';
+import { SettingsToggle } from '@/components/settings/SettingsToggle';
 import { Button } from '@/components/ui/Button';
+import { Chip } from '@/components/ui/Chip';
 import { Icon } from '@/components/ui/Icon';
+import { ListGroup } from '@/components/ui/ListGroup';
 import { Screen } from '@/components/ui/Screen';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { SheetScreen } from '@/components/ui/SheetScreen';
 import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
 import { TextInput } from '@/components/ui/TextInput';
@@ -33,15 +28,17 @@ import {
   useSubscriptions,
   useUpdateSubscription,
 } from '@/hooks/useSubscriptions';
-import { toISODate } from '@/lib/format';
+import { formatAbsoluteDate, formatCurrency, fromISODate, intlLocale, toISODate } from '@/lib/format';
+import { maybeShowInterstitial } from '@/lib/interstitialAd';
 import { requestPermissions } from '@/lib/notifications';
 import { subscriptionSchema, type SubscriptionForm } from '@/lib/validation';
 import { useAppStore } from '@/stores/useAppStore';
 import { useNetworkStore } from '@/stores/useNetworkStore';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
-import type { RecurringRule, Subscription } from '@/types';
+import type { Currency, Locale, RecurringRule, Subscription } from '@/types';
 
+const CURRENCIES: Currency[] = ['TRY', 'USD', 'EUR'];
 const DAYS = Array.from({ length: 30 }, (_, i) => i + 1);
 const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 const LAST_DAY = 31;
@@ -220,6 +217,7 @@ function SubscriptionEditForm({
         await createSub.mutateAsync(input);
       }
       router.back();
+      void maybeShowInterstitial(); // görev tamamlandı → frequency cap servisinde
     } catch {
       Alert.alert(t(editing ? 'subscriptions.errors.updateFailed' : 'subscriptions.errors.createFailed'));
     }
@@ -264,293 +262,409 @@ function SubscriptionEditForm({
         ? 'subscriptions.form.convertTitle'
         : 'subscriptions.addSubscription';
 
-  const Chip = ({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) => (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected: active }}
-      onPress={onPress}
-      style={[styles.chip, { backgroundColor: active ? colors.primary : colors.surfaceContainerHighest }]}
-    >
-      <Text variant="labelMd" style={{ color: active ? colors.onPrimary : colors.onSurfaceVariant }}>
-        {label}
-      </Text>
-    </Pressable>
-  );
+  // Üstteki canlı özet kartı: "Premium, aylık ₺229,99".
+  const serviceName = watch('serviceName');
+  const planName = watch('planName');
+  const iconKey = watch('iconKey');
+  const amount = watch('amount');
+  const currency = watch('currency');
+  const freqLabel = t(frequency === 'yearly' ? 'subscriptions.form.freqYearly' : 'subscriptions.form.freqMonthly');
+  const summary = [
+    planName?.trim() || null,
+    `${freqLabel.toLocaleLowerCase(intlLocale(locale))} ${formatCurrency(amount || 0, currency, locale)}`,
+  ]
+    .filter(Boolean)
+    .join(', ');
 
   return (
-    <Screen edges={['top', 'bottom']}>
-      <View style={styles.header}>
-        <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.back()}>
-          <Icon name="x" size={26} color={colors.primary} strokeWidth={2} />
-        </Pressable>
-        <Text variant="headlineMd">{t(titleKey)}</Text>
-        <View style={styles.headerSpacer} />
-      </View>
-
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          {/* Çevirme modu: kullanıcıya mevcut kuraldan dolduğunu + eksikleri tamamlamasını anlat. */}
-          {mode === 'convert' ? (
-            <View style={[styles.convertHint, { backgroundColor: colors.surfaceContainerHigh }]}>
-              <Icon name="credit-card" size={18} color={colors.primary} strokeWidth={2} />
-              <Text variant="labelSm" color="onSurfaceVariant" style={styles.convertHintText}>
-                {t('subscriptions.form.convertHint')}
-              </Text>
-            </View>
-          ) : null}
-
-          {/* Servis adı */}
-          <Controller
-            control={control}
-            name="serviceName"
-            render={({ field: { value, onChange } }) => (
-              <TextInput
-                label={t('subscriptions.form.serviceName')}
-                placeholder={t('subscriptions.form.serviceNamePlaceholder')}
-                value={value}
-                onChangeText={onChange}
-                maxLength={60}
-              />
-            )}
-          />
-
-          {/* Plan adı (opsiyonel) */}
-          <Controller
-            control={control}
-            name="planName"
-            render={({ field: { value, onChange } }) => (
-              <TextInput
-                label={t('subscriptions.form.planName')}
-                placeholder={t('subscriptions.form.planNamePlaceholder')}
-                value={value ?? ''}
-                onChangeText={onChange}
-                maxLength={60}
-              />
-            )}
-          />
-
-          {/* İkon */}
-          <View style={styles.section}>
-            <Text variant="labelSm" color="onSurfaceVariant" style={styles.sectionLabel}>
-              {t('subscriptions.form.icon')}
-            </Text>
-            <Controller
-              control={control}
-              name="iconKey"
-              render={({ field: { value, onChange } }) => (
-                <ServiceIconPicker value={value} onChange={onChange} />
-              )}
-            />
-          </View>
-
-          {/* Ücret */}
-          <Controller
-            control={control}
-            name="amount"
-            render={({ field: { value, onChange } }) => (
-              <AmountInput value={value} onChange={onChange} currency={watch('currency')} locale={locale} />
-            )}
-          />
-
-          {/* Para birimi */}
-          <Controller
-            control={control}
-            name="currency"
-            render={({ field: { value, onChange } }) => <CurrencyRow value={value} onChange={onChange} />}
-          />
-
-          {/* Sıklık */}
-          <View style={styles.section}>
-            <Text variant="labelSm" color="onSurfaceVariant" style={styles.sectionLabel}>
-              {t('subscriptions.form.frequency')}
-            </Text>
-            <View style={styles.chips}>
-              <Chip label={t('subscriptions.form.freqMonthly')} active={frequency === 'monthly'} onPress={() => onFrequency('monthly')} />
-              <Chip label={t('subscriptions.form.freqYearly')} active={frequency === 'yearly'} onPress={() => onFrequency('yearly')} />
-            </View>
-          </View>
-
-          {/* Yıllık → hangi ay */}
-          {frequency === 'yearly' ? (
-            <View style={styles.section}>
-              <Text variant="labelSm" color="onSurfaceVariant" style={styles.sectionLabel}>
-                {t('subscriptions.form.monthOfYear')}
-              </Text>
-              <Controller
-                control={control}
-                name="monthOfYear"
-                render={({ field: { value } }) => (
-                  <View style={styles.chips}>
-                    {MONTHS.map((m) => (
-                      <Chip
-                        key={m}
-                        label={t(`recurring.months.${m}`)}
-                        active={value === m}
-                        onPress={() => setValue('monthOfYear', m, { shouldValidate: true })}
-                      />
-                    ))}
-                  </View>
-                )}
-              />
-            </View>
-          ) : null}
-
-          {/* Yenilenme günü */}
-          <View style={styles.section}>
-            <Text variant="labelSm" color="onSurfaceVariant" style={styles.sectionLabel}>
-              {t('subscriptions.form.dayOfMonth')}
-            </Text>
-            <Controller
-              control={control}
-              name="dayOfMonth"
-              render={({ field: { value } }) => (
-                <View style={styles.chips}>
-                  {DAYS.map((d) => (
-                    <Chip
-                      key={d}
-                      label={String(d)}
-                      active={value === d}
-                      onPress={() => setValue('dayOfMonth', d, { shouldValidate: true })}
-                    />
-                  ))}
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: value === LAST_DAY }}
-                    onPress={() => setValue('dayOfMonth', LAST_DAY, { shouldValidate: true })}
-                    style={[
-                      styles.chip,
-                      styles.chipWide,
-                      { backgroundColor: value === LAST_DAY ? colors.primary : colors.surfaceContainerHighest },
-                    ]}
-                  >
-                    <Text variant="labelMd" style={{ color: value === LAST_DAY ? colors.onPrimary : colors.onSurfaceVariant }}>
-                      {t('recurring.lastDayOfMonth')}
-                    </Text>
-                  </Pressable>
-                </View>
-              )}
-            />
-          </View>
-
-          {/* Başlangıç */}
-          <Controller
-            control={control}
-            name="startDate"
-            render={({ field: { value, onChange } }) => (
-              <DateRow
-                label={t('subscriptions.form.startDate')}
-                value={value}
-                onChange={(iso) => {
-                  onChange(iso);
-                  if (endDate && endDate < iso) {
-                    setValue('endDate', iso, { shouldValidate: true });
-                  }
-                }}
-                locale={locale}
-              />
-            )}
-          />
-
-          {/* Bitiş — Süresiz toggle */}
-          <View style={[styles.endRow, { backgroundColor: colors.surfaceContainerLow }]}>
-            <Text variant="labelMd" color="onSurfaceVariant">
-              {t('subscriptions.form.noEndDate')}
-            </Text>
-            <Switch
-              value={noEndDate}
-              onValueChange={(noEnd) => setValue('endDate', noEnd ? null : startDate, { shouldValidate: true })}
-              trackColor={{ false: colors.surfaceContainerHighest, true: colors.primary }}
-              thumbColor={noEndDate ? colors.onPrimary : colors.surfaceContainerLowest}
-              ios_backgroundColor={colors.surfaceContainerHighest}
-            />
-          </View>
-          {!noEndDate ? (
-            <DateRow
-              label={t('subscriptions.form.endDate')}
-              value={endDate ?? startDate}
-              minimumDate={startDate}
-              onChange={(iso) => setValue('endDate', iso, { shouldValidate: true })}
-              locale={locale}
-            />
-          ) : null}
-
-          {/* Not */}
-          <Controller
-            control={control}
-            name="note"
-            render={({ field: { value, onChange } }) => <NoteInput value={value ?? ''} onChange={onChange} />}
-          />
-
+    <SheetScreen
+      title={t(titleKey)}
+      footer={
+        <>
           <Button
             label={t(mode === 'edit' ? 'subscriptions.form.submitUpdate' : 'subscriptions.form.submitCreate')}
             loading={createSub.isPending || updateSub.isPending || updateRule.isPending}
             disabled={!isValid || busy}
             onPress={handleSubmit(onSubmit)}
-            style={styles.submit}
           />
-
           {editing ? (
             <Button
               label={t('subscriptions.form.delete')}
-              variant="secondary"
+              variant="ghostDanger"
               loading={deleteSub.isPending}
               disabled={busy}
               onPress={onDelete}
             />
           ) : null}
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </Screen>
+        </>
+      }
+    >
+      {/* Canlı özet */}
+      <View style={[styles.summary, { backgroundColor: colors.surfaceContainerLowest }]}>
+        <ServiceIcon iconKey={iconKey} size={56} />
+        <View style={styles.summaryTexts}>
+          <Text variant="bodyLg" numberOfLines={1} style={styles.semibold}>
+            {serviceName.trim() || t('subscriptions.form.serviceNamePlaceholder')}
+          </Text>
+          <Text variant="labelMd" color="onSurfaceVariant" numberOfLines={1} style={styles.regular}>
+            {summary}
+          </Text>
+        </View>
+      </View>
+
+      {/* Çevirme modu: kullanıcıya mevcut kuraldan dolduğunu + eksikleri tamamlamasını anlat. */}
+      {mode === 'convert' ? (
+        <View style={[styles.convertHint, { backgroundColor: colors.surfaceContainerLowest }]}>
+          <Icon name="info" size={18} color={colors.onSurface} strokeWidth={1.9} />
+          <Text variant="labelMd" color="onSurfaceVariant" style={[styles.convertHintText, styles.regular]}>
+            {t('subscriptions.form.convertHint')}
+          </Text>
+        </View>
+      ) : null}
+
+      {/* Servis adı */}
+      <Controller
+        control={control}
+        name="serviceName"
+        render={({ field: { value, onChange } }) => (
+          <TextInput
+            label={t('subscriptions.form.serviceName')}
+            placeholder={t('subscriptions.form.serviceNamePlaceholder')}
+            value={value}
+            onChangeText={onChange}
+            maxLength={60}
+          />
+        )}
+      />
+
+      {/* Plan adı (opsiyonel) */}
+      <Controller
+        control={control}
+        name="planName"
+        render={({ field: { value, onChange } }) => (
+          <TextInput
+            label={t('subscriptions.form.planName')}
+            placeholder={t('subscriptions.form.planNamePlaceholder')}
+            value={value ?? ''}
+            onChangeText={onChange}
+            maxLength={60}
+          />
+        )}
+      />
+
+      {/* İkon */}
+      <View style={styles.section}>
+        <Text variant="labelMd">{t('subscriptions.form.icon')}</Text>
+        <Controller
+          control={control}
+          name="iconKey"
+          render={({ field: { value, onChange } }) => <ServiceIconPicker value={value} onChange={onChange} />}
+        />
+      </View>
+
+      {/* Ücret + para birimi */}
+      <View style={styles.section}>
+        <Text variant="labelMd">{t('subscriptions.form.amount')}</Text>
+        <View style={[styles.amountCard, { backgroundColor: colors.surfaceContainerLowest }]}>
+          <Controller
+            control={control}
+            name="amount"
+            render={({ field: { value, onChange } }) => (
+              <AmountInput value={value} onChange={onChange} currency={currency} locale={locale} size={36} />
+            )}
+          />
+          <Controller
+            control={control}
+            name="currency"
+            render={({ field: { value, onChange } }) => (
+              <View
+                style={styles.chipRowCenter}
+                accessibilityRole="radiogroup"
+                accessibilityLabel={t('subscriptions.form.currency')}
+              >
+                {CURRENCIES.map((c) => (
+                  <Chip key={c} label={c} selected={value === c} onPress={() => onChange(c)} />
+                ))}
+              </View>
+            )}
+          />
+        </View>
+      </View>
+
+      {/* Sıklık */}
+      <View style={styles.section}>
+        <Text variant="labelMd">{t('subscriptions.form.frequency')}</Text>
+        <SegmentedControl
+          options={[
+            { value: 'monthly', label: t('subscriptions.form.freqMonthly') },
+            { value: 'yearly', label: t('subscriptions.form.freqYearly') },
+          ]}
+          value={frequency}
+          onChange={(v) => onFrequency(v as 'monthly' | 'yearly')}
+        />
+      </View>
+
+      {/* Yıllık → hangi ay */}
+      {frequency === 'yearly' ? (
+        <View style={styles.section}>
+          <Text variant="labelMd">{t('subscriptions.form.monthOfYear')}</Text>
+          <Controller
+            control={control}
+            name="monthOfYear"
+            render={({ field: { value } }) => (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.hRow}
+                style={styles.bleed}
+                contentOffset={{ x: Math.max(0, ((value ?? 1) - 2) * 90), y: 0 }}
+              >
+                {MONTHS.map((m) => (
+                  <Chip
+                    key={m}
+                    label={t(`recurring.months.${m}`)}
+                    selected={value === m}
+                    onPress={() => setValue('monthOfYear', m, { shouldValidate: true })}
+                  />
+                ))}
+              </ScrollView>
+            )}
+          />
+        </View>
+      ) : null}
+
+      {/* Yenilenme günü */}
+      <View style={styles.section}>
+        <Text variant="labelMd">{t('subscriptions.form.dayOfMonth')}</Text>
+        <Controller
+          control={control}
+          name="dayOfMonth"
+          render={({ field: { value } }) => (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.hRow}
+              style={styles.bleed}
+              contentOffset={{ x: Math.max(0, (Math.min(value, 30) - 3) * (DAY_SIZE + DAY_GAP)), y: 0 }}
+            >
+              {DAYS.map((d) => (
+                <DayButton
+                  key={d}
+                  label={String(d)}
+                  active={value === d}
+                  onPress={() => setValue('dayOfMonth', d, { shouldValidate: true })}
+                />
+              ))}
+              <DayButton
+                label={t('recurring.lastDayOfMonth')}
+                wide
+                active={value === LAST_DAY}
+                onPress={() => setValue('dayOfMonth', LAST_DAY, { shouldValidate: true })}
+              />
+            </ScrollView>
+          )}
+        />
+      </View>
+
+      {/* Başlangıç / Süresiz / Bitiş */}
+      <ListGroup inset={spacing.lg + 20 + spacing.lg}>
+        <Controller
+          control={control}
+          name="startDate"
+          render={({ field: { value, onChange } }) => (
+            <SheetDateRow
+              label={t('subscriptions.form.startDate')}
+              value={value}
+              onChange={(iso) => {
+                onChange(iso);
+                if (endDate && endDate < iso) {
+                  setValue('endDate', iso, { shouldValidate: true });
+                }
+              }}
+              locale={locale}
+            />
+          )}
+        />
+        <SettingsToggle
+          icon="repeat"
+          label={t('subscriptions.form.noEndDate')}
+          value={noEndDate}
+          onValueChange={(noEnd) => setValue('endDate', noEnd ? null : startDate, { shouldValidate: true })}
+        />
+        {!noEndDate ? (
+          <SheetDateRow
+            label={t('subscriptions.form.endDate')}
+            value={endDate ?? startDate}
+            minimumDate={startDate}
+            onChange={(iso) => setValue('endDate', iso, { shouldValidate: true })}
+            locale={locale}
+          />
+        ) : null}
+      </ListGroup>
+
+      {/* Not */}
+      <Controller
+        control={control}
+        name="note"
+        render={({ field: { value, onChange } }) => <NoteInput value={value ?? ''} onChange={onChange} />}
+      />
+    </SheetScreen>
+  );
+}
+
+const DAY_SIZE = 40;
+const DAY_GAP = 6;
+
+/** Yatay kayan gün seçici karosu (seçili = mürekkep). */
+function DayButton({
+  label,
+  active,
+  wide,
+  onPress,
+}: {
+  label: string;
+  active: boolean;
+  wide?: boolean;
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: active }}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.day,
+        wide && styles.dayWide,
+        { backgroundColor: active ? colors.primary : colors.surfaceContainerLowest },
+        pressed && styles.pressed,
+      ]}
+    >
+      <Text variant="labelMd" numberOfLines={1} style={{ color: active ? colors.onPrimary : colors.onSurface }}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+/** Beyaz grup içi tarih satırı: ikon + etiket + değer + chevron; dokununca native picker. */
+function SheetDateRow({
+  label,
+  value,
+  onChange,
+  locale,
+  minimumDate,
+}: {
+  label: string;
+  value: string;
+  onChange: (iso: string) => void;
+  locale: Locale;
+  minimumDate?: string;
+}) {
+  const { colors } = useTheme();
+  const [show, setShow] = useState(false);
+
+  const onPick = (event: DateTimePickerEvent, selected?: Date) => {
+    // Android: dialog kapanır; iOS: inline compact.
+    if (Platform.OS === 'android') {
+      setShow(false);
+    }
+    if (event.type === 'set' && selected) {
+      onChange(toISODate(selected));
+    }
+  };
+
+  return (
+    <View>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => setShow((s) => !s)}
+        style={({ pressed }) => [styles.dateRow, pressed && { backgroundColor: colors.surfaceContainer }]}
+      >
+        <Icon name="calendar" size={20} color={colors.onSurface} strokeWidth={1.9} />
+        <Text variant="bodyMd" style={styles.flex1} numberOfLines={1}>
+          {label}
+        </Text>
+        <Text variant="bodyMd" color="onSurfaceVariant">
+          {formatAbsoluteDate(value, locale)}
+        </Text>
+        <Icon name="chevron-right" size={18} color={colors.outline} strokeWidth={1.9} />
+      </Pressable>
+      {show ? (
+        <View style={styles.pickerWrap}>
+          <DateTimePicker
+            value={fromISODate(value)}
+            mode="date"
+            display={Platform.OS === 'ios' ? 'compact' : 'default'}
+            minimumDate={minimumDate ? fromISODate(minimumDate) : undefined}
+            onChange={onPick}
+          />
+        </View>
+      ) : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  header: {
+  flex1: { flex: 1 },
+  semibold: { fontFamily: 'Geist_600SemiBold', fontWeight: '600' },
+  regular: { fontFamily: 'Geist_400Regular', fontWeight: '400' },
+  section: { gap: spacing.md },
+  summary: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.containerMargin,
-    paddingVertical: spacing.md,
+    gap: spacing.md + 2,
+    padding: spacing.md + 2,
+    borderRadius: 20,
   },
-  headerSpacer: { width: 26 },
+  summaryTexts: { flex: 1, gap: 2 },
   convertHint: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: spacing.sm,
+    gap: spacing.md,
     padding: spacing.lg,
     borderRadius: radii.lg,
   },
-  convertHintText: { flex: 1, lineHeight: 18 },
-  content: {
-    paddingHorizontal: spacing.containerMargin,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.stackLg,
-    gap: spacing.stackMd,
+  convertHintText: { flex: 1, lineHeight: 20 },
+  amountCard: {
+    borderRadius: radii.xl - 4,
+    padding: spacing.lg,
+    gap: spacing.md,
   },
-  section: { gap: spacing.md },
-  sectionLabel: { textTransform: 'uppercase', letterSpacing: 1 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  chip: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radii.full,
-    minWidth: 44,
-    alignItems: 'center',
+  chipRowCenter: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: spacing.sm,
   },
-  chipWide: { paddingHorizontal: spacing.lg },
-  endRow: {
+  // Yatay kaydırma kenara kadar uzansın (SheetScreen içerik padding'i 24).
+  bleed: { marginHorizontal: -spacing.xl },
+  hRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radii.lg,
-    minHeight: 56,
+    gap: DAY_GAP,
+    paddingHorizontal: spacing.xl,
   },
-  submit: { marginTop: spacing.sm },
+  day: {
+    minWidth: DAY_SIZE,
+    height: 38,
+    borderRadius: radii.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dayWide: { paddingHorizontal: spacing.md },
+  dateRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.lg,
+    minHeight: 56,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+  },
+  pickerWrap: {
+    alignItems: 'flex-start',
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.md,
+  },
+  pressed: { opacity: 0.8 },
 });

@@ -2,10 +2,10 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { BudgetItem } from '@/components/analytics/BudgetItem';
-import { GlassCard } from '@/components/ui/GlassCard';
 import { Icon } from '@/components/ui/Icon';
+import { IconButton } from '@/components/ui/IconButton';
 import { Text } from '@/components/ui/Text';
-import { radii, spacing } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { BudgetStatus, Category, Locale } from '@/types';
 
@@ -18,8 +18,8 @@ export type BudgetListProps = {
 };
 
 /**
- * Aylık bütçeler bölümü (brief 4.5). Başlık + "+" ekle (header-action, subscriptions ile aynı
- * pattern). Boşken friendly empty state. Her satır BudgetItem.
+ * Aylık bütçeler bölümü: başlık + yuvarlak "+" (ekle). Boşken dokunulabilir boş durum kartı.
+ * Her bütçe ayrı beyaz kart (BudgetItem).
  */
 export function BudgetList({ budgets, categories, locale, onAddPress, onItemPress }: BudgetListProps) {
   const { t } = useTranslation();
@@ -29,31 +29,29 @@ export function BudgetList({ budgets, categories, locale, onAddPress, onItemPres
   return (
     <View style={styles.section}>
       <View style={styles.header}>
-        <Text variant="headlineSm">{t('analytics.budgets')}</Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('analytics.addBudget')}
-          onPress={onAddPress}
-          hitSlop={8}
-          style={[styles.addAction, { backgroundColor: colors.surfaceContainerHigh }]}
-        >
-          <Icon name="plus" size={20} color={colors.primary} strokeWidth={2.5} />
-        </Pressable>
+        <Text variant="headlineSm" accessibilityRole="header" style={styles.title}>
+          {t('analytics.budgets')}
+        </Text>
+        <IconButton icon="plus" size={36} accessibilityLabel={t('analytics.addBudget')} onPress={onAddPress} />
       </View>
 
       {budgets.length === 0 ? (
-        <Pressable accessibilityRole="button" onPress={onAddPress}>
-          <GlassCard style={styles.empty}>
-            <View style={[styles.emptyIcon, { backgroundColor: colors.surfaceContainerHigh }]}>
-              <Icon name="award" size={28} color={colors.primary} strokeWidth={2} />
-            </View>
-            <Text variant="headlineSm" style={styles.center}>
-              {t('analytics.empty.noBudgets')}
-            </Text>
-            <Text variant="bodyMd" color="onSurfaceVariant" style={styles.center}>
-              {t('analytics.empty.noBudgetsHint')}
-            </Text>
-          </GlassCard>
+        <Pressable
+          accessibilityRole="button"
+          onPress={onAddPress}
+          style={({ pressed }) => [
+            styles.empty,
+            { backgroundColor: colors.surfaceContainerLowest },
+            pressed && styles.pressed,
+          ]}
+        >
+          <View style={[styles.emptyIcon, { backgroundColor: colors.surfaceContainer }]}>
+            <Icon name="award" size={26} color={colors.onSurface} />
+          </View>
+          <Text style={[styles.emptyTitle, { color: colors.onSurface }]}>{t('analytics.empty.noBudgets')}</Text>
+          <Text variant="labelMd" color="onSurfaceVariant" style={styles.emptyBody}>
+            {t('analytics.empty.noBudgetsHint')}
+          </Text>
         </Pressable>
       ) : (
         <View style={styles.list}>
@@ -74,36 +72,50 @@ export function BudgetList({ budgets, categories, locale, onAddPress, onItemPres
 
 const styles = StyleSheet.create({
   section: {
-    gap: spacing.stackSm,
+    gap: spacing.md,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing.md,
+    paddingHorizontal: 2,
   },
-  addAction: {
-    width: 36,
-    height: 36,
-    borderRadius: radii.full,
-    alignItems: 'center',
-    justifyContent: 'center',
+  title: {
+    flex: 1,
+    fontSize: 19,
+    lineHeight: 24,
   },
   list: {
-    gap: spacing.md,
+    gap: 10,
   },
   empty: {
     alignItems: 'center',
-    gap: spacing.md,
+    gap: 10,
+    paddingVertical: 28,
+    paddingHorizontal: 20,
+    borderRadius: 20,
+  },
+  pressed: {
+    opacity: 0.8,
   },
   emptyIcon: {
     width: 56,
     height: 56,
-    borderRadius: radii.full,
+    borderRadius: 28,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: spacing.sm,
   },
-  center: {
+  emptyTitle: {
+    fontFamily: 'Geist_600SemiBold',
+    fontWeight: '600',
+    fontSize: 17,
+    lineHeight: 22,
+    textAlign: 'center',
+  },
+  emptyBody: {
+    fontFamily: 'Geist_400Regular',
+    fontWeight: '400',
     textAlign: 'center',
   },
 });

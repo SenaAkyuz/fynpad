@@ -1,8 +1,11 @@
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import Animated, { SlideInDown, useReducedMotion } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
-import { radii, spacing } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 export type PreferenceOption<T extends string> = {
@@ -18,11 +21,14 @@ export type PreferencePickerProps<T extends string> = {
   selectedValue: T;
   onSelect: (value: T) => void;
   onClose: () => void;
+  /** Başlık altında isteğe bağlı açıklama metni (PickerSheet.dc.html). */
+  description?: string;
 };
 
 /**
- * Alt-sheet seçici (Language / Currency / Theme ortak). Option tap → onSelect + kapanış.
- * Backdrop tap kapatır. Seçili option primary tint + check ile işaretlenir.
+ * Alt-sheet seçici (Language / Currency / Theme ortak; Design B PickerSheet). Tutamak, solda başlık,
+ * sağda yuvarlak kapat; seçenekler gri grup içinde ince çizgiyle ayrılmış satırlar, seçili olanda
+ * sağda onay işareti. Option tap → onSelect + kapanış. Backdrop tap kapatır.
  */
 export function PreferencePicker<T extends string>({
   visible,
@@ -31,107 +37,183 @@ export function PreferencePicker<T extends string>({
   selectedValue,
   onSelect,
   onClose,
+  description,
 }: PreferencePickerProps<T>) {
+  const { t } = useTranslation();
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  const reduceMotion = useReducedMotion();
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
+    <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
+      <View style={styles.root}>
         <Pressable
-          style={[styles.sheet, { backgroundColor: colors.surfaceContainerLowest }]}
-          onPress={(e) => e.stopPropagation()}
+          style={[StyleSheet.absoluteFill, styles.backdrop]}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.close')}
+          onPress={onClose}
+        />
+        <Animated.View
+          entering={reduceMotion ? undefined : SlideInDown.duration(240)}
+          style={[
+            styles.sheet,
+            {
+              backgroundColor: colors.surfaceContainerLowest,
+              paddingBottom: insets.bottom + spacing.xl,
+            },
+          ]}
         >
+          <View style={[styles.grabber, { backgroundColor: colors.surfaceContainerHighest }]} />
+
           <View style={styles.header}>
-            <Text variant="headlineSm">{title}</Text>
-            <Pressable accessibilityRole="button" hitSlop={8} onPress={onClose}>
-              <Icon name="x" size={22} color={colors.onSurfaceVariant} strokeWidth={2} />
+            <Text variant="headlineMd" accessibilityRole="header" style={styles.title} numberOfLines={2}>
+              {title}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('common.close')}
+              hitSlop={4}
+              onPress={onClose}
+              style={({ pressed }) => [
+                styles.close,
+                { backgroundColor: colors.surfaceContainer },
+                pressed && styles.pressed,
+              ]}
+            >
+              <Icon name="x" size={20} color={colors.onSurface} strokeWidth={1.9} />
             </Pressable>
           </View>
 
-          <View style={styles.options}>
-            {options.map((opt) => {
-              const active = opt.value === selectedValue;
-              return (
-                <Pressable
-                  key={opt.value}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: active }}
-                  onPress={() => {
-                    onSelect(opt.value);
-                    onClose();
-                  }}
-                  style={({ pressed }) => [
-                    styles.option,
-                    {
-                      backgroundColor: active
-                        ? colors.primaryContainer
-                        : pressed
-                          ? colors.surfaceContainer
-                          : colors.surfaceContainerLow,
-                      borderColor: active ? colors.primary : colors.outlineVariant,
-                    },
-                  ]}
-                >
-                  <View style={styles.optionText}>
-                    <Text variant="bodyMd" color={active ? 'onPrimaryContainer' : 'onSurface'}>
-                      {opt.label}
-                    </Text>
-                    {opt.helperText ? (
-                      <Text
-                        variant="labelSm"
-                        color={active ? 'onPrimaryContainer' : 'onSurfaceVariant'}
-                      >
-                        {opt.helperText}
-                      </Text>
+          {description ? (
+            <Text variant="labelMd" color="onSurfaceVariant" style={styles.description}>
+              {description}
+            </Text>
+          ) : null}
+
+          <ScrollView bounces={false} showsVerticalScrollIndicator={false} style={styles.scroll}>
+            <View style={[styles.group, { backgroundColor: colors.background }]}>
+              {options.map((opt, i) => {
+                const active = opt.value === selectedValue;
+                return (
+                  <View key={opt.value}>
+                    {i > 0 ? (
+                      <View style={[styles.divider, { backgroundColor: colors.outlineVariant }]} />
                     ) : null}
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: active }}
+                      onPress={() => {
+                        onSelect(opt.value);
+                        onClose();
+                      }}
+                      style={({ pressed }) => [
+                        styles.option,
+                        pressed && { backgroundColor: colors.surfaceContainer },
+                      ]}
+                    >
+                      <View style={styles.optionText}>
+                        <Text variant="bodyLg" style={active ? styles.labelActive : styles.label}>
+                          {opt.label}
+                        </Text>
+                        {opt.helperText ? (
+                          <Text variant="labelSm" color="onSurfaceVariant">
+                            {opt.helperText}
+                          </Text>
+                        ) : null}
+                      </View>
+                      {active ? (
+                        <Icon name="check" size={20} color={colors.onSurface} strokeWidth={2.5} />
+                      ) : null}
+                    </Pressable>
                   </View>
-                  {active ? (
-                    <Icon name="check" size={20} color={colors.onPrimaryContainer} strokeWidth={2.5} />
-                  ) : null}
-                </Pressable>
-              );
-            })}
-          </View>
-        </Pressable>
-      </Pressable>
+                );
+              })}
+            </View>
+          </ScrollView>
+        </Animated.View>
+      </View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
+  root: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
     justifyContent: 'flex-end',
   },
+  backdrop: {
+    backgroundColor: 'rgba(15,16,18,0.55)',
+  },
   sheet: {
-    borderTopLeftRadius: radii.xl,
-    borderTopRightRadius: radii.xl,
-    padding: spacing.stackMd,
-    paddingBottom: spacing.stackLg,
-    gap: spacing.lg,
+    maxHeight: '88%',
+    width: '100%',
+    maxWidth: 600,
+    alignSelf: 'center',
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    paddingTop: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    gap: 14,
+  },
+  grabber: {
+    width: 36,
+    height: 5,
+    borderRadius: 3,
+    alignSelf: 'center',
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-  },
-  options: {
     gap: spacing.md,
+    paddingTop: spacing.xs,
+    paddingHorizontal: spacing.xs,
+  },
+  title: { flex: 1 },
+  close: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pressed: { opacity: 0.7 },
+  description: {
+    fontFamily: 'Geist_400Regular',
+    fontWeight: '400',
+    paddingHorizontal: spacing.xs,
+  },
+  scroll: { flexGrow: 0 },
+  group: {
+    borderRadius: 18,
+    overflow: 'hidden',
+  },
+  divider: {
+    height: StyleSheet.hairlineWidth,
+    marginLeft: spacing.lg,
   },
   option: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    minHeight: 56,
+    minHeight: 60,
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    borderRadius: radii.lg,
-    borderWidth: 1,
+    paddingVertical: spacing.sm,
     gap: spacing.md,
   },
   optionText: {
     flex: 1,
-    gap: spacing.xs,
+    gap: 2,
+  },
+  label: {
+    fontFamily: 'Geist_500Medium',
+    fontWeight: '500',
+    fontSize: 16,
+    lineHeight: 22,
+  },
+  labelActive: {
+    fontFamily: 'Geist_600SemiBold',
+    fontWeight: '600',
+    fontSize: 16,
+    lineHeight: 22,
   },
 });

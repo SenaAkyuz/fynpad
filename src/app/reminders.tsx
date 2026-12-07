@@ -1,20 +1,17 @@
-import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { SettingsSection } from '@/components/settings/SettingsSection';
 import { SettingsToggle } from '@/components/settings/SettingsToggle';
 import { Icon } from '@/components/ui/Icon';
 import { Screen } from '@/components/ui/Screen';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Text } from '@/components/ui/Text';
-import {
-  cancelDailyExpenseReminders,
-  scheduleDailyExpenseReminders,
-} from '@/lib/notifications';
+import { cancelDailyExpenseReminders, scheduleDailyExpenseReminders } from '@/lib/notifications';
 import { useAppStore } from '@/stores/useAppStore';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useToastStore } from '@/stores/useToastStore';
-import { spacing } from '@/theme/tokens';
+import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 /**
@@ -25,7 +22,6 @@ import { useTheme } from '@/theme/useTheme';
 export default function RemindersScreen() {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const router = useRouter();
 
   const enabled = useAppStore((s) => s.dailyExpenseRemindersEnabled);
   const setEnabled = useAppStore((s) => s.setDailyExpenseRemindersEnabled);
@@ -54,53 +50,49 @@ export default function RemindersScreen() {
 
   return (
     <Screen edges={['top', 'bottom']}>
-      <View style={styles.header}>
-        <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.back()}>
-          <Icon name="chevron-left" size={26} color={colors.primary} strokeWidth={2} />
-        </Pressable>
-        <Text variant="headlineMd">{t('reminders.title')}</Text>
-        <View style={styles.headerSpacer} />
-      </View>
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        <ScreenHeader title={t('reminders.title')} />
 
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={[styles.iconBadge, { backgroundColor: colors.primaryContainer }]}>
-          <Icon name="bell" size={28} color={colors.onPrimaryContainer} strokeWidth={2} />
+        <View style={styles.content}>
+          <View style={[styles.introCard, { backgroundColor: colors.surfaceContainerLowest }]}>
+            <View style={[styles.iconBadge, { backgroundColor: colors.accent }]}>
+              <Icon name="bell" size={28} color={colors.onAccent} strokeWidth={2} />
+            </View>
+            <Text variant="bodyLg" style={styles.intro}>
+              {t('reminders.intro')}
+            </Text>
+          </View>
+
+          <SettingsSection>
+            <SettingsToggle
+              icon="bell"
+              label={t('reminders.toggleLabel')}
+              value={enabled}
+              onValueChange={onToggle}
+              hint={t('reminders.toggleHint')}
+            />
+          </SettingsSection>
         </View>
-
-        <Text variant="bodyLg" color="onSurfaceVariant" style={styles.intro}>
-          {t('reminders.intro')}
-        </Text>
-
-        <SettingsSection>
-          <SettingsToggle
-            icon="bell"
-            label={t('reminders.toggleLabel')}
-            value={enabled}
-            onValueChange={onToggle}
-            hint={t('reminders.toggleHint')}
-          />
-        </SettingsSection>
       </ScrollView>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.containerMargin,
-    paddingVertical: spacing.md,
-  },
-  headerSpacer: {
-    width: 26,
+  scroll: {
+    paddingBottom: spacing.stackLg,
   },
   content: {
-    paddingHorizontal: spacing.containerMargin,
-    paddingTop: spacing.stackMd,
-    paddingBottom: spacing.stackLg,
-    gap: spacing.stackMd,
+    paddingHorizontal: spacing.containerMargin - 4,
+    paddingTop: spacing.md,
+    gap: 22,
+  },
+  introCard: {
+    alignItems: 'center',
+    gap: 18,
+    paddingVertical: 28,
+    paddingHorizontal: spacing.lg + 4,
+    borderRadius: radii.xl,
   },
   iconBadge: {
     width: 72,
@@ -108,10 +100,10 @@ const styles = StyleSheet.create({
     borderRadius: 36,
     alignItems: 'center',
     justifyContent: 'center',
-    alignSelf: 'center',
-    marginTop: spacing.md,
   },
   intro: {
     textAlign: 'center',
+    fontSize: 16,
+    lineHeight: 24,
   },
 });
