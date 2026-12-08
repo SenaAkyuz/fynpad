@@ -201,7 +201,9 @@
       "thisYear": "This year",
       "last30days": "Last 30 days",
       "currency": "Currency",
-      "allCurrencies": "All currencies"
+      "allCurrencies": "All currencies",
+      "account": "Account",
+      "allAccounts": "All accounts"
     },
     "empty": "No transactions match these filters",
     "clearFilters": "Clear filters",

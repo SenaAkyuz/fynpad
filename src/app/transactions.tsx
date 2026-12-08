@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, SectionList, StyleSheet, View } from 'react-native';
 
+import { accountName } from '@/components/accounts/accountMeta';
 import { AdBannerInline } from '@/components/ads/AdBanner';
 import { DAY_CARD_RADIUS, DayHeader, RowDivider } from '@/components/dashboard/TransactionDayGroup';
 import { TransactionItem } from '@/components/dashboard/TransactionItem';
@@ -15,8 +16,10 @@ import { Screen } from '@/components/ui/Screen';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Text } from '@/components/ui/Text';
+import { useAccounts } from '@/hooks/useAccounts';
 import { useCategories } from '@/hooks/useCategories';
 import { useTransactions } from '@/hooks/useTransactions';
+import { filterTransactionsByAccount, sortAccounts } from '@/lib/accounts';
 import { distinctCurrencies } from '@/lib/currencyScope';
 import { formatMonthYear, toISODate } from '@/lib/format';
 import { useAppStore } from '@/stores/useAppStore';
@@ -30,6 +33,8 @@ type CurrencyFilter = 'all' | Currency;
 
 /** Filtrenin başlangıç değeri yokken kategori seçici için "hepsi" sentinel'i. */
 const ALL_CATEGORIES = 'all';
+/** Hesap filtresi için "hepsi" sentinel'i. */
+const ALL_ACCOUNTS = 'all';
 /** Para birimi filtresi için "hepsi" sentinel'i. Liste toplama yapmadığı için "Tümü" güvenli. */
 const ALL_CURRENCIES = 'all';
 
@@ -61,6 +66,7 @@ export default function TransactionsScreen() {
 
   const { data: transactions = [] } = useTransactions();
   const { data: categories = [] } = useCategories();
+  const { data: accounts = [] } = useAccounts();
 
   const [kindFilter, setKindFilter] = useState<KindFilter>('all');
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
@@ -69,6 +75,8 @@ export default function TransactionsScreen() {
   const [categoryPickerOpen, setCategoryPickerOpen] = useState(false);
   const [datePickerOpen, setDatePickerOpen] = useState(false);
   const [currencyPickerOpen, setCurrencyPickerOpen] = useState(false);
+  const [accountFilter, setAccountFilter] = useState<string | null>(null);
+  const [accountPickerOpen, setAccountPickerOpen] = useState(false);
 
   const categoryById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
 
@@ -76,6 +84,10 @@ export default function TransactionsScreen() {
   // seçiciyle aynı koşul). Tek para birimi kullananın filtre şeridi eskisi gibi kalır.
   const currencies = useMemo(() => distinctCurrencies(transactions), [transactions]);
   const showCurrencyFilter = currencies.length >= 2;
+  // Hesap filtresi yalnızca birden fazla hesap varsa (arşivlenenler dahil; geçmiş aranabilsin).
+  const sortedAccounts = useMemo(() => sortAccounts(accounts), [accounts]);
+  const showAccountFilter = sortedAccounts.length >= 2;
+  const filterAccount = sortedAccounts.find((a) => a.id === accountFilter) ?? null;
 
   const filtered = useMemo(() => {
     let result = transactions;
@@ -92,8 +104,11 @@ export default function TransactionsScreen() {
     if (currencyFilter !== 'all') {
       result = result.filter((tx) => tx.currency === currencyFilter);
     }
+    if (filterAccount) {
+      result = filterTransactionsByAccount(result, filterAccount);
+    }
     return [...result].sort((a, b) => b.date.localeCompare(a.date));
-  }, [transactions, kindFilter, categoryFilter, dateRange, currencyFilter]);
+  }, [transactions, kindFilter, categoryFilter, dateRange, currencyFilter, filterAccount]);
 
   // filtered date desc sıralı → gün anahtarları da desc gelir, gün içi sıra korunur.
   // Her gün bir SectionList bölümü (sanallaştırma korunur); ayın ilk görünen gününe ay başlığı.
@@ -150,6 +165,14 @@ export default function TransactionsScreen() {
     ...currencies.map((c) => ({ value: c, label: c })),
   ];
 
+  const accountOptions = [
+    { value: ALL_ACCOUNTS, label: t('transactions.filters.allAccounts') },
+    ...sortedAccounts.map((a) => ({ value: a.id, label: `${accountName(a, t)}, ${a.currency}` })),
+  ];
+  const accountChipLabel = filterAccount
+    ? accountName(filterAccount, t)
+    : t('transactions.filters.account');
+
   const categoryChipLabel = categoryFilter
     ? t(categoryById.get(categoryFilter)?.name ?? 'transactions.filters.category')
     : t('transactions.filters.allCategories');
@@ -162,6 +185,7 @@ export default function TransactionsScreen() {
     setCategoryFilter(null);
     setDateRange('all');
     setCurrencyFilter('all');
+    setAccountFilter(null);
   };
 
   return (
@@ -193,6 +217,13 @@ export default function TransactionsScreen() {
             active={dateRange !== 'all'}
             onPress={() => setDatePickerOpen(true)}
           />
+          {showAccountFilter ? (
+            <FilterChip
+              label={accountChipLabel}
+              active={filterAccount !== null}
+              onPress={() => setAccountPickerOpen(true)}
+            />
+          ) : null}
           {showCurrencyFilter ? (
             <FilterChip
               label={currencyChipLabel}
@@ -295,6 +326,14 @@ export default function TransactionsScreen() {
         selectedValue={currencyFilter}
         onSelect={(v) => setCurrencyFilter(v as CurrencyFilter)}
         onClose={() => setCurrencyPickerOpen(false)}
+      />
+      <PreferencePicker
+        visible={accountPickerOpen}
+        title={t('transactions.filters.account')}
+        options={accountOptions}
+        selectedValue={accountFilter ?? ALL_ACCOUNTS}
+        onSelect={(v) => setAccountFilter(v === ALL_ACCOUNTS ? null : v)}
+        onClose={() => setAccountPickerOpen(false)}
       />
     </Screen>
   );

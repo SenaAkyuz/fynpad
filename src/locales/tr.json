@@ -201,7 +201,9 @@
       "thisYear": "Bu yıl",
       "last30days": "Son 30 gün",
       "currency": "Para birimi",
-      "allCurrencies": "Tüm para birimleri"
+      "allCurrencies": "Tüm para birimleri",
+      "account": "Hesap",
+      "allAccounts": "Tüm hesaplar"
     },
     "empty": "Bu filtrelerle eşleşen işlem yok",
     "clearFilters": "Filtreleri temizle",

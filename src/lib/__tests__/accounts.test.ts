@@ -3,6 +3,7 @@ import {
   computeAccountBalances,
   createTransfer,
   creditCardSummary,
+  filterTransactionsByAccount,
   totalsByCurrency,
 } from '@/lib/accounts';
 import { fromCents, sumCents, toCents } from '@/lib/money';
@@ -169,6 +170,35 @@ describe('transferler gelir/gider değildir', () => {
     expect(getTotals(txs, 'TRY')).toEqual(before);
     expect(before.net).toBeCloseTo(749.75, 10);
     expect(balances.get('a')!.balanceCents + balances.get('b')!.balanceCents).toBe(74975);
+  });
+});
+
+describe('filterTransactionsByAccount', () => {
+  const main = account({ id: 'main', isDefault: true });
+  const card = account({ id: 'card', type: 'credit_card' });
+  const eurMain = account({ id: 'eur', currency: 'EUR', isDefault: true });
+  const list = [
+    tx({ id: 'a', accountId: 'main', amount: 10 }),
+    tx({ id: 'b', accountId: null, amount: 20 }), // eski/çevrimdışı → TRY varsayılanı
+    tx({ id: 'c', accountId: 'card', amount: 30 }),
+    tx({ id: 'd', accountId: null, currency: 'EUR', amount: 5 }),
+  ];
+
+  it('hesabı boş işlemleri para biriminin varsayılan hesabına sayar', () => {
+    expect(filterTransactionsByAccount(list, main).map((t) => t.id)).toEqual(['a', 'b']);
+    expect(filterTransactionsByAccount(list, eurMain).map((t) => t.id)).toEqual(['d']);
+  });
+
+  it('varsayılan olmayan hesap yalnızca kendi işlemlerini görür', () => {
+    expect(filterTransactionsByAccount(list, card).map((t) => t.id)).toEqual(['c']);
+  });
+
+  it('süzülen liste hesap bakiyesiyle tutarlıdır', () => {
+    const balances = computeAccountBalances([main, card, eurMain], list, []);
+    for (const acc of [main, card, eurMain]) {
+      const cents = sumCents(filterTransactionsByAccount(list, acc).map((t) => -t.amount));
+      expect(balances.get(acc.id)?.balanceCents).toBe(cents);
+    }
   });
 });
 

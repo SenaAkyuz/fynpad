@@ -312,6 +312,22 @@ export function computeAccountBalances(
   return result;
 }
 
+/**
+ * İşlem listesini bir hesaba göre süzer. Hesabı boş (çevrimdışı / eski kayıt) işlemler o para
+ * birimindeki varsayılan hesaba aittir — computeAccountBalances ile aynı kural, böylece
+ * filtrelenen liste hesabın bakiyesiyle tutarlıdır.
+ */
+export function filterTransactionsByAccount<T extends Pick<Transaction, 'accountId' | 'currency'>>(
+  transactions: readonly T[],
+  account: Pick<Account, 'id' | 'currency' | 'isDefault'>
+): T[] {
+  return transactions.filter((tx) =>
+    tx.accountId
+      ? tx.accountId === account.id
+      : account.isDefault && tx.currency === account.currency
+  );
+}
+
 export type CreditCardSummary = {
   /** Ödenmesi gereken borç (≥ 0). */
   debtCents: number;
