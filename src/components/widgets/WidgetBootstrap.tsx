@@ -4,11 +4,13 @@ import { Platform } from 'react-native';
 import { useReportingCurrency, usePlanningData, useSafeToSpend } from '@/hooks/usePlanning';
 import { formatCurrency, toISODate } from '@/lib/format';
 import { fromCents, toCents } from '@/lib/money';
+import { useEntitlement } from '@/lib/entitlements';
 import { buildWidgetSnapshot } from '@/lib/widgetData';
 import { saveWidgetSnapshot } from '@/lib/widgetStore';
 import { widgetTexts } from '@/lib/widgetTexts';
 import { useAppStore } from '@/stores/useAppStore';
 import { useLockStore } from '@/stores/useLockStore';
+import { usePremiumStore } from '@/stores/usePremiumStore';
 
 /**
  * Oturum açıkken ana ekran widget özetini günceller (veri, dil veya kilit ayarı değişince).
@@ -23,6 +25,8 @@ function WidgetSync() {
   const locale = useAppStore((s) => s.locale);
   const lockEnabled = useLockStore((s) => s.lockEnabled);
   const lockReady = useLockStore((s) => s.initialized);
+  const premiumReady = usePremiumStore((s) => s.hydrated);
+  const premium = useEntitlement('widgets.home');
   const currency = useReportingCurrency();
   const { transactions, isLoading } = usePlanningData();
   const { value: safe } = useSafeToSpend(currency);
@@ -38,12 +42,13 @@ function WidgetSync() {
 
   useEffect(() => {
     // Kilit durumu okunmadan yazma: kilitliyken tutar bir an bile diske düşmesin.
-    if (!lockReady || isLoading) return;
+    if (!lockReady || !premiumReady || isLoading) return;
     const timer = setTimeout(() => {
       void saveWidgetSnapshot(
         buildWidgetSnapshot({
           signedIn: true,
           lockEnabled,
+          premium,
           todayLeftCents: safe ? safe.todayLeftCents : null,
           spentTodayCents,
           format: (c) => formatCurrency(fromCents(c), currency, locale),
@@ -52,7 +57,17 @@ function WidgetSync() {
       ).catch(() => {});
     }, 800);
     return () => clearTimeout(timer);
-  }, [lockReady, isLoading, lockEnabled, safe, spentTodayCents, currency, locale]);
+  }, [
+    lockReady,
+    premiumReady,
+    premium,
+    isLoading,
+    lockEnabled,
+    safe,
+    spentTodayCents,
+    currency,
+    locale,
+  ]);
 
   return null;
 }

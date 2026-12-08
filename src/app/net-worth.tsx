@@ -26,6 +26,8 @@ import { useAppStore } from '@/stores/useAppStore';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Currency, Locale } from '@/types';
+import { PremiumLockedPanel, useRequirePremium } from '@/components/premium/PremiumGate';
+import { useEntitlement } from '@/lib/entitlements';
 
 const MONTHS = 6;
 
@@ -51,8 +53,12 @@ export default function NetWorthScreen() {
   const multi = currencies.length > 1;
   // ALL: tüm para birimleri raporlama para biriminde, güncel ECB kuruyla yaklaşık toplam.
   const [picked, setPicked] = useState<Currency | 'ALL' | null>(null);
-  const all = picked === 'ALL' && multi;
-  const fx = useFxRates(multi);
+  // Premium: kurla çevrilmiş toplam ve 6 aylık geçmiş grafiği.
+  const fxAllowed = useEntitlement('fx.convertedTotals');
+  const historyAllowed = useEntitlement('finance.netWorthHistory');
+  const requireFx = useRequirePremium('fx.convertedTotals');
+  const all = picked === 'ALL' && multi && fxAllowed;
+  const fx = useFxRates(multi && fxAllowed);
   const currency: Currency = all
     ? reporting
     : picked && picked !== 'ALL' && currencies.includes(picked)
@@ -96,7 +102,9 @@ export default function NetWorthScreen() {
                 tone="filled"
                 label={t('netWorth.allIn', { currency: reporting })}
                 selected={all}
-                onPress={() => setPicked('ALL')}
+                onPress={() => {
+                  if (requireFx()) setPicked('ALL');
+                }}
               />
               {currencies.map((c) => (
                 <Chip
@@ -152,7 +160,11 @@ export default function NetWorthScreen() {
                 </Text>
               ) : null}
 
-              <HistoryChart points={history} currency={currency} locale={locale} />
+              {historyAllowed ? (
+                <HistoryChart points={history} currency={currency} locale={locale} />
+              ) : (
+                <PremiumLockedPanel feature="finance.netWorthHistory" />
+              )}
 
               <ListGroup title={t('netWorth.assets')} titleVariant="small">
                 <ValueRow

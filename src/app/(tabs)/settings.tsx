@@ -31,6 +31,7 @@ import { getTone } from '@/theme/tones';
 import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Currency } from '@/types';
+import { useIsPremium } from '@/stores/usePremiumStore';
 
 type PickerKind = 'language' | 'currency' | 'theme' | null;
 
@@ -43,6 +44,7 @@ export default function SettingsScreen() {
   const { t } = useTranslation();
   const { mode, setMode, resolved } = useTheme();
   const router = useRouter();
+  const premium = useIsPremium();
   const dark = resolved === 'dark';
 
   const locale = useAppStore((s) => s.locale);
@@ -345,6 +347,15 @@ export default function SettingsScreen() {
       </SettingsSection>
 
       {/* Tercihler (dil / para birimi / tema) hero'daki hızlı kutulardan açılır; burada tekrar edilmez. */}
+      <SettingsSection>
+        <SettingsRow
+          icon="award"
+          label="MoneyPad Premium"
+          value={premium ? t('premium.active') : t('premium.seePlans')}
+          onPress={() => router.push('/premium')}
+        />
+      </SettingsSection>
+
       <SettingsSection title={t('settings.sections.about')}>
         <SettingsRow
           icon="shield"

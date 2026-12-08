@@ -51,6 +51,7 @@ import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Category } from '@/types';
 import type { Account } from '@/types/account';
+import { PremiumGate } from '@/components/premium/PremiumGate';
 
 type Loaded = { name: string; source: ImportSource; table: Table; headerRow: number };
 type ReviewRow = ImportRow & { hash: string; status: DuplicateStatus; categoryId: string };
@@ -70,7 +71,17 @@ const FILE_TYPES = [
  * önerisi) → içe aktar → 7 gün geri alınabilir. Dosya cihazda okunur; sunucuya yalnızca
  * seçilen satırlar gider.
  */
-export default function ImportScreen() {
+/** Premium aracı: abonelik yoksa bilgi kartı gösterilir (kayıtlara erişim etkilenmez). */
+export default function ImportScreenRoute() {
+  const { t } = useTranslation();
+  return (
+    <PremiumGate feature="import.files" title={t('import.title')}>
+      <ImportScreen />
+    </PremiumGate>
+  );
+}
+
+function ImportScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { colors } = useTheme();

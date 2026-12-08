@@ -1,47 +1,72 @@
+import { isPremiumNow, useIsPremium } from '@/stores/usePremiumStore';
+
 /**
- * Merkezi yetki (entitlement) noktası. İleride RevenueCat Premium yalnızca burada bağlanır;
- * ekranlar özellik anahtarıyla sorar, abonelik ayrıntısını bilmez.
+ * Merkezi yetki (entitlement) noktası. Ekranlar özellik anahtarıyla sorar; abonelik ayrıntısını
+ * (RevenueCat, entitlement "premium") bilmez.
  *
- * Şimdilik abonelik entegrasyonu YOK: tüm özellikler herkese açık. Premium adayı özellikler
- * `PREMIUM_CANDIDATES` ile işaretli (yalnızca belge amaçlı; davranışı değiştirmez).
+ * Kurallar:
+ *  - Yayınlanmış sürümdeki her özellik ve temel finans araçları ÜCRETSİZ kalır (eski
+ *    kullanıcıların hakları korunur).
+ *  - Abonelik bitince kayıt silinmez, verilere erişim engellenmez; yalnızca aşağıdaki Premium
+ *    araçlarına yeni giriş kapanır.
  */
 export type Feature =
+  // Ücretsiz
   | 'planning.safeToSpend'
-  | 'planning.calendar'
-  | 'planning.paymentReminders'
-  | 'planning.summaries'
   | 'goals.contributionHistory'
   | 'cards.statements'
   | 'finance.installments'
   | 'finance.debts'
+  | 'capture.text'
+  // Premium
+  | 'planning.calendar'
+  | 'planning.summaries'
+  | 'planning.paymentReminders'
   | 'finance.netWorthHistory'
   | 'fx.convertedTotals'
+  | 'import.files'
   | 'capture.receiptOcr'
   | 'capture.voice'
   | 'widgets.home';
 
-/**
- * İleride Premium'a bağlanması düşünülenler (onaylı planlar: takvim, özetler, hatırlatıcılar;
- * Paket 3: taksit, borç/alacak, net varlık geçmişi; Paket 4: kurla çevrilmiş toplamlar, fiş/ses ile ekleme, widget). Şimdilik hiçbiri kilitli değil.
- */
-export const PREMIUM_CANDIDATES: readonly Feature[] = [
+export const PREMIUM_FEATURES: readonly Feature[] = [
   'planning.calendar',
   'planning.summaries',
   'planning.paymentReminders',
-  'finance.installments',
-  'finance.debts',
   'finance.netWorthHistory',
   'fx.convertedTotals',
+  'import.files',
   'capture.receiptOcr',
   'capture.voice',
   'widgets.home',
 ];
 
-export function hasEntitlement(_feature: Feature): boolean {
-  return true;
+/**
+ * Yalnızca geliştirme: RevenueCat anahtarı/yerel modülü olmayan dev istemcisinde Premium
+ * araçlarını denemek için `.env` → EXPO_PUBLIC_PREMIUM_DEV_UNLOCK=1. Production'da etkisizdir.
+ */
+const DEV_UNLOCK = __DEV__ && process.env.EXPO_PUBLIC_PREMIUM_DEV_UNLOCK === '1';
+
+export function isPremiumFeature(feature: Feature): boolean {
+  return PREMIUM_FEATURES.includes(feature);
 }
 
-/** React tarafı: ileride RevenueCat müşteri bilgisi değişince yeniden render edecek kanca. */
+/** Saf karar (test edilebilir). */
+export function canUse(feature: Feature, premium: boolean): boolean {
+  return !isPremiumFeature(feature) || premium || DEV_UNLOCK;
+}
+
+/** React dışı (hatırlatıcı kurulumu, widget, reklam). */
+export function hasEntitlement(feature: Feature): boolean {
+  return canUse(feature, isPremiumNow());
+}
+
+/** React: abonelik değişince yeniden çizer. */
 export function useEntitlement(feature: Feature): boolean {
-  return hasEntitlement(feature);
+  return canUse(feature, useIsPremium());
+}
+
+/** Premium: tamamen reklamsız. */
+export function adsDisabledByPremium(): boolean {
+  return isPremiumNow();
 }

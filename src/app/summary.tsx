@@ -29,6 +29,7 @@ import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Account } from '@/types/account';
 import type { Currency, Locale } from '@/types';
+import { PremiumGate } from '@/components/premium/PremiumGate';
 
 const TOP_CATEGORIES = 5;
 
@@ -36,7 +37,17 @@ const TOP_CATEGORIES = 5;
  * Haftalık / aylık finansal özet. Para birimi başına ayrı (asla toplanmaz); transferler
  * gelir/gider değildir, yalnızca sayısı bilgi olarak gösterilir. Önceki döneme göre değişim.
  */
-export default function SummaryScreen() {
+/** Premium aracı: abonelik yoksa bilgi kartı gösterilir (kayıtlara erişim etkilenmez). */
+export default function SummaryScreenRoute() {
+  const { t } = useTranslation();
+  return (
+    <PremiumGate feature="planning.summaries" title={t('summary.title')}>
+      <SummaryScreen />
+    </PremiumGate>
+  );
+}
+
+function SummaryScreen() {
   const params = useLocalSearchParams<{ period?: string }>();
   const { t } = useTranslation();
   const { colors } = useTheme();

@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { AD_UNIT_IDS } from '@/lib/ads';
 import { useAppStore } from '@/stores/useAppStore';
+import { useIsPremium } from '@/stores/usePremiumStore';
 
 /** Ardışık kaç hatadan sonra banner tamamen gizlenir. */
 const MAX_RETRIES = 3;
@@ -56,6 +57,8 @@ function AdBannerInner() {
   // UMP consent kapısı: canRequestAds true olup SDK init edilene kadar (bkz. _layout.tsx +
   // lib/adsConsent.ts) banner HİÇ render edilmez → consent tamamlanmadan reklam isteği çıkmaz.
   const adsAllowed = useAppStore((s) => s.adsAllowed);
+  // Premium: tamamen reklamsız.
+  const premium = useIsPremium();
   // BannerAd'in load() metodu yok — yeni istek ancak remount ile tetiklenir. Bu yüzden key
   // olarak yalnızca ARTAN bir sayaç kullanılır; sıfırlanırsa remount döngüsü oluşur.
   const [retryKey, setRetryKey] = useState(0);
@@ -73,7 +76,7 @@ function AdBannerInner() {
   }, []);
 
   // Birim ID'si boşsa (ör. iOS birimleri henüz girilmedi) bu platformda banner kapalı.
-  if (Platform.OS === 'web' || gaveUp || !adsAllowed || !AD_UNIT_IDS.banner) {
+  if (Platform.OS === 'web' || gaveUp || !adsAllowed || premium || !AD_UNIT_IDS.banner) {
     return null;
   }
 

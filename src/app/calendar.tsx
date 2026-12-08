@@ -23,6 +23,7 @@ import { useAppStore } from '@/stores/useAppStore';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Locale, Transaction } from '@/types';
+import { PremiumGate } from '@/components/premium/PremiumGate';
 
 type DayMarks = { planned: boolean; income: boolean; actual: boolean };
 
@@ -39,7 +40,17 @@ function weekdayLabels(locale: Locale): string[] {
  * gelecek için planlı ödemeler (abonelik, tekrarlayan, kart son ödeme). Gün hücresinde tutar
  * gösterilmez: farklı para birimleri tek sayıda toplanamaz; yalnızca işaret noktaları var.
  */
-export default function CalendarScreen() {
+/** Premium aracı: abonelik yoksa bilgi kartı gösterilir (kayıtlara erişim etkilenmez). */
+export default function CalendarScreenRoute() {
+  const { t } = useTranslation();
+  return (
+    <PremiumGate feature="planning.calendar" title={t('calendar.title')}>
+      <CalendarScreen />
+    </PremiumGate>
+  );
+}
+
+function CalendarScreen() {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const router = useRouter();

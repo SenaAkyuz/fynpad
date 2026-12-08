@@ -14,7 +14,8 @@
     "errorRetry": "Try again",
     "back": "Back",
     "close": "Close",
-    "updateRequired": "This feature needs the latest version of the app."
+    "updateRequired": "This feature needs the latest version of the app.",
+    "retry": "Try again"
   },
   "period": {
     "goToCurrent": {
@@ -1432,6 +1433,135 @@
     "lockedBody": "App lock is on. Amounts are hidden.",
     "safeTitle": "Safe to spend today",
     "spentTitle": "Spent today",
-    "spentDetail": "Spent today {{amount}}"
+    "spentDetail": "Spent today {{amount}}",
+    "premiumTitle": "MoneyPad",
+    "premiumBody": "The widget is available with Premium"
+  },
+  "premium": {
+    "title": "MoneyPad Premium",
+    "headline": "Plan ahead, log faster, see clearly.",
+    "subhead": "Planning, quick capture and deeper insight tools. No ads.",
+    "seePlans": "See plans",
+    "groups": {
+      "plan": "Plan",
+      "capture": "Log faster",
+      "see": "See clearly"
+    },
+    "items": {
+      "calendar": {
+        "title": "Money calendar",
+        "body": "Planned payments, subscriptions and card due dates in one calendar"
+      },
+      "summaries": {
+        "title": "Weekly and monthly summaries",
+        "body": "See how much you spent and where, period by period"
+      },
+      "reminders": {
+        "title": "Payment reminders",
+        "body": "Bill, card due date and summary notifications"
+      },
+      "receipt": {
+        "title": "Add from a receipt",
+        "body": "Amount and date read from a photo, on your device"
+      },
+      "voice": {
+        "title": "Add by voice",
+        "body": "Say it and the form fills in; audio stays on your device"
+      },
+      "import": {
+        "title": "CSV/Excel import",
+        "body": "Bring in bank statements with duplicate checks"
+      },
+      "netWorth": {
+        "title": "Net worth history",
+        "body": "Your trend over the last 6 months"
+      },
+      "fx": {
+        "title": "Converted totals",
+        "body": "All currencies in one total at the ECB rate"
+      },
+      "widget": {
+        "title": "Home screen widget",
+        "body": "What you can spend today, at a glance"
+      }
+    },
+    "adFree": "All ads removed",
+    "freeStays": "Accounts, transfers, cards, installments, debts and typed entry stay free. If your subscription ends, your records are never deleted.",
+    "monthly": "Monthly",
+    "yearly": "Yearly",
+    "perMonth": "{{price}}/month",
+    "perYear": "{{price}}/year",
+    "perMonthEquiv": "Works out to {{price}} a month",
+    "trialPill": "{{count}}-day free trial",
+    "cta": "Get Premium",
+    "ctaTrial": "Start {{count}}-day free trial",
+    "disclosureTrial": "{{count}} days free, then {{price}}. Unless you cancel at least 24 hours before the trial ends, the subscription renews automatically each period and is charged to your store account. Cancel anytime in your store's subscription settings.",
+    "disclosure": "{{price}}. Unless you cancel, the subscription renews automatically each period and is charged to your store account. Cancel at least 24 hours before renewal in your store's subscription settings.",
+    "restore": "Restore purchases",
+    "restored": "Your Premium subscription has been restored.",
+    "restoreNone": "No active subscription was found for this account.",
+    "restoreFailed": "Couldn't restore right now. Check your connection and try again.",
+    "thanksTitle": "Premium is on",
+    "thanksBody": "Thank you. All Premium tools are unlocked and ads are gone.",
+    "pending": "Your payment is pending. Premium turns on automatically once it's approved.",
+    "purchaseFailed": "The purchase didn't go through. You weren't charged; you can try again.",
+    "unavailable": "Plans can't be loaded right now. Update the app or try again later.",
+    "loadFailed": "Couldn't load plans. Check your connection and try again.",
+    "active": "Premium active",
+    "activeNoDate": "Your Premium subscription is active.",
+    "renewsOn": "Your subscription renews on {{date}}.",
+    "endsOn": "Auto-renew is off. Premium stays on until {{date}}.",
+    "trialEnds": "Your free trial ends on {{date}}; the subscription starts unless you cancel.",
+    "manage": "Manage subscription",
+    "features": {
+      "planning": {
+        "calendar": {
+          "title": "The money calendar is Premium",
+          "body": "Get Premium to see planned payments, subscriptions and card due dates on a calendar."
+        },
+        "summaries": {
+          "title": "Summaries are Premium",
+          "body": "Weekly and monthly spending summaries come with Premium."
+        },
+        "paymentReminders": {
+          "title": "Payment reminders are Premium",
+          "body": "Bill, card due date and summary notifications come with Premium. The daily reminder stays free."
+        }
+      },
+      "finance": {
+        "netWorthHistory": {
+          "title": "Net worth history is Premium",
+          "body": "Get Premium to see your net worth trend over the last 6 months. Your current net worth is free."
+        }
+      },
+      "fx": {
+        "convertedTotals": {
+          "title": "Converted totals are Premium",
+          "body": "Get Premium to see all currencies in one total at the ECB rate."
+        }
+      },
+      "import": {
+        "files": {
+          "title": "Import is Premium",
+          "body": "Get Premium to import bank statements from CSV or Excel. Transactions you already imported stay in your account."
+        }
+      },
+      "capture": {
+        "receiptOcr": {
+          "title": "Receipt capture is Premium",
+          "body": "Get Premium to read the amount and date from a receipt photo, on your device."
+        },
+        "voice": {
+          "title": "Voice entry is Premium",
+          "body": "Get Premium to add transactions by voice. Typed entry is free."
+        }
+      },
+      "widgets": {
+        "home": {
+          "title": "The widget is Premium",
+          "body": "Get Premium to see what you can spend today on your home screen."
+        }
+      }
+    }
   }
 }

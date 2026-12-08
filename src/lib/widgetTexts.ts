@@ -8,6 +8,8 @@ export function widgetTexts(): WidgetTexts {
     signedOutBody: t('signedOutBody'),
     lockedTitle: t('lockedTitle'),
     lockedBody: t('lockedBody'),
+    premiumTitle: t('premiumTitle'),
+    premiumBody: t('premiumBody'),
     safeTitle: t('safeTitle'),
     spentTitle: t('spentTitle'),
     spentDetail: t('spentDetail'),

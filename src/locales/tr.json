@@ -14,7 +14,8 @@
     "errorRetry": "Tekrar dene",
     "back": "Geri",
     "close": "Kapat",
-    "updateRequired": "Bu özellik için uygulamanın son sürümü gerekiyor."
+    "updateRequired": "Bu özellik için uygulamanın son sürümü gerekiyor.",
+    "retry": "Tekrar dene"
   },
   "period": {
     "goToCurrent": {
@@ -1432,6 +1433,135 @@
     "lockedBody": "Uygulama kilidi açık. Tutarlar gizli.",
     "safeTitle": "Bugün harcayabileceğin",
     "spentTitle": "Bugün harcanan",
-    "spentDetail": "Bugün harcanan {{amount}}"
+    "spentDetail": "Bugün harcanan {{amount}}",
+    "premiumTitle": "MoneyPad",
+    "premiumBody": "Widget Premium ile kullanılabilir"
+  },
+  "premium": {
+    "title": "MoneyPad Premium",
+    "headline": "Paranı planla, hızlı kaydet, net gör.",
+    "subhead": "Planlama, hızlı kayıt ve gelişmiş görünüm araçları. Reklamsız.",
+    "seePlans": "Planları gör",
+    "groups": {
+      "plan": "Planla",
+      "capture": "Hızlı kaydet",
+      "see": "Net gör"
+    },
+    "items": {
+      "calendar": {
+        "title": "Finansal takvim",
+        "body": "Planlı ödemeler, abonelikler ve kart son ödemeleri tek takvimde"
+      },
+      "summaries": {
+        "title": "Haftalık ve aylık özet",
+        "body": "Ne kadar harcadığını ve nereye gittiğini dönem dönem gör"
+      },
+      "reminders": {
+        "title": "Ödeme hatırlatıcıları",
+        "body": "Fatura, kart son ödeme ve özet bildirimleri"
+      },
+      "receipt": {
+        "title": "Fişten ekle",
+        "body": "Fotoğraftan tutar ve tarih, cihazında okunur"
+      },
+      "voice": {
+        "title": "Sesle ekle",
+        "body": "Söyle, form dolsun; ses cihazdan çıkmaz"
+      },
+      "import": {
+        "title": "CSV/Excel içe aktar",
+        "body": "Banka dökümünü çift kayıt kontrolüyle aktar"
+      },
+      "netWorth": {
+        "title": "Net varlık geçmişi",
+        "body": "Son 6 ayın gidişatı"
+      },
+      "fx": {
+        "title": "Kurla toplam",
+        "body": "Tüm para birimleri ECB kuruyla tek toplamda"
+      },
+      "widget": {
+        "title": "Ana ekran widget'ı",
+        "body": "Bugün harcayabileceğin tutar, tek bakışta"
+      }
+    },
+    "adFree": "Tüm reklamlar kalkar",
+    "freeStays": "Hesaplar, transferler, kartlar, taksitler, borç/alacak ve yazarak ekleme ücretsiz kalır. Abonelik bitse de kayıtların silinmez.",
+    "monthly": "Aylık",
+    "yearly": "Yıllık",
+    "perMonth": "{{price}}/ay",
+    "perYear": "{{price}}/yıl",
+    "perMonthEquiv": "Aylık {{price}} karşılığı",
+    "trialPill": "{{count}} gün ücretsiz",
+    "cta": "Premium'a geç",
+    "ctaTrial": "{{count}} gün ücretsiz dene",
+    "disclosureTrial": "{{count}} gün ücretsiz, ardından {{price}}. Deneme bitmeden en az 24 saat önce iptal etmezsen abonelik her dönem otomatik yenilenir ve ücret mağaza hesabından alınır. İstediğin zaman mağaza abonelik ayarlarından iptal edebilirsin.",
+    "disclosure": "{{price}}. İptal etmezsen abonelik her dönem otomatik yenilenir ve ücret mağaza hesabından alınır. Yenilemeden en az 24 saat önce mağaza abonelik ayarlarından iptal edebilirsin.",
+    "restore": "Satın alımları geri yükle",
+    "restored": "Premium aboneliğin geri yüklendi.",
+    "restoreNone": "Bu hesapla ilişkili etkin bir abonelik bulunamadı.",
+    "restoreFailed": "Geri yükleme şu anda yapılamadı. Bağlantını kontrol edip tekrar dene.",
+    "thanksTitle": "Premium açık",
+    "thanksBody": "Teşekkürler. Tüm Premium araçları ve reklamsız kullanım açıldı.",
+    "pending": "Ödeme onay bekliyor. Onaylanınca Premium kendiliğinden açılır.",
+    "purchaseFailed": "Satın alma tamamlanamadı. Ücret alınmadı; tekrar deneyebilirsin.",
+    "unavailable": "Abonelik planları şu anda yüklenemiyor. Uygulamayı güncelledikten veya biraz sonra tekrar dene.",
+    "loadFailed": "Planlar yüklenemedi. Bağlantını kontrol edip tekrar dene.",
+    "active": "Premium aktif",
+    "activeNoDate": "Premium aboneliğin aktif.",
+    "renewsOn": "Aboneliğin {{date}} tarihinde yenilenecek.",
+    "endsOn": "Otomatik yenileme kapalı. Premium {{date}} tarihine kadar açık.",
+    "trialEnds": "Ücretsiz deneme {{date}} tarihinde bitiyor; iptal etmezsen abonelik başlar.",
+    "manage": "Aboneliği yönet",
+    "features": {
+      "planning": {
+        "calendar": {
+          "title": "Finansal takvim Premium'da",
+          "body": "Planlı ödemelerini, aboneliklerini ve kart son ödemelerini takvimde görmek için Premium'a geç."
+        },
+        "summaries": {
+          "title": "Özetler Premium'da",
+          "body": "Haftalık ve aylık harcama özetleri Premium ile açılır."
+        },
+        "paymentReminders": {
+          "title": "Ödeme hatırlatıcıları Premium'da",
+          "body": "Fatura, kart son ödeme ve özet bildirimleri Premium ile açılır. Günlük hatırlatma ücretsiz kalır."
+        }
+      },
+      "finance": {
+        "netWorthHistory": {
+          "title": "Net varlık geçmişi Premium'da",
+          "body": "Son 6 ayın net varlık gidişatını görmek için Premium'a geç. Güncel net varlığın ücretsiz."
+        }
+      },
+      "fx": {
+        "convertedTotals": {
+          "title": "Kurla toplam Premium'da",
+          "body": "Tüm para birimlerini ECB kuruyla tek toplamda görmek için Premium'a geç."
+        }
+      },
+      "import": {
+        "files": {
+          "title": "İçe aktarma Premium'da",
+          "body": "Banka dökümlerini CSV veya Excel'den aktarmak için Premium'a geç. Daha önce aktardığın işlemler hesabında kalır."
+        }
+      },
+      "capture": {
+        "receiptOcr": {
+          "title": "Fişten ekleme Premium'da",
+          "body": "Fiş fotoğrafından tutar ve tarihi cihazında okumak için Premium'a geç."
+        },
+        "voice": {
+          "title": "Sesle ekleme Premium'da",
+          "body": "Söyleyerek işlem eklemek için Premium'a geç. Yazarak ekleme ücretsiz."
+        }
+      },
+      "widgets": {
+        "home": {
+          "title": "Widget Premium'da",
+          "body": "Bugün harcayabileceğin tutarı ana ekranda görmek için Premium'a geç."
+        }
+      }
+    }
   }
 }

@@ -49,8 +49,9 @@ export const AD_UNIT_IDS = {
  * (herhangi bir format) en az MIN_INTERVAL geçmişse göster.
  * "İşlem" = işlem/hedef/abonelik kaydetme gibi kullanıcının bir görevi bitirdiği an.
  */
-export const INTERSTITIAL_TRANSACTION_THRESHOLD = 2; // her N işlemde bir
-export const INTERSTITIAL_MIN_INTERVAL_MS = 60 * 1000; // min 60 saniye
+// Seyrek: yalnızca Android, ücretsiz kullanıcı (bkz. adPolicy.ts).
+export const INTERSTITIAL_TRANSACTION_THRESHOLD = 6; // her N işlemde bir (eskiden 2)
+export const INTERSTITIAL_MIN_INTERVAL_MS = 15 * 60 * 1000; // min 15 dakika (eskiden 60 sn)
 
 /** Rewarded: izlenen bir reklam export'u kaç ms boyunca açık tutar (CSV + PDF için tek video). */
 export const EXPORT_UNLOCK_MS = 30 * 60 * 1000;

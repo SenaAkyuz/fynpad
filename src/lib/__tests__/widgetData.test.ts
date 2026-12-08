@@ -5,6 +5,8 @@ const texts: WidgetTexts = {
   signedOutBody: 'Giriş yap',
   lockedTitle: 'MoneyPad',
   lockedBody: 'Tutarlar gizli',
+  premiumTitle: 'MoneyPad',
+  premiumBody: 'Widget Premium ile',
   safeTitle: 'Bugün harcayabileceğin',
   spentTitle: 'Bugün harcanan',
   spentDetail: 'Bugün harcanan {{amount}}',
@@ -12,6 +14,7 @@ const texts: WidgetTexts = {
 const base = {
   signedIn: true,
   lockEnabled: false,
+  premium: true,
   todayLeftCents: 12345,
   spentTodayCents: 5000,
   format: (c: number) => `₺${(c / 100).toFixed(2)}`,
@@ -23,6 +26,12 @@ describe('buildWidgetSnapshot', () => {
     const s = buildWidgetSnapshot({ ...base, lockEnabled: true });
     expect(s).toEqual({ v: 1, state: 'locked', title: 'MoneyPad', body: 'Tutarlar gizli' });
     expect(JSON.stringify(s)).not.toMatch(/₺|123|50/);
+  });
+  it('Premium yoksa tutar yok; kilit önceliklidir', () => {
+    const s = buildWidgetSnapshot({ ...base, premium: false });
+    expect(s).toEqual({ v: 1, state: 'premium', title: 'MoneyPad', body: 'Widget Premium ile' });
+    expect(buildWidgetSnapshot({ ...base, premium: false, lockEnabled: true }).state).toBe('locked');
+    expect(parseWidgetSnapshot(JSON.stringify(s))).toEqual(s);
   });
   it('oturum yoksa tutar yok', () => {
     expect(buildWidgetSnapshot({ ...base, signedIn: false }).state).toBe('signedOut');

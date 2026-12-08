@@ -59,6 +59,7 @@ import { useNetworkStore } from '@/stores/useNetworkStore';
 import type { CategoryKind, Currency, Locale } from '@/types';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+import { useRequirePremium } from '@/components/premium/PremiumGate';
 
 /** Başarılı kayıttan sonra kısa onay ekranı süresi (ms). */
 const SUCCESS_HOLD_MS = 900;
@@ -437,6 +438,8 @@ export default function QuickAddScreen() {
 
   // Fiş tarama: fotoğraf cihazda okunur (ML Kit / Vision), yalnızca form ön doldurulur.
   const [scanning, setScanning] = useState(false);
+  const requireReceipt = useRequirePremium('capture.receiptOcr');
+  const requireVoice = useRequirePremium('capture.voice');
   const runScan = async (source: ReceiptSource) => {
     setScanning(true);
     try {
@@ -471,6 +474,7 @@ export default function QuickAddScreen() {
       stopListening();
       return;
     }
+    if (!requireVoice()) return;
     setListening(true);
     setLiveText('');
     try {
@@ -500,6 +504,7 @@ export default function QuickAddScreen() {
   };
 
   const scanReceipt = () =>
+    requireReceipt() &&
     Alert.alert(t('quickAdd.receiptTitle'), t('quickAdd.receiptBody'), [
       { text: t('quickAdd.receiptCamera'), onPress: () => void runScan('camera') },
       { text: t('quickAdd.receiptLibrary'), onPress: () => void runScan('library') },

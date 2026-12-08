@@ -9,6 +9,8 @@
 export type WidgetSnapshot =
   | { v: 1; state: 'signedOut'; title: string; body: string }
   | { v: 1; state: 'locked'; title: string; body: string }
+  /** Widget Premium aracıdır; abonelik yoksa tutar göstermez. */
+  | { v: 1; state: 'premium'; title: string; body: string }
   | {
       v: 1;
       state: 'ready';
@@ -27,6 +29,8 @@ export type WidgetTexts = {
   signedOutBody: string;
   lockedTitle: string;
   lockedBody: string;
+  premiumTitle: string;
+  premiumBody: string;
   safeTitle: string;
   spentTitle: string;
   /** "{{amount}}" yer tutuculu. */
@@ -36,6 +40,8 @@ export type WidgetTexts = {
 export function buildWidgetSnapshot(input: {
   signedIn: boolean;
   lockEnabled: boolean;
+  /** Widget Premium hakkı. */
+  premium: boolean;
   /** Bugün kalan harcanabilir (kuruş); bütçe/gelir yoksa null. */
   todayLeftCents: number | null;
   /** Bugünkü toplam gider (kuruş), raporlama para biriminde. */
@@ -49,6 +55,9 @@ export function buildWidgetSnapshot(input: {
   }
   if (input.lockEnabled) {
     return { v: 1, state: 'locked', title: x.lockedTitle, body: x.lockedBody };
+  }
+  if (!input.premium) {
+    return { v: 1, state: 'premium', title: x.premiumTitle, body: x.premiumBody };
   }
   const spent = input.format(input.spentTodayCents);
   if (input.todayLeftCents == null) {
@@ -80,7 +89,7 @@ export function parseWidgetSnapshot(raw: string | null): WidgetSnapshot | null {
     if (s.state === 'ready') {
       return typeof s.amount === 'string' ? (s as WidgetSnapshot) : null;
     }
-    if (s.state === 'locked' || s.state === 'signedOut') {
+    if (s.state === 'locked' || s.state === 'signedOut' || s.state === 'premium') {
       return typeof s.body === 'string' ? (s as WidgetSnapshot) : null;
     }
     return null;

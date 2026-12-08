@@ -2,6 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import { AdEventType, InterstitialAd } from 'react-native-google-mobile-ads';
 
+import { adAllowed } from '@/lib/adPolicy';
+
 import {
   AD_UNIT_IDS,
   INTERSTITIAL_MIN_INTERVAL_MS,
@@ -28,6 +30,8 @@ const controller = createFullScreenAdController({
 
 /** Consent + SDK init'ten sonra bir kere çağrılır (_layout.tsx). İlk reklamı önceden yükler. */
 export function initInterstitial(): void {
+  // iOS'ta ve Premium'da hiç yüklenmez (boşa istek yok).
+  if (!adAllowed('interstitial')) return;
   controller.start();
 }
 
@@ -41,7 +45,7 @@ export function initInterstitial(): void {
  * Reklam henüz yüklenmediyse sadece sayacı artırır. Web'de no-op.
  */
 export async function maybeShowInterstitial(): Promise<void> {
-  if (isWeb) {
+  if (isWeb || !adAllowed('interstitial')) {
     return;
   }
 

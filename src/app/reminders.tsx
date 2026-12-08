@@ -19,6 +19,8 @@ import { usePlanningPrefsStore } from '@/stores/usePlanningPrefsStore';
 import { useToastStore } from '@/stores/useToastStore';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+import { useRequirePremium } from '@/components/premium/PremiumGate';
+import { useEntitlement } from '@/lib/entitlements';
 
 /**
  * Hatırlatmalar ekranı (dashboard'daki zil ikonundan, izin verilmişken açılır). Kullanıcıya
@@ -57,7 +59,12 @@ export default function RemindersScreen() {
   // Paket 2: planlama hatırlatıcıları (zamanlama NotificationsBootstrap'ta tercihe göre kurulur).
   const planningPrefs = usePlanningPrefsStore((s) => s.prefs);
   const setPlanningPref = usePlanningPrefsStore((s) => s.setPref);
+  // Premium: ödeme/kart/özet hatırlatıcıları. Abonelik yoksa tercih SAKLANIR ama kapalı
+  // görünür; dokununca abonelik ekranı açılır (abonelik dönünce tercih aynen sürer).
+  const planningAllowed = useEntitlement('planning.paymentReminders');
+  const requirePremium = useRequirePremium('planning.paymentReminders');
   const onPlanningToggle = (key: keyof PlanningReminderPrefs) => (next: boolean) => {
+    if (!requirePremium()) return;
     void (async () => {
       // Açarken izin iste; reddedilirse tercih kapalı kalır.
       if (next && !(await requestPermissions())) {
@@ -95,25 +102,31 @@ export default function RemindersScreen() {
             />
           </SettingsSection>
 
-          <SettingsSection title={t('reminders.planningTitle')}>
+          <SettingsSection
+            title={
+              planningAllowed
+                ? t('reminders.planningTitle')
+                : `${t('reminders.planningTitle')} · Premium`
+            }
+          >
             <SettingsToggle
               icon="calendar"
               label={t('reminders.payments')}
-              value={planningPrefs.payments}
+              value={planningAllowed && planningPrefs.payments}
               onValueChange={onPlanningToggle('payments')}
               hint={t('reminders.paymentsHint')}
             />
             <SettingsToggle
               icon="credit-card"
               label={t('reminders.cardDue')}
-              value={planningPrefs.cardDue}
+              value={planningAllowed && planningPrefs.cardDue}
               onValueChange={onPlanningToggle('cardDue')}
               hint={t('reminders.cardDueHint')}
             />
             <SettingsToggle
               icon="bar-chart"
               label={t('reminders.summaries')}
-              value={planningPrefs.summaries}
+              value={planningAllowed && planningPrefs.summaries}
               onValueChange={onPlanningToggle('summaries')}
               hint={t('reminders.summariesHint')}
             />

@@ -16,6 +16,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import mobileAds from 'react-native-google-mobile-ads';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { PremiumBootstrap } from '@/components/premium/PremiumBootstrap';
 import { WidgetBootstrap } from '@/components/widgets/WidgetBootstrap';
 import i18n from '@/locales/i18n';
 import { LockScreen } from '@/components/screens/LockScreen';
@@ -55,6 +56,8 @@ import { usePlanningPrefsStore } from '@/stores/usePlanningPrefsStore';
 import { useToastStore } from '@/stores/useToastStore';
 import { ThemeProvider } from '@/theme/ThemeProvider';
 import { darkColors, lightColors } from '@/theme/tokens';
+import { useEntitlement } from '@/lib/entitlements';
+import { usePremiumStore } from '@/stores/usePremiumStore';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -133,26 +136,39 @@ function PlanningRemindersBootstrap() {
   const hydratePrefs = usePlanningPrefsStore((s) => s.hydrate);
   const { plannedSources, isLoading } = usePlanningData();
   const { data: categories } = useCategories();
+  // Premium yoksa planlama hatırlatıcıları kurulmaz (mevcutlar iptal edilir); tercih saklanır.
+  const premiumHydrated = usePremiumStore((s) => s.hydrated);
+  const remindersAllowed = useEntitlement('planning.paymentReminders');
 
   useEffect(() => {
     void hydratePrefs(userId);
   }, [userId, hydratePrefs]);
 
   useEffect(() => {
-    if (!userId || prefsUserId !== userId || isLoading) return;
+    if (!userId || prefsUserId !== userId || isLoading || !premiumHydrated) return;
     // Kısa gecikme: art arda gelen veri değişikliklerinde (işlem ekleme, senkron) tek kurulum.
     const timer = setTimeout(() => {
       const names = new Map((categories ?? []).map((c) => [c.id, i18n.t(c.name)]));
       void syncPlanningReminders({
         userId,
-        prefs,
+        prefs: remindersAllowed ? prefs : { ...prefs, payments: false, cardDue: false, summaries: false },
         ...plannedSources,
         locale,
         categoryName: (id) => names.get(id),
       });
     }, 1500);
     return () => clearTimeout(timer);
-  }, [userId, prefsUserId, prefs, plannedSources, locale, categories, isLoading]);
+  }, [
+    userId,
+    prefsUserId,
+    prefs,
+    plannedSources,
+    locale,
+    categories,
+    isLoading,
+    premiumHydrated,
+    remindersAllowed,
+  ]);
 
   return null;
 }
@@ -478,6 +494,14 @@ export default function RootLayout() {
                   }}
                 />
                 <Stack.Screen
+                  name="premium"
+                  options={{
+                    presentation: 'modal',
+                    headerShown: false,
+                    animation: 'slide_from_bottom',
+                  }}
+                />
+                <Stack.Screen
                   name="quick-add"
                   options={{
                     presentation: 'modal',
@@ -537,6 +561,7 @@ export default function RootLayout() {
               </ErrorBoundary>
               {session ? <NotificationsBootstrap /> : null}
               {session ? <WidgetBootstrap /> : null}
+              <PremiumBootstrap />
               {showLock ? <LockScreen /> : null}
               <Toast />
             </View>

@@ -1,5 +1,6 @@
 import { AdEventType, RewardedAd, RewardedAdEventType } from 'react-native-google-mobile-ads';
 
+import { adsDisabledByPremium } from '@/lib/entitlements';
 import { AD_UNIT_IDS, EXPORT_UNLOCK_MS } from './ads';
 import { createFullScreenAdController } from './fullScreenAd';
 
@@ -81,6 +82,8 @@ export function showRewardedAd(): Promise<RewardedResult> {
 let exportUnlockedUntil = 0;
 
 export function isExportUnlocked(): boolean {
+  // Premium: reklamsız, dışa aktarma her zaman açık.
+  if (adsDisabledByPremium()) return true;
   return Date.now() < exportUnlockedUntil;
 }
 
