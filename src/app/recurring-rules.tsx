@@ -2,10 +2,11 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { NavRow } from '@/components/planning/NavRow';
 import { RecurringRuleEditModal } from '@/components/recurring/RecurringRuleEditModal';
 import { RecurringRuleItem, recurringRuleTitle } from '@/components/recurring/RecurringRuleItem';
 import { AmountText } from '@/components/ui/AmountText';
-import { CategoryIcon } from '@/components/ui/CategoryIcon';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { Icon } from '@/components/ui/Icon';
 import { ListGroup, SectionTitle } from '@/components/ui/ListGroup';
 import { Screen } from '@/components/ui/Screen';
@@ -20,7 +21,8 @@ import { nextOccurrenceDate } from '@/lib/recurring';
 import { useAppStore } from '@/stores/useAppStore';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
-import type { Currency, RecurringFrequency, RecurringRule } from '@/types';
+import { isSubscription, type Currency, type RecurringFrequency, type RecurringRule } from '@/types';
+import { useRouter } from '@/lib/navigation';
 
 /** Sıklık → aylık eşdeğer çarpanı (özet kart için yaklaşık aylık tutar). */
 const MONTHLY_FACTOR: Record<RecurringFrequency, number> = {
@@ -50,7 +52,12 @@ export default function RecurringRulesScreen() {
   const locale = useAppStore((s) => s.locale);
   const mainCurrency = useMainCurrency();
 
-  const { data: rules = [], isLoading } = useRecurringRules();
+  const { data: allRules = [], isLoading } = useRecurringRules();
+  const router = useRouter();
+  // Abonelikler kendi ekranında (Ayarlar → Abonelikler) yönetilir; burada tekrar listelenmez,
+  // toplamlara da girmez. Alttaki satır oraya götürür.
+  const rules = useMemo(() => allRules.filter((r) => !isSubscription(r)), [allRules]);
+  const subscriptionCount = allRules.length - rules.length;
   const { data: categories = [] } = useCategories();
 
   const categoryById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
@@ -320,13 +327,19 @@ export default function RecurringRulesScreen() {
               </Text>
             </>
           ) : (
-            <View style={[styles.empty, { backgroundColor: colors.surfaceContainerLowest }]}>
-              <CategoryIcon icon="repeat" selected size={56} />
-              <Text variant="bodyMd" color="onSurfaceVariant" style={styles.emptyText}>
-                {t('recurring.listEmpty')}
-              </Text>
-            </View>
+            <EmptyState icon="repeat" body={t('recurring.listEmpty')} />
           )}
+
+          {subscriptionCount > 0 ? (
+            <ListGroup>
+              <NavRow
+                icon="credit-card"
+                tone="sky"
+                label={t('recurring.subscriptionsLink', { count: subscriptionCount })}
+                onPress={() => router.push('/subscriptions')}
+              />
+            </ListGroup>
+          ) : null}
         </View>
       </ScrollView>
 

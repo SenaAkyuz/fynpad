@@ -7,7 +7,8 @@ import { CurrencyScopeSelector } from '@/components/CurrencyScopeSelector';
 import { SubscriptionGrowthChart } from '@/components/subscriptions/SubscriptionGrowthChart';
 import { SubscriptionList } from '@/components/subscriptions/SubscriptionList';
 import { SubscriptionSummaryCard } from '@/components/subscriptions/SubscriptionSummaryCard';
-import { CategoryIcon } from '@/components/ui/CategoryIcon';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { IconButton } from '@/components/ui/IconButton';
 import { SectionTitle } from '@/components/ui/ListGroup';
 import { Screen } from '@/components/ui/Screen';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
@@ -21,7 +22,6 @@ import { formatAbsoluteDate } from '@/lib/format';
 import { useSubscriptions, useSubscriptionTotals } from '@/hooks/useSubscriptions';
 import { distinctCurrencies } from '@/lib/currencyScope';
 import { radii, spacing } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
 import type { Currency, Subscription } from '@/types';
 import { useAppStore } from '@/stores/useAppStore';
 import { useRouter } from '@/lib/navigation';
@@ -32,7 +32,6 @@ import { useRouter } from '@/lib/navigation';
  */
 export default function SubscriptionsScreen() {
   const { t } = useTranslation();
-  const { colors } = useTheme();
   const router = useRouter();
   const locale = useAppStore((s) => s.locale);
 
@@ -76,7 +75,17 @@ export default function SubscriptionsScreen() {
     <Screen edges={['top']}>
       {/* Artık tab değil, stack route (Settings → Abonelikler). Geri butonu ScreenHeader'da. */}
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        <ScreenHeader title={t('subscriptions.title')} subtitle={t('subscriptions.subtitle')} />
+        <ScreenHeader
+          title={t('subscriptions.title')}
+          subtitle={t('subscriptions.subtitle')}
+          right={
+            <IconButton
+              icon="plus"
+              accessibilityLabel={t('subscriptions.add')}
+              onPress={() => router.push('/subscription-edit')}
+            />
+          }
+        />
 
         <View style={styles.content}>
           <CurrencyScopeSelector
@@ -104,8 +113,7 @@ export default function SubscriptionsScreen() {
           />
 
           <View style={styles.section}>
-            {/* Ekleme yalnızca genel "+" (Quick Add → Yeni Abonelik Oluştur) üzerinden yapılır.
-                Bu ekran salt görüntüleme + düzenleme; buradan ekleme girişi yok. */}
+            {/* Ekleme: başlıktaki "+" (diğer liste ekranlarıyla aynı) veya hızlı eklemedeki Abonelikler. */}
             <SectionTitle title={t('subscriptions.active')} />
             {isLoading && !hasSubs ? (
               <View style={styles.loading}>
@@ -114,15 +122,15 @@ export default function SubscriptionsScreen() {
             ) : hasSubs ? (
               <SubscriptionList items={subscriptions} locale={locale} onItemPress={openEdit} />
             ) : (
-              <View style={[styles.empty, { backgroundColor: colors.surfaceContainerLowest }]}>
-                <CategoryIcon icon="repeat" selected size={56} />
-                <Text variant="bodyLg" style={[styles.emptyText, styles.emptyTitle]}>
-                  {t('subscriptions.empty')}
-                </Text>
-                <Text variant="bodyMd" color="onSurfaceVariant" style={[styles.emptyText, styles.emptyHint]}>
-                  {t('subscriptions.emptyHint')}
-                </Text>
-              </View>
+              <EmptyState
+                icon="credit-card"
+                title={t('subscriptions.empty')}
+                action={{
+                  label: t('subscriptions.add'),
+                  icon: 'plus',
+                  onPress: () => router.push('/subscription-edit'),
+                }}
+              />
             )}
           </View>
 

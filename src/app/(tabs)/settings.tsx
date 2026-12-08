@@ -29,7 +29,7 @@ import { useAuthStore } from '@/stores/useAuthStore';
 import { getTone } from '@/theme/tones';
 import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
-import type { Currency } from '@/types';
+import { isSubscription, type Currency } from '@/types';
 import { CurrencyPicker } from '@/components/forms/CurrencyPicker';
 import { useMainCurrency, useSetMainCurrency } from '@/hooks/useMainCurrency';
 import { useIsPremium } from '@/stores/usePremiumStore';
@@ -222,7 +222,10 @@ export default function SettingsScreen() {
       icon: 'repeat',
       label: t('settings.recurringTransactions'),
       value: recurringRules
-        ? t('settings.recurringCount', { count: recurringRules.length, defaultValue: '{{count}} kural' })
+        ? t('settings.recurringCount', {
+            count: recurringRules.filter((r) => !isSubscription(r)).length,
+            defaultValue: '{{count}} kural',
+          })
         : undefined,
       onPress: () => router.push('/recurring-rules'),
     },
