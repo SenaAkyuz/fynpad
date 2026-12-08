@@ -708,7 +708,8 @@
     "createPin": "Create PIN",
     "changePin": "Change PIN",
     "accountPassword": "Account password",
-    "accountPasswordHint": "Used when signing in"
+    "accountPasswordHint": "Used when signing in",
+    "planning": "Planning"
   },
   "profileEdit": {
     "title": "Edit profile",
@@ -1064,5 +1065,32 @@
     "deleteFailed": "Couldn't delete the transfer.",
     "notFound": "Transfer not found.",
     "notCounted": "Transfers don't count as income or expense."
+  },
+  "planning": {
+    "title": "Planning",
+    "subtitle": "Daily budget and upcoming payments",
+    "link": "Spendable today {{amount}}",
+    "todayLeft": "Spendable today",
+    "dailyAllowance_one": "Daily allowance {{amount}}, {{count}} day left this month",
+    "dailyAllowance_other": "Daily allowance {{amount}}, {{count}} days left this month",
+    "overToday": "You're {{amount}} over today's allowance",
+    "overMonth": "You're {{amount}} over this month's budget",
+    "thisMonth": "This month",
+    "budgetTotal": "Budget",
+    "incomeTotal": "Income",
+    "spent": "Spent",
+    "upcoming": "Upcoming payments",
+    "monthLeft": "Left",
+    "basisBudget": "Only categories with a budget are counted. Transfers are excluded.",
+    "basisIncome": "You have no budget, so this uses this month's income. Transfers are excluded.",
+    "emptySafe": "To see a daily amount in {{currency}}, set a budget or add this month's income.",
+    "setBudget": "Set a budget",
+    "nextDays_one": "Next {{count}} day",
+    "nextDays_other": "Next {{count}} days",
+    "noUpcoming": "No planned payments in this period.",
+    "cardDue": "{{name}} payment due",
+    "subscription": "Subscription",
+    "recurring": "Recurring",
+    "estimatedDebt": "Current balance owed"
   }
 }

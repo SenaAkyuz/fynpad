@@ -708,7 +708,8 @@
     "createPin": "PIN oluştur",
     "changePin": "PIN'i değiştir",
     "accountPassword": "Hesap şifresi",
-    "accountPasswordHint": "Giriş yaparken kullanılır"
+    "accountPasswordHint": "Giriş yaparken kullanılır",
+    "planning": "Planlama"
   },
   "profileEdit": {
     "title": "Profili düzenle",
@@ -1064,5 +1065,32 @@
     "deleteFailed": "Transfer silinemedi.",
     "notFound": "Transfer bulunamadı.",
     "notCounted": "Transferler gelir veya gider olarak sayılmaz."
+  },
+  "planning": {
+    "title": "Planlama",
+    "subtitle": "Günlük bütçe ve yaklaşan ödemeler",
+    "link": "Bugün harcanabilir {{amount}}",
+    "todayLeft": "Bugün harcanabilir",
+    "dailyAllowance_one": "Günlük pay {{amount}}, ay sonuna {{count}} gün",
+    "dailyAllowance_other": "Günlük pay {{amount}}, ay sonuna {{count}} gün",
+    "overToday": "Bugünkü payını {{amount}} aştın",
+    "overMonth": "Bu ayki bütçeyi {{amount}} aştın",
+    "thisMonth": "Bu ay",
+    "budgetTotal": "Bütçe",
+    "incomeTotal": "Gelir",
+    "spent": "Harcanan",
+    "upcoming": "Yaklaşan ödemeler",
+    "monthLeft": "Kalan",
+    "basisBudget": "Yalnızca bütçe belirlediğin kategoriler sayılır. Transferler dahil değildir.",
+    "basisIncome": "Bütçen olmadığı için bu ayki gelirine göre hesaplanır. Transferler dahil değildir.",
+    "emptySafe": "{{currency}} için günlük tutarı görmek üzere bir bütçe belirle ya da bu ayki gelirini ekle.",
+    "setBudget": "Bütçe belirle",
+    "nextDays_one": "Önümüzdeki {{count}} gün",
+    "nextDays_other": "Önümüzdeki {{count}} gün",
+    "noUpcoming": "Bu dönemde planlı ödeme yok.",
+    "cardDue": "{{name}} son ödeme",
+    "subscription": "Abonelik",
+    "recurring": "Tekrarlayan",
+    "estimatedDebt": "Güncel borç"
   }
 }

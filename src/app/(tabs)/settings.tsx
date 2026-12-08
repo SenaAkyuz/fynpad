@@ -197,6 +197,13 @@ export default function SettingsScreen() {
       onPress: () => router.push('/accounts'),
     },
     {
+      key: 'planning',
+      icon: 'calendar',
+      label: t('settings.planning'),
+      tone: 'amber',
+      onPress: () => router.push('/planning'),
+    },
+    {
       key: 'categories',
       icon: 'tag',
       label: t('settings.categories'),

@@ -19,8 +19,11 @@ import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
 import { useCategories } from '@/hooks/useCategories';
 import { useScreenStatusBar } from '@/hooks/useScreenStatusBar';
+import { useSafeToSpend } from '@/hooks/usePlanning';
 import { useProfile } from '@/hooks/useProfile';
 import { useTransactions } from '@/hooks/useTransactions';
+import { formatCurrency } from '@/lib/format';
+import { fromCents } from '@/lib/money';
 import { getPeriodRange, getPreviousPeriod } from '@/lib/period';
 import { distinctCurrencies, filterByCurrency, hasOtherCurrencies } from '@/lib/currencyScope';
 import { getBreakdown, getTotals } from '@/lib/transactions';
@@ -65,6 +68,9 @@ export default function DashboardScreen() {
 
   // Gerçek trend: bu dönemin neti, bir önceki eşit dönemin netine göre (% değişim). Önceki dönem
   // neti 0 ise (veri yok) yüzde anlamsızdır → çip gizlenir.
+  // Günlük harcanabilir (Planlama): ana sayfada yalnızca tek satır; dökümü /planning'de.
+  const { value: safe } = useSafeToSpend(currency);
+
   const prevRange = useMemo(() => getPeriodRange(getPreviousPeriod(filter)), [filter]);
   const { data: prevTransactions = [] } = useTransactions(prevRange);
   const prevNet = useMemo(() => getTotals(prevTransactions, currency).net, [prevTransactions, currency]);
@@ -115,17 +121,34 @@ export default function DashboardScreen() {
               />
             </View>
 
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push('/accounts')}
-              hitSlop={8}
-              style={({ pressed }) => [styles.accountsLink, pressed && styles.accountsLinkPressed]}
-            >
-              <Text variant="labelSm" style={{ color: colors.onHeroVariant }}>
-                {t('accounts.link')}
-              </Text>
-              <Icon name="chevron-right" size={14} color={colors.onHeroVariant} strokeWidth={2} />
-            </Pressable>
+            <View style={styles.heroLinks}>
+              {safe ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => router.push('/planning')}
+                  hitSlop={8}
+                  style={({ pressed }) => [styles.accountsLink, pressed && styles.accountsLinkPressed]}
+                >
+                  <Text variant="labelSm" style={{ color: colors.onHeroVariant }}>
+                    {t('planning.link', {
+                      amount: formatCurrency(fromCents(Math.max(0, safe.todayLeftCents)), currency, locale),
+                    })}
+                  </Text>
+                  <Icon name="chevron-right" size={14} color={colors.onHeroVariant} strokeWidth={2} />
+                </Pressable>
+              ) : null}
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.push('/accounts')}
+                hitSlop={8}
+                style={({ pressed }) => [styles.accountsLink, pressed && styles.accountsLinkPressed]}
+              >
+                <Text variant="labelSm" style={{ color: colors.onHeroVariant }}>
+                  {t('accounts.link')}
+                </Text>
+                <Icon name="chevron-right" size={14} color={colors.onHeroVariant} strokeWidth={2} />
+              </Pressable>
+            </View>
 
             {!period.isCurrent ? (
               <View style={styles.today}>
@@ -241,12 +264,18 @@ const SHEET_RADIUS = 28;
 const CONTENT_MAX_WIDTH = 600;
 
 const styles = StyleSheet.create({
+  heroLinks: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: 16,
+    rowGap: 6,
+    marginTop: 10,
+  },
   accountsLink: {
     flexDirection: 'row',
     alignItems: 'center',
-    alignSelf: 'flex-start',
     gap: 2,
-    marginTop: 10,
   },
   accountsLinkPressed: { opacity: 0.6 },
   statusStrip: { position: 'absolute', top: 0, left: 0, right: 0 },
