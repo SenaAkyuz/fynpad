@@ -68,5 +68,5 @@ for (const t of tests) {
     process.exit(1);
   }
 }
-const r = await db.query(`select (select count(*) from public.accounts)::int as accounts, (select count(*) from public.transfers)::int as transfers, (select count(*) from public.goal_contributions)::int as goal_contributions`);
+const r = await db.query(`select (select count(*) from public.accounts)::int as accounts, (select count(*) from public.transfers)::int as transfers, (select count(*) from public.goal_contributions)::int as goal_contributions, (select count(*) from public.installment_plans)::int as installment_plans, (select count(*) from public.debts)::int as debts`);
 console.log('AFTER-PHASE COMPLETED (no FAIL raised)', r.rows[0]);
