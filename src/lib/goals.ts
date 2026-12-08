@@ -144,18 +144,123 @@ export async function deleteGoal(id: string): Promise<void> {
   }
 }
 
-/** Hedefe birikim ekle: current_amount += amount. Mevcut değer resume anında okunur. */
-export async function addToGoal(id: string, amount: number): Promise<Goal> {
+/** Hedefe birikim ekle. `contributionId` verilirse katkı geçmişine yazılır (0018). */
+export async function addToGoal(id: string, amount: number, contributionId?: string): Promise<Goal> {
+  if (contributionId) {
+    return contributeToGoal({ id: contributionId, goalId: id, amount });
+  }
   const row = await getGoalRow(id);
   const next = Number(row.current_amount) + amount;
   return updateGoal({ id, currentAmount: next });
 }
 
-/** Hedeften düş: current_amount = max(0, current - amount). */
-export async function subtractFromGoal(id: string, amount: number): Promise<Goal> {
+/** Hedeften düş (en fazla mevcut tutar kadar). `contributionId` → katkı geçmişine eksi kayıt. */
+export async function subtractFromGoal(
+  id: string,
+  amount: number,
+  contributionId?: string
+): Promise<Goal> {
+  if (contributionId) {
+    return contributeToGoal({ id: contributionId, goalId: id, amount: -amount });
+  }
   const row = await getGoalRow(id);
   const next = Math.max(0, Number(row.current_amount) - amount);
   return updateGoal({ id, currentAmount: next });
+}
+
+// ──────────────────────────────────────────────
+// Katkı geçmişi (0018)
+// ──────────────────────────────────────────────
+
+export type GoalContributionKind = 'manual' | 'initial' | 'adjustment';
+
+export type GoalContribution = {
+  id: string;
+  goalId: string;
+  userId: string;
+  /** İşaretli: + ekleme, − çekme. */
+  amount: number;
+  kind: GoalContributionKind;
+  note: string | null;
+  /** 'YYYY-MM-DD' */
+  contributedOn: string;
+  createdAt: string;
+};
+
+type GoalContributionRow = {
+  id: string;
+  goal_id: string;
+  user_id: string;
+  amount: number | string;
+  kind: GoalContributionKind;
+  note: string | null;
+  contributed_on: string;
+  created_at: string;
+};
+
+function rowToContribution(r: GoalContributionRow): GoalContribution {
+  return {
+    id: r.id,
+    goalId: r.goal_id,
+    userId: r.user_id,
+    amount: Number(r.amount),
+    kind: r.kind,
+    note: r.note,
+    contributedOn: r.contributed_on,
+    createdAt: r.created_at,
+  };
+}
+
+/** Tablo henüz yoksa (0018 uygulanmamış sunucu) PostgREST/Postgres hata kodları. */
+function isMissingTable(error: { code?: string } | null): boolean {
+  return error?.code === 'PGRST205' || error?.code === '42P01';
+}
+
+/**
+ * Katkı ekler; sunucu tetikleyicisi hedef tutarını günceller (çekmede mevcut tutarla sınırlı).
+ * İstemci kimliği sabit → çevrimdışı tekrar/çift dokunma tek katkı (23505 yok sayılır).
+ * 0018 yoksa eski yola (current_amount güncelleme) düşer; veri kaybı olmaz.
+ */
+export async function contributeToGoal(input: {
+  id: string;
+  goalId: string;
+  amount: number;
+  note?: string | null;
+  contributedOn?: string;
+}): Promise<Goal> {
+  const userId = await requireUserId();
+  const { error } = await supabase.from('goal_contributions').insert({
+    id: input.id,
+    goal_id: input.goalId,
+    user_id: userId,
+    amount: input.amount,
+    note: input.note ?? null,
+    contributed_on: input.contributedOn ?? toISODate(new Date()),
+  });
+  if (error && error.code !== '23505') {
+    if (isMissingTable(error)) {
+      return input.amount >= 0
+        ? addToGoal(input.goalId, input.amount)
+        : subtractFromGoal(input.goalId, -input.amount);
+    }
+    throw error;
+  }
+  return rowToGoal(await getGoalRow(input.goalId));
+}
+
+/** Hedefin katkı geçmişi, yeniden eskiye. 0018 yoksa boş liste. */
+export async function listGoalContributions(goalId: string): Promise<GoalContribution[]> {
+  const { data, error } = await supabase
+    .from('goal_contributions')
+    .select('*')
+    .eq('goal_id', goalId)
+    .order('contributed_on', { ascending: false })
+    .order('created_at', { ascending: false });
+  if (error) {
+    if (isMissingTable(error)) return [];
+    throw error;
+  }
+  return (data as GoalContributionRow[]).map(rowToContribution);
 }
 
 /** Bir para birimindeki tüm hedeflerin birleşik ilerlemesi. */

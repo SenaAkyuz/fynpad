@@ -142,6 +142,15 @@
       "emptyLine": "Bir hedef koy, ilerlemeni adım adım izle.",
       "completedLabel": "Tamamlanan",
       "activeLabel": "Aktif hedef"
+    },
+    "history": {
+      "title": "Katkı geçmişi",
+      "initial": "Başlangıç tutarı",
+      "adjustment": "Tutar düzenlendi",
+      "added": "Katkı",
+      "withdrawn": "Çekilen",
+      "showAll": "Tümünü göster ({{count}})",
+      "showLess": "Daha az göster"
     }
   },
   "dashboard": {

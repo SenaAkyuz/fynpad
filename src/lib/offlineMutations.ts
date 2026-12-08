@@ -2,7 +2,7 @@ import type { QueryClient } from '@tanstack/react-query';
 
 import { budgetsKey } from '@/hooks/useBudgets';
 import { categoriesKey } from '@/hooks/useCategories';
-import { goalsKey } from '@/hooks/useGoals';
+import { goalContributionsKey, goalsKey } from '@/hooks/useGoals';
 import { accountsKey, recurringRulesKey, subscriptionsKey, transfersKey } from '@/hooks/queryKeys';
 import { transactionsKey } from '@/hooks/useTransactions';
 import { OWNER_MISMATCH } from '@/lib/mutationOwner';
@@ -155,12 +155,12 @@ export function registerMutationDefaults(qc: QueryClient): void {
   qc.setMutationDefaults(['addToGoal'], {
     mutationFn: addToGoalOwned,
     retry,
-    onSuccess: () => invalidate(goalsKey),
+    onSuccess: () => invalidate(goalsKey, goalContributionsKey),
   });
   qc.setMutationDefaults(['subtractFromGoal'], {
     mutationFn: subtractFromGoalOwned,
     retry,
-    onSuccess: () => invalidate(goalsKey),
+    onSuccess: () => invalidate(goalsKey, goalContributionsKey),
   });
 
   // — Profile —

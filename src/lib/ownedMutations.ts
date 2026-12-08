@@ -104,16 +104,19 @@ export const deleteSubscriptionOwned = withOwner(({ id }: { id: string }) =>
 // — Goals —
 export type CreateGoalVars = Owned<Parameters<typeof createGoal>[0]>;
 export type UpdateGoalVars = Owned<{ id: string } & GoalPatch>;
-export type GoalAmountVars = Owned<{ id: string; amount: number }>;
+/** contributionId: 0018 katkı geçmişi; eski kuyruktaki mutasyonlarda yoktur (eski yol). */
+export type GoalAmountVars = Owned<{ id: string; amount: number; contributionId?: string }>;
 
 export const createGoalOwned = withOwner(createGoal);
 export const updateGoalOwned = withOwner((input: { id: string } & GoalPatch) => updateGoal(input));
 export const deleteGoalOwned = withOwner(({ id }: { id: string }) => deleteGoal(id));
-export const addToGoalOwned = withOwner(({ id, amount }: { id: string; amount: number }) =>
-  addToGoal(id, amount)
+export const addToGoalOwned = withOwner(
+  ({ id, amount, contributionId }: { id: string; amount: number; contributionId?: string }) =>
+    addToGoal(id, amount, contributionId)
 );
-export const subtractFromGoalOwned = withOwner(({ id, amount }: { id: string; amount: number }) =>
-  subtractFromGoal(id, amount)
+export const subtractFromGoalOwned = withOwner(
+  ({ id, amount, contributionId }: { id: string; amount: number; contributionId?: string }) =>
+    subtractFromGoal(id, amount, contributionId)
 );
 
 // — Budgets —

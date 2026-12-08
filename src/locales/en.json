@@ -142,6 +142,15 @@
       "emptyLine": "Set a goal and watch your progress grow.",
       "completedLabel": "Completed",
       "activeLabel": "Active goals"
+    },
+    "history": {
+      "title": "Contribution history",
+      "initial": "Starting amount",
+      "adjustment": "Amount edited",
+      "added": "Contribution",
+      "withdrawn": "Withdrawal",
+      "showAll": "Show all ({{count}})",
+      "showLess": "Show less"
     }
   },
   "dashboard": {

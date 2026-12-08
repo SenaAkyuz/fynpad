@@ -1,7 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import * as Crypto from 'expo-crypto';
 
 import { ownedById, useOwnedMutation } from '@/hooks/useOwnedMutation';
-import { createGoal, listGoals, type GoalPatch } from '@/lib/goals';
+import { createGoal, listGoalContributions, listGoals, type GoalPatch } from '@/lib/goals';
 import {
   addToGoalOwned,
   createGoalOwned,
@@ -27,6 +28,18 @@ export function useGoals() {
 }
 
 type AmountArgs = { id: string; amount: number };
+
+/** Katkı geçmişi anahtarı (hedef başına). */
+export const goalContributionsKey = ['goalContributions'] as const;
+
+export function useGoalContributions(goalId: string | undefined) {
+  const userId = useAuthStore((s) => s.user?.id);
+  return useQuery({
+    queryKey: [...goalContributionsKey, userId, goalId],
+    queryFn: () => listGoalContributions(goalId!),
+    enabled: !!userId && !!goalId,
+  });
+}
 
 export function useCreateGoal() {
   const qc = useQueryClient();
@@ -57,6 +70,8 @@ export function useUpdateGoal() {
       mutationFn: updateGoalOwned,
       onSuccess: () => {
         void qc.invalidateQueries({ queryKey: goalsKey });
+        // Tutar elle değiştiyse sunucu 'adjustment' katkısı yazar.
+        void qc.invalidateQueries({ queryKey: goalContributionsKey });
       },
     }
   );
@@ -76,12 +91,18 @@ export function useDeleteGoal() {
 export function useAddToGoal() {
   const qc = useQueryClient();
   return useOwnedMutation(
-    (args: AmountArgs, ownerUserId): GoalAmountVars => ({ ...args, ownerUserId }),
+    // Sabit istemci kimliği mutate anında üretilir → çevrimdışı tekrar tek katkı.
+    (args: AmountArgs, ownerUserId): GoalAmountVars => ({
+      ...args,
+      contributionId: Crypto.randomUUID(),
+      ownerUserId,
+    }),
     {
       mutationKey: ['addToGoal'],
       mutationFn: addToGoalOwned,
       onSuccess: () => {
         void qc.invalidateQueries({ queryKey: goalsKey });
+        void qc.invalidateQueries({ queryKey: goalContributionsKey });
       },
     }
   );
@@ -90,12 +111,18 @@ export function useAddToGoal() {
 export function useSubtractFromGoal() {
   const qc = useQueryClient();
   return useOwnedMutation(
-    (args: AmountArgs, ownerUserId): GoalAmountVars => ({ ...args, ownerUserId }),
+    // Sabit istemci kimliği mutate anında üretilir → çevrimdışı tekrar tek katkı.
+    (args: AmountArgs, ownerUserId): GoalAmountVars => ({
+      ...args,
+      contributionId: Crypto.randomUUID(),
+      ownerUserId,
+    }),
     {
       mutationKey: ['subtractFromGoal'],
       mutationFn: subtractFromGoalOwned,
       onSuccess: () => {
         void qc.invalidateQueries({ queryKey: goalsKey });
+        void qc.invalidateQueries({ queryKey: goalContributionsKey });
       },
     }
   );

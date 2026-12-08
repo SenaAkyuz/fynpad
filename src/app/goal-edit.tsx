@@ -6,6 +6,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Alert, Modal, Pressable, StyleSheet, View } from 'react-native';
 
+import { GoalContributionHistory } from '@/components/goals/GoalContributionHistory';
 import { GoalIconPicker } from '@/components/goals/GoalIconPicker';
 import { AmountInput } from '@/components/quick-add/AmountInput';
 import { SubmitButton } from '@/components/quick-add/SubmitButton';
@@ -351,6 +352,11 @@ function GoalEditForm({ editing }: { editing: Goal | null }) {
             />
           </View>
         </View>
+      ) : null}
+
+      {/* 0018: katkı geçmişi (yalnızca düzenlemede, kayıt varsa). */}
+      {editing ? (
+        <GoalContributionHistory goalId={editing.id} currency={editing.currency} locale={locale} />
       ) : null}
 
       {/* +/- birikim dialog'u */}
