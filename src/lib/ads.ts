@@ -25,15 +25,14 @@ const ANDROID_PROD_IDS = {
 };
 
 /**
- * iOS reklam birimleri — AdMob'da AYRI bir iOS uygulaması ve AYRI birimler gerekir (Android
- * birimleri iOS'ta çalışmaz). Boş bırakılan format iOS production'da KAPALIDIR (güvenli).
- * Doldurunca app.json → react-native-google-mobile-ads → iosAppId'yi de gerçek iOS App ID yap.
+ * iOS reklam birimleri (AdMob → MoneyPad iOS uygulaması). Android birimleri iOS'ta çalışmaz;
+ * formatlar ve kullanım yerleri Android ile birebir aynıdır.
  */
 const IOS_PROD_IDS = {
-  banner: '',
-  interstitial: '',
-  rewarded: '',
-  appOpen: '',
+  banner: 'ca-app-pub-5759922022739187/7822019696',
+  interstitial: 'ca-app-pub-5759922022739187/7498199022',
+  rewarded: 'ca-app-pub-5759922022739187/2513465653',
+  appOpen: 'ca-app-pub-5759922022739187/9450796130',
 };
 
 const __PROD_IDS__ = Platform.OS === 'ios' ? IOS_PROD_IDS : ANDROID_PROD_IDS;
