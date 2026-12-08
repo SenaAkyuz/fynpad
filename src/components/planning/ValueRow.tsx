@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/ui/Text';
 import { spacing } from '@/theme/tokens';
+import { getTone, type ToneName } from '@/theme/tones';
 import { useTheme } from '@/theme/useTheme';
 
 /** Etiket + sağa yaslı tutar satırı (ListGroup içinde). */
@@ -11,6 +12,7 @@ export function ValueRow({
   hint,
   emphasis,
   negative,
+  tone,
 }: {
   label: string;
   value: string;
@@ -18,8 +20,12 @@ export function ValueRow({
   hint?: string;
   emphasis?: boolean;
   negative?: boolean;
+  /** Tutarı anlamlı tonla boyar (ör. varlık yeşil, borç coral). */
+  tone?: ToneName;
 }) {
-  const { colors } = useTheme();
+  const { colors, resolved } = useTheme();
+  const dark = resolved === 'dark';
+  const valueColor = tone ? getTone(tone, dark).fg : negative ? colors.tertiary : colors.onSurface;
   return (
     <View
       style={styles.valueRow}
@@ -39,7 +45,7 @@ export function ValueRow({
         style={[
           styles.value,
           emphasis && styles.valueStrong,
-          { color: negative ? colors.tertiary : colors.onSurface },
+          { color: valueColor },
         ]}
       >
         {value}

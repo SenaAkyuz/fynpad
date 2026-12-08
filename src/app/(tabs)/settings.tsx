@@ -200,14 +200,13 @@ export default function SettingsScreen() {
       key: 'planning',
       icon: 'calendar',
       label: t('settings.planning'),
-      tone: 'amber',
+      tone: 'sky',
       onPress: () => router.push('/planning'),
     },
     {
       key: 'debts',
       icon: 'users',
       label: t('debts.title'),
-      tone: 'violet',
       onPress: () => router.push('/debts'),
     },
     {
@@ -215,7 +214,7 @@ export default function SettingsScreen() {
       icon: 'tag',
       label: t('settings.categories'),
       value: t('settings.categoriesCount', { count: categories.length, defaultValue: '{{count}} kategori' }),
-      tone: 'sky',
+      tone: 'neutral',
       onPress: () => router.push('/categories'),
     },
     {
@@ -237,6 +236,7 @@ export default function SettingsScreen() {
             defaultValue: '{{count}} abonelik',
           })
         : undefined,
+      tone: 'sky',
       onPress: () => router.push('/subscriptions'),
     },
     {
@@ -244,6 +244,7 @@ export default function SettingsScreen() {
       icon: 'download',
       label: t('settings.exportData'),
       value: t('settings.exportFormats', { defaultValue: 'CSV · PDF' }),
+      tone: 'green',
       onPress: () => router.push('/export'),
     },
     {
@@ -251,6 +252,7 @@ export default function SettingsScreen() {
       icon: 'file-spreadsheet',
       label: t('settings.importData'),
       value: t('settings.importFormats'),
+      tone: 'green',
       onPress: () => router.push('/import'),
     },
   ];
@@ -347,6 +349,7 @@ export default function SettingsScreen() {
       <SettingsSection>
         <SettingsRow
           icon="award"
+          tone="lime"
           label="MoneyPad Premium"
           value={premium ? t('premium.active') : t('premium.seePlans')}
           onPress={() => router.push('/premium')}

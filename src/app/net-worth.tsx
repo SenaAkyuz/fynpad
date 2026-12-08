@@ -23,6 +23,7 @@ import {
 } from '@/lib/netWorth';
 import { useAppStore } from '@/stores/useAppStore';
 import { radii, spacing } from '@/theme/tokens';
+import { getTone } from '@/theme/tones';
 import { useTheme } from '@/theme/useTheme';
 import type { Currency, Locale } from '@/types';
 import { PremiumLockedPanel, useRequirePremium } from '@/components/premium/PremiumGate';
@@ -141,7 +142,10 @@ export default function NetWorthScreen() {
                   dimColor={colors.onHeroVariant}
                 />
                 {change != null ? (
-                  <Text variant="labelSm" style={{ color: colors.onHeroVariant }}>
+                  <Text
+                    variant="labelMd"
+                    style={{ color: getTone(change >= 0 ? 'green' : 'coral', true).fg }}
+                  >
                     {t(change >= 0 ? 'netWorth.changeUp' : 'netWorth.changeDown', {
                       amount: money(Math.abs(change)),
                     })}
@@ -178,6 +182,7 @@ export default function NetWorthScreen() {
                   label={t('netWorth.totalAssets')}
                   value={money(line.assetsCents)}
                   emphasis
+                  tone="green"
                 />
               </ListGroup>
 
@@ -200,6 +205,7 @@ export default function NetWorthScreen() {
                   label={t('netWorth.totalLiabilities')}
                   value={money(line.liabilitiesCents)}
                   emphasis
+                  tone={line.liabilitiesCents > 0 ? 'coral' : undefined}
                 />
               </ListGroup>
 

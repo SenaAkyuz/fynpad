@@ -20,6 +20,7 @@ import {
 } from '@/lib/planning';
 import { useAppStore } from '@/stores/useAppStore';
 import { radii, spacing } from '@/theme/tokens';
+import { getTone } from '@/theme/tones';
 import { useTheme } from '@/theme/useTheme';
 import type { Locale, Transaction } from '@/types';
 import { PremiumGate } from '@/components/premium/PremiumGate';
@@ -52,7 +53,8 @@ export default function CalendarScreenRoute() {
 
 function CalendarScreen() {
   const { t } = useTranslation();
-  const { colors } = useTheme();
+  const { colors, resolved } = useTheme();
+  const incomeColor = getTone('green', resolved === 'dark').fg;
   const router = useRouter();
   const locale = useAppStore((s) => s.locale);
   const { plannedSources, transactions } = usePlanningData();
@@ -198,7 +200,7 @@ function CalendarScreen() {
                         <View style={[styles.dot, { backgroundColor: colors.onSurface }]} />
                       ) : null}
                       {m.income ? (
-                        <View style={[styles.dot, { backgroundColor: colors.secondary }]} />
+                        <View style={[styles.dot, { backgroundColor: incomeColor }]} />
                       ) : null}
                     </View>
                   </Pressable>
@@ -209,7 +211,7 @@ function CalendarScreen() {
             <View style={styles.legend}>
               <Legend color={colors.outline} label={t('calendar.legendActual')} />
               <Legend color={colors.onSurface} label={t('calendar.legendPlanned')} />
-              <Legend color={colors.secondary} label={t('calendar.legendIncome')} />
+              <Legend color={incomeColor} label={t('calendar.legendIncome')} />
             </View>
           </View>
 

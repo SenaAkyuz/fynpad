@@ -19,6 +19,7 @@ import { formatShortDate, toISODate } from '@/lib/format';
 import { fromCents, toCents } from '@/lib/money';
 import { useAppStore } from '@/stores/useAppStore';
 import { radii, spacing } from '@/theme/tokens';
+import { getTone } from '@/theme/tones';
 import { useTheme } from '@/theme/useTheme';
 import type { Locale } from '@/types';
 import type { Debt, DebtDirection } from '@/types/debt';
@@ -30,12 +31,13 @@ import { useRouter } from '@/lib/navigation';
  */
 export default function DebtsScreen() {
   const { t } = useTranslation();
-  const { colors } = useTheme();
+  const { colors, resolved } = useTheme();
   const router = useRouter();
   const locale = useAppStore((s) => s.locale);
   const { data: debts = [], isLoading } = useDebts();
   const { data: payments = [] } = useDebtPayments();
   const [direction, setDirection] = useState<DebtDirection>('lent');
+  const dirTone = getTone(direction === 'lent' ? 'green' : 'coral', resolved === 'dark');
   const [showClosed, setShowClosed] = useState(false);
 
   const paid = useMemo(() => paidByDebt(payments), [payments]);
@@ -77,7 +79,7 @@ export default function DebtsScreen() {
             </View>
           ) : open.length === 0 && closed.length === 0 ? (
             <View style={[styles.empty, { backgroundColor: colors.surfaceContainerLowest }]}>
-              <CategoryIcon icon="users" tone="violet" size={48} />
+              <CategoryIcon icon="users" tone={direction === 'lent' ? 'green' : 'coral'} size={48} />
               <Text variant="bodyMd" color="onSurfaceVariant" style={styles.centered}>
                 {t(direction === 'lent' ? 'debts.emptyLent' : 'debts.emptyBorrowed')}
               </Text>
@@ -91,10 +93,10 @@ export default function DebtsScreen() {
           ) : (
             <>
               {totals.length > 0 ? (
-                <View style={[styles.hero, { backgroundColor: colors.hero }]}>
+                <View style={[styles.hero, { backgroundColor: dirTone.bg }]}>
                   {totals.map((tot, i) => (
                     <View key={tot.currency} style={i > 0 && styles.heroGap}>
-                      <Text variant="labelMd" style={{ color: colors.onHeroVariant }}>
+                      <Text variant="labelMd" style={{ color: dirTone.fg }}>
                         {`${t(direction === 'lent' ? 'debts.totalLent' : 'debts.totalBorrowed')}, ${tot.currency}`}
                       </Text>
                       <AmountText
@@ -104,8 +106,8 @@ export default function DebtsScreen() {
                         currency={tot.currency}
                         locale={locale}
                         size={i === 0 ? 40 : 28}
-                        color={colors.onHero}
-                        dimColor={colors.onHeroVariant}
+                        color={colors.onSurface}
+                        dimColor={colors.onSurfaceVariant}
                       />
                     </View>
                   ))}
