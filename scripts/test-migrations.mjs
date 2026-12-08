@@ -26,7 +26,7 @@ await db.exec(`
 const migDir = path.join(repo, 'supabase', 'migrations');
 const files = fs.readdirSync(migDir).filter((f) => f.endsWith('.sql')).sort();
 const test = fs.readFileSync(path.join(repo, 'supabase', 'tests', '0017_accounts_transfers.test.sql'), 'utf8');
-const [, legacy, after] = test.split(/-- @phase (?:legacy|after)\n/);
+const [, legacy, after] = test.split(/-- @phase (?:legacy|after)\r?\n/);
 
 for (const f of files) {
   if (f.startsWith('0017')) {

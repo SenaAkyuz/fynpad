@@ -13,6 +13,7 @@ type TransactionRow = {
   date: string;
   note: string | null;
   recurring_rule_id: string | null;
+  account_id?: string | null; // 0017 öncesi şemada yok
   created_at: string;
   updated_at: string;
 };
@@ -28,6 +29,7 @@ function rowToTransaction(r: TransactionRow): Transaction {
     date: r.date,
     note: r.note,
     recurringRuleId: r.recurring_rule_id,
+    accountId: r.account_id ?? null,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
   };
@@ -72,6 +74,8 @@ export async function createTransaction(input: {
   kind: CategoryKind;
   date: string;
   note?: string | null;
+  /** Boş → DB varsayılan hesaba bağlar. Hesabın para birimi `currency` ile aynı olmalı. */
+  accountId?: string | null;
 }): Promise<Transaction> {
   const userId = await requireUserId();
   const { data, error } = await supabase
@@ -84,6 +88,7 @@ export async function createTransaction(input: {
       kind: input.kind,
       date: input.date,
       note: input.note ?? null,
+      ...(input.accountId ? { account_id: input.accountId } : {}),
     })
     .select('*')
     .single();
@@ -102,6 +107,7 @@ export async function updateTransaction(
     kind: CategoryKind;
     date: string;
     note: string | null;
+    accountId: string;
   }>
 ): Promise<Transaction> {
   const dbPatch: Record<string, unknown> = {};
@@ -111,6 +117,7 @@ export async function updateTransaction(
   if (patch.kind !== undefined) dbPatch.kind = patch.kind;
   if (patch.date !== undefined) dbPatch.date = patch.date;
   if (patch.note !== undefined) dbPatch.note = patch.note;
+  if (patch.accountId !== undefined) dbPatch.account_id = patch.accountId;
 
   const { data, error } = await supabase
     .from('transactions')

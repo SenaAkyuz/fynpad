@@ -1,3 +1,16 @@
+import {
+  createAccount,
+  createTransfer,
+  deleteAccount,
+  deleteTransfer,
+  setAccountArchived,
+  updateAccount,
+  updateTransfer,
+  type AccountInput,
+  type AccountPatch,
+  type TransferInput,
+  type TransferPatch,
+} from '@/lib/accounts';
 import { deleteBudget, upsertBudget } from '@/lib/budgets';
 import { createCategory, deleteCategory, updateCategory } from '@/lib/categories';
 import {
@@ -84,7 +97,9 @@ export const createSubscriptionOwned = withOwner(createSubscription);
 export const updateSubscriptionOwned = withOwner(
   ({ id, patch }: { id: string; patch: SubscriptionPatch }) => updateSubscription(id, patch)
 );
-export const deleteSubscriptionOwned = withOwner(({ id }: { id: string }) => deleteSubscription(id));
+export const deleteSubscriptionOwned = withOwner(({ id }: { id: string }) =>
+  deleteSubscription(id)
+);
 
 // — Goals —
 export type CreateGoalVars = Owned<Parameters<typeof createGoal>[0]>;
@@ -106,3 +121,24 @@ export type UpsertBudgetVars = Owned<Parameters<typeof upsertBudget>[0]>;
 
 export const upsertBudgetOwned = withOwner(upsertBudget);
 export const deleteBudgetOwned = withOwner(({ id }: { id: string }) => deleteBudget(id));
+
+// — Accounts / Transfers (0017) —
+export type CreateAccountVars = Owned<AccountInput>;
+export type UpdateAccountVars = Owned<{ id: string; patch: AccountPatch }>;
+export type ArchiveAccountVars = Owned<{ id: string; archived: boolean }>;
+export type CreateTransferVars = Owned<TransferInput>;
+export type UpdateTransferVars = Owned<{ id: string; patch: TransferPatch }>;
+
+export const createAccountOwned = withOwner(createAccount);
+export const updateAccountOwned = withOwner(({ id, patch }: { id: string; patch: AccountPatch }) =>
+  updateAccount(id, patch)
+);
+export const archiveAccountOwned = withOwner(
+  ({ id, archived }: { id: string; archived: boolean }) => setAccountArchived(id, archived)
+);
+export const deleteAccountOwned = withOwner(({ id }: { id: string }) => deleteAccount(id));
+export const createTransferOwned = withOwner(createTransfer);
+export const updateTransferOwned = withOwner(
+  ({ id, patch }: { id: string; patch: TransferPatch }) => updateTransfer(id, patch)
+);
+export const deleteTransferOwned = withOwner(({ id }: { id: string }) => deleteTransfer(id));

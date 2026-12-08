@@ -36,6 +36,11 @@ export type Transaction = {
   note: string | null;
   /** Part 6'da kullanılacak */
   recurringRuleId: string | null;
+  /**
+   * Bağlı hesap (0017). null → henüz sunucuda çözülmemiş (ör. çevrimdışı eklendi); DB trigger'ı
+   * o para birimindeki varsayılan hesaba bağlar, bakiye hesabı da aynı kuralı izler.
+   */
+  accountId: string | null;
   createdAt: string;
   updatedAt: string;
 };

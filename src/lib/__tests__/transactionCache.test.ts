@@ -16,6 +16,7 @@ const tx = (id: string, date: string, amount = 10): Transaction => ({
   date,
   note: null,
   recurringRuleId: null,
+  accountId: null,
   createdAt: `${date}T10:00:00.000Z`,
   updatedAt: `${date}T10:00:00.000Z`,
 });

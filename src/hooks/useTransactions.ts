@@ -75,6 +75,7 @@ export function useCreateTransaction() {
           date: input.date,
           note: input.note ?? null,
           recurringRuleId: null,
+          accountId: input.accountId ?? null,
           createdAt: now,
           updatedAt: now,
         };

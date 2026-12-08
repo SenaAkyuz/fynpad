@@ -5,3 +5,6 @@
  */
 export const subscriptionsKey = ['subscriptions'] as const;
 export const recurringRulesKey = ['recurring-rules'] as const;
+/** Hesaplar ve transferler (0017). Gerçek key: [...önek, userId]. */
+export const accountsKey = ['accounts'] as const;
+export const transfersKey = ['transfers'] as const;

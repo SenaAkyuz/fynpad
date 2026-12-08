@@ -24,6 +24,7 @@ function tx(over: Partial<Transaction>): Transaction {
     date: '2026-07-10',
     note: null,
     recurringRuleId: null,
+    accountId: null,
     createdAt: '2026-07-10T00:00:00Z',
     updatedAt: '2026-07-10T00:00:00Z',
     ...over,

@@ -3,11 +3,18 @@ import type { QueryClient } from '@tanstack/react-query';
 import { budgetsKey } from '@/hooks/useBudgets';
 import { categoriesKey } from '@/hooks/useCategories';
 import { goalsKey } from '@/hooks/useGoals';
-import { recurringRulesKey, subscriptionsKey } from '@/hooks/queryKeys';
+import { accountsKey, recurringRulesKey, subscriptionsKey, transfersKey } from '@/hooks/queryKeys';
 import { transactionsKey } from '@/hooks/useTransactions';
 import { OWNER_MISMATCH } from '@/lib/mutationOwner';
 import {
   addToGoalOwned,
+  archiveAccountOwned,
+  createAccountOwned,
+  createTransferOwned,
+  deleteAccountOwned,
+  deleteTransferOwned,
+  updateAccountOwned,
+  updateTransferOwned,
   createCategoryOwned,
   createGoalOwned,
   createRecurringRuleOwned,
@@ -164,8 +171,47 @@ export function registerMutationDefaults(qc: QueryClient): void {
     mutationFn: (input: UpdateProfileInput) => updateProfile(input),
     retry,
     onSuccess: (_data, variables) => {
-      void qc.invalidateQueries({ queryKey: ['profile', (variables as UpdateProfileInput).ownerUserId] });
+      void qc.invalidateQueries({
+        queryKey: ['profile', (variables as UpdateProfileInput).ownerUserId],
+      });
     },
+  });
+
+  // — Accounts / Transfers (0017) —
+  qc.setMutationDefaults(['createAccount'], {
+    mutationFn: createAccountOwned,
+    retry,
+    onSuccess: () => invalidate(accountsKey),
+  });
+  qc.setMutationDefaults(['updateAccount'], {
+    mutationFn: updateAccountOwned,
+    retry,
+    onSuccess: () => invalidate(accountsKey),
+  });
+  qc.setMutationDefaults(['archiveAccount'], {
+    mutationFn: archiveAccountOwned,
+    retry,
+    onSuccess: () => invalidate(accountsKey),
+  });
+  qc.setMutationDefaults(['deleteAccount'], {
+    mutationFn: deleteAccountOwned,
+    retry,
+    onSuccess: () => invalidate(accountsKey),
+  });
+  qc.setMutationDefaults(['createTransfer'], {
+    mutationFn: createTransferOwned,
+    retry,
+    onSuccess: () => invalidate(transfersKey),
+  });
+  qc.setMutationDefaults(['updateTransfer'], {
+    mutationFn: updateTransferOwned,
+    retry,
+    onSuccess: () => invalidate(transfersKey),
+  });
+  qc.setMutationDefaults(['deleteTransfer'], {
+    mutationFn: deleteTransferOwned,
+    retry,
+    onSuccess: () => invalidate(transfersKey),
   });
 
   // — Budgets —
