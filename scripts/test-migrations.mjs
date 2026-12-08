@@ -25,13 +25,24 @@ await db.exec(`
 
 const migDir = path.join(repo, 'supabase', 'migrations');
 const files = fs.readdirSync(migDir).filter((f) => f.endsWith('.sql')).sort();
-const test = fs.readFileSync(path.join(repo, 'supabase', 'tests', '0017_accounts_transfers.test.sql'), 'utf8');
-const [, legacy, after] = test.split(/-- @phase (?:legacy|after)\r?\n/);
+// Her migration testi: supabase/tests/NNNN_*.test.sql. "-- @phase legacy" ilgili migration'dan
+// ÖNCE (eski sürüm verisi), "-- @phase after" tüm migration'lardan SONRA çalışır.
+const testDir = path.join(repo, 'supabase', 'tests');
+const tests = fs
+  .readdirSync(testDir)
+  .filter((f) => f.endsWith('.test.sql'))
+  .sort()
+  .map((f) => {
+    const [, legacy = '', after = ''] = fs
+      .readFileSync(path.join(testDir, f), 'utf8')
+      .split(/-- @phase (?:legacy|after)\r?\n/);
+    return { file: f, version: f.slice(0, 4), legacy, after };
+  });
 
 for (const f of files) {
-  if (f.startsWith('0017')) {
-    await db.exec(legacy);
-    console.log('seeded legacy data');
+  for (const t of tests.filter((x) => f.startsWith(x.version))) {
+    await db.exec(t.legacy);
+    console.log('seeded legacy data for', t.file);
   }
   try {
     await db.exec(fs.readFileSync(path.join(migDir, f), 'utf8'));
@@ -41,15 +52,21 @@ for (const f of files) {
     process.exit(1);
   }
 }
-// Migration idempotent mi? 0017'yi ikinci kez uygula.
-await db.exec(fs.readFileSync(path.join(migDir, files.find((f) => f.startsWith('0017'))), 'utf8'));
-console.log('ok 0017 (re-run)');
-
-try {
-  await db.exec(after);
-} catch (e) {
-  console.error('TEST FAILED:', e.message);
-  process.exit(1);
+// Test edilen migration'lar idempotent mi? İkinci kez uygula.
+for (const t of tests) {
+  const f = files.find((x) => x.startsWith(t.version));
+  await db.exec(fs.readFileSync(path.join(migDir, f), 'utf8'));
+  console.log(`ok ${f} (re-run)`);
 }
-const r = await db.query(`select (select count(*) from public.accounts)::int as accounts, (select count(*) from public.transfers)::int as transfers`);
+
+for (const t of tests) {
+  try {
+    await db.exec(t.after);
+    console.log('passed', t.file);
+  } catch (e) {
+    console.error('TEST FAILED:', t.file, e.message);
+    process.exit(1);
+  }
+}
+const r = await db.query(`select (select count(*) from public.accounts)::int as accounts, (select count(*) from public.transfers)::int as transfers, (select count(*) from public.goal_contributions)::int as goal_contributions`);
 console.log('AFTER-PHASE COMPLETED (no FAIL raised)', r.rows[0]);
