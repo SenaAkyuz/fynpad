@@ -26,12 +26,16 @@ import { Icon } from '@/components/ui/Icon';
 import { SheetScreen } from '@/components/ui/SheetScreen';
 import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
+import { InstallmentCountRow } from '@/components/quick-add/InstallmentCountRow';
 import { useAccounts } from '@/hooks/useAccounts';
+import { useCreateInstallmentPlan } from '@/hooks/useInstallments';
+import { splitInstallments } from '@/lib/installments';
 import { useCategories } from '@/hooks/useCategories';
 import { useProfile } from '@/hooks/useProfile';
 import { useCreateRecurringRule } from '@/hooks/useRecurringRules';
 import { useCreateTransaction } from '@/hooks/useTransactions';
-import { formatAbsoluteDate, fromISODate, toISODate } from '@/lib/format';
+import { formatAbsoluteDate, formatCurrency, fromISODate, toISODate } from '@/lib/format';
+import { fromCents, toCents } from '@/lib/money';
 import { countOccurrencesUpTo, nextOccurrenceDate } from '@/lib/recurring';
 import { maybeShowInterstitial } from '@/lib/interstitialAd';
 import { quickAddSchema, type QuickAddForm } from '@/lib/validation';
@@ -72,6 +76,11 @@ export default function QuickAddScreen() {
   const activeAccounts = useMemo(() => accounts.filter((a) => !a.archivedAt), [accounts]);
   // null → para biriminin varsayılan hesabı (DB de aynı kuralla bağlar).
   const [accountId, setAccountId] = useState<string | null>(null);
+  const createInstallmentPlan = useCreateInstallmentPlan();
+  // 1 = tek çekim. Yalnızca kredi kartı giderinde görünür (0019).
+  const [installmentCount, setInstallmentCount] = useState(1);
+  // Taksit planının istemci kimliği: çift dokunma / yeniden deneme tek plan oluşturur.
+  const installmentRequestId = useRef<string | null>(null);
 
   const [showCategoryModal, setShowCategoryModal] = useState(false);
   const [showCurrencyPicker, setShowCurrencyPicker] = useState(false);
@@ -240,6 +249,7 @@ export default function QuickAddScreen() {
     setFormError('');
     const note = values.note?.trim() ? values.note.trim() : null;
     const isRecurring = !!(values.recurring && values.recurringRule);
+    const isInstallment = !isRecurring && useInstallments;
 
     // Tek yol: RPC (`create_recurring_rule_with_initial_transaction`) — kural + (koşullu)
     // ilk işlem atomik oluşur, ardından RPC catch-up'ı (process_recurring_rules) çağırır.
@@ -269,6 +279,19 @@ export default function QuickAddScreen() {
         initialTransactionDate: initialDate,
         accountId: selectedAccount?.currency === values.currency ? selectedAccount.id : null,
       });
+    const runInstallment = () =>
+      createInstallmentPlan.mutateAsync({
+        id: (installmentRequestId.current ??= Crypto.randomUUID()),
+        accountId: effectiveAccount!.id,
+        categoryId: values.categoryId,
+        currency: values.currency,
+        totalAmount: values.amount,
+        installmentCount,
+        purchaseDate: values.date,
+        note,
+      });
+    const run = () =>
+      isRecurring ? runRecurring() : isInstallment ? runInstallment() : runTransaction();
     const runTransaction = () =>
       createTransaction.mutateAsync({
         categoryId: values.categoryId,
@@ -285,16 +308,18 @@ export default function QuickAddScreen() {
     // gösterir, mutation kuyruğa düşer ve bağlantı gelince otomatik gönderilir. Modal hemen
     // kapanır. (Paused promise reddetmediği için catch tetiklenmez — sadece void'le.)
     if (!isOnline) {
-      void (isRecurring ? runRecurring() : runTransaction());
+      void run();
       // Kuyruğa alındı → bu gönderim tamamlandı sayılır; sonraki kayıt taze anahtar alsın.
       recurringRequestId.current = null;
+      installmentRequestId.current = null;
       router.back();
       return;
     }
 
     try {
-      await (isRecurring ? runRecurring() : runTransaction());
+      await run();
       recurringRequestId.current = null;
+      installmentRequestId.current = null;
       // Kısa onay ekranı → ardından router.back() + (düz işlemse) reklam (bkz. finishSuccess).
       const category = categories?.find((c) => c.id === values.categoryId);
       afterSuccess.current = { isRecurring };
@@ -322,6 +347,22 @@ export default function QuickAddScreen() {
     activeAccounts.find((a) => a.isDefault && a.currency === currency) ?? null;
   // Hesap seçimi yalnızca birden fazla hesap varsa görünür (tek hesaplı kullanıcıda kalabalık yok).
   const showAccountRow = activeAccounts.length > 1;
+  const effectiveAccount =
+    (selectedAccount?.currency === currency ? selectedAccount : null) ?? fallbackAccount;
+  // Taksit: yalnızca kredi kartından tek seferlik gider.
+  const canInstall = kind === 'expense' && !recurring && effectiveAccount?.type === 'credit_card';
+  const useInstallments = canInstall && installmentCount >= 2;
+  const installmentAmount = watch('amount');
+  const installmentSummary = useInstallments
+    ? t('installments.quickSummary', {
+        count: installmentCount,
+        amount: formatCurrency(
+          fromCents(splitInstallments(toCents(installmentAmount || 0), installmentCount)[1] ?? 0),
+          currency,
+          locale
+        ),
+      })
+    : '';
 
   return (
     <View style={styles.flex}>
@@ -333,7 +374,12 @@ export default function QuickAddScreen() {
             {formError ? <ErrorText style={styles.centered}>{formError}</ErrorText> : null}
             <SubmitButton
               label={t('quickAdd.submit')}
-              loading={isOnline && (createTransaction.isPending || createRecurringRule.isPending)}
+              loading={
+                isOnline &&
+                (createTransaction.isPending ||
+                  createRecurringRule.isPending ||
+                  createInstallmentPlan.isPending)
+              }
               disabled={!isValid || submitting}
               onPress={handleSubmit(onSubmit)}
             />
@@ -447,6 +493,9 @@ export default function QuickAddScreen() {
               }}
             />
           ) : null}
+          {canInstall ? (
+            <InstallmentCountRow value={installmentCount} onChange={setInstallmentCount} />
+          ) : null}
           <Controller
             control={control}
             name="note"
@@ -472,6 +521,8 @@ export default function QuickAddScreen() {
             )}
           />
         </PaperGroup>
+
+        {installmentSummary ? <ScheduleSummary text={installmentSummary} /> : null}
 
         {recurring && recurringRule ? (
           <>
