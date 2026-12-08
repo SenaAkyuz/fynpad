@@ -21,7 +21,7 @@ export type ChipProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-/** Hap seçici: seçili = mürekkep dolgu + açık metin; değil = beyaz + ince kenar ('filled': gri dolgu). */
+/** Hap seçici: seçili = lime dolgu + mürekkep metin (iki temada aynı); değil = beyaz + ince kenar ('filled': gri dolgu). */
 export function Chip({
   label,
   selected = false,
@@ -33,7 +33,7 @@ export function Chip({
   style,
 }: ChipProps) {
   const { colors } = useTheme();
-  const fg = selected ? colors.onPrimary : colors.onSurface;
+  const fg = selected ? colors.onAccent : colors.onSurface;
   return (
     <Pressable
       accessibilityRole="button"
@@ -43,7 +43,7 @@ export function Chip({
       style={({ pressed }) => [
         styles.chip,
         selected
-          ? { backgroundColor: colors.primary, borderColor: colors.primary }
+          ? { backgroundColor: colors.accent, borderColor: colors.accent }
           : tone === 'filled'
             ? { backgroundColor: colors.surfaceContainer, borderColor: colors.surfaceContainer }
             : { backgroundColor: colors.surfaceContainerLowest, borderColor: colors.outlineVariant },

@@ -7,6 +7,7 @@ import { accountIcon, accountName, accountTone } from '@/components/accounts/acc
 import { AmountText } from '@/components/ui/AmountText';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { Chip } from '@/components/ui/Chip';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { IconButton } from '@/components/ui/IconButton';
 import { ListGroup } from '@/components/ui/ListGroup';
 import { Screen } from '@/components/ui/Screen';
@@ -209,12 +210,7 @@ function SummaryScreen() {
               </Text>
             </>
           ) : (
-            <View style={[styles.empty, { backgroundColor: colors.surfaceContainerLowest }]}>
-              <CategoryIcon icon="bar-chart" tone="sky" size={48} />
-              <Text variant="bodyMd" color="onSurfaceVariant" style={styles.centered}>
-                {t('summary.empty')}
-              </Text>
-            </View>
+            <EmptyState icon="bar-chart" body={t('summary.empty')} />
           )}
         </View>
       </ScrollView>

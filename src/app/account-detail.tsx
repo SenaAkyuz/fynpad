@@ -13,6 +13,7 @@ import {
 import { TRANSACTION_ROW_INSET, TransactionItem } from '@/components/dashboard/TransactionItem';
 import { AmountText } from '@/components/ui/AmountText';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { IconButton } from '@/components/ui/IconButton';
 import { Screen } from '@/components/ui/Screen';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
@@ -147,12 +148,7 @@ export default function AccountDetailScreen() {
               {t('accounts.history')}
             </Text>
             {days.length === 0 ? (
-              <View style={[styles.empty, { backgroundColor: colors.surfaceContainerLowest }]}>
-                <CategoryIcon icon={accountIcon(account)} tone={accountTone(account)} size={48} />
-                <Text variant="bodyMd" color="onSurfaceVariant" style={styles.centered}>
-                  {t('accounts.noHistory')}
-                </Text>
-              </View>
+              <EmptyState icon={accountIcon(account)} tone={accountTone(account)} body={t('accounts.noHistory')} />
             ) : (
               days.map(([date, entries]) => (
                 <View

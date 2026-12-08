@@ -3,10 +3,8 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { SettingsSection } from '@/components/settings/SettingsSection';
 import { SettingsToggle } from '@/components/settings/SettingsToggle';
-import { Icon } from '@/components/ui/Icon';
 import { Screen } from '@/components/ui/Screen';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
-import { Text } from '@/components/ui/Text';
 import {
   cancelDailyExpenseReminders,
   requestPermissions,
@@ -17,8 +15,7 @@ import { useAppStore } from '@/stores/useAppStore';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { usePlanningPrefsStore } from '@/stores/usePlanningPrefsStore';
 import { useToastStore } from '@/stores/useToastStore';
-import { radii, spacing } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { spacing } from '@/theme/tokens';
 import { useRequirePremium } from '@/components/premium/PremiumGate';
 import { useEntitlement } from '@/lib/entitlements';
 
@@ -29,7 +26,6 @@ import { useEntitlement } from '@/lib/entitlements';
  */
 export default function RemindersScreen() {
   const { t } = useTranslation();
-  const { colors } = useTheme();
 
   const enabled = useAppStore((s) => s.dailyExpenseRemindersEnabled);
   const setEnabled = useAppStore((s) => s.setDailyExpenseRemindersEnabled);
@@ -80,21 +76,14 @@ export default function RemindersScreen() {
   return (
     <Screen edges={['top', 'bottom']}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        <ScreenHeader title={t('reminders.title')} />
+        <ScreenHeader title={t('reminders.title')} subtitle={t('reminders.intro')} />
 
         <View style={styles.content}>
-          <View style={[styles.introCard, { backgroundColor: colors.surfaceContainerLowest }]}>
-            <View style={[styles.iconBadge, { backgroundColor: colors.accent }]}>
-              <Icon name="bell" size={32} color={colors.onAccent} strokeWidth={1.9} />
-            </View>
-            <Text variant="bodyLg" style={styles.intro}>
-              {t('reminders.intro')}
-            </Text>
-          </View>
 
           <SettingsSection>
             <SettingsToggle
               icon="bell"
+              tone={enabled ? 'lime' : 'neutral'}
               label={t('reminders.toggleLabel')}
               value={enabled}
               onValueChange={onToggle}
@@ -111,6 +100,7 @@ export default function RemindersScreen() {
           >
             <SettingsToggle
               icon="calendar"
+              tone={planningAllowed && planningPrefs.payments ? 'lime' : 'neutral'}
               label={t('reminders.payments')}
               value={planningAllowed && planningPrefs.payments}
               onValueChange={onPlanningToggle('payments')}
@@ -118,6 +108,7 @@ export default function RemindersScreen() {
             />
             <SettingsToggle
               icon="credit-card"
+              tone={planningAllowed && planningPrefs.cardDue ? 'lime' : 'neutral'}
               label={t('reminders.cardDue')}
               value={planningAllowed && planningPrefs.cardDue}
               onValueChange={onPlanningToggle('cardDue')}
@@ -125,6 +116,7 @@ export default function RemindersScreen() {
             />
             <SettingsToggle
               icon="bar-chart"
+              tone={planningAllowed && planningPrefs.summaries ? 'lime' : 'neutral'}
               label={t('reminders.summaries')}
               value={planningAllowed && planningPrefs.summaries}
               onValueChange={onPlanningToggle('summaries')}
@@ -145,24 +137,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
     gap: 22,
-  },
-  introCard: {
-    alignItems: 'center',
-    gap: 18,
-    paddingVertical: 28,
-    paddingHorizontal: spacing.lg + 4,
-    borderRadius: radii.xl,
-  },
-  iconBadge: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  intro: {
-    textAlign: 'center',
-    fontSize: 16,
-    lineHeight: 24,
   },
 });

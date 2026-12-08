@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SubmitButton } from '@/components/quick-add/SubmitButton';
 import { Button } from '@/components/ui/Button';
+import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { ErrorText } from '@/components/ui/ErrorText';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
@@ -247,10 +248,13 @@ export function CategoryEditModal({
               contentContainerStyle={styles.body}
             >
               <View style={styles.nameRow}>
-                {/* Canlı önizleme: seçili ikon, kategori listesindeki karo gibi (kayıtlı renk). */}
-                <View style={[styles.preview, { backgroundColor: color }]}>
-                  <Icon name={icon} size={26} color={tileIconColor(color)} strokeWidth={1.9} />
-                </View>
+                {/* Canlı önizleme: seçili ikon, kategori ve işlem listelerindeki ortak karo gibi. */}
+                <CategoryIcon
+                  icon={icon}
+                  tone={effectiveKind === 'income' ? 'green' : 'sky'}
+                  size={56}
+                  style={styles.preview}
+                />
                 <View style={styles.flex}>
                   <TextInput
                     label={t('categoryEdit.nameLabel')}
@@ -379,12 +383,7 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   preview: {
-    width: 56,
-    height: 56,
-    borderRadius: 16,
     marginBottom: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   pressed: {
     opacity: 0.7,

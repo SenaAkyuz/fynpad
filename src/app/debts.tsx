@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AmountText } from '@/components/ui/AmountText';
-import { Button } from '@/components/ui/Button';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { ListGroup } from '@/components/ui/ListGroup';
@@ -78,18 +78,16 @@ export default function DebtsScreen() {
               <Spinner />
             </View>
           ) : open.length === 0 && closed.length === 0 ? (
-            <View style={[styles.empty, { backgroundColor: colors.surfaceContainerLowest }]}>
-              <CategoryIcon icon="users" tone={direction === 'lent' ? 'green' : 'coral'} size={48} />
-              <Text variant="bodyMd" color="onSurfaceVariant" style={styles.centered}>
-                {t(direction === 'lent' ? 'debts.emptyLent' : 'debts.emptyBorrowed')}
-              </Text>
-              <Button
-                label={t('debts.add')}
-                variant="secondary"
-                icon="plus"
-                onPress={() => router.push({ pathname: '/debt-edit', params: { direction } })}
-              />
-            </View>
+            <EmptyState
+              icon="users"
+              tone={direction === 'lent' ? 'green' : 'coral'}
+              body={t(direction === 'lent' ? 'debts.emptyLent' : 'debts.emptyBorrowed')}
+              action={{
+                label: t('debts.add'),
+                icon: 'plus',
+                onPress: () => router.push({ pathname: '/debt-edit', params: { direction } }),
+              }}
+            />
           ) : (
             <>
               {totals.length > 0 ? (

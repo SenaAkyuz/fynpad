@@ -1,8 +1,14 @@
-import { useCallback, useMemo } from 'react';
+import { Fragment, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
-import { groupTransactionsByDay, TransactionDayCard } from '@/components/dashboard/TransactionDayGroup';
+import {
+  DAY_CARD_RADIUS,
+  DayHeader,
+  groupTransactionsByDay,
+  RowDivider,
+} from '@/components/dashboard/TransactionDayGroup';
+import { TransactionItem } from '@/components/dashboard/TransactionItem';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { SectionTitle } from '@/components/ui/ListGroup';
 import { Text } from '@/components/ui/Text';
@@ -18,8 +24,8 @@ export type RecentTransactionsListProps = {
 };
 
 /**
- * Son işlemler: SectionTitle (adet + "Tümü" → /transactions) + güne göre ayrı beyaz kartlar
- * (gün başlığı + günün neti + satırlar). Boşsa noTransactions.
+ * Son işlemler: SectionTitle (adet + "Tümü" → /transactions) + tek beyaz kart; günler kart içinde
+ * soluk başlıklarla ayrılır. Boşsa ortak boş durum.
  */
 export function RecentTransactionsList({ items, categories, locale }: RecentTransactionsListProps) {
   const { t } = useTranslation();
@@ -53,16 +59,26 @@ export function RecentTransactionsList({ items, categories, locale }: RecentTran
   return (
     <View style={styles.section}>
       <SectionTitle title={t('dashboard.recentTransactions')} meta={String(items.length)} action={action} />
-      <View style={styles.days}>
-        {days.map((day) => (
-          <TransactionDayCard
-            key={day.date}
-            day={day}
-            categoryById={categoryById}
-            locale={locale}
-            onPressItem={openItem}
-          />
+      {/* Tek kart: günler kartın içinde soluk başlıklarla ayrılır (gün başına ayrı kart kalabalık). */}
+      <View style={[styles.card, { backgroundColor: colors.surfaceContainerLowest }]}>
+        {days.map((day, d) => (
+          <Fragment key={day.date}>
+            {d > 0 ? <View style={[styles.dayRule, { backgroundColor: colors.surfaceContainerHigh }]} /> : null}
+            <DayHeader date={day.date} items={day.items} locale={locale} />
+            {day.items.map((tx, i) => (
+              <Fragment key={tx.id}>
+                {i > 0 ? <RowDivider /> : null}
+                <TransactionItem
+                  transaction={tx}
+                  category={categoryById.get(tx.categoryId)}
+                  locale={locale}
+                  onPress={() => openItem(tx)}
+                />
+              </Fragment>
+            ))}
+          </Fragment>
         ))}
+        <View style={styles.cardFoot} />
       </View>
     </View>
   );
@@ -72,8 +88,16 @@ const styles = StyleSheet.create({
   section: {
     gap: spacing.md,
   },
-  days: {
-    gap: 10,
+  card: {
+    borderRadius: DAY_CARD_RADIUS,
+    overflow: 'hidden',
+  },
+  dayRule: {
+    height: 1,
+    marginTop: 4,
+  },
+  cardFoot: {
+    height: 4,
   },
   emptyCard: {
     borderRadius: 20,

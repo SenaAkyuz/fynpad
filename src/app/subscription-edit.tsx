@@ -18,6 +18,7 @@ import { Screen } from '@/components/ui/Screen';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { SheetScreen } from '@/components/ui/SheetScreen';
 import { Spinner } from '@/components/ui/Spinner';
+import { Switch } from '@/components/ui/Switch';
 import { Text } from '@/components/ui/Text';
 import { TextInput } from '@/components/ui/TextInput';
 import { useAccounts } from '@/hooks/useAccounts';
@@ -595,11 +596,11 @@ function DayButton({
       style={({ pressed }) => [
         styles.day,
         wide && styles.dayWide,
-        { backgroundColor: active ? colors.primary : colors.background },
+        { backgroundColor: active ? colors.accent : colors.background },
         pressed && styles.pressed,
       ]}
     >
-      <Text variant="labelMd" numberOfLines={1} style={{ color: active ? colors.onPrimary : colors.onSurface }}>
+      <Text variant="labelMd" numberOfLines={1} style={{ color: active ? colors.onAccent : colors.onSurface }}>
         {label}
       </Text>
     </Pressable>
@@ -629,23 +630,7 @@ function ToggleRow({
       <Text variant="bodyMd" style={[styles.flex1, styles.rowLabel]} numberOfLines={1}>
         {label}
       </Text>
-      <Pressable
-        accessibilityRole="switch"
-        accessibilityLabel={label}
-        accessibilityState={{ checked: value }}
-        hitSlop={8}
-        onPress={() => onValueChange(!value)}
-        style={[styles.track, { backgroundColor: value ? colors.onSurface : colors.surfaceContainerHighest }]}
-      >
-        <View
-          style={[
-            styles.knob,
-            value
-              ? { right: 3, backgroundColor: colors.accent }
-              : { left: 3, backgroundColor: colors.surfaceContainerLowest },
-          ]}
-        />
-      </Pressable>
+      <Switch value={value} onValueChange={onValueChange} accessibilityLabel={label} />
     </View>
   );
 }
@@ -761,7 +746,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
   },
-  track: { width: 50, height: 30, borderRadius: 15 },
-  knob: { position: 'absolute', top: 3, width: 24, height: 24, borderRadius: 12 },
   pressed: { opacity: 0.8 },
 });

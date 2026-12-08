@@ -214,11 +214,18 @@
       "currency": "Para birimi",
       "allCurrencies": "Tüm para birimleri",
       "account": "Hesap",
-      "allAccounts": "Tüm hesaplar"
+      "allAccounts": "Tüm hesaplar",
+      "allKinds": "Gelir ve gider",
+      "type": "Tür"
     },
     "empty": "Bu filtrelerle eşleşen işlem yok",
     "clearFilters": "Filtreleri temizle",
-    "count": "{{count}} işlem"
+    "count": "{{count}} işlem",
+    "summary": {
+      "net": "Net, {{currency}}",
+      "otherCurrencies_one": "{{count}} işlem başka para biriminde; özete eklenmedi",
+      "otherCurrencies_other": "{{count}} işlem başka para biriminde; özete eklenmedi"
+    }
   },
   "quickAdd": {
     "title": "Yeni işlem",
@@ -349,7 +356,9 @@
     "groupIncome": "Gelirler",
     "groupExpense": "Giderler",
     "subscriptionBadge": "Abonelik",
-    "listHint": "Bir kurala dokunarak tutarı, kategoriyi veya sıklığı değiştirebilirsin. Yeni kural için hızlı eklemede Tekrarla'yı aç."
+    "listHint": "Bir kurala dokunarak tutarı, kategoriyi veya sıklığı değiştirebilirsin. Yeni kural için hızlı eklemede Tekrarla'yı aç.",
+    "subscriptionsLink_one": "Abonelikler · {{count}} abonelik",
+    "subscriptionsLink_other": "Abonelikler · {{count}} abonelik"
   },
   "subscriptions": {
     "title": "Abonelikler",
@@ -426,7 +435,8 @@
       "createFailed": "Abonelik oluşturulamadı",
       "updateFailed": "Abonelik güncellenemedi",
       "deleteFailed": "Abonelik silinemedi"
-    }
+    },
+    "add": "Abonelik ekle"
   },
   "notifications": {
     "dailyChannel": "Günlük hatırlatmalar",
@@ -704,7 +714,7 @@
     "languageTr": "Türkçe",
     "languageEn": "İngilizce",
     "currency": "Ana para birimi",
-    "currencyDescription": "Yeni işlemlerde otomatik seçilir ve raporlar bu para birimiyle açılır. Mevcut işlemler değişmez; farklı para birimleri birbirine dönüştürülmez.",
+    "currencyDescription": "Yeni işlemlerde otomatik seçilir, raporlar bu para birimiyle açılır. Mevcut kayıtların tutarı değişmez.",
     "currencyTry": "Türk Lirası (₺)",
     "currencyUsd": "ABD doları ($)",
     "currencyEur": "Euro (€)",
@@ -1089,7 +1099,7 @@
       "archive": "Arşivle",
       "unarchive": "Arşivden çıkar",
       "delete": "Hesabı sil",
-      "defaultHint": "Ana hesap silinemez ve arşivlenemez. Hesabı belirtilmeyen kayıtlar buraya yazılır."
+      "defaultHint": "Her para biriminin bir ana hesabı vardır: o para biriminde hesap seçmeden eklediğin kayıtlar buraya yazılır. Ana hesap silinemez ve arşivlenemez."
     },
     "confirm": {
       "deleteTitle": "Hesap silinsin mi?",
@@ -1239,7 +1249,7 @@
     "installmentsBlocked": "Gelecek taksitler limitten {{amount}} ayırıyor"
   },
   "debts": {
-    "title": "Borç ve alacak",
+    "title": "Borçlar ve alacaklar",
     "subtitle": "Kime borç verdin, kimden aldın",
     "add": "Kayıt ekle",
     "lentTab": "Alacaklarım",
@@ -1250,7 +1260,7 @@
     "totalBorrowed": "Toplam borç",
     "showClosed": "Kapananları göster",
     "hideClosed": "Kapananları gizle",
-    "notCounted": "Borç ve alacaklar gelir veya gider sayılmaz. Hesap seçtiysen yalnızca o hesabın bakiyesi değişir.",
+    "notCounted": "Borçlar ve alacaklar gelir veya gider sayılmaz. Hesap seçtiysen yalnızca o hesabın bakiyesi değişir.",
     "settled": "Kapandı",
     "overdue": "Vadesi geçti, {{date}}",
     "dueOn": "Vade {{date}}",
@@ -1324,7 +1334,7 @@
     "installments": "Gelecek taksitler",
     "payables": "Borçlar",
     "totalLiabilities": "Toplam yükümlülük",
-    "footnote": "Her para birimi ayrı hesaplanır. Hedefler hesap bakiyelerinde olduğu için ayrıca eklenmez. Borç ve alacakları yönet.",
+    "footnote": "Her para birimi ayrı hesaplanır. Hedefler hesap bakiyelerinde olduğu için ayrıca eklenmez. Borçları ve alacakları yönet.",
     "history": "Son 6 ay",
     "now": "Şimdi",
     "allIn": "Tümü ({{currency}})",
@@ -1394,7 +1404,12 @@
     "undo": "Geri al",
     "undoTitle": "İçe aktarma geri alınsın mı?",
     "undoMessage": "Bu içe aktarmayla eklenen {{count}} işlem silinir.",
-    "undoFailed": "Geri alma tamamlanamadı."
+    "undoFailed": "Geri alma tamamlanamadı.",
+    "steps": {
+      "pick": "Bankandan indirdiğin dökümü seç",
+      "map": "Tarih, açıklama ve tutar sütunlarını eşleştir",
+      "review": "Önizle; tekrar eden kayıtlar ayrılır, istediklerini ekle"
+    }
   },
   "currencies": {
     "TRY": "Türk lirası",

@@ -376,7 +376,7 @@ function Pill({
       onPress={onPress}
       style={({ pressed }) => [
         styles.pill,
-        { backgroundColor: selected ? colors.onSurface : colors.surfaceContainer },
+        { backgroundColor: selected ? colors.accent : colors.surfaceContainer },
         disabled && styles.disabled,
         pressed && styles.pressed,
       ]}
@@ -384,7 +384,7 @@ function Pill({
       <Text
         variant="labelMd"
         numberOfLines={1}
-        style={{ color: selected ? colors.surfaceContainerLowest : colors.onSurface }}
+        style={{ color: selected ? colors.onAccent : colors.onSurface }}
       >
         {label}
       </Text>

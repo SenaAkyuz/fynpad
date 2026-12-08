@@ -26,8 +26,9 @@ const PAD = 4;
 const HEIGHT = 40;
 
 /**
- * Segment seçici: gri ray, seçili segment beyaz hap (hero tonunda koyu ray + açık hap),
- * seçenekler arası yumuşak kayma. Haptik seçim geri bildirimi.
+ * Segment seçici: gri ray, seçili segment lime hap + mürekkep yazı (filtre hapları, takvim seçimi
+ * ve "+" ile aynı vurgu; açık ve koyu temada aynı kontrast). Hero tonunda koyu ray + açık hap.
+ * Seçenekler arası yumuşak kayma, haptik seçim geri bildirimi.
  */
 export function SegmentedControl({
   options,
@@ -81,7 +82,7 @@ export function SegmentedControl({
             tileStyle,
             {
               width: tileWidth,
-              backgroundColor: hero ? colors.onHero : ink ? colors.primary : colors.surfaceContainerLowest,
+              backgroundColor: hero ? colors.onHero : ink ? colors.primary : colors.accent,
             },
           ]}
         />
@@ -111,8 +112,10 @@ export function SegmentedControl({
                   : active
                     ? ink
                       ? colors.onPrimary
-                      : colors.onSurface
+                      : colors.onAccent
                     : colors.onSurfaceVariant,
+                fontFamily: active ? 'Geist_600SemiBold' : undefined,
+                fontWeight: active ? '600' : undefined,
               }}
             >
               {o.label}

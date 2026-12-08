@@ -25,11 +25,11 @@ export type TransactionItemProps = {
   variant?: 'row' | 'card';
 };
 
-const TILE = 44;
+const TILE = 40;
 const ROW_X = 16;
-const ROW_GAP = 14;
+const ROW_GAP = 12;
 
-/** Satırlar arası ayırıcının soldan girintisi (16 padding + 44 karo + 14 boşluk). */
+/** Satırlar arası ayırıcının soldan girintisi (16 padding + 40 karo + 12 boşluk). */
 export const TRANSACTION_ROW_INSET = ROW_X + TILE + ROW_GAP;
 
 /**
@@ -45,8 +45,8 @@ function formatEntryTime(tx: Transaction, locale: Locale): string {
 }
 
 /**
- * İşlem satırı: 44'lük karo (gelir yeşil tint, gider nötr; tekrarlayan işlemde köşede küçük
- * "repeat" rozeti) + başlık (not ya da kategori) + alt satır (kategori · saat) + 16/600 tutar
+ * İşlem satırı: 40'lık karo (gelir yeşil tint, gider yumuşak lime; tekrarlayan işlemde alt satırda
+ * küçük "repeat" işareti) + başlık (not ya da kategori) + alt satır (kategori · saat) + 16/600 tutar
  * (gelir yeşil +, gider mürekkep −). Tarih gün başlığında durduğu için satırda tekrarlanmaz.
  */
 function TransactionItemBase({ transaction, category, locale, onPress, variant = 'row' }: TransactionItemProps) {
@@ -57,11 +57,15 @@ function TransactionItemBase({ transaction, category, locale, onPress, variant =
   const categoryName = category ? t(category.name) : '';
   const title = transaction.note ?? categoryName;
   const time = formatEntryTime(transaction, locale);
+  const recurring = Boolean(transaction.recurringRuleId);
+  // Alt satır: (not varsa) kategori · kayıt saati. Boş kalırsa tekrarlayan işlemde "Tekrarlayan",
+  // diğerlerinde gelir/gider etiketi.
   const subtitle =
     [transaction.note ? categoryName : '', time].filter(Boolean).join(' · ') ||
-    t(income ? 'transactions.filters.income' : 'transactions.filters.expense');
+    (recurring
+      ? t('planning.recurring')
+      : t(income ? 'transactions.filters.income' : 'transactions.filters.expense'));
   const amountColor = income ? colors.secondary : colors.onSurface;
-  const recurring = Boolean(transaction.recurringRuleId);
 
   const containerStyle = [
     styles.row,
@@ -74,34 +78,30 @@ function TransactionItemBase({ transaction, category, locale, onPress, variant =
         <CategoryIcon
           icon={category?.icon}
           color={category?.color}
-          tone={income ? 'green' : 'neutral'}
+          tone={income ? 'green' : 'sky'}
           size={TILE}
         />
-        {/* Tekrarlayan işlem: karonun köşesinde küçük rozet (sabit/değişken ayırt edilebilsin). */}
-        {recurring ? (
-          <View
-            style={[
-              styles.badge,
-              { backgroundColor: colors.onSurface, borderColor: colors.surfaceContainerLowest },
-            ]}
-          >
-            <Icon name="repeat" size={9} color={colors.surfaceContainerLowest} strokeWidth={2.6} />
-          </View>
-        ) : null}
       </View>
       <View style={styles.texts}>
         <Text numberOfLines={1} style={[styles.title, { color: colors.onSurface }]}>
           {title}
         </Text>
-        <Text numberOfLines={1} style={[styles.subtitle, { color: colors.onSurfaceVariant }]}>
-          {subtitle}
-        </Text>
+        <View style={styles.subRow}>
+          {/* Tekrarlayan işlem: alt satırın başında küçük, soluk "repeat" işareti (karo üstünde
+              koyu rozet listede kalabalık yapıyordu). */}
+          {recurring ? (
+            <Icon name="repeat" size={12} color={colors.onSurfaceVariant} strokeWidth={2.2} />
+          ) : null}
+          <Text numberOfLines={1} style={[styles.subtitle, { color: colors.onSurfaceVariant }]}>
+            {subtitle}
+          </Text>
+        </View>
       </View>
       <AmountText
         amount={income ? transaction.amount : -transaction.amount}
         currency={transaction.currency}
         locale={locale}
-        size={16}
+        size={15}
         weight="600"
         signed
         color={amountColor}
@@ -142,9 +142,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: ROW_GAP,
-    paddingVertical: 12,
+    paddingVertical: 10,
     paddingHorizontal: ROW_X,
-    minHeight: 68,
+    minHeight: 60,
   },
   card: {
     borderRadius: radii.xl - 4,
@@ -156,21 +156,15 @@ const styles = StyleSheet.create({
     width: TILE,
     height: TILE,
   },
-  badge: {
-    position: 'absolute',
-    right: -3,
-    bottom: -3,
-    width: 19,
-    height: 19,
-    borderRadius: 10,
-    borderWidth: 2,
+  subRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 4,
   },
   texts: {
     flex: 1,
     minWidth: 0,
-    gap: 3,
+    gap: 2,
   },
   title: {
     fontFamily: 'Geist_500Medium',
@@ -179,6 +173,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   subtitle: {
+    flexShrink: 1,
     fontFamily: 'Geist_400Regular',
     fontWeight: '400',
     fontSize: 13,

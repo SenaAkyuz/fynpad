@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { DateRow } from '@/components/quick-add/DateRow';
 import { Icon } from '@/components/ui/Icon';
+import { Switch } from '@/components/ui/Switch';
 import { Text } from '@/components/ui/Text';
 import { fromISODate, toISODate } from '@/lib/format';
 import { radii, spacing } from '@/theme/tokens';
@@ -72,7 +73,7 @@ export function RecurringConfig({ value, onChange, locale }: RecurringConfigProp
       style={({ pressed }) => [
         styles.dayCell,
         { width: cell * span + DAY_GAP * (span - 1) },
-        { backgroundColor: active ? colors.primary : colors.background },
+        { backgroundColor: active ? colors.accent : colors.background },
         pressed && styles.pressed,
       ]}
     >
@@ -80,7 +81,7 @@ export function RecurringConfig({ value, onChange, locale }: RecurringConfigProp
         variant="labelMd"
         numberOfLines={1}
         adjustsFontSizeToFit
-        style={{ color: active ? colors.onPrimary : colors.onSurface }}
+        style={{ color: active ? colors.onAccent : colors.onSurface }}
       >
         {label}
       </Text>
@@ -189,9 +190,6 @@ export function RecurringConfig({ value, onChange, locale }: RecurringConfigProp
             accessibilityLabel={t('recurring.noEndDate')}
             value={noEndDate}
             onValueChange={(noEnd) => patch({ endDate: noEnd ? null : value.startDate })}
-            trackColor={{ false: colors.surfaceContainerHighest, true: colors.onSurface }}
-            thumbColor={noEndDate ? colors.accent : colors.surfaceContainerLowest}
-            ios_backgroundColor={colors.surfaceContainerHighest}
           />
         </View>
         {!noEndDate ? (
@@ -222,11 +220,11 @@ function Pill({ label, selected, onPress }: { label: string; selected: boolean; 
       onPress={onPress}
       style={({ pressed }) => [
         styles.pill,
-        { backgroundColor: selected ? colors.primary : colors.surfaceContainer },
+        { backgroundColor: selected ? colors.accent : colors.surfaceContainer },
         pressed && styles.pressed,
       ]}
     >
-      <Text variant="labelMd" numberOfLines={1} style={{ color: selected ? colors.onPrimary : colors.onSurface }}>
+      <Text variant="labelMd" numberOfLines={1} style={{ color: selected ? colors.onAccent : colors.onSurface }}>
         {label}
       </Text>
     </Pressable>

@@ -56,7 +56,7 @@ export function dayNets(items: Transaction[]): { currency: Currency; net: number
   return Array.from(nets.entries()).map(([currency, net]) => ({ currency, net }));
 }
 
-/** Gün başlık satırı: solda gün adı, sağda günün neti (soluk; pozitifse yeşil). */
+/** Gün başlık satırı: solda gün adı, sağda (tek para birimindeyse) günün soluk neti. */
 export function DayHeader({
   date,
   items,
@@ -68,32 +68,26 @@ export function DayHeader({
 }) {
   const { colors } = useTheme();
   const nets = dayNets(items);
-  // Birden fazla para birimi varsa netler gün adının ALTINA, sola hizalı ikinci satıra iner;
-  // aynı satıra sığdırılmaya çalışılınca uzun gün adlarıyla (ör. "Tuesday, December 1") çakışıyordu.
-  const stacked = nets.length > 1;
+  // Günün neti yalnızca tek para biriminde gösterilir. Farklı para birimlerindeki netleri alt alta
+  // dizmek ("+₺ / −$ / −€") gelir ve gider satırları gibi okunuyor, kafa karıştırıyordu.
+  const net = nets.length === 1 && nets[0].net !== 0 ? nets[0] : null;
   return (
-    <View style={[styles.header, stacked && styles.headerStacked]}>
-      <Text accessibilityRole="header" numberOfLines={1} style={[styles.dayLabel, { color: colors.onSurface }]}>
+    <View style={styles.header}>
+      <Text accessibilityRole="header" numberOfLines={1} style={[styles.dayLabel, { color: colors.onSurfaceVariant }]}>
         {formatDayLabel(date, locale)}
       </Text>
-      <View style={[styles.nets, stacked && styles.netsStacked]}>
-        {nets.map(({ currency, net }) => {
-          const color = net > 0 ? colors.secondary : colors.onSurfaceVariant;
-          return (
-            <AmountText
-              key={currency}
-              amount={net}
-              currency={currency}
-              locale={locale}
-              size={13}
-              weight="500"
-              signed={net !== 0}
-              color={color}
-              dimColor={color}
-            />
-          );
-        })}
-      </View>
+      {net ? (
+        <AmountText
+          amount={net.net}
+          currency={net.currency}
+          locale={locale}
+          size={13}
+          weight="500"
+          signed
+          color={colors.onSurfaceVariant}
+          dimColor={colors.onSurfaceVariant}
+        />
+      ) : null}
     </View>
   );
 }
@@ -153,33 +147,15 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 12,
     paddingHorizontal: 16,
-    paddingTop: 14,
-    paddingBottom: 2,
+    paddingTop: 12,
+    paddingBottom: 0,
   },
   dayLabel: {
     flexShrink: 1,
-    fontFamily: 'Geist_600SemiBold',
-    fontWeight: '600',
-    fontSize: 14,
+    fontFamily: 'Geist_500Medium',
+    fontWeight: '500',
+    fontSize: 13,
     lineHeight: 18,
-  },
-  headerStacked: {
-    flexDirection: 'column',
-    alignItems: 'flex-start',
-    justifyContent: 'flex-start',
-    gap: 2,
-  },
-  nets: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    flexShrink: 0,
-    justifyContent: 'flex-end',
-  },
-  netsStacked: {
-    flexWrap: 'wrap',
-    justifyContent: 'flex-start',
-    columnGap: 10,
   },
   divider: {
     height: 1,

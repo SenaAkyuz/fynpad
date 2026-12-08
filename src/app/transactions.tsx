@@ -6,17 +6,17 @@ import { accountName } from '@/components/accounts/accountMeta';
 import { AdBannerInline } from '@/components/ads/AdBanner';
 import { DAY_CARD_RADIUS, DayHeader, RowDivider } from '@/components/dashboard/TransactionDayGroup';
 import { TransactionItem } from '@/components/dashboard/TransactionItem';
+import { TransactionsSummaryCard } from '@/components/dashboard/TransactionsSummaryCard';
 import { PreferencePicker } from '@/components/settings/PreferencePicker';
-import { Button } from '@/components/ui/Button';
-import { CategoryIcon } from '@/components/ui/CategoryIcon';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { Icon } from '@/components/ui/Icon';
 import { SectionTitle } from '@/components/ui/ListGroup';
 import { Screen } from '@/components/ui/Screen';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Text } from '@/components/ui/Text';
 import { useAccounts } from '@/hooks/useAccounts';
 import { useCategories } from '@/hooks/useCategories';
+import { useMainCurrency } from '@/hooks/useMainCurrency';
 import { useTransactions } from '@/hooks/useTransactions';
 import { filterTransactionsByAccount, sortAccounts } from '@/lib/accounts';
 import { distinctCurrencies } from '@/lib/currencyScope';
@@ -72,10 +72,12 @@ export default function TransactionsScreen() {
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
   const [dateRange, setDateRange] = useState<DateRange>('all');
   const [currencyFilter, setCurrencyFilter] = useState<CurrencyFilter>('all');
+  const [kindPickerOpen, setKindPickerOpen] = useState(false);
   const [categoryPickerOpen, setCategoryPickerOpen] = useState(false);
   const [datePickerOpen, setDatePickerOpen] = useState(false);
   const [currencyPickerOpen, setCurrencyPickerOpen] = useState(false);
   const [accountFilter, setAccountFilter] = useState<string | null>(null);
+  const mainCurrency = useMainCurrency();
   const [accountPickerOpen, setAccountPickerOpen] = useState(false);
 
   const categoryById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
@@ -143,7 +145,7 @@ export default function TransactionsScreen() {
   }, [filtered, locale]);
 
   const kindOptions = [
-    { value: 'all', label: t('transactions.filters.all') },
+    { value: 'all', label: t('transactions.filters.allKinds') },
     { value: 'income', label: t('transactions.filters.income') },
     { value: 'expense', label: t('transactions.filters.expense') },
   ];
@@ -167,7 +169,7 @@ export default function TransactionsScreen() {
 
   const accountOptions = [
     { value: ALL_ACCOUNTS, label: t('transactions.filters.allAccounts') },
-    ...sortedAccounts.map((a) => ({ value: a.id, label: `${accountName(a, t)}, ${a.currency}` })),
+    ...sortedAccounts.map((a) => ({ value: a.id, label: a.isDefault ? accountName(a, t) : `${accountName(a, t)}, ${a.currency}` })),
   ];
   const accountChipLabel = filterAccount
     ? accountName(filterAccount, t)
@@ -196,17 +198,18 @@ export default function TransactionsScreen() {
       />
 
       <View style={styles.filters}>
-        <SegmentedControl
-          options={kindOptions}
-          value={kindFilter}
-          onChange={(v) => setKindFilter(v as KindFilter)}
-        />
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.chipRow}
           style={styles.chipScroll}
         >
+          {/* Tür de diğer filtreler gibi bir hap: ayrı segment seçici aynı satırı ikinci kez kuruyordu. */}
+          <FilterChip
+            label={kindOptions.find((o) => o.value === kindFilter)?.label ?? t('transactions.filters.all')}
+            active={kindFilter !== 'all'}
+            onPress={() => setKindPickerOpen(true)}
+          />
           <FilterChip
             label={categoryChipLabel}
             active={categoryFilter !== null}
@@ -246,6 +249,16 @@ export default function TransactionsScreen() {
           initialNumToRender={12}
           maxToRenderPerBatch={12}
           windowSize={9}
+          ListHeaderComponent={
+            <View style={styles.summary}>
+              <TransactionsSummaryCard
+                items={filtered}
+                main={mainCurrency}
+                preferred={currencyFilter !== 'all' ? currencyFilter : filterAccount?.currency ?? null}
+                locale={locale}
+              />
+            </View>
+          }
           renderSectionHeader={({ section }) => (
             <View
               style={section.first ? styles.firstGap : section.monthTitle ? styles.monthGap : styles.dayGap}
@@ -286,23 +299,24 @@ export default function TransactionsScreen() {
       ) : (
         <View style={styles.empty}>
           {/* Maket "Boş durum": beyaz kart, 56'lık yuvarlak karo, kısa metin. */}
-          <View style={[styles.emptyCard, { backgroundColor: colors.surfaceContainerLowest }]}>
-            <CategoryIcon icon="file-text" size={56} />
-            <Text variant="bodyMd" color="onSurfaceVariant" style={styles.emptyText}>
-              {t('transactions.empty')}
-            </Text>
-            <Button
-              label={t('transactions.clearFilters')}
-              variant="secondary"
-              onPress={clearFilters}
-              style={styles.clearButton}
-            />
-          </View>
+          <EmptyState
+            icon="file-text"
+            body={t('transactions.empty')}
+            action={{ label: t('transactions.clearFilters'), onPress: clearFilters }}
+          />
         </View>
       )}
 
       <AdBannerInline />
 
+      <PreferencePicker
+        visible={kindPickerOpen}
+        title={t('transactions.filters.type')}
+        options={kindOptions}
+        selectedValue={kindFilter}
+        onSelect={(v) => setKindFilter(v as KindFilter)}
+        onClose={() => setKindPickerOpen(false)}
+      />
       <PreferencePicker
         visible={categoryPickerOpen}
         title={t('transactions.filters.category')}
@@ -340,12 +354,12 @@ export default function TransactionsScreen() {
 }
 
 /**
- * Filtre hapı (maket): beyaz + ince kenar, mürekkep etiket ve küçük aşağı ok. Seçim etiketin
- * kendisinde görünür ("Tüm kategoriler" → "Market", "Bu ay"); hap rengi değişmez.
+ * Filtre hapı: pasifken beyaz + ince kenar, aktifken lime dolgu (hangi filtrenin açık olduğu bir
+ * bakışta görünür). Seçim etiketin kendisinde yazar ("Tüm kategoriler" → "Market").
  */
 function FilterChip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
   const { colors } = useTheme();
-  const fg = colors.onSurface;
+  const fg = active ? colors.onAccent : colors.onSurface;
   return (
     <Pressable
       accessibilityRole="button"
@@ -353,7 +367,9 @@ function FilterChip({ label, active, onPress }: { label: string; active: boolean
       onPress={onPress}
       style={({ pressed }) => [
         styles.chip,
-        { backgroundColor: colors.surfaceContainerLowest, borderColor: colors.outlineVariant },
+        active
+          ? { backgroundColor: colors.accent, borderColor: colors.accent }
+          : { backgroundColor: colors.surfaceContainerLowest, borderColor: colors.outlineVariant },
         pressed && { opacity: 0.8 },
       ]}
     >
@@ -369,6 +385,10 @@ function FilterChip({ label, active, onPress }: { label: string; active: boolean
 const PAGE_X = 16;
 
 const styles = StyleSheet.create({
+  summary: {
+    paddingTop: 14,
+    paddingBottom: 4,
+  },
   filters: {
     paddingHorizontal: PAGE_X,
     paddingTop: 2,

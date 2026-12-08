@@ -2,9 +2,9 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { CategoryEditModal, tileIconColor } from '@/components/quick-add/CategoryEditModal';
+import { CategoryEditModal } from '@/components/quick-add/CategoryEditModal';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
-import { Icon, type IconName } from '@/components/ui/Icon';
+import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { ListGroup } from '@/components/ui/ListGroup';
 import { Screen } from '@/components/ui/Screen';
@@ -18,9 +18,9 @@ import { useTheme } from '@/theme/useTheme';
 import type { Category, CategoryKind } from '@/types';
 
 /** Maket: 36pt yuvarlatılmış kare (r10), kategorinin kayıtlı renginde, 17pt beyaz ikon. */
-const ICON_SIZE = 36;
+const ICON_SIZE = 40;
 /** Ayırıcı ikon hizasından başlar: satır padding (16) + ikon (36) + boşluk (14) = 66. */
-const ROW_INSET = spacing.lg + ICON_SIZE + 14;
+const ROW_INSET = spacing.lg + ICON_SIZE + 12;
 
 /** Modal durumu: kapalı | yeni oluştur | mevcut özel kategoriyi düzenle. */
 type ModalState = { mode: 'closed' } | { mode: 'create' } | { mode: 'edit'; category: Category };
@@ -149,7 +149,7 @@ function EmptyCustom({ onCreate }: { onCreate: () => void }) {
   );
 }
 
-/** Liste satırı: kategori renginde kare karo + ad + (Varsayılan rozeti | chevron). */
+/** Liste satırı: işlem listesindeki ortak ikon karosu + ad + (Varsayılan rozeti | chevron). */
 function CategoryRow({ category, onPress }: { category: Category; onPress?: () => void }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -174,14 +174,11 @@ function CategoryRow({ category, onPress }: { category: Category; onPress?: () =
       ]}
     >
       <View style={styles.rowLeft}>
-        <View style={[styles.tile, { backgroundColor: category.color || colors.onSurfaceVariant }]}>
-          <Icon
-            name={(category.icon || 'more-horizontal') as IconName}
-            size={17}
-            color={tileIconColor(category.color || colors.onSurfaceVariant)}
-            strokeWidth={1.9}
-          />
-        </View>
+        <CategoryIcon
+          icon={category.icon}
+          tone={category.kind === 'income' ? 'green' : 'sky'}
+          size={ICON_SIZE}
+        />
         <Text variant="labelMd" numberOfLines={1} style={styles.rowName}>
           {t(category.name)}
         </Text>
@@ -230,7 +227,7 @@ const styles = StyleSheet.create({
   rowLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
+    gap: 12,
     flex: 1,
   },
   empty: {
@@ -254,13 +251,6 @@ const styles = StyleSheet.create({
     fontFamily: 'Geist_400Regular',
     fontWeight: '400',
     textAlign: 'center',
-  },
-  tile: {
-    width: ICON_SIZE,
-    height: ICON_SIZE,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   rowName: {
     flexShrink: 1,

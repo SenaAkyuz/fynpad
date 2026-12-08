@@ -17,6 +17,7 @@ import { ListGroup } from '@/components/ui/ListGroup';
 import { Screen } from '@/components/ui/Screen';
 import { SheetScreen } from '@/components/ui/SheetScreen';
 import { Spinner } from '@/components/ui/Spinner';
+import { Switch } from '@/components/ui/Switch';
 import { Text } from '@/components/ui/Text';
 import { TextInput } from '@/components/ui/TextInput';
 import {
@@ -464,14 +465,14 @@ function ChoicePill({ label, selected, onPress }: { label: string; selected: boo
       hitSlop={4}
       style={({ pressed }) => [
         styles.choice,
-        { backgroundColor: selected ? colors.onSurface : colors.surfaceContainer },
+        { backgroundColor: selected ? colors.accent : colors.surfaceContainer },
         pressed && styles.pressed,
       ]}
     >
       <Text
         variant="labelMd"
         numberOfLines={1}
-        style={{ color: selected ? colors.surfaceContainerLowest : colors.onSurface }}
+        style={{ color: selected ? colors.onAccent : colors.onSurface }}
       >
         {label}
       </Text>
@@ -496,23 +497,7 @@ function DeadlineToggleRow({
       <Text variant="bodyMd" style={[styles.flex1, styles.rowLabel]} numberOfLines={1}>
         {label}
       </Text>
-      <Pressable
-        accessibilityRole="switch"
-        accessibilityLabel={label}
-        accessibilityState={{ checked: value }}
-        hitSlop={8}
-        onPress={() => onValueChange(!value)}
-        style={[styles.switchTrack, { backgroundColor: value ? colors.onSurface : colors.surfaceContainerHighest }]}
-      >
-        <View
-          style={[
-            styles.switchKnob,
-            value
-              ? { right: 3, backgroundColor: colors.accent }
-              : { left: 3, backgroundColor: colors.surfaceContainerLowest },
-          ]}
-        />
-      </Pressable>
+      <Switch value={value} onValueChange={onValueChange} accessibilityLabel={label} />
     </View>
   );
 }
@@ -597,18 +582,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
   },
   rowLabel: { fontFamily: 'Geist_500Medium', fontWeight: '500' },
-  switchTrack: {
-    width: 50,
-    height: 30,
-    borderRadius: 15,
-  },
-  switchKnob: {
-    position: 'absolute',
-    top: 3,
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-  },
   savedCard: {
     borderRadius: 18,
     padding: spacing.lg,

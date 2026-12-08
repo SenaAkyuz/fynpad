@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { ValueRow } from '@/components/planning/ValueRow';
 import { AmountText } from '@/components/ui/AmountText';
 import { Chip } from '@/components/ui/Chip';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { ListGroup } from '@/components/ui/ListGroup';
 import { Screen } from '@/components/ui/Screen';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
@@ -124,9 +125,7 @@ export default function NetWorthScreen() {
               <Spinner />
             </View>
           ) : !line ? (
-            <Text variant="bodyMd" color="onSurfaceVariant" style={styles.centered}>
-              {t(all ? 'netWorth.fxUnavailable' : 'netWorth.empty')}
-            </Text>
+            <EmptyState icon="trending-up" body={t(all ? 'netWorth.fxUnavailable' : 'netWorth.empty')} />
           ) : (
             <>
               <View style={[styles.hero, { backgroundColor: colors.hero }]}>

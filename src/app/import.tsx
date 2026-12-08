@@ -11,6 +11,7 @@ import { SubmitButton } from '@/components/quick-add/SubmitButton';
 import { AmountText } from '@/components/ui/AmountText';
 import { Button } from '@/components/ui/Button';
 import { Checkbox } from '@/components/ui/Checkbox';
+import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { ListGroup } from '@/components/ui/ListGroup';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { SheetScreen } from '@/components/ui/SheetScreen';
@@ -611,15 +612,31 @@ function ImportScreen() {
       }
     >
       <View style={styles.gap}>
-        <View style={[styles.card, { backgroundColor: colors.background }]}>
-          <Text variant="bodyMd">{t('import.intro')}</Text>
-          <Text variant="labelSm" color="onSurfaceVariant">
-            {t('import.formats')}
-          </Text>
-          <Text variant="labelSm" color="onSurfaceVariant">
-            {t('import.privacy')}
-          </Text>
-        </View>
+        {/* Üç adım gerçekten sırayla yapılır: seç → eşleştir → önizle ve ekle. */}
+        <ListGroup>
+          {(
+            [
+              ['file-spreadsheet', 'green', 'import.steps.pick', 'import.formats'],
+              ['arrow-left-right', 'sky', 'import.steps.map', null],
+              ['check', 'lime', 'import.steps.review', null],
+            ] as const
+          ).map(([icon, tone, title, hint]) => (
+            <View key={title} style={styles.sampleRow}>
+              <CategoryIcon icon={icon} tone={tone} size={40} />
+              <View style={styles.flex}>
+                <Text variant="labelMd">{t(title)}</Text>
+                {hint ? (
+                  <Text variant="labelSm" color="onSurfaceVariant">
+                    {t(hint)}
+                  </Text>
+                ) : null}
+              </View>
+            </View>
+          ))}
+        </ListGroup>
+        <Text variant="labelSm" color="onSurfaceVariant" style={styles.centered}>
+          {t('import.privacy')}
+        </Text>
         {notReady ? (
           <Text variant="labelSm" color="onSurfaceVariant" style={styles.centered}>
             {t('import.notReady')}
