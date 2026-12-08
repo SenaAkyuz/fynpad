@@ -469,6 +469,14 @@ export default function RootLayout() {
                   }}
                 />
                 <Stack.Screen
+                  name="import"
+                  options={{
+                    presentation: 'modal',
+                    headerShown: false,
+                    animation: 'slide_from_bottom',
+                  }}
+                />
+                <Stack.Screen
                   name="quick-add"
                   options={{
                     presentation: 'modal',

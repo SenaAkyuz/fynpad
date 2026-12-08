@@ -16,6 +16,8 @@ type TransactionRow = {
   account_id?: string | null; // 0017 öncesi şemada yok
   installment_plan_id?: string | null; // 0019 öncesi şemada yok
   installment_no?: number | null;
+  import_batch_id?: string | null; // 0020 öncesi şemada yok
+  import_hash?: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -34,6 +36,8 @@ function rowToTransaction(r: TransactionRow): Transaction {
     accountId: r.account_id ?? null,
     installmentPlanId: r.installment_plan_id ?? null,
     installmentNo: r.installment_no ?? null,
+    importBatchId: r.import_batch_id ?? null,
+    importHash: r.import_hash ?? null,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
   };

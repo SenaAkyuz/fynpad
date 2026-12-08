@@ -246,6 +246,13 @@ export default function SettingsScreen() {
       value: t('settings.exportFormats', { defaultValue: 'CSV · PDF' }),
       onPress: () => router.push('/export'),
     },
+    {
+      key: 'import',
+      icon: 'file-spreadsheet',
+      label: t('settings.importData'),
+      value: t('settings.importFormats'),
+      onPress: () => router.push('/import'),
+    },
   ];
 
   const coral = getTone('coral', dark);

@@ -13,7 +13,8 @@
     "errorMessage": "Beklenmeyen bir hata oluştu. Tekrar deneyebilirsin.",
     "errorRetry": "Tekrar dene",
     "back": "Geri",
-    "close": "Kapat"
+    "close": "Kapat",
+    "updateRequired": "Bu özellik için uygulamanın son sürümü gerekiyor."
   },
   "period": {
     "goToCurrent": {
@@ -742,7 +743,9 @@
     "changePin": "PIN'i değiştir",
     "accountPassword": "Hesap şifresi",
     "accountPasswordHint": "Giriş yaparken kullanılır",
-    "planning": "Planlama"
+    "planning": "Planlama",
+    "importData": "İçe aktar",
+    "importFormats": "CSV · Excel"
   },
   "profileEdit": {
     "title": "Profili düzenle",
@@ -1298,5 +1301,68 @@
     "footnote": "Her para birimi ayrı hesaplanır. Hedefler hesap bakiyelerinde olduğu için ayrıca eklenmez. Borç ve alacakları yönet.",
     "history": "Son 6 ay",
     "now": "Şimdi"
+  },
+  "import": {
+    "title": "İçe aktar",
+    "subtitle": "Banka dökümü veya tablo dosyası",
+    "intro": "Bankandan indirdiğin CSV veya Excel dökümünü seç. Sütunları eşleştir, önizle ve istediğin işlemleri ekle.",
+    "formats": "Desteklenen: CSV, XLSX, XLS (en fazla 5 MB, 5.000 satır).",
+    "privacy": "Dosya cihazında okunur; yalnızca seçtiğin işlemler hesabına kaydedilir.",
+    "pickFile": "Dosya seç",
+    "notReady": "İçe aktarma sunucu güncellemesinden sonra açılacak.",
+    "recent": "Son içe aktarmalar (7 gün geri alınabilir)",
+    "rowsCount": "{{count}} işlem",
+    "fileErrorTitle": "Dosya açılamadı",
+    "fileError": {
+      "tooLarge": "Dosya 5 MB sınırını aşıyor.",
+      "unsupported": "Bu dosya türü desteklenmiyor. CSV, XLSX veya XLS seç.",
+      "empty": "Dosyada işlem satırı bulunamadı.",
+      "unreadable": "Dosya okunamadı. Bozuk ya da parola korumalı olabilir."
+    },
+    "mapTitle": "Sütunları eşleştir",
+    "account": "Hesap",
+    "dateColumn": "Tarih sütunu",
+    "descriptionColumn": "Açıklama sütunu",
+    "dateFormat": "Tarih biçimi",
+    "dateDMY": "Gün.Ay.Yıl",
+    "dateMDY": "Ay/Gün/Yıl",
+    "dateYMD": "Yıl-Ay-Gün",
+    "singleAmount": "Tek tutar",
+    "splitAmount": "Borç / Alacak",
+    "amountColumn": "Tutar sütunu",
+    "debitColumn": "Borç (çıkan) sütunu",
+    "creditColumn": "Alacak (giren) sütunu",
+    "sign": "Gider olanlar",
+    "signNegative": "Eksi tutarlar",
+    "signPositive": "Artı tutarlar (kart ekstresi)",
+    "typeColumn": "Tür sütunu (isteğe bağlı)",
+    "noColumn": "Yok",
+    "columnN": "Sütun {{n}}",
+    "sample": "Örnek",
+    "noRows": "Bu eşlemeyle okunabilen satır yok. Tarih ve tutar sütunlarını kontrol et.",
+    "noDescription": "Açıklamasız",
+    "preview": "Önizle",
+    "tooManyRows": "Tek seferde en fazla {{max}} satır içe aktarılabilir. Dosyayı bölerek dene.",
+    "reviewTitle": "Önizleme",
+    "summary": "{{total}} işlem bulundu: {{fresh}} yeni, {{likely}} muhtemelen zaten kayıtlı, {{imported}} daha önce içe aktarılmış.",
+    "unreadable": "{{count}} satır okunamadı ve atlandı.",
+    "intoAccount": "İşlemler {{name}} hesabına {{currency}} olarak eklenir.",
+    "status": {
+      "imported": "Daha önce aktarıldı",
+      "likely": "Aynısı zaten kayıtlı",
+      "possible": "Benzeri var, kontrol et"
+    },
+    "needsOnline": "İçe aktarmak için internet bağlantısı gerekir.",
+    "importN": "{{count}} işlemi içe aktar",
+    "failed": "İçe aktarma tamamlanamadı. Hiçbir işlem eklenmedi, tekrar deneyebilirsin.",
+    "doneTitle": "İçe aktarıldı",
+    "doneInserted": "{{count}} işlem eklendi",
+    "doneSkipped": "{{count}} işlem zaten kayıtlı olduğu için atlandı.",
+    "undoHint": "Bu içe aktarmayı 7 gün içinde tek dokunuşla geri alabilirsin.",
+    "finish": "Bitti",
+    "undo": "Geri al",
+    "undoTitle": "İçe aktarma geri alınsın mı?",
+    "undoMessage": "Bu içe aktarmayla eklenen {{count}} işlem silinir.",
+    "undoFailed": "Geri alma tamamlanamadı."
   }
 }

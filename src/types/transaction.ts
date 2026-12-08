@@ -45,6 +45,9 @@ export type Transaction = {
   installmentPlanId?: string | null;
   /** 0019: kaçıncı taksit (1'den başlar). */
   installmentNo?: number | null;
+  /** 0020: içe aktarma partisi ve çift kayıt anahtarı (yalnızca sunucu yazar). */
+  importBatchId?: string | null;
+  importHash?: string | null;
   createdAt: string;
   updatedAt: string;
 };

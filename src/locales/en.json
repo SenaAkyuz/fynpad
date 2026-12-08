@@ -13,7 +13,8 @@
     "errorMessage": "An unexpected error occurred. You can try again.",
     "errorRetry": "Try again",
     "back": "Back",
-    "close": "Close"
+    "close": "Close",
+    "updateRequired": "This feature needs the latest version of the app."
   },
   "period": {
     "goToCurrent": {
@@ -742,7 +743,9 @@
     "changePin": "Change PIN",
     "accountPassword": "Account password",
     "accountPasswordHint": "Used when signing in",
-    "planning": "Planning"
+    "planning": "Planning",
+    "importData": "Import data",
+    "importFormats": "CSV · Excel"
   },
   "profileEdit": {
     "title": "Edit profile",
@@ -1298,5 +1301,68 @@
     "footnote": "Each currency is calculated separately. Goals aren't added because they already sit in account balances. Manage debts and loans.",
     "history": "Last 6 months",
     "now": "Now"
+  },
+  "import": {
+    "title": "Import",
+    "subtitle": "Bank statement or spreadsheet",
+    "intro": "Pick a CSV or Excel statement from your bank. Match the columns, preview, and add the transactions you want.",
+    "formats": "Supported: CSV, XLSX, XLS (up to 5 MB, 5,000 rows).",
+    "privacy": "The file is read on your device; only the transactions you choose are saved to your account.",
+    "pickFile": "Choose file",
+    "notReady": "Import will be available after a server update.",
+    "recent": "Recent imports (can be undone for 7 days)",
+    "rowsCount": "{{count}} transactions",
+    "fileErrorTitle": "Couldn't open the file",
+    "fileError": {
+      "tooLarge": "The file is larger than 5 MB.",
+      "unsupported": "This file type isn't supported. Choose CSV, XLSX or XLS.",
+      "empty": "No transaction rows were found in the file.",
+      "unreadable": "The file couldn't be read. It may be damaged or password protected."
+    },
+    "mapTitle": "Match columns",
+    "account": "Account",
+    "dateColumn": "Date column",
+    "descriptionColumn": "Description column",
+    "dateFormat": "Date format",
+    "dateDMY": "Day.Month.Year",
+    "dateMDY": "Month/Day/Year",
+    "dateYMD": "Year-Month-Day",
+    "singleAmount": "Single amount",
+    "splitAmount": "Debit / Credit",
+    "amountColumn": "Amount column",
+    "debitColumn": "Debit (money out) column",
+    "creditColumn": "Credit (money in) column",
+    "sign": "Expenses are",
+    "signNegative": "Negative amounts",
+    "signPositive": "Positive amounts (card statement)",
+    "typeColumn": "Type column (optional)",
+    "noColumn": "None",
+    "columnN": "Column {{n}}",
+    "sample": "Sample",
+    "noRows": "No rows can be read with this mapping. Check the date and amount columns.",
+    "noDescription": "No description",
+    "preview": "Preview",
+    "tooManyRows": "You can import up to {{max}} rows at once. Try splitting the file.",
+    "reviewTitle": "Preview",
+    "summary": "Found {{total}} transactions: {{fresh}} new, {{likely}} probably already saved, {{imported}} imported before.",
+    "unreadable": "{{count}} rows couldn't be read and were skipped.",
+    "intoAccount": "Transactions are added to {{name}} in {{currency}}.",
+    "status": {
+      "imported": "Imported before",
+      "likely": "Already saved",
+      "possible": "Similar exists, check it"
+    },
+    "needsOnline": "Importing needs an internet connection.",
+    "importN": "Import {{count}} transactions",
+    "failed": "Import didn't complete. Nothing was added, you can try again.",
+    "doneTitle": "Imported",
+    "doneInserted": "{{count}} transactions added",
+    "doneSkipped": "{{count}} were skipped because they're already saved.",
+    "undoHint": "You can undo this import with one tap for 7 days.",
+    "finish": "Done",
+    "undo": "Undo",
+    "undoTitle": "Undo this import?",
+    "undoMessage": "The {{count}} transactions added by this import will be deleted.",
+    "undoFailed": "Couldn't undo the import."
   }
 }
