@@ -1,9 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Alert, StyleSheet, View } from 'react-native';
 
+import { AccountRow } from '@/components/accounts/AccountRow';
 import { AmountInput } from '@/components/quick-add/AmountInput';
 import { CategoryPicker } from '@/components/quick-add/CategoryPicker';
 import { CurrencyRow } from '@/components/quick-add/CurrencyRow';
@@ -15,6 +17,7 @@ import { Icon } from '@/components/ui/Icon';
 import { SheetScreen } from '@/components/ui/SheetScreen';
 import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
+import { useAccounts } from '@/hooks/useAccounts';
 import { useCategories } from '@/hooks/useCategories';
 import { useDeleteTransaction, useTransactions, useUpdateTransaction } from '@/hooks/useTransactions';
 import { transactionEditSchema, type TransactionEditForm } from '@/lib/validation';
@@ -78,6 +81,13 @@ function TransactionEditFormView({ transaction }: { transaction: Transaction }) 
   const { data: categories, isLoading: categoriesLoading } = useCategories();
   const updateTransaction = useUpdateTransaction();
   const deleteTransaction = useDeleteTransaction();
+  const { data: accounts = [] } = useAccounts();
+  // Arşivlenmiş olsa da işlemin mevcut hesabı listede kalır.
+  const selectableAccounts = useMemo(
+    () => accounts.filter((a) => !a.archivedAt || a.id === transaction.accountId),
+    [accounts, transaction.accountId]
+  );
+  const [accountId, setAccountId] = useState<string | null>(transaction.accountId);
 
   const {
     control,
@@ -111,17 +121,25 @@ function TransactionEditFormView({ transaction }: { transaction: Transaction }) 
       date: values.date,
       note: values.note?.trim() ? values.note.trim() : null,
     };
+    // Hesap yalnızca kullanıcı değiştirdiyse ve para birimiyle uyumluysa gönderilir. Para birimi
+    // değişip hesap seçilmediyse DB, işlemi yeni para biriminin varsayılan hesabına taşır.
+    const chosen = accounts.find((a) => a.id === accountId);
+    const accountPatch =
+      chosen && chosen.currency === values.currency && chosen.id !== transaction.accountId
+        ? { accountId: chosen.id }
+        : {};
+    const fullPatch = { ...patch, ...accountPatch };
 
     // Çevrimdışı: mutation 'online' networkMode ile paused olur → mutateAsync resolve ETMEZ.
     // Fire-and-forget ile kuyruğa düşür, modal hemen kapansın; bağlantı gelince otomatik gönderilir.
     if (!isOnline) {
-      updateTransaction.mutate({ id: transaction.id, patch });
+      updateTransaction.mutate({ id: transaction.id, patch: fullPatch });
       router.back();
       return;
     }
 
     try {
-      await updateTransaction.mutateAsync({ id: transaction.id, patch });
+      await updateTransaction.mutateAsync({ id: transaction.id, patch: fullPatch });
       router.back();
     } catch {
       Alert.alert(t('errors.transaction.updateFailed'));
@@ -243,6 +261,26 @@ function TransactionEditFormView({ transaction }: { transaction: Transaction }) 
           name="currency"
           render={({ field: { value, onChange } }) => <CurrencyRow grouped value={value} onChange={onChange} />}
         />
+        {selectableAccounts.length > 1 ? (
+          <>
+            <View style={[styles.divider, { backgroundColor: colors.outlineVariant }]} />
+            <AccountRow
+              accounts={selectableAccounts}
+              value={
+                selectableAccounts.find((a) => a.id === accountId)?.currency === watch('currency')
+                  ? accountId
+                  : null
+              }
+              fallback={
+                selectableAccounts.find((a) => a.isDefault && a.currency === watch('currency')) ?? null
+              }
+              onChange={(a) => {
+                setAccountId(a.id);
+                setValue('currency', a.currency, { shouldValidate: true });
+              }}
+            />
+          </>
+        ) : null}
         <View style={[styles.divider, { backgroundColor: colors.outlineVariant }]} />
         <Controller
           control={control}

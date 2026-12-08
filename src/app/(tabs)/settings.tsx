@@ -17,6 +17,7 @@ import { Icon } from '@/components/ui/Icon';
 import { SectionTitle } from '@/components/ui/ListGroup';
 import { SyncStatusIndicator } from '@/components/ui/SyncStatusIndicator';
 import { Text } from '@/components/ui/Text';
+import { useAccounts } from '@/hooks/useAccounts';
 import { useCategories } from '@/hooks/useCategories';
 import { usePasswordStatus } from '@/hooks/useAuthCapabilities';
 import { useProfile, useUpdateProfile } from '@/hooks/useProfile';
@@ -53,6 +54,7 @@ export default function SettingsScreen() {
 
   const { data: profile } = useProfile();
   const { data: categories = [] } = useCategories();
+  const { data: accounts } = useAccounts();
   const { data: subscriptions } = useSubscriptions();
   const { data: recurringRules } = useRecurringRules();
   const updateProfile = useUpdateProfile();
@@ -182,6 +184,18 @@ export default function SettingsScreen() {
   ];
 
   const manageItems: ManageItem[] = [
+    {
+      key: 'accounts',
+      icon: 'wallet',
+      label: t('accounts.title'),
+      value: accounts
+        ? t('accounts.count', {
+            count: accounts.filter((a) => !a.archivedAt).length,
+          })
+        : undefined,
+      tone: 'lime',
+      onPress: () => router.push('/accounts'),
+    },
     {
       key: 'categories',
       icon: 'tag',

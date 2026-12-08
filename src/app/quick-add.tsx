@@ -8,6 +8,7 @@ import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, ZoomIn, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AccountRow } from '@/components/accounts/AccountRow';
 import { AmountInput } from '@/components/quick-add/AmountInput';
 import { CategoryEditModal } from '@/components/quick-add/CategoryEditModal';
 import { CategoryPicker } from '@/components/quick-add/CategoryPicker';
@@ -25,6 +26,7 @@ import { Icon } from '@/components/ui/Icon';
 import { SheetScreen } from '@/components/ui/SheetScreen';
 import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
+import { useAccounts } from '@/hooks/useAccounts';
 import { useCategories } from '@/hooks/useCategories';
 import { useProfile } from '@/hooks/useProfile';
 import { useCreateRecurringRule } from '@/hooks/useRecurringRules';
@@ -66,6 +68,10 @@ export default function QuickAddScreen() {
   const { data: profile } = useProfile();
   const createTransaction = useCreateTransaction();
   const createRecurringRule = useCreateRecurringRule();
+  const { data: accounts = [] } = useAccounts();
+  const activeAccounts = useMemo(() => accounts.filter((a) => !a.archivedAt), [accounts]);
+  // null → para biriminin varsayılan hesabı (DB de aynı kuralla bağlar).
+  const [accountId, setAccountId] = useState<string | null>(null);
 
   const [showCategoryModal, setShowCategoryModal] = useState(false);
   const [showCurrencyPicker, setShowCurrencyPicker] = useState(false);
@@ -270,6 +276,7 @@ export default function QuickAddScreen() {
         kind: values.kind,
         date: values.date,
         note,
+        accountId: selectedAccount?.currency === values.currency ? selectedAccount.id : null,
       });
 
     // Çevrimdışı: mutation 'online' networkMode ile paused olur → mutateAsync resolve ETMEZ.
@@ -309,6 +316,11 @@ export default function QuickAddScreen() {
   };
 
   const currency = watch('currency');
+  const selectedAccount = activeAccounts.find((a) => a.id === accountId) ?? null;
+  const fallbackAccount =
+    activeAccounts.find((a) => a.isDefault && a.currency === currency) ?? null;
+  // Hesap seçimi yalnızca birden fazla hesap varsa görünür (tek hesaplı kullanıcıda kalabalık yok).
+  const showAccountRow = activeAccounts.length > 1 && !recurring;
 
   return (
     <View style={styles.flex}>
@@ -343,6 +355,14 @@ export default function QuickAddScreen() {
                 // kind değişince kategori seçimi sıfırlanır (liste kind'a göre filtreli)
                 setValue('categoryId', '', { shouldValidate: true });
               }}
+              onTransferPress={
+                activeAccounts.length >= 2
+                  ? () => {
+                      router.dismiss();
+                      router.push('/transfer-edit');
+                    }
+                  : undefined
+              }
             />
           )}
         />
@@ -412,6 +432,18 @@ export default function QuickAddScreen() {
               render={({ field: { value, onChange } }) => (
                 <DateRow grouped value={value} onChange={onChange} locale={locale} />
               )}
+            />
+          ) : null}
+          {showAccountRow ? (
+            <AccountRow
+              accounts={activeAccounts}
+              value={selectedAccount?.currency === currency ? accountId : null}
+              fallback={fallbackAccount}
+              onChange={(a) => {
+                setAccountId(a.id);
+                // Hesap para birimi işlemin para birimidir (DB de bunu zorunlu kılar).
+                setValue('currency', a.currency, { shouldValidate: true });
+              }}
             />
           ) : null}
           <Controller

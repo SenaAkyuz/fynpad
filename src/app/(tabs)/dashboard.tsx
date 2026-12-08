@@ -115,6 +115,18 @@ export default function DashboardScreen() {
               />
             </View>
 
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push('/accounts')}
+              hitSlop={8}
+              style={({ pressed }) => [styles.accountsLink, pressed && styles.accountsLinkPressed]}
+            >
+              <Text variant="labelSm" style={{ color: colors.onHeroVariant }}>
+                {t('accounts.link')}
+              </Text>
+              <Icon name="chevron-right" size={14} color={colors.onHeroVariant} strokeWidth={2} />
+            </Pressable>
+
             {!period.isCurrent ? (
               <View style={styles.today}>
                 <GoToCurrentLink controls={period} tone="hero" />
@@ -229,6 +241,14 @@ const SHEET_RADIUS = 28;
 const CONTENT_MAX_WIDTH = 600;
 
 const styles = StyleSheet.create({
+  accountsLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 2,
+    marginTop: 10,
+  },
+  accountsLinkPressed: { opacity: 0.6 },
   statusStrip: { position: 'absolute', top: 0, left: 0, right: 0 },
   root: {
     flex: 1,

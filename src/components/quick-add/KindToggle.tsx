@@ -19,7 +19,14 @@ export type KindToggleProps = {
    * seçili segment mürekkep hap + beyaz 14/600 metin, seçili olmayan soluk 14/500; ikonsuz.
    */
   tone?: 'default' | 'hero';
+  /**
+   * Verilirse üçüncü segment olarak "Transfer" görünür. Seçim değeri değiştirmez; yalnızca bu
+   * geri çağrıyı çalıştırır (transfer ayrı ekranda girilir, gelir/gider değildir).
+   */
+  onTransferPress?: () => void;
 };
+
+type ToggleValue = CategoryKind | 'transfer';
 
 const PAD = 4;
 const HEIGHT = 44;
@@ -29,15 +36,25 @@ const PLAIN_HEIGHT = 40;
 /**
  * Gider / Gelir seçici. Sıra tasarımdaki gibi önce Gider (en sık kullanılan). Haptik seçim.
  */
-export function KindToggle({ value, onChange, tone = 'default' }: KindToggleProps) {
+export function KindToggle({ value, onChange, tone = 'default', onTransferPress }: KindToggleProps) {
   const { t } = useTranslation();
 
-  const options: { value: CategoryKind; label: string; icon: IconName }[] = [
+  const options: { value: ToggleValue; label: string; icon: IconName }[] = [
     { value: 'expense', label: t('quickAdd.kindExpense'), icon: 'arrow-up' },
     { value: 'income', label: t('quickAdd.kindIncome'), icon: 'arrow-down' },
   ];
+  if (onTransferPress) {
+    options.push({ value: 'transfer', label: t('transfer.title'), icon: 'arrow-left-right' });
+  }
 
-  return <SlidingKindToggle options={options} value={value} onChange={onChange} hero={tone === 'hero'} />;
+  return (
+    <SlidingKindToggle
+      options={options}
+      value={value}
+      onChange={(next) => (next === 'transfer' ? onTransferPress?.() : onChange(next))}
+      hero={tone === 'hero'}
+    />
+  );
 }
 
 function SlidingKindToggle({
@@ -46,9 +63,9 @@ function SlidingKindToggle({
   onChange,
   hero,
 }: {
-  options: { value: CategoryKind; label: string; icon: IconName }[];
+  options: { value: ToggleValue; label: string; icon: IconName }[];
   value: CategoryKind;
-  onChange: (kind: CategoryKind) => void;
+  onChange: (kind: ToggleValue) => void;
   hero: boolean;
 }) {
   const { colors } = useTheme();
