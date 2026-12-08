@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 
+import { useMainCurrency } from '@/hooks/useMainCurrency';
 import { useBudgets } from '@/hooks/useBudgets';
 import { useCategories } from '@/hooks/useCategories';
 import { useGoals } from '@/hooks/useGoals';
@@ -17,7 +18,7 @@ import type { Insight } from '@/types';
  */
 export function useInsights(): { insights: Insight[]; isLoading: boolean } {
   const locale = useAppStore((s) => s.locale);
-  const reportingCurrency = useAppStore((s) => s.reportingCurrency);
+  const reportingCurrency = useMainCurrency();
   const { data: transactions = [], isLoading: lt } = useTransactions();
   const { data: categories = [], isLoading: lc } = useCategories();
   const { data: budgets = [], isLoading: lb } = useBudgets();

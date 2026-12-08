@@ -1,22 +1,19 @@
 import { useMemo } from 'react';
 
+import { useMainCurrency } from '@/hooks/useMainCurrency';
 import { useAccountBalances } from '@/hooks/useAccounts';
 import { useBudgets } from '@/hooks/useBudgets';
 import { useInstallmentPlans } from '@/hooks/useInstallments';
-import { useProfile } from '@/hooks/useProfile';
 import { useRecurringRules } from '@/hooks/useRecurringRules';
 import { cardDueAmountCents, cardStatement, type CardStatement } from '@/lib/creditCards';
 import { toISODate } from '@/lib/format';
 import { computeSafeToSpend, plannedItemsBetween } from '@/lib/planning';
-import { useAppStore } from '@/stores/useAppStore';
 import type { Account } from '@/types/account';
 import type { Currency } from '@/types';
 
-/** Ana sayfa ile aynı raporlama para birimi (kullanıcı seçimi → profil → TRY). */
+/** Planlamanın para birimi: ana para birimi (Ayarlar). */
 export function useReportingCurrency(): Currency {
-  const { data: profile } = useProfile();
-  const reporting = useAppStore((s) => s.reportingCurrency);
-  return reporting ?? profile?.defaultCurrency ?? 'TRY';
+  return useMainCurrency();
 }
 
 /**

@@ -24,7 +24,9 @@ import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
 import { useBudgets } from '@/hooks/useBudgets';
 import { useCategories } from '@/hooks/useCategories';
-import { useProfile } from '@/hooks/useProfile';
+import { useBudgetStatuses, useCurrencyView } from '@/hooks/useCurrencyView';
+import { useRequirePremium } from '@/components/premium/PremiumGate';
+import { currencyNote } from '@/components/ui/currencyNote';
 import { useTransactions } from '@/hooks/useTransactions';
 import {
   avgDailySpend,
@@ -33,10 +35,10 @@ import {
   topCategories,
   type ExpenseType,
 } from '@/lib/analytics';
-import { computeBudgetStatus, startOfMonthISO } from '@/lib/budgets';
+import { startOfMonthISO } from '@/lib/budgets';
 import { getPeriodRange } from '@/lib/period';
-import { distinctCurrencies, filterByCurrency, hasOtherCurrencies } from '@/lib/currencyScope';
-import { formatCurrency, fromISODate } from '@/lib/format';
+import { expenseByOtherCurrency, filterByCurrency } from '@/lib/currencyScope';
+import { formatCurrency } from '@/lib/format';
 import { getTotals } from '@/lib/transactions';
 import { useAppStore } from '@/stores/useAppStore';
 import { usePeriodStore } from '@/stores/usePeriodStore';
@@ -65,7 +67,6 @@ export default function AnalyticsScreen() {
   const range = useMemo(() => getPeriodRange(filter), [filter]);
   const { data: transactions = [], isLoading } = useTransactions(range);
   const { data: categories = [] } = useCategories();
-  const { data: profile } = useProfile();
   const { data: budgets = [] } = useBudgets();
 
   // Bütçeler her zaman içinde bulunulan takvim ayına göre (period selector'dan bağımsız).
@@ -73,45 +74,45 @@ export default function AnalyticsScreen() {
   const monthFrom = startOfMonthISO();
   const { data: monthTransactions = [] } = useTransactions({ from: monthFrom });
 
-  const reportingCurrency = useAppStore((s) => s.reportingCurrency);
-  const setReportingCurrency = useAppStore((s) => s.setReportingCurrency);
-  const currency: Currency = reportingCurrency ?? profile?.defaultCurrency ?? 'TRY';
-
-  // Seçici yalnızca kullanıcının birden fazla para biriminde işlemi varsa görünür (koşullu).
-  const currencies = useMemo(() => distinctCurrencies(transactions), [transactions]);
+  // Para birimi görünümü ana sayfayla ortak (hooks/useCurrencyView): para birimi başına ayrı
+  // toplam; Premium'da "Tümü" işlem tarihindeki ECB kuruyla ana para biriminde.
+  const cv = useCurrencyView(transactions, range.from, range.to);
+  const currency: Currency = cv.currency;
+  const currencies = cv.options;
+  const requireFx = useRequirePremium('fx.convertedTotals');
+  const scoped = useMemo(() => cv.scope(transactions), [cv, transactions]);
 
   // Gider tipi filtresi gelir'i etkilemez (filterByExpenseType gelirleri korur):
   // net = gelir − filtreli gider, böylece Sabit/Değişken seçiminde net birikim güncellenir.
   // Tüm metrikler varsayılan para birimine filtreli (bkz. lib/currencyScope.ts).
   const totals = useMemo(
-    () => getTotals(filterByExpenseType(transactions, expenseType), currency),
-    [transactions, expenseType, currency]
+    () => getTotals(filterByExpenseType(scoped, expenseType), currency),
+    [scoped, expenseType, currency]
   );
   const cashFlow = useMemo(
-    () => cashFlowSeries(transactions, filter, currency, locale, expenseType),
-    [transactions, filter, currency, locale, expenseType]
+    () => cashFlowSeries(scoped, filter, currency, locale, expenseType),
+    [scoped, filter, currency, locale, expenseType]
   );
   const avgDaily = useMemo(
-    () => avgDailySpend(transactions, filter, currency, expenseType),
-    [transactions, filter, currency, expenseType]
+    () => avgDailySpend(scoped, filter, currency, expenseType),
+    [scoped, filter, currency, expenseType]
   );
   const topCats = useMemo(
-    () => topCategories(transactions, currency, 5, expenseType),
-    [transactions, currency, expenseType]
+    () => topCategories(scoped, currency, 5, expenseType),
+    [scoped, currency, expenseType]
   );
-  const hasExcludedCurrencies = useMemo(
-    () => hasOtherCurrencies(transactions, currency),
-    [transactions, currency]
+  const otherSpend = useMemo(
+    () => (cv.view === 'ALL' ? [] : expenseByOtherCurrency(transactions, currency)),
+    [cv.view, transactions, currency]
   );
-  const budgetStatuses = useMemo(
-    () => budgets.map((b) => computeBudgetStatus(b, monthTransactions, fromISODate(monthFrom))),
-    // monthFrom'a bağlı: ay dönümünde (veri aynı kalsa bile) yeniden hesapla.
-    [budgets, monthTransactions, monthFrom]
-  );
+  const note = currencyNote({ t, fx: cv.fx, otherSpend, locale });
+  // Bütçeler kendi para biriminde; Premium'da diğer para birimlerindeki harcama da işlem tarihindeki
+  // kurla bütçeye sayılır (hooks/useCurrencyView → useBudgetStatuses).
+  const budgetStatuses = useBudgetStatuses(budgets, monthTransactions, monthFrom);
 
   const savingsRate = totals.income > 0 && totals.net > 0 ? totals.net / totals.income : null;
   const hasTransactions = transactions.length > 0;
-  const hasCurrencyTransactions = filterByCurrency(transactions, currency).length > 0;
+  const hasCurrencyTransactions = filterByCurrency(scoped, currency).length > 0;
 
   const trendKey = filter.type === 'custom' ? 'custom' : filter.type;
 
@@ -192,8 +193,10 @@ export default function AnalyticsScreen() {
           )}
           <HeroCurrencyPills
             currencies={currencies}
-            value={currency}
-            onChange={(c) => void setReportingCurrency(c)}
+            value={cv.view}
+            onChange={cv.setView}
+            allLocked={!cv.premium}
+            onLockedAll={requireFx}
           />
         </View>
       ) : null}
@@ -257,13 +260,13 @@ export default function AnalyticsScreen() {
       }
     >
       {/* Yalnızca gerçekten dışarıda kalan işlem varsa göster (bkz. lib/currencyScope.ts). */}
-      {hasExcludedCurrencies || (hasTransactions && !hasCurrencyTransactions) ? (
+      {note || (hasTransactions && !hasCurrencyTransactions) ? (
         <View style={styles.notes}>
-          {hasExcludedCurrencies ? (
+          {note ? (
             <View style={styles.noteRow}>
               <Icon name="info" size={14} color={colors.onSurfaceVariant} />
               <Text variant="labelSm" color="onSurfaceVariant" numberOfLines={1} style={styles.noteText}>
-                {t('analytics.currencyNoteShort', { currency, defaultValue: 'Yalnızca {{currency}} işlemleri' })}
+                {note}
               </Text>
             </View>
           ) : null}

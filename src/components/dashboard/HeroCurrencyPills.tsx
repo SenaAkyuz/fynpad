@@ -1,7 +1,10 @@
 import * as Haptics from 'expo-haptics';
+import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
+import type { ViewCurrency } from '@/stores/useAppStore';
 import { radii } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Currency } from '@/types';
@@ -9,39 +12,60 @@ import type { Currency } from '@/types';
 export type HeroCurrencyPillsProps = {
   /** Kayıtlarda gerçekten bulunan para birimleri (bkz. lib/currencyScope → distinctCurrencies). */
   currencies: Currency[];
-  value: Currency;
-  onChange: (currency: Currency) => void;
+  value: ViewCurrency;
+  onChange: (view: ViewCurrency) => void;
+  /**
+   * "Tümü" hapı: dönüştürülmüş genel toplam. Premium değilse kilitli görünür ve dokununca
+   * `onLockedAll` (abonelik ekranı) çağrılır.
+   */
+  allLocked?: boolean;
+  onLockedAll?: () => void;
 };
 
 /**
- * CurrencyScopeSelector'ın koyu hero'ya uyan küçük hap sürümü. Aynı kural: yalnızca
- * kullanıcının **birden fazla** para biriminde kaydı varsa görünür; yalnızca var olan
- * para birimleri listelenir.
+ * Koyu hero'ya uyan küçük para birimi hapları. Yalnızca kullanıcının birden fazla para biriminde
+ * kaydı varsa görünür; her para biriminin toplamı ayrı seçilir, sonda "Tümü" (Premium) durur.
  */
-export function HeroCurrencyPills({ currencies, value, onChange }: HeroCurrencyPillsProps) {
+export function HeroCurrencyPills({
+  currencies,
+  value,
+  onChange,
+  allLocked = false,
+  onLockedAll,
+}: HeroCurrencyPillsProps) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   if (currencies.length < 2) {
     return null;
   }
+  const items: ViewCurrency[] = [...currencies, 'ALL'];
 
   return (
     <View accessibilityRole="tablist" style={[styles.track, { backgroundColor: colors.heroContainer }]}>
-      {currencies.map((c) => {
+      {items.map((c) => {
         const active = c === value;
+        const isAll = c === 'ALL';
+        const fg = active ? colors.hero : isAll ? colors.accent : colors.onHeroVariant;
         return (
           <Pressable
             key={c}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
+            accessibilityLabel={isAll ? t('currencies.allConverted') : c}
             hitSlop={{ top: 8, bottom: 8 }}
             onPress={() => {
+              if (isAll && allLocked) {
+                onLockedAll?.();
+                return;
+              }
               if (!active) void Haptics.selectionAsync();
               onChange(c);
             }}
-            style={[styles.pill, active && { backgroundColor: colors.onHero }]}
+            style={[styles.pill, active && { backgroundColor: isAll ? colors.accent : colors.onHero }]}
           >
-            <Text variant="labelSm" style={{ color: active ? colors.hero : colors.onHeroVariant }}>
-              {c}
+            {isAll && allLocked ? <Icon name="lock" size={11} color={fg} strokeWidth={2.2} /> : null}
+            <Text variant="labelSm" style={{ color: fg }}>
+              {isAll ? t('currencies.all') : c}
             </Text>
           </Pressable>
         );
@@ -58,6 +82,8 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   pill: {
+    flexDirection: 'row',
+    gap: 4,
     minWidth: 40,
     height: 26,
     paddingHorizontal: 8,

@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import * as Localization from 'expo-localization';
 import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -17,6 +18,7 @@ import {
 import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
 import { getGoogleOAuthUrl, signInWithApple, signInWithGoogle, signUpWithEmail } from '@/lib/auth';
+import { legacyFallback, regionCurrency } from '@/lib/currencies';
 import { registerSchema, type RegisterForm } from '@/lib/validation';
 import { useAppStore } from '@/stores/useAppStore';
 import { useNetworkStore } from '@/stores/useNetworkStore';
@@ -63,7 +65,11 @@ export default function RegisterScreen() {
       email: values.email,
       password: values.password,
       locale,
-      defaultCurrency: 'TRY',
+      // Eski sürümlerle uyumlu varsayılan (TRY/USD/EUR); asıl öneri (cihaz bölgesinin para birimi)
+      // ilk oturumda ana para birimi olarak uygulanır (MainCurrencyBootstrap).
+      defaultCurrency: legacyFallback(
+        regionCurrency(Localization.getLocales()[0]?.currencyCode) ?? 'TRY'
+      ),
     });
     setLoading(false);
     if (!res.success) {

@@ -5,6 +5,7 @@ import * as Sharing from 'expo-sharing';
 import { listCategories } from '@/lib/categories';
 import { formatAbsoluteDate, formatCurrency, toISODate } from '@/lib/format';
 import { getTotals, listTransactions } from '@/lib/transactions';
+import { distinctCurrencies } from '@/lib/currencyScope';
 import type { Category, Currency, Locale, Transaction } from '@/types';
 
 /** Çağıran taraftan gelen çevirici (react-i18next `t`). */
@@ -109,9 +110,26 @@ function buildHtml(
   byId: Map<string, Category>,
   params: ExportParams
 ): string {
-  const { from, to, locale, t, currency } = params;
-  // Toplamlar YALNIZCA bu para birimindeki işlemlerden; diğerleri satır olarak listede kalır.
+  const { from, to, locale, t } = params;
+  // Para birimleri ASLA tek toplama karışmaz. Ana özet ana para biriminde (o dönemde kaydı yoksa
+  // en çok kaydı olan para biriminde); diğer her para biriminin toplamı ayrı satırda.
+  const present = distinctCurrencies(transactions);
+  const currency =
+    present.length === 0 || present.includes(params.currency)
+      ? params.currency
+      : (dominantOf(transactions) ?? params.currency);
   const totals = getTotals(transactions, currency);
+  const otherLines = present
+    .filter((c) => c !== currency)
+    .map((c) => {
+      const o = getTotals(transactions, c);
+      return t('export.report.otherCurrencyLine', {
+        currency: c,
+        income: formatCurrency(o.income, c, locale),
+        expense: formatCurrency(o.expense, c, locale),
+        net: formatCurrency(o.net, c, locale),
+      });
+    });
 
   const rows = transactions
     .map((tx) => {
@@ -214,7 +232,8 @@ function buildHtml(
     </div>
   </div>
 
-  <p class="note">${escapeHtml(t('export.report.summaryCurrency', { currency }))}</p>
+  <p class="note">${escapeHtml(t('export.report.summaryIn', { currency }))}</p>
+  ${otherLines.map((l) => `<p class="note">${escapeHtml(l)}</p>`).join('')}
 
   <table>
     <thead>
@@ -303,3 +322,17 @@ export async function exportTransactions(params: ExportParams): Promise<void> {
 
 /** Hızlı seçim aralıkları için ISO tarih aralığı üretir. */
 export type QuickPick = 'thisMonth' | 'lastMonth' | 'thisYear' | 'last3Months' | 'allTime';
+
+function dominantOf(transactions: Transaction[]): Currency | null {
+  const counts = new Map<Currency, number>();
+  for (const tx of transactions) counts.set(tx.currency, (counts.get(tx.currency) ?? 0) + 1);
+  let best: Currency | null = null;
+  let max = 0;
+  for (const [c, n] of counts) {
+    if (n > max) {
+      best = c;
+      max = n;
+    }
+  }
+  return best;
+}

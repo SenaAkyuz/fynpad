@@ -48,3 +48,59 @@ export function distinctCurrencies(items: { currency: Currency }[]): Currency[] 
   const present = new Set(items.map((i) => i.currency));
   return CURRENCY_ORDER.filter((c) => present.has(c));
 }
+
+/**
+ * Seçili para birimi dışındaki giderlerin para birimi başına toplamı (çok kayıttan aza). Ücretsiz
+ * görünümde "Diğer: 120 USD · 30 EUR" satırı için: hiçbir kayıt sessizce dışarıda kalmaz.
+ */
+export function expenseByOtherCurrency(
+  transactions: Transaction[],
+  currency: Currency
+): { currency: Currency; amount: number }[] {
+  const sums = new Map<Currency, number>();
+  for (const tx of transactions) {
+    if (tx.kind !== 'expense' || tx.currency === currency) continue;
+    sums.set(tx.currency, (sums.get(tx.currency) ?? 0) + tx.amount);
+  }
+  return [...sums.entries()]
+    .map(([c, amount]) => ({ currency: c, amount }))
+    .sort((a, b) => b.amount - a.amount);
+}
+
+/** Özet görünümü: tek para birimi ya da (Premium) dönüştürülmüş "Tümü". */
+export type ViewCurrency = Currency | 'ALL';
+
+/**
+ * Hangi toplam gösterilecek (saf, test edilebilir):
+ *  - "Tümü" yalnızca Premium'da ve en az iki para birimi varken.
+ *  - Seçili para biriminde kayıt yoksa ana para birimi; o da yoksa en çok kaydı olan para birimi
+ *    (eskiden seçici boş, toplamlar 0 görünüyordu).
+ */
+export function resolveView(p: {
+  view: ViewCurrency | null;
+  main: Currency;
+  available: Currency[];
+  dominant: Currency | null;
+  premium: boolean;
+}): ViewCurrency {
+  const fallback: Currency =
+    p.available.length === 0 || p.available.includes(p.main) ? p.main : (p.dominant ?? p.main);
+  if (p.view === 'ALL') return p.premium && p.available.length >= 2 ? 'ALL' : fallback;
+  if (p.view && p.available.includes(p.view)) return p.view;
+  return fallback;
+}
+
+/** En çok kaydı olan para birimi. */
+export function dominantCurrency(items: { currency: Currency }[]): Currency | null {
+  const counts = new Map<Currency, number>();
+  for (const i of items) counts.set(i.currency, (counts.get(i.currency) ?? 0) + 1);
+  let best: Currency | null = null;
+  let max = 0;
+  for (const [c, n] of counts) {
+    if (n > max) {
+      best = c;
+      max = n;
+    }
+  }
+  return best;
+}

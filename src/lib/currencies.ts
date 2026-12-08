@@ -44,8 +44,44 @@ export type SupportedCurrency = (typeof SUPPORTED_CURRENCIES)[number];
  */
 export const LEGACY_CURRENCIES = ['TRY', 'USD', 'EUR'] as const;
 
-/** Seçicilerde öne çıkanlar; kalanlar "Diğer" listesinde. */
+/** Seçicilerde öne çıkanlar (ana para biriminin yanında). */
 export const COMMON_CURRENCIES = LEGACY_CURRENCIES;
+
+export function isLegacyCurrency(c: string): c is (typeof LEGACY_CURRENCIES)[number] {
+  return (LEGACY_CURRENCIES as readonly string[]).includes(c);
+}
+
+/**
+ * Seçicide hızlı seçenekler: ana para birimi, yaygın üçlü ve seçili değer (tekrarsız, en fazla 4;
+ * seçili değer her zaman görünür). Kalan para birimleri aranabilir tam listede.
+ */
+export function suggestedCurrencies(
+  main: SupportedCurrency | null | undefined,
+  selected?: SupportedCurrency | null
+): SupportedCurrency[] {
+  const out: SupportedCurrency[] = [];
+  for (const c of [main, ...COMMON_CURRENCIES]) {
+    if (c && !out.includes(c)) out.push(c);
+  }
+  const base = out.slice(0, selected && !out.includes(selected) ? 3 : 4);
+  return selected && !base.includes(selected) ? [...base, selected] : base;
+}
+
+/** Cihaz bölgesinin para birimi desteklenen 30'dan biriyse odur; değilse null. */
+export function regionCurrency(deviceCurrency: string | null | undefined): SupportedCurrency | null {
+  const c = (deviceCurrency ?? '').toUpperCase();
+  return isSupportedCurrency(c) ? c : null;
+}
+
+/**
+ * Eski sürümlerin okuduğu default_currency (TRY/USD/EUR) için en yakın değer: ana para birimi bu
+ * üçünden biriyse kendisi; Avrupa para birimlerinde EUR; diğerlerinde USD.
+ */
+export function legacyFallback(c: SupportedCurrency): (typeof LEGACY_CURRENCIES)[number] {
+  if (isLegacyCurrency(c)) return c;
+  const europe = ['GBP', 'CHF', 'SEK', 'NOK', 'DKK', 'PLN', 'CZK', 'HUF', 'RON', 'ISK'];
+  return europe.includes(c) ? 'EUR' : 'USD';
+}
 
 /**
  * Küsurat hane sayısı. ISO 4217'de 0 haneli olanlar (JPY, KRW, ISK) tam sayıyla yazılır ve

@@ -8,7 +8,7 @@ import Animated, { FadeIn, ZoomIn, useReducedMotion } from 'react-native-reanima
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AccountRow } from '@/components/accounts/AccountRow';
-import { useCurrencyLabel } from '@/components/forms/OtherCurrencyPicker';
+import { CurrencyPicker } from '@/components/forms/CurrencyPicker';
 import { accountName } from '@/components/accounts/accountMeta';
 import { AmountInput } from '@/components/quick-add/AmountInput';
 import { CategoryEditModal } from '@/components/quick-add/CategoryEditModal';
@@ -21,7 +21,6 @@ import { RecurringConfig, defaultRecurringRule } from '@/components/quick-add/Re
 import { RecurringToggle } from '@/components/quick-add/RecurringToggle';
 import { SmartEntryRow } from '@/components/quick-add/SmartEntryRow';
 import { SubmitButton } from '@/components/quick-add/SubmitButton';
-import { PreferencePicker, type PreferenceOption } from '@/components/settings/PreferencePicker';
 import { AmountText } from '@/components/ui/AmountText';
 import { Chip } from '@/components/ui/Chip';
 import { ErrorText } from '@/components/ui/ErrorText';
@@ -46,7 +45,6 @@ import {
   listenOnce,
   stopListening,
 } from '@/lib/voiceCapture';
-import { SUPPORTED_CURRENCIES } from '@/lib/currencies';
 import { formatAbsoluteDate, formatCurrency, fromISODate, toISODate } from '@/lib/format';
 import { fromCents, toCents } from '@/lib/money';
 import { countOccurrencesUpTo, nextOccurrenceDate } from '@/lib/recurring';
@@ -60,6 +58,7 @@ import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { useRequirePremium } from '@/components/premium/PremiumGate';
 import { useRouter } from '@/lib/navigation';
+import { useMainCurrency } from '@/hooks/useMainCurrency';
 
 /** Başarılı kayıttan sonra kısa onay ekranı süresi (ms). */
 const SUCCESS_HOLD_MS = 900;
@@ -86,6 +85,7 @@ export default function QuickAddScreen() {
 
   const { data: categories, isLoading: categoriesLoading } = useCategories();
   const { data: profile } = useProfile();
+  const mainCurrency = useMainCurrency();
   const createTransaction = useCreateTransaction();
   const createRecurringRule = useCreateRecurringRule();
   const { data: accounts = [] } = useAccounts();
@@ -160,7 +160,6 @@ export default function QuickAddScreen() {
     []
   );
 
-
   const {
     control,
     handleSubmit,
@@ -187,21 +186,14 @@ export default function QuickAddScreen() {
   const recurring = watch('recurring');
   const recurringRule = watch('recurringRule');
 
-  // Profil yüklenince default currency'yi uygula (kullanıcı henüz dokunmadıysa).
+  // Profil yüklenince ana para birimini uygula (kullanıcı henüz dokunmadıysa).
   const currencyInitialized = useRef(false);
   useEffect(() => {
-    if (!currencyInitialized.current && profile?.defaultCurrency) {
+    if (!currencyInitialized.current && profile) {
       currencyInitialized.current = true;
-      setValue('currency', profile.defaultCurrency);
+      setValue('currency', mainCurrency);
     }
-  }, [profile?.defaultCurrency, setValue]);
-
-  // Ayarlar'daki para birimi seçenekleriyle aynı etiketler (tek kaynak: i18n).
-  const currencyLabel = useCurrencyLabel();
-  const currencyOptions: PreferenceOption<Currency>[] = SUPPORTED_CURRENCIES.map((c) => ({
-    value: c,
-    label: currencyLabel(c),
-  }));
+  }, [profile, mainCurrency, setValue]);
 
   /**
    * Başlangıç GELECEKTE mi? Bu, hangi kaydetme yolunun kullanılacağını belirler.
@@ -600,7 +592,7 @@ export default function QuickAddScreen() {
             )}
           />
 
-          {/* Kompakt para birimi seçici — tutarın hemen altında; varsayılan profildeki defaultCurrency. */}
+          {/* Kompakt para birimi seçici — tutarın hemen altında; varsayılan ana para birimi. */}
           <CurrencyChip
             value={currency}
             label={t('quickAdd.currency')}
@@ -727,12 +719,11 @@ export default function QuickAddScreen() {
         }}
       />
 
-      {/* Para birimi seçimi: Ayarlar'daki dil/tema seçicisiyle AYNI alt-sheet bileşeni. */}
-      <PreferencePicker
+      {/* Para birimi seçimi: uygulamanın ortak aranabilir seçicisi. */}
+      <CurrencyPicker
         visible={showCurrencyPicker}
         title={t('quickAdd.currency')}
-        options={currencyOptions}
-        selectedValue={currency}
+        value={currency}
         onSelect={(next) => setValue('currency', next, { shouldValidate: true })}
         onClose={() => setShowCurrencyPicker(false)}
       />

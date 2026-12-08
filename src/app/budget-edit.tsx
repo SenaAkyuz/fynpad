@@ -18,7 +18,6 @@ import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
 import { useBudgets, useDeleteBudget, useUpsertBudget } from '@/hooks/useBudgets';
 import { useCategories } from '@/hooks/useCategories';
-import { useProfile } from '@/hooks/useProfile';
 import { useTransactions } from '@/hooks/useTransactions';
 import { computeBudgetStatus, startOfMonthISO } from '@/lib/budgets';
 import { formatCurrency } from '@/lib/format';
@@ -27,8 +26,9 @@ import { useAppStore } from '@/stores/useAppStore';
 import { useNetworkStore } from '@/stores/useNetworkStore';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
-import type { Category, CategoryBudget, Currency } from '@/types';
+import type { Category, CategoryBudget } from '@/types';
 import { useRouter } from '@/lib/navigation';
+import { useMainCurrency } from '@/hooks/useMainCurrency';
 
 /** Hızlı limit önerileri (tutar alanıyla aynı setValue'yu çağırır). */
 const PRESETS = [1000, 2500, 5000, 10000];
@@ -60,7 +60,7 @@ function BudgetEditForm({ editing }: { editing: CategoryBudget | null }) {
   const locale = useAppStore((s) => s.locale);
   const isOnline = useNetworkStore((s) => s.isOnline);
 
-  const { data: profile } = useProfile();
+  const mainCurrency = useMainCurrency();
   const { data: categories = [] } = useCategories();
   const { data: budgets = [] } = useBudgets();
   // Tek canonical işlem listesinden `select` ile türetilir (analytics ile aynı cache) → ek istek yok.
@@ -89,7 +89,7 @@ function BudgetEditForm({ editing }: { editing: CategoryBudget | null }) {
     mode: 'onChange',
     defaultValues: editing
       ? { categoryId: editing.categoryId, amount: editing.amount, currency: editing.currency }
-      : { categoryId: '', amount: 0, currency: profile?.defaultCurrency ?? 'TRY' },
+      : { categoryId: '', amount: 0, currency: mainCurrency },
   });
 
   const categoryId = watch('categoryId');
@@ -241,7 +241,7 @@ function BudgetEditForm({ editing }: { editing: CategoryBudget | null }) {
               accessibilityRole="radiogroup"
               accessibilityLabel={t('analytics.budgetEdit.currencyLabel')}
             >
-              {currencyChoices(value).map((c) => (
+              {currencyChoices(value, mainCurrency).map((c) => (
                 <ChoicePill key={c} label={c} selected={value === c} radio onPress={() => onChange(c)} />
               ))}
               <ChoicePill

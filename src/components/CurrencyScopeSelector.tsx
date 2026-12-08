@@ -1,34 +1,51 @@
+import { useTranslation } from 'react-i18next';
+
 import { SegmentedControl, type SegmentOption } from '@/components/ui/SegmentedControl';
+import type { ViewCurrency } from '@/stores/useAppStore';
 import type { Currency } from '@/types';
 
 export type CurrencyScopeSelectorProps = {
   /** Kayıtlarda gerçekten bulunan para birimleri (bkz. lib/currencyScope → distinctCurrencies). */
   currencies: Currency[];
-  value: Currency;
-  onChange: (currency: Currency) => void;
+  value: ViewCurrency;
+  onChange: (view: ViewCurrency) => void;
+  /** "Tümü" kilitliyse (Premium değil) dokunuş bunu çağırır. */
+  allLocked?: boolean;
+  onLockedAll?: () => void;
 };
 
 /**
- * Raporlama para birimi seçicisi (FynPad para birimi modeli, FIX 2). Dashboard / Analiz /
- * Abonelikler özetlerinin hangi para birimine göre hesaplandığını değiştirir.
- *
- * KOŞULLU: yalnızca kullanıcının **birden fazla** para biriminde kaydı varsa görünür — tek
- * para birimi kullanan çoğunluğun deneyimi hiç değişmez (önceki "3 buton kalabalık" kararı
- * iptal edilmez, koşullandırılır). Yalnızca gerçekten var olan para birimleri listelenir.
- * Var olan `SegmentedControl` yeniden kullanılır; yeni bir seçim pattern'i getirilmez.
+ * Açık zemin için para birimi görünüm seçicisi (HeroCurrencyPills'in eşi). Yalnızca birden fazla
+ * para birimi varken görünür; her para birimi ayrı, sonda "Tümü" (Premium, dönüştürülmüş).
  */
-export function CurrencyScopeSelector({ currencies, value, onChange }: CurrencyScopeSelectorProps) {
+export function CurrencyScopeSelector({
+  currencies,
+  value,
+  onChange,
+  allLocked = false,
+  onLockedAll,
+}: CurrencyScopeSelectorProps) {
+  const { t } = useTranslation();
   if (currencies.length < 2) {
     return null;
   }
 
-  const options: SegmentOption[] = currencies.map((c) => ({ value: c, label: c }));
+  const options: SegmentOption[] = [
+    ...currencies.map((c) => ({ value: c, label: c })),
+    { value: 'ALL', label: allLocked ? `${t('currencies.all')} · Premium` : t('currencies.all') },
+  ];
 
   return (
     <SegmentedControl
       options={options}
       value={value}
-      onChange={(v) => onChange(v as Currency)}
+      onChange={(v) => {
+        if (v === 'ALL' && allLocked) {
+          onLockedAll?.();
+          return;
+        }
+        onChange(v as ViewCurrency);
+      }}
     />
   );
 }

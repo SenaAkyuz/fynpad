@@ -71,7 +71,6 @@ export const lightColors = {
   errorContainer: '#fbe3e0',
   onErrorContainer: '#7a1712',
 
-
   // koyu bakiye alanı (dashboard üstü) — her iki temada koyu
   hero: '#17181b',
   onHero: '#f2f3f5',
@@ -149,7 +148,6 @@ export const darkColors: ThemeColors = {
   errorContainer: '#4a1a16',
   onErrorContainer: '#ffc9c2',
 
-
   hero: '#0f1012',
   onHero: '#f2f3f5',
   onHeroVariant: '#8d9098',
@@ -171,7 +169,11 @@ export const typography = {
   headlineSm: { fontFamily: 'Geist_600SemiBold', fontSize: 18, fontWeight: '600', lineHeight: 24, letterSpacing: -0.2 },
   bodyLg: { fontFamily: 'Geist_400Regular', fontSize: 17, fontWeight: '400', lineHeight: 26 },
   bodyMd: { fontFamily: 'Geist_400Regular', fontSize: 15, fontWeight: '400', lineHeight: 22 },
+  /** Liste/kart satır başlığı (ayarlar, seçiciler, kartlar): 15/600. */
+  titleSm: { fontFamily: 'Geist_600SemiBold', fontSize: 15, fontWeight: '600', lineHeight: 20, letterSpacing: -0.1 },
   labelMd: { fontFamily: 'Geist_500Medium', fontSize: 14, fontWeight: '500', lineHeight: 20 },
+  /** Satır açıklaması / ipucu: 13/400. */
+  caption: { fontFamily: 'Geist_400Regular', fontSize: 13, fontWeight: '400', lineHeight: 18 },
   labelSm: { fontFamily: 'Geist_500Medium', fontSize: 12, fontWeight: '500', lineHeight: 16 },
 } satisfies Record<string, TextStyle>;
 

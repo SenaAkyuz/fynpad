@@ -27,7 +27,6 @@ import {
   useSubtractFromGoal,
   useUpdateGoal,
 } from '@/hooks/useGoals';
-import { useProfile } from '@/hooks/useProfile';
 import { formatAbsoluteDate, formatCurrency, toISODate } from '@/lib/format';
 import { maybeShowInterstitial } from '@/lib/interstitialAd';
 import { goalSchema, type GoalForm } from '@/lib/validation';
@@ -35,9 +34,9 @@ import { useAppStore } from '@/stores/useAppStore';
 import { useNetworkStore } from '@/stores/useNetworkStore';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
-import type { Currency, Goal, Locale } from '@/types';
+import type { Goal, Locale } from '@/types';
 import { useRouter } from '@/lib/navigation';
-
+import { useMainCurrency } from '@/hooks/useMainCurrency';
 
 export default function GoalEditScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -63,7 +62,7 @@ function GoalEditForm({ editing }: { editing: Goal | null }) {
   const router = useRouter();
   const locale = useAppStore((s) => s.locale);
   const isOnline = useNetworkStore((s) => s.isOnline);
-  const { data: profile } = useProfile();
+  const mainCurrency = useMainCurrency();
 
   const createGoal = useCreateGoal();
   const updateGoal = useUpdateGoal();
@@ -97,7 +96,7 @@ function GoalEditForm({ editing }: { editing: Goal | null }) {
           description: '',
           iconKey: 'plane',
           targetAmount: 0,
-          currency: profile?.defaultCurrency ?? 'TRY',
+          currency: mainCurrency,
           targetDate: null,
           currentAmount: 0,
         },
@@ -292,7 +291,7 @@ function GoalEditForm({ editing }: { editing: Goal | null }) {
                 accessibilityRole="radiogroup"
                 accessibilityLabel={t('goals.form.currencyLabel')}
               >
-                {currencyChoices(value).map((c) => (
+                {currencyChoices(value, mainCurrency).map((c) => (
                   <ChoicePill key={c} label={c} selected={value === c} onPress={() => onChange(c)} />
                 ))}
                 <ChoicePill

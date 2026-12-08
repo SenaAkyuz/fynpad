@@ -4,6 +4,8 @@ import { useMemo } from 'react';
 import { accountsKey, transfersKey } from '@/hooks/queryKeys';
 import { useDebtPayments, useDebts } from '@/hooks/useDebts';
 import { ownedById, useOwnedMutation } from '@/hooks/useOwnedMutation';
+import { useMainCurrency } from '@/hooks/useMainCurrency';
+import { useAppStore } from '@/stores/useAppStore';
 import { useProfile } from '@/hooks/useProfile';
 import { useTransactions } from '@/hooks/useTransactions';
 import {
@@ -52,7 +54,12 @@ function transfersScope(userId: string | undefined) {
 export function useAccounts() {
   const userId = useAuthStore((s) => s.user?.id);
   const { data: profile } = useProfile();
-  const defaultCurrency: Currency | undefined = profile?.defaultCurrency;
+  const mainCurrency = useMainCurrency();
+  // İlk hesap ana para biriminde açılır (yeni kullanıcıda cihaz bölgesinin önerisi).
+  // Ana para birimi hazır olmadan (MainCurrencyBootstrap) varsayılan hesap açılmaz.
+  const mainReady = useAppStore((s) => s.mainCurrencyUserId === userId && s.mainCurrency !== null);
+  const defaultCurrency: Currency | undefined =
+    profile && (mainReady || profile.mainCurrency) ? mainCurrency : undefined;
   return useQuery({
     queryKey: accountsScope(userId),
     queryFn: async () => {

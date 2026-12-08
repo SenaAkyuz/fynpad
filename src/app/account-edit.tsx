@@ -22,7 +22,6 @@ import {
   useDeleteAccount,
   useUpdateAccount,
 } from '@/hooks/useAccounts';
-import { useProfile } from '@/hooks/useProfile';
 import { useAppStore } from '@/stores/useAppStore';
 import { useNetworkStore } from '@/stores/useNetworkStore';
 import { radii, spacing } from '@/theme/tokens';
@@ -30,7 +29,7 @@ import { useTheme } from '@/theme/useTheme';
 import type { Currency } from '@/types';
 import { ACCOUNT_TYPES, type Account, type AccountType } from '@/types/account';
 import { useRouter } from '@/lib/navigation';
-
+import { useMainCurrency } from '@/hooks/useMainCurrency';
 
 export default function AccountEditScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -71,7 +70,7 @@ function AccountEditForm({
   const router = useRouter();
   const locale = useAppStore((s) => s.locale);
   const isOnline = useNetworkStore((s) => s.isOnline);
-  const { data: profile } = useProfile();
+  const mainCurrency = useMainCurrency();
 
   const createAccount = useCreateAccount();
   const updateAccount = useUpdateAccount();
@@ -82,7 +81,7 @@ function AccountEditForm({
   const [name, setName] = useState(editing ? accountName(editing, t) : '');
   const [type, setType] = useState<AccountType>(editing?.type ?? 'bank');
   const [currency, setCurrency] = useState<Currency>(
-    editing?.currency ?? profile?.defaultCurrency ?? 'TRY'
+    editing?.currency ?? mainCurrency
   );
   const [iconKey, setIconKey] = useState<string | null>(editing?.iconKey ?? null);
   // Kartta kullanıcı "mevcut borç"u pozitif girer; DB'de negatif saklanır.
@@ -248,7 +247,7 @@ function AccountEditForm({
       <View style={styles.section}>
         <Text variant="labelMd">{t('accounts.edit.currency')}</Text>
         <View style={styles.pills} accessibilityRole="radiogroup">
-          {currencyChoices(currency).map((c) => (
+          {currencyChoices(currency, mainCurrency).map((c) => (
             <Pill
               key={c}
               label={c}

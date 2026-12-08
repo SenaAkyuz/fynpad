@@ -12,8 +12,8 @@ import { Screen } from '@/components/ui/Screen';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
+import { useMainCurrency } from '@/hooks/useMainCurrency';
 import { useCategories } from '@/hooks/useCategories';
-import { useProfile } from '@/hooks/useProfile';
 import { useRecurringRules } from '@/hooks/useRecurringRules';
 import { fromISODate } from '@/lib/format';
 import { nextOccurrenceDate } from '@/lib/recurring';
@@ -48,11 +48,10 @@ export default function RecurringRulesScreen() {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const locale = useAppStore((s) => s.locale);
-  const reportingCurrency = useAppStore((s) => s.reportingCurrency);
+  const mainCurrency = useMainCurrency();
 
   const { data: rules = [], isLoading } = useRecurringRules();
   const { data: categories = [] } = useCategories();
-  const { data: profile } = useProfile();
 
   const categoryById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
   const [editing, setEditing] = useState<RecurringRule | null>(null);
@@ -65,7 +64,7 @@ export default function RecurringRulesScreen() {
   const overview = useMemo(() => {
     const active = rules.filter((r) => r.active);
     if (active.length === 0) return null;
-    const preferred: Currency = reportingCurrency ?? profile?.defaultCurrency ?? 'TRY';
+    const preferred: Currency = mainCurrency;
     const currency = active.some((r) => r.currency === preferred) ? preferred : active[0].currency;
     let income = 0;
     let expense = 0;
@@ -76,7 +75,7 @@ export default function RecurringRulesScreen() {
       else expense += monthly;
     }
     return { currency, income, expense, remaining: income - expense };
-  }, [rules, reportingCurrency, profile?.defaultCurrency]);
+  }, [rules, mainCurrency]);
 
   const upcoming = useMemo(() => {
     const items: { rule: RecurringRule; date: string }[] = [];

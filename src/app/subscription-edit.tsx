@@ -20,7 +20,6 @@ import { SheetScreen } from '@/components/ui/SheetScreen';
 import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
 import { TextInput } from '@/components/ui/TextInput';
-import { useProfile } from '@/hooks/useProfile';
 import { useAccounts } from '@/hooks/useAccounts';
 import { useRecurringRules, useUpdateRecurringRule } from '@/hooks/useRecurringRules';
 import {
@@ -37,8 +36,9 @@ import { useAppStore } from '@/stores/useAppStore';
 import { useNetworkStore } from '@/stores/useNetworkStore';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
-import type { Currency, Locale, RecurringRule, Subscription } from '@/types';
+import type { Locale, RecurringRule, Subscription } from '@/types';
 import { useRouter } from '@/lib/navigation';
+import { useMainCurrency } from '@/hooks/useMainCurrency';
 
 const DAYS = Array.from({ length: 30 }, (_, i) => i + 1);
 const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
@@ -77,7 +77,7 @@ function SubscriptionEditForm({
   const router = useRouter();
   const locale = useAppStore((s) => s.locale);
   const isOnline = useNetworkStore((s) => s.isOnline);
-  const { data: profile } = useProfile();
+  const mainCurrency = useMainCurrency();
 
   const createSub = useCreateSubscription();
   const updateSub = useUpdateSubscription();
@@ -124,7 +124,7 @@ function SubscriptionEditForm({
           planName: '',
           iconKey: 'generic',
           amount: 0,
-          currency: profile?.defaultCurrency ?? 'TRY',
+          currency: mainCurrency,
           frequency: 'monthly',
           dayOfMonth: now.getDate(),
           monthOfYear: now.getMonth() + 1,
@@ -401,7 +401,7 @@ function SubscriptionEditForm({
                 accessibilityRole="radiogroup"
                 accessibilityLabel={t('subscriptions.form.currency')}
               >
-                {currencyChoices(value).map((c) => (
+                {currencyChoices(value, mainCurrency).map((c) => (
                   <Chip
                     tone="filled"
                     key={c}

@@ -486,7 +486,9 @@
       "remaining": "{{amount}} kaldı",
       "noSpend": "Henüz harcama yok",
       "leftShort": "kaldı",
-      "overShort": "aşıldı"
+      "overShort": "aşıldı",
+      "otherCurrency_one": "Başka para biriminde {{count}} harcama dahil değil",
+      "otherCurrency_other": "Başka para biriminde {{count}} harcama dahil değil"
     },
     "budgetEdit": {
       "createTitle": "Yeni bütçe",
@@ -701,7 +703,7 @@
     "language": "Dil",
     "languageTr": "Türkçe",
     "languageEn": "İngilizce",
-    "currency": "Varsayılan para birimi",
+    "currency": "Ana para birimi",
     "currencyDescription": "Yeni işlemlerde otomatik seçilir ve raporlar bu para birimiyle açılır. Mevcut işlemler değişmez; farklı para birimleri birbirine dönüştürülmez.",
     "currencyTry": "Türk Lirası (₺)",
     "currencyUsd": "ABD doları ($)",
@@ -832,7 +834,9 @@
       "totalExpense": "Toplam gider",
       "net": "Net",
       "generatedAt": "Oluşturulma",
-      "summaryCurrency": "Özet {{currency}} cinsinden (diğer para birimleri toplamlara dahil değil)"
+      "summaryCurrency": "Özet {{currency}} cinsinden (diğer para birimleri toplamlara dahil değil)",
+      "summaryIn": "Özet {{currency}} cinsinden",
+      "otherCurrencyLine": "{{currency}}: gelir {{income}} · gider {{expense}} · net {{net}}"
     },
     "columns": {
       "date": "Tarih",
@@ -1423,8 +1427,20 @@
     "BRL": "Brezilya reali",
     "MXN": "Meksika pesosu",
     "ZAR": "Güney Afrika randı",
-    "other": "Diğer",
-    "pickTitle": "Para birimi"
+    "other": "Tümü",
+    "pickTitle": "Para birimi",
+    "searchPlaceholder": "Para birimi ara (kod veya ad)",
+    "suggested": "Önerilen",
+    "allCurrencies": "Tüm para birimleri",
+    "noMatch": "Eşleşen para birimi yok",
+    "mainBadge": "Ana",
+    "all": "Tümü",
+    "allConverted": "Tüm para birimleri, ana para birimine çevrilmiş",
+    "approxNote": "≈ İşlem tarihindeki ECB kuruyla · son kur {{date}}",
+    "approxNoteLatest": "≈ Güncel ECB kuruyla · {{date}}",
+    "fxLoading": "Kurlar alınıyor…",
+    "fxFailed": "Kurlar alınamadı; bağlantını kontrol et",
+    "otherSpend": "Ayrıca diğer para birimlerinde gider: {{list}}"
   },
   "widget": {
     "signedOutTitle": "MoneyPad",

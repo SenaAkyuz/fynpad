@@ -109,15 +109,13 @@ export function computeBudgetStatus(
 ): BudgetStatus {
   const ym = currentYearMonth(asOf);
   let spent = 0;
+  let otherCurrencyCount = 0;
   for (const tx of transactions) {
-    if (
-      tx.kind === 'expense' &&
-      tx.categoryId === budget.categoryId &&
-      tx.currency === budget.currency &&
-      tx.date.slice(0, 7) === ym
-    ) {
-      spent += tx.amount;
+    if (tx.kind !== 'expense' || tx.categoryId !== budget.categoryId || tx.date.slice(0, 7) !== ym) {
+      continue;
     }
+    if (tx.currency === budget.currency) spent += tx.amount;
+    else otherCurrencyCount += 1;
   }
   const remaining = budget.amount - spent;
   const percent = budget.amount > 0 ? (spent / budget.amount) * 100 : 0;
@@ -129,5 +127,6 @@ export function computeBudgetStatus(
     percent,
     isOver,
     overAmount: isOver ? spent - budget.amount : 0,
+    otherCurrencyCount,
   };
 }

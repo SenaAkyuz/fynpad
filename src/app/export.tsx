@@ -10,7 +10,8 @@ import { ErrorText } from '@/components/ui/ErrorText';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { SheetScreen } from '@/components/ui/SheetScreen';
 import { Text } from '@/components/ui/Text';
-import { useProfile } from '@/hooks/useProfile';
+import { useMainCurrency } from '@/hooks/useMainCurrency';
+import { dominantCurrency } from '@/hooks/useCurrencyView';
 import { useTransactions } from '@/hooks/useTransactions';
 import { ExportError, exportTransactions, type ExportFormat, type QuickPick } from '@/lib/export';
 import { fromISODate, intlLocale, toISODate } from '@/lib/format';
@@ -90,8 +91,7 @@ export default function ExportScreen() {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const locale = useAppStore((s) => s.locale);
-  const reportingCurrency = useAppStore((s) => s.reportingCurrency);
-  const { data: profile } = useProfile();
+  const mainCurrency = useMainCurrency();
   const adsAllowed = useAppStore((s) => s.adsAllowed);
 
   // Ekran açılınca ödüllü reklamı hazırla (ilk yükleme başarısız olduysa yeniden dener).
@@ -120,7 +120,11 @@ export default function ExportScreen() {
       : t('export.transactionCount', { count: transactions.length });
   }, [invalidRange, transactions.length, t]);
 
-  const summaryCurrency = reportingCurrency ?? profile?.defaultCurrency ?? 'TRY';
+  // Önizleme ana para biriminde; o dönemde kaydı yoksa en çok kaydı olan para biriminde.
+  const summaryCurrency =
+    transactions.length === 0 || transactions.some((tx) => tx.currency === mainCurrency)
+      ? mainCurrency
+      : (dominantCurrency(transactions) ?? mainCurrency);
   const totals = useMemo(
     () => (invalidRange ? null : getTotals(transactions, summaryCurrency)),
     [invalidRange, transactions, summaryCurrency]
@@ -210,7 +214,7 @@ export default function ExportScreen() {
         // Özet toplamları AKTİF raporlama para biriminde (dashboard/analiz ile tutarlı);
         // işlem satırları kendi currency'siyle kalır. PDF başlığı hangi para biriminde
         // olduğunu yazar (bkz. lib/export.ts).
-        currency: reportingCurrency ?? profile?.defaultCurrency ?? 'TRY',
+        currency: mainCurrency,
       });
     } catch (e) {
       if (e instanceof ExportError) {

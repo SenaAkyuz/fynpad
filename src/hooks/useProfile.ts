@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { updateProfile, type ProfilePatch } from '@/lib/profile';
+import { isSupportedCurrency } from '@/lib/currencies';
 import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/stores/useAuthStore';
 import type { Currency } from '@/types';
@@ -10,7 +11,12 @@ export type Profile = {
   id: string;
   email: string;
   fullName: string | null;
+  /** Eski sürümlerle paylaşılan varsayılan (TRY/USD/EUR). */
   defaultCurrency: Currency;
+  /** Ana para birimi (0022). Sütun yoksa/boşsa null → useMainCurrency() düşer. */
+  mainCurrency: Currency | null;
+  /** Profil oluşturulma zamanı (ISO); yeni kullanıcıya bölge önerisi için. */
+  createdAt: string | null;
   locale: Locale;
 };
 
@@ -19,6 +25,8 @@ type ProfileRow = {
   email: string;
   full_name: string | null;
   default_currency: Currency;
+  main_currency?: string | null;
+  created_at?: string | null;
   locale: Locale;
 };
 
@@ -28,6 +36,8 @@ function rowToProfile(r: ProfileRow): Profile {
     email: r.email,
     fullName: r.full_name,
     defaultCurrency: r.default_currency,
+    mainCurrency: r.main_currency && isSupportedCurrency(r.main_currency) ? r.main_currency : null,
+    createdAt: r.created_at ?? null,
     locale: r.locale,
   };
 }
@@ -35,7 +45,8 @@ function rowToProfile(r: ProfileRow): Profile {
 async function fetchProfile(userId: string): Promise<Profile | null> {
   const { data, error } = await supabase
     .from('profiles')
-    .select('id, email, full_name, default_currency, locale')
+    // '*': main_currency (0022) henüz uygulanmamış sunucuda da sorgu bozulmaz.
+    .select('*')
     .eq('id', userId)
     .maybeSingle();
   if (error) {

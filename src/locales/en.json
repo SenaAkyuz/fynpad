@@ -486,7 +486,9 @@
       "remaining": "{{amount}} remaining",
       "noSpend": "No spending yet",
       "leftShort": "left",
-      "overShort": "over"
+      "overShort": "over",
+      "otherCurrency_one": "{{count}} expense in another currency not included",
+      "otherCurrency_other": "{{count}} expenses in other currencies not included"
     },
     "budgetEdit": {
       "createTitle": "New budget",
@@ -701,7 +703,7 @@
     "language": "Language",
     "languageTr": "Turkish",
     "languageEn": "English",
-    "currency": "Default currency",
+    "currency": "Main currency",
     "currencyDescription": "Automatically selected for new transactions, and reports open in this currency. Existing transactions remain unchanged; currencies are not converted.",
     "currencyTry": "Turkish Lira (₺)",
     "currencyUsd": "US Dollar ($)",
@@ -832,7 +834,9 @@
       "totalExpense": "Total expense",
       "net": "Net",
       "generatedAt": "Generated",
-      "summaryCurrency": "Summary in {{currency}} (other currencies excluded from totals)"
+      "summaryCurrency": "Summary in {{currency}} (other currencies excluded from totals)",
+      "summaryIn": "Summary in {{currency}}",
+      "otherCurrencyLine": "{{currency}}: income {{income}} · expense {{expense}} · net {{net}}"
     },
     "columns": {
       "date": "Date",
@@ -1423,8 +1427,20 @@
     "BRL": "Brazilian real",
     "MXN": "Mexican peso",
     "ZAR": "South African rand",
-    "other": "Other",
-    "pickTitle": "Currency"
+    "other": "All",
+    "pickTitle": "Currency",
+    "searchPlaceholder": "Search currency (code or name)",
+    "suggested": "Suggested",
+    "allCurrencies": "All currencies",
+    "noMatch": "No matching currency",
+    "mainBadge": "Main",
+    "all": "All",
+    "allConverted": "All currencies, converted to your main currency",
+    "approxNote": "≈ At ECB rates on each transaction date · latest {{date}}",
+    "approxNoteLatest": "≈ At current ECB rates · {{date}}",
+    "fxLoading": "Fetching exchange rates…",
+    "fxFailed": "Could not fetch exchange rates; check your connection",
+    "otherSpend": "Also spent in other currencies: {{list}}"
   },
   "widget": {
     "signedOutTitle": "MoneyPad",

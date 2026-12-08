@@ -17,6 +17,7 @@ import mobileAds from 'react-native-google-mobile-ads';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { PremiumBootstrap } from '@/components/premium/PremiumBootstrap';
+import { MainCurrencyBootstrap } from '@/hooks/useMainCurrency';
 import { WidgetBootstrap } from '@/components/widgets/WidgetBootstrap';
 import i18n from '@/locales/i18n';
 import { LockScreen } from '@/components/screens/LockScreen';
@@ -183,7 +184,7 @@ export default function RootLayout() {
   const dailyExpenseRemindersEnabled = useAppStore((s) => s.dailyExpenseRemindersEnabled);
   const remindersUserId = useAppStore((s) => s.remindersUserId);
   const hydrateDailyReminders = useAppStore((s) => s.hydrateDailyReminders);
-  const hydrateReportingCurrency = useAppStore((s) => s.hydrateReportingCurrency);
+  const hydrateMainCurrency = useAppStore((s) => s.hydrateMainCurrency);
 
   const initialized = useAuthStore((s) => s.initialized);
   const session = useAuthStore((s) => s.session);
@@ -224,8 +225,8 @@ export default function RootLayout() {
 
   useEffect(() => {
     if (!initialized) return;
-    void hydrateReportingCurrency(sessionUserId);
-  }, [initialized, sessionUserId, hydrateReportingCurrency]);
+    void hydrateMainCurrency(sessionUserId);
+  }, [initialized, sessionUserId, hydrateMainCurrency]);
 
   // Arka plana düşünce kilitle (kilit açık + oturum varsa).
   useAppLifecycle();
@@ -562,6 +563,7 @@ export default function RootLayout() {
               </ErrorBoundary>
               {session ? <NotificationsBootstrap /> : null}
               {session ? <WidgetBootstrap /> : null}
+              {session ? <MainCurrencyBootstrap /> : null}
               <PremiumBootstrap />
               {showLock ? <LockScreen /> : null}
               <Toast />

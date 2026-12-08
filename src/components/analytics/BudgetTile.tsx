@@ -111,11 +111,18 @@ export function BudgetTile({ status, category, locale, onPress }: BudgetTileProp
           minimumFontScale={0.8}
           style={[styles.sub, { color: colors.onSurfaceVariant }]}
         >
-          {t('analytics.budgetItem.spentOf', {
-            spent: formatCurrency(spent, budget.currency, locale),
-            total: formatCurrency(budget.amount, budget.currency, locale),
-          })}
+          {(status.converted ? '≈ ' : '') +
+            t('analytics.budgetItem.spentOf', {
+              spent: formatCurrency(spent, budget.currency, locale),
+              total: formatCurrency(budget.amount, budget.currency, locale),
+            })}
         </Text>
+        {status.otherCurrencyCount ? (
+          // Ücretsiz: başka para birimindeki harcama bu bütçeye sayılmadı (sessizce yok sayılmaz).
+          <Text numberOfLines={2} style={[styles.sub, { color: colors.onSurfaceVariant }]}>
+            {t('analytics.budgetItem.otherCurrency', { count: status.otherCurrencyCount })}
+          </Text>
+        ) : null}
       </View>
     </Pressable>
   );

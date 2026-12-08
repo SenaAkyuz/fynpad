@@ -3,6 +3,8 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import i18n from '@/locales/i18n';
 import { secureStorage, storage } from '@/lib/storage';
+import { isSupportedCurrency } from '@/lib/currencies';
+import type { ViewCurrency } from '@/lib/currencyScope';
 import type { Currency } from '@/types';
 
 export type ThemeMode = 'light' | 'dark';
@@ -14,7 +16,10 @@ export type Locale = 'tr' | 'en';
  * blob'unda tutulduğunda A hesabında kapatmak B hesabında da kapalı gösteriyordu.
  */
 const dailyRemindersKey = (userId: string) => `reminders.daily.${userId}`;
-const reportingCurrencyKey = (userId: string) => `reporting.currency.${userId}`;
+/** Ana para biriminin cihazdaki kopyası (sunucu sütunu yokken / çevrimdışıyken de geçerli). */
+const mainCurrencyKey = (userId: string) => `main.currency.${userId}`;
+
+export type { ViewCurrency };
 
 export type AppState = {
   themeMode: ThemeMode;
@@ -22,8 +27,15 @@ export type AppState = {
   dailyExpenseRemindersEnabled: boolean;
   /** tercihin ait olduğu kullanıcı (null = oturum yok / henüz hydrate edilmedi) */
   remindersUserId: string | null;
-  reportingCurrency: Currency | null;
-  reportingCurrencyUserId: string | null;
+  /** Ana para birimi (cihaz kopyası). Okumak için useMainCurrency() kullanın. */
+  mainCurrency: Currency | null;
+  /** mainCurrency'nin ait olduğu kullanıcı; hydrate bitince oturumdaki kullanıcıya eşit olur. */
+  mainCurrencyUserId: string | null;
+  /**
+   * Özet ekranlarında seçili görünüm (oturumluk, kalıcı değil). null → ana para birimi.
+   * Ana para birimini DEĞİŞTİRMEZ; yalnızca hangi toplamın gösterildiğini seçer.
+   */
+  viewCurrency: ViewCurrency | null;
   /**
    * UMP consent kararı reklam isteğine izin veriyor mu (bkz. lib/adsConsent → getConsentReady).
    * Başlangıç `false`: consent daha bilinmiyorsa HİÇBİR reklam (SDK init, banner, interstitial)
@@ -42,8 +54,9 @@ export type AppState = {
   setDailyExpenseRemindersEnabled: (enabled: boolean) => Promise<boolean>;
   /** userId ile hydrate: null (çıkış) ise varsayılana döner. */
   hydrateDailyReminders: (userId: string | null) => Promise<void>;
-  setReportingCurrency: (currency: Currency) => Promise<void>;
-  hydrateReportingCurrency: (userId: string | null) => Promise<void>;
+  setMainCurrencyLocal: (currency: Currency) => Promise<void>;
+  hydrateMainCurrency: (userId: string | null) => Promise<void>;
+  setViewCurrency: (view: ViewCurrency | null) => void;
   setAdsAllowed: (allowed: boolean) => void;
 };
 
@@ -54,8 +67,9 @@ export const useAppStore = create<AppState>()(
       locale: (i18n.language as Locale) ?? 'en',
       dailyExpenseRemindersEnabled: false,
       remindersUserId: null,
-      reportingCurrency: null,
-      reportingCurrencyUserId: null,
+      mainCurrency: null,
+      mainCurrencyUserId: null,
+      viewCurrency: null,
       adsAllowed: false,
       hydrated: false,
       setThemeMode: (themeMode) => set({ themeMode }),
@@ -96,26 +110,23 @@ export const useAppStore = create<AppState>()(
         const value = await storage.getItem(dailyRemindersKey(userId));
         set({ remindersUserId: userId, dailyExpenseRemindersEnabled: value === '1' });
       },
-      setReportingCurrency: async (reportingCurrency) => {
-        const { reportingCurrencyUserId } = get();
-        set({ reportingCurrency });
-        if (reportingCurrencyUserId) {
-          await secureStorage.setItem(
-            reportingCurrencyKey(reportingCurrencyUserId),
-            reportingCurrency
-          );
+      setMainCurrencyLocal: async (mainCurrency) => {
+        const { mainCurrencyUserId } = get();
+        set({ mainCurrency, viewCurrency: null });
+        if (mainCurrencyUserId) {
+          await secureStorage.setItem(mainCurrencyKey(mainCurrencyUserId), mainCurrency);
         }
       },
-      hydrateReportingCurrency: async (userId) => {
+      hydrateMainCurrency: async (userId) => {
         if (!userId) {
-          set({ reportingCurrencyUserId: null, reportingCurrency: null });
+          set({ mainCurrencyUserId: null, mainCurrency: null, viewCurrency: null });
           return;
         }
-        const stored = await storage.getItem(reportingCurrencyKey(userId));
-        const reportingCurrency: Currency | null =
-          stored === 'TRY' || stored === 'USD' || stored === 'EUR' ? stored : null;
-        set({ reportingCurrencyUserId: userId, reportingCurrency });
+        const stored = await storage.getItem(mainCurrencyKey(userId));
+        const mainCurrency: Currency | null = stored && isSupportedCurrency(stored) ? stored : null;
+        set({ mainCurrencyUserId: userId, mainCurrency, viewCurrency: null });
       },
+      setViewCurrency: (viewCurrency) => set({ viewCurrency }),
     }),
     {
       name: 'app', // SecureStore key → fynpad.app

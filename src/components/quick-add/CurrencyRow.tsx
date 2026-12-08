@@ -11,6 +11,7 @@ import { type ToneName } from '@/theme/tones';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Currency } from '@/types';
+import { useMainCurrency } from '@/hooks/useMainCurrency';
 
 export type CurrencyRowProps = {
   value: Currency;
@@ -27,6 +28,7 @@ export type CurrencyRowProps = {
 /** Para birimi satırı: ikon + etiket + haplar (TRY/USD/EUR + Diğer). Dar ekranda haplar alt satıra iner. */
 export function CurrencyRow({ value, onChange, grouped = false, tone }: CurrencyRowProps) {
   const { t } = useTranslation();
+  const mainCurrency = useMainCurrency();
   const { colors } = useTheme();
   const [otherOpen, setOtherOpen] = useState(false);
 
@@ -43,7 +45,7 @@ export function CurrencyRow({ value, onChange, grouped = false, tone }: Currency
         </Text>
       </View>
       <View style={styles.chips}>
-        {currencyChoices(value).map((currency) => (
+        {currencyChoices(value, mainCurrency).map((currency) => (
           <Chip
             tone="filled"
             key={currency}

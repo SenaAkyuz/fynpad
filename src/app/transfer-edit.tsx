@@ -21,7 +21,6 @@ import {
   useDeleteTransfer,
   useUpdateTransfer,
 } from '@/hooks/useAccounts';
-import { useProfile } from '@/hooks/useProfile';
 import { toISODate } from '@/lib/format';
 import { toCents } from '@/lib/money';
 import { useAppStore } from '@/stores/useAppStore';
@@ -30,6 +29,7 @@ import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Account, Transfer } from '@/types/account';
 import { useRouter } from '@/lib/navigation';
+import { useMainCurrency } from '@/hooks/useMainCurrency';
 
 /**
  * Transfer oluştur / düzenle / sil. `?id=` ile düzenleme. Kart ödemesi için
@@ -112,7 +112,7 @@ function TransferForm({
   const router = useRouter();
   const locale = useAppStore((s) => s.locale);
   const isOnline = useNetworkStore((s) => s.isOnline);
-  const { data: profile } = useProfile();
+  const mainCurrency = useMainCurrency();
 
   const createTransfer = useCreateTransfer();
   const updateTransfer = useUpdateTransfer();
@@ -129,10 +129,10 @@ function TransferForm({
       if (pick) return pick.id;
     }
     return (
-      accounts.find((a) => a.isDefault && a.currency === profile?.defaultCurrency)?.id ??
+      accounts.find((a) => a.isDefault && a.currency === mainCurrency)?.id ??
       accounts[0].id
     );
-  }, [accounts, editing, prefillTo, profile?.defaultCurrency]);
+  }, [accounts, editing, prefillTo, mainCurrency]);
 
   const [fromId, setFromId] = useState(initialFrom);
   const [toId, setToId] = useState(

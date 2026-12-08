@@ -13,7 +13,11 @@ import { Screen } from '@/components/ui/Screen';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
-import { useProfile } from '@/hooks/useProfile';
+import { useRequirePremium } from '@/components/premium/PremiumGate';
+import { dominantCurrency, resolveView, useLatestConverter } from '@/hooks/useCurrencyView';
+import { useMainCurrency } from '@/hooks/useMainCurrency';
+import { useEntitlement } from '@/lib/entitlements';
+import { formatAbsoluteDate } from '@/lib/format';
 import { useSubscriptions, useSubscriptionTotals } from '@/hooks/useSubscriptions';
 import { distinctCurrencies } from '@/lib/currencyScope';
 import { radii, spacing } from '@/theme/tokens';
@@ -33,17 +37,37 @@ export default function SubscriptionsScreen() {
   const locale = useAppStore((s) => s.locale);
 
   const { data: subscriptions = [], isLoading } = useSubscriptions();
-  const { data: profile } = useProfile();
-
-  // Dashboard/Analiz ile aynı raporlama para birimini paylaşır (ekranlar arası tutarlılık).
-  const reportingCurrency = useAppStore((s) => s.reportingCurrency);
-  const setReportingCurrency = useAppStore((s) => s.setReportingCurrency);
-  const currency: Currency = reportingCurrency ?? profile?.defaultCurrency ?? 'TRY';
-
-  // Seçici yalnızca birden fazla para biriminde abonelik varsa görünür (koşullu).
+  // Görünüm ana sayfa/analizle ortak: para birimi başına ayrı toplam; Premium'da "Tümü" ana para
+  // biriminde. Abonelik gelecekteki ödeme olduğu için GÜNCEL ECB kuruyla çevrilir.
+  const main = useMainCurrency();
+  const premium = useEntitlement('fx.convertedTotals');
+  const stored = useAppStore((s) => s.viewCurrency);
+  const setStored = useAppStore((s) => s.setViewCurrency);
   const currencies = useMemo(() => distinctCurrencies(subscriptions), [subscriptions]);
+  const view = resolveView({
+    view: stored,
+    main,
+    available: currencies,
+    dominant: dominantCurrency(subscriptions),
+    premium,
+  });
+  const isAll = view === 'ALL';
+  const fx = useLatestConverter(isAll);
+  const currency: Currency = isAll ? main : view;
+  const requireFx = useRequirePremium('fx.convertedTotals');
+  const scoped = useMemo(() => {
+    if (!isAll) return subscriptions;
+    const out: Subscription[] = [];
+    for (const s of subscriptions) {
+      const amount = fx.convert(s.amount, s.currency);
+      if (amount != null) out.push({ ...s, amount, currency: main });
+    }
+    return out;
+    // fx.convert kur verisine bağlıdır; rateDate değişince yeniden hesaplanır.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAll, subscriptions, main, fx.rateDate]);
 
-  const { monthly, momPct, growthHistory, nextDue, count } = useSubscriptionTotals(subscriptions, currency);
+  const { monthly, momPct, growthHistory, nextDue, count } = useSubscriptionTotals(scoped, currency);
   const hasSubs = subscriptions.length > 0;
 
   const openEdit = (sub: Subscription) => router.push(`/subscription-edit?id=${sub.id}`);
@@ -57,9 +81,18 @@ export default function SubscriptionsScreen() {
         <View style={styles.content}>
           <CurrencyScopeSelector
             currencies={currencies}
-            value={currency}
-            onChange={(c) => void setReportingCurrency(c)}
+            value={view}
+            onChange={(v) => setStored(v === main ? null : v)}
+            allLocked={!premium}
+            onLockedAll={requireFx}
           />
+          {isAll ? (
+            <Text variant="labelSm" color="onSurfaceVariant">
+              {fx.rateDate
+                ? t('currencies.approxNoteLatest', { date: formatAbsoluteDate(fx.rateDate, locale) })
+                : t(fx.loading ? 'currencies.fxLoading' : 'currencies.fxFailed')}
+            </Text>
+          ) : null}
 
           <SubscriptionSummaryCard
             totalMonthly={monthly}

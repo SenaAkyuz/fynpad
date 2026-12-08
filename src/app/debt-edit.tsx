@@ -33,7 +33,6 @@ import {
   useDeleteDebtPayment,
   useUpdateDebt,
 } from '@/hooks/useDebts';
-import { useProfile } from '@/hooks/useProfile';
 import { paidByDebt } from '@/lib/debts';
 import { formatCurrency, formatShortDate, fromISODate, toISODate } from '@/lib/format';
 import { fromCents, toCents } from '@/lib/money';
@@ -44,7 +43,7 @@ import { useTheme } from '@/theme/useTheme';
 import type { Currency } from '@/types';
 import type { Debt, DebtDirection, DebtPayment } from '@/types/debt';
 import { useRouter } from '@/lib/navigation';
-
+import { useMainCurrency } from '@/hooks/useMainCurrency';
 
 /** Borç/alacak oluştur, düzenle; ödeme geçmişi ve kısmi ödeme. `?id=` ile düzenleme. */
 export default function DebtEditScreen() {
@@ -89,7 +88,7 @@ function DebtForm({
   const router = useRouter();
   const locale = useAppStore((s) => s.locale);
   const isOnline = useNetworkStore((s) => s.isOnline);
-  const { data: profile } = useProfile();
+  const mainCurrency = useMainCurrency();
   const { data: accounts = [] } = useAccounts();
   const { data: allPayments = [] } = useDebtPayments();
 
@@ -102,7 +101,7 @@ function DebtForm({
   const [person, setPerson] = useState(editing?.personName ?? '');
   const [amount, setAmount] = useState(editing?.amount ?? 0);
   const [currency, setCurrency] = useState<Currency>(
-    editing?.currency ?? profile?.defaultCurrency ?? 'TRY'
+    editing?.currency ?? mainCurrency
   );
   const pickCurrency = (c: Currency) => {
     setCurrency(c);
@@ -262,7 +261,7 @@ function DebtForm({
 
       {!editing ? (
         <View style={styles.chips} accessibilityRole="radiogroup">
-          {currencyChoices(currency).map((c) => (
+          {currencyChoices(currency, mainCurrency).map((c) => (
             <Chip
               key={c}
               tone="filled"

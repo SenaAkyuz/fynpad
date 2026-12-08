@@ -1,6 +1,6 @@
-jest.mock('expo-router', () => ({ useRouter: jest.fn() }));
-
 import { allowNavigation, NAV_GUARD_MS } from '@/lib/navigation';
+
+jest.mock('expo-router', () => ({ useRouter: jest.fn() }));
 
 describe('allowNavigation (çift dokunuş koruması)', () => {
   it('ilk açılışa izin verir', () => {

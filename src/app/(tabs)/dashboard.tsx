@@ -19,12 +19,14 @@ import { Text } from '@/components/ui/Text';
 import { useCategories } from '@/hooks/useCategories';
 import { useScreenStatusBar } from '@/hooks/useScreenStatusBar';
 import { useSafeToSpend } from '@/hooks/usePlanning';
-import { useProfile } from '@/hooks/useProfile';
 import { useTransactions } from '@/hooks/useTransactions';
 import { formatCurrency } from '@/lib/format';
 import { fromCents } from '@/lib/money';
 import { getPeriodRange, getPreviousPeriod } from '@/lib/period';
-import { distinctCurrencies, filterByCurrency, hasOtherCurrencies } from '@/lib/currencyScope';
+import { useRequirePremium } from '@/components/premium/PremiumGate';
+import { currencyNote } from '@/components/ui/currencyNote';
+import { useCurrencyView } from '@/hooks/useCurrencyView';
+import { expenseByOtherCurrency, filterByCurrency } from '@/lib/currencyScope';
 import { getBreakdown, getTotals } from '@/lib/transactions';
 import { useAppStore } from '@/stores/useAppStore';
 import { usePeriodStore } from '@/stores/usePeriodStore';
@@ -45,24 +47,26 @@ export default function DashboardScreen() {
 
   const { data: categories = [] } = useCategories();
   const { data: transactions = [], isLoading } = useTransactions(range);
-  const { data: profile } = useProfile();
+  const prevRange = useMemo(() => getPeriodRange(getPreviousPeriod(filter)), [filter]);
+  const { data: prevTransactions = [] } = useTransactions(prevRange);
 
-  const reportingCurrency = useAppStore((s) => s.reportingCurrency);
-  const setReportingCurrency = useAppStore((s) => s.setReportingCurrency);
-  const currency: Currency = reportingCurrency ?? profile?.defaultCurrency ?? 'TRY';
+  // Para birimi görünümü (hooks/useCurrencyView): her para biriminin toplamı ayrı; Premium'da
+  // "Tümü" ana para biriminde, işlem tarihindeki ECB kuruyla.
+  const cv = useCurrencyView(transactions, prevRange.from, range.to);
+  const currency: Currency = cv.currency;
+  const currencies = cv.options;
+  const requireFx = useRequirePremium('fx.convertedTotals');
+  const scoped = useMemo(() => cv.scope(transactions), [cv, transactions]);
 
-  // Seçici yalnızca kullanıcının birden fazla para biriminde işlemi varsa görünür (koşullu).
-  const currencies = useMemo(() => distinctCurrencies(transactions), [transactions]);
-
-  // Özetler YALNIZCA varsayılan para birimindeki işlemlerden hesaplanır (bkz. lib/currencyScope.ts).
-  const totals = useMemo(() => getTotals(transactions, currency), [transactions, currency]);
+  const totals = useMemo(() => getTotals(scoped, currency), [scoped, currency]);
   const breakdown = useMemo(
-    () => getBreakdown(transactions, categories, currency),
-    [transactions, categories, currency]
+    () => getBreakdown(scoped, categories, currency),
+    [scoped, categories, currency]
   );
-  const hasExcludedCurrencies = useMemo(
-    () => hasOtherCurrencies(transactions, currency),
-    [transactions, currency]
+  // Ücretsiz görünümde diğer para birimlerinin giderleri ayrı satırda (sessizce dışarıda kalmaz).
+  const otherSpend = useMemo(
+    () => (cv.view === 'ALL' ? [] : expenseByOtherCurrency(transactions, currency)),
+    [cv.view, transactions, currency]
   );
   const recent = useMemo(() => transactions.slice(0, 10), [transactions]);
 
@@ -71,12 +75,13 @@ export default function DashboardScreen() {
   // Günlük harcanabilir (Planlama): ana sayfada yalnızca tek satır; dökümü /planning'de.
   const { value: safe } = useSafeToSpend(currency);
 
-  const prevRange = useMemo(() => getPeriodRange(getPreviousPeriod(filter)), [filter]);
-  const { data: prevTransactions = [] } = useTransactions(prevRange);
-  const prevNet = useMemo(() => getTotals(prevTransactions, currency).net, [prevTransactions, currency]);
+  const prevNet = useMemo(
+    () => getTotals(cv.scope(prevTransactions), currency).net,
+    [cv, prevTransactions, currency]
+  );
   const trendPercent = prevNet !== 0 ? ((totals.net - prevNet) / Math.abs(prevNet)) * 100 : null;
   const hasTransactions = transactions.length > 0;
-  const hasCurrencyTransactions = filterByCurrency(transactions, currency).length > 0;
+  const hasCurrencyTransactions = filterByCurrency(scoped, currency).length > 0;
 
   const trendKey = filter.type === 'custom' ? 'custom' : filter.type;
 
@@ -114,8 +119,10 @@ export default function DashboardScreen() {
                 accessory={
                   <HeroCurrencyPills
                     currencies={currencies}
-                    value={currency}
-                    onChange={(c) => void setReportingCurrency(c)}
+                    value={cv.view}
+                    onChange={cv.setView}
+                    allLocked={!cv.premium}
+                    onLockedAll={requireFx}
                   />
                 }
               />
@@ -186,15 +193,12 @@ export default function DashboardScreen() {
               locale={locale}
               // Yalnızca gerçekten dışarıda kalan işlem varsa göster (bkz. lib/currencyScope.ts).
               // Ekranda tek kısa satır; uzun açıklama ekran okuyucuya kalır.
-              note={
-                hasExcludedCurrencies
-                  ? t('dashboard.currencyNoteShort', {
-                      defaultValue: 'Yalnızca {{currency}} işlemleri',
-                      currency,
-                    })
-                  : undefined
+              note={currencyNote({ t, fx: cv.fx, otherSpend, locale })}
+              noteAccessibilityLabel={
+                cv.fx.approx
+                  ? currencyNote({ t, fx: cv.fx, otherSpend, locale })
+                  : t('dashboard.currencyNote', { currency })
               }
-              noteAccessibilityLabel={t('dashboard.currencyNote', { currency })}
             />
 
             {hasTransactions && !hasCurrencyTransactions ? (

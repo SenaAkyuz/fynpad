@@ -19,7 +19,7 @@ import { Text } from '@/components/ui/Text';
 import { useAccounts } from '@/hooks/useAccounts';
 import { useCategories } from '@/hooks/useCategories';
 import { usePasswordStatus } from '@/hooks/useAuthCapabilities';
-import { useProfile, useUpdateProfile } from '@/hooks/useProfile';
+import { useProfile } from '@/hooks/useProfile';
 import { useRecurringRules } from '@/hooks/useRecurringRules';
 import { useSubscriptions } from '@/hooks/useSubscriptions';
 import { getConsentReady, showAdPrivacyOptions } from '@/lib/adsConsent';
@@ -30,6 +30,8 @@ import { getTone } from '@/theme/tones';
 import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Currency } from '@/types';
+import { CurrencyPicker } from '@/components/forms/CurrencyPicker';
+import { useMainCurrency, useSetMainCurrency } from '@/hooks/useMainCurrency';
 import { useIsPremium } from '@/stores/usePremiumStore';
 import { useRouter } from '@/lib/navigation';
 
@@ -59,7 +61,6 @@ export default function SettingsScreen() {
   const { data: accounts } = useAccounts();
   const { data: subscriptions } = useSubscriptions();
   const { data: recurringRules } = useRecurringRules();
-  const updateProfile = useUpdateProfile();
 
   const { data: hasPassword = false } = usePasswordStatus();
   // 'email' identity varsa hesabın zaten bir şifresi vardır → "Şifre Değiştir".
@@ -70,7 +71,9 @@ export default function SettingsScreen() {
   const [picker, setPicker] = useState<PickerKind>(null);
   const [signingOut, setSigningOut] = useState(false);
 
-  const currency: Currency = profile?.defaultCurrency ?? 'TRY';
+  // Tek para birimi tercihi: ana para birimi (yeni kayıtlar + toplamlar). Kayıtları değiştirmez.
+  const currency: Currency = useMainCurrency();
+  const setMainCurrency = useSetMainCurrency();
   const version = Constants.expoConfig?.version ?? '1.0.0';
   const email = profile?.email || authEmail;
   const remindersOn = remindersEnabled && !!sessionUserId && remindersUserId === sessionUserId;
@@ -83,11 +86,6 @@ export default function SettingsScreen() {
   const languageOptions: PreferenceOption<Locale>[] = [
     { value: 'tr', label: t('settings.languageTr') },
     { value: 'en', label: t('settings.languageEn') },
-  ];
-  const currencyOptions: PreferenceOption<Currency>[] = [
-    { value: 'TRY', label: t('settings.currencyTry') },
-    { value: 'USD', label: t('settings.currencyUsd') },
-    { value: 'EUR', label: t('settings.currencyEur') },
   ];
   const themeOptions: PreferenceOption<ThemeMode>[] = [
     { value: 'light', label: t('settings.themeLight') },
@@ -281,12 +279,11 @@ export default function SettingsScreen() {
             onSelect={(v) => setLocale(v)}
             onClose={() => setPicker(null)}
           />
-          <PreferencePicker
+          <CurrencyPicker
             visible={picker === 'currency'}
             title={t('settings.currency')}
-            options={currencyOptions}
-            selectedValue={currency}
-            onSelect={(v) => updateProfile.mutate({ defaultCurrency: v })}
+            value={currency}
+            onSelect={setMainCurrency}
             onClose={() => setPicker(null)}
           />
           <PreferencePicker
