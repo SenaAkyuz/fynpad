@@ -61,8 +61,17 @@ const CURRENCY_WORDS: [string, Currency][] = [
   ['euro', 'EUR'],
   ['avro', 'EUR'],
   ['€', 'EUR'],
+  ['gbp', 'GBP'],
+  ['sterlin', 'GBP'],
+  ['pound', 'GBP'],
+  ['£', 'GBP'],
+  ['chf', 'CHF'],
+  ['frank', 'CHF'],
+  ['franc', 'CHF'],
+  ['jpy', 'JPY'],
+  ['yen', 'JPY'],
 ];
-const SYMBOL_CURRENCY: Record<string, Currency> = { '₺': 'TRY', $: 'USD', '€': 'EUR' };
+const SYMBOL_CURRENCY: Record<string, Currency> = { '₺': 'TRY', $: 'USD', '€': 'EUR', '£': 'GBP' };
 
 const INCOME_WORDS = [
   'maas',
@@ -212,8 +221,11 @@ export function parseNumber(s: string, locale: 'tr' | 'en'): number | null {
 
 function matchCurrencyWord(f: string): Currency | undefined {
   for (const [w, c] of CURRENCY_WORDS) {
-    if (f === w || (w.length >= 3 && f.startsWith(w) && /^[a-z]*'?[a-z]*$/.test(f.slice(w.length))))
-      return c;
+    if (f === w) return c;
+    // Kısa kodlar ("yen", "usd") yalnızca tam ya da kesme işaretli ("usd'lik"); "yeni" yen değildir.
+    if (w.length <= 3) {
+      if (f.startsWith(`${w}'`)) return c;
+    } else if (f.startsWith(w) && /^[a-z]*'?[a-z]*$/.test(f.slice(w.length))) return c;
   }
   return undefined;
 }

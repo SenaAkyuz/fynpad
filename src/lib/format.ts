@@ -1,3 +1,4 @@
+import { currencyDecimals, symbolOf } from '@/lib/currencies';
 import type { Currency, Locale } from '@/types';
 
 /** Uygulama locale'i → Intl/ECMA-402 etiketi. Büyük-küçük harf dönüşümü de bunu kullanmalı. */
@@ -14,21 +15,14 @@ export function formatCurrency(amount: number, currency: Currency, locale: Local
   return new Intl.NumberFormat(intlLocale(locale), {
     style: 'currency',
     currency,
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
+    minimumFractionDigits: currencyDecimals(currency),
+    maximumFractionDigits: currencyDecimals(currency),
   }).format(amount);
 }
 
 /** Para birimi sembolü (compact gösterim + amount input prefix için). */
 export function currencySymbol(currency: Currency): string {
-  switch (currency) {
-    case 'TRY':
-      return '₺';
-    case 'USD':
-      return '$';
-    case 'EUR':
-      return '€';
-  }
+  return symbolOf(currency);
 }
 
 /**

@@ -1300,7 +1300,12 @@
     "totalLiabilities": "Toplam yükümlülük",
     "footnote": "Her para birimi ayrı hesaplanır. Hedefler hesap bakiyelerinde olduğu için ayrıca eklenmez. Borç ve alacakları yönet.",
     "history": "Son 6 ay",
-    "now": "Şimdi"
+    "now": "Şimdi",
+    "allIn": "Tümü ({{currency}})",
+    "fxNote": "ECB kuruyla yaklaşık · kur tarihi {{date}}",
+    "fxUnavailable": "Kurlar alınamadı. İnternet bağlantısını kontrol edip tekrar dene ya da bir para birimi seç.",
+    "fxMissing": "Kuru bulunamayan para birimleri toplama eklenmedi: {{list}}",
+    "fxHistoryNote": "Geçmiş, bugünkü kurla çevrildi."
   },
   "import": {
     "title": "İçe aktar",
@@ -1364,5 +1369,39 @@
     "undoTitle": "İçe aktarma geri alınsın mı?",
     "undoMessage": "Bu içe aktarmayla eklenen {{count}} işlem silinir.",
     "undoFailed": "Geri alma tamamlanamadı."
+  },
+  "currencies": {
+    "TRY": "Türk lirası",
+    "USD": "ABD doları",
+    "EUR": "Euro",
+    "GBP": "İngiliz sterlini",
+    "CHF": "İsviçre frangı",
+    "JPY": "Japon yeni",
+    "CAD": "Kanada doları",
+    "AUD": "Avustralya doları",
+    "NZD": "Yeni Zelanda doları",
+    "SEK": "İsveç kronu",
+    "NOK": "Norveç kronu",
+    "DKK": "Danimarka kronu",
+    "PLN": "Polonya zlotisi",
+    "CZK": "Çek korunası",
+    "HUF": "Macar forinti",
+    "RON": "Rumen leyi",
+    "ISK": "İzlanda kronu",
+    "ILS": "İsrail şekeli",
+    "CNY": "Çin yuanı",
+    "HKD": "Hong Kong doları",
+    "SGD": "Singapur doları",
+    "KRW": "Güney Kore wonu",
+    "INR": "Hindistan rupisi",
+    "IDR": "Endonezya rupiahı",
+    "MYR": "Malezya ringgiti",
+    "PHP": "Filipin pesosu",
+    "THB": "Tayland bahtı",
+    "BRL": "Brezilya reali",
+    "MXN": "Meksika pesosu",
+    "ZAR": "Güney Afrika randı",
+    "other": "Diğer",
+    "pickTitle": "Para birimi"
   }
 }

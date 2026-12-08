@@ -1,3 +1,4 @@
+import { SUPPORTED_CURRENCIES } from '@/lib/currencies';
 import type { Currency, Transaction } from '@/types';
 
 /**
@@ -35,10 +36,10 @@ export function hasOtherCurrencies(
 }
 
 /** Uygulamanın desteklediği para birimleri — seçici/filtre sıralaması bunu izler. */
-const CURRENCY_ORDER: Currency[] = ['TRY', 'USD', 'EUR'];
+const CURRENCY_ORDER: readonly Currency[] = SUPPORTED_CURRENCIES;
 
 /**
- * Verilen kayıtlarda gerçekten bulunan para birimleri (sabit sırada: TRY, USD, EUR).
+ * Verilen kayıtlarda gerçekten bulunan para birimleri (sabit sırada: TRY, USD, EUR, ardından diğerleri).
  * Raporlama para birimi seçicisinin görünürlüğü ve seçenekleri buradan türetilir: uzunluğu
  * ≥ 2 ise seçici gösterilir, aksi halde tek-para-birimi deneyimi hiç değişmez. Transaction ve
  * Subscription ortak `currency` alanına sahip olduğu için ikisinde de çalışır (ek sorgu açmaz).

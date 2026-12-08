@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
+import { OtherCurrencyPicker, currencyChoices } from '@/components/forms/OtherCurrencyPicker';
 import { OptionalAccountRow } from '@/components/accounts/OptionalAccountRow';
 import { PaperGroup } from '@/components/forms/PaperGroup';
 import { ValueRow } from '@/components/planning/ValueRow';
@@ -43,7 +44,6 @@ import { useTheme } from '@/theme/useTheme';
 import type { Currency } from '@/types';
 import type { Debt, DebtDirection, DebtPayment } from '@/types/debt';
 
-const CURRENCIES: Currency[] = ['TRY', 'USD', 'EUR'];
 
 /** Borç/alacak oluştur, düzenle; ödeme geçmişi ve kısmi ödeme. `?id=` ile düzenleme. */
 export default function DebtEditScreen() {
@@ -82,6 +82,7 @@ function DebtForm({
   editing: Debt | null;
   initialDirection: DebtDirection;
 }) {
+  const [otherCurrencyOpen, setOtherCurrencyOpen] = useState(false);
   const { t } = useTranslation();
   const { colors } = useTheme();
   const router = useRouter();
@@ -102,6 +103,11 @@ function DebtForm({
   const [currency, setCurrency] = useState<Currency>(
     editing?.currency ?? profile?.defaultCurrency ?? 'TRY'
   );
+  const pickCurrency = (c: Currency) => {
+    setCurrency(c);
+    // Hesap para birimi borcun para birimidir.
+    if (accounts.find((a) => a.id === accountId)?.currency !== c) setAccountId(null);
+  };
   const [accountId, setAccountId] = useState<string | null>(editing?.accountId ?? null);
   const [startDate, setStartDate] = useState(editing?.startDate ?? today);
   const [hasDue, setHasDue] = useState(!!editing?.dueDate);
@@ -255,19 +261,26 @@ function DebtForm({
 
       {!editing ? (
         <View style={styles.chips} accessibilityRole="radiogroup">
-          {CURRENCIES.map((c) => (
+          {currencyChoices(currency).map((c) => (
             <Chip
               key={c}
               tone="filled"
               label={c}
               selected={currency === c}
-              onPress={() => {
-                setCurrency(c);
-                // Hesap para birimi borcun para birimidir.
-                if (accounts.find((a) => a.id === accountId)?.currency !== c) setAccountId(null);
-              }}
+              onPress={() => pickCurrency(c)}
             />
           ))}
+          <Chip
+            tone="filled"
+            label={t('currencies.other')}
+            onPress={() => setOtherCurrencyOpen(true)}
+          />
+          <OtherCurrencyPicker
+            visible={otherCurrencyOpen}
+            value={currency}
+            onSelect={pickCurrency}
+            onClose={() => setOtherCurrencyOpen(false)}
+          />
         </View>
       ) : null}
 

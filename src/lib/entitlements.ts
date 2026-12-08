@@ -14,11 +14,12 @@ export type Feature =
   | 'cards.statements'
   | 'finance.installments'
   | 'finance.debts'
-  | 'finance.netWorthHistory';
+  | 'finance.netWorthHistory'
+  | 'fx.convertedTotals';
 
 /**
  * İleride Premium'a bağlanması düşünülenler (onaylı planlar: takvim, özetler, hatırlatıcılar;
- * Paket 3: taksit, borç/alacak, net varlık geçmişi). Şimdilik hiçbiri kilitli değil.
+ * Paket 3: taksit, borç/alacak, net varlık geçmişi; Paket 4: kurla çevrilmiş toplamlar). Şimdilik hiçbiri kilitli değil.
  */
 export const PREMIUM_CANDIDATES: readonly Feature[] = [
   'planning.calendar',
@@ -27,6 +28,7 @@ export const PREMIUM_CANDIDATES: readonly Feature[] = [
   'finance.installments',
   'finance.debts',
   'finance.netWorthHistory',
+  'fx.convertedTotals',
 ];
 
 export function hasEntitlement(_feature: Feature): boolean {

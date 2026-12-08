@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { OtherCurrencyPicker, currencyChoices } from '@/components/forms/OtherCurrencyPicker';
 import { PlatformDatePicker } from '@/components/ui/PlatformDatePicker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -38,7 +39,6 @@ import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Currency, Locale, RecurringRule, Subscription } from '@/types';
 
-const CURRENCIES: Currency[] = ['TRY', 'USD', 'EUR'];
 const DAYS = Array.from({ length: 30 }, (_, i) => i + 1);
 const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 const LAST_DAY = 31;
@@ -70,6 +70,7 @@ function SubscriptionEditForm({
   editing: Subscription | null;
   converting: RecurringRule | null;
 }) {
+  const [otherCurrencyOpen, setOtherCurrencyOpen] = useState(false);
   const { t } = useTranslation();
   const { colors } = useTheme();
   const router = useRouter();
@@ -399,7 +400,7 @@ function SubscriptionEditForm({
                 accessibilityRole="radiogroup"
                 accessibilityLabel={t('subscriptions.form.currency')}
               >
-                {CURRENCIES.map((c) => (
+                {currencyChoices(value).map((c) => (
                   <Chip
                     tone="filled"
                     key={c}
@@ -408,6 +409,17 @@ function SubscriptionEditForm({
                     onPress={() => onChange(c)}
                   />
                 ))}
+                <Chip
+                  tone="filled"
+                  label={t('currencies.other')}
+                  onPress={() => setOtherCurrencyOpen(true)}
+                />
+                <OtherCurrencyPicker
+                  visible={otherCurrencyOpen}
+                  value={value}
+                  onSelect={onChange}
+                  onClose={() => setOtherCurrencyOpen(false)}
+                />
               </View>
             )}
           />

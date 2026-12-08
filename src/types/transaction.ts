@@ -1,6 +1,9 @@
 export type CategoryKind = 'income' | 'expense';
 
-export type Currency = 'TRY' | 'USD' | 'EUR';
+import type { SupportedCurrency } from '@/lib/currencies';
+
+/** 0021: ECB'nin 30 para birimi (eski kayıtlar TRY/USD/EUR). Bkz. lib/currencies. */
+export type Currency = SupportedCurrency;
 
 /**
  * Kategori — Part 5'te DB-driven. `name`:

@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import { OtherCurrencyPicker, currencyChoices } from '@/components/forms/OtherCurrencyPicker';
 import { Chip } from '@/components/ui/Chip';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { Icon } from '@/components/ui/Icon';
@@ -22,12 +24,11 @@ export type CurrencyRowProps = {
   tone?: ToneName;
 };
 
-const CURRENCIES: Currency[] = ['TRY', 'USD', 'EUR'];
-
-/** Para birimi satırı: ikon + etiket + 3 hap (TRY/USD/EUR). Dar ekranda haplar alt satıra iner. */
+/** Para birimi satırı: ikon + etiket + haplar (TRY/USD/EUR + Diğer). Dar ekranda haplar alt satıra iner. */
 export function CurrencyRow({ value, onChange, grouped = false, tone }: CurrencyRowProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const [otherOpen, setOtherOpen] = useState(false);
 
   return (
     <View style={[styles.row, !grouped && [styles.standalone, { backgroundColor: colors.surfaceContainer }]]}>
@@ -42,7 +43,7 @@ export function CurrencyRow({ value, onChange, grouped = false, tone }: Currency
         </Text>
       </View>
       <View style={styles.chips}>
-        {CURRENCIES.map((currency) => (
+        {currencyChoices(value).map((currency) => (
           <Chip
             tone="filled"
             key={currency}
@@ -52,6 +53,18 @@ export function CurrencyRow({ value, onChange, grouped = false, tone }: Currency
             style={styles.chip}
           />
         ))}
+        <Chip
+          tone="filled"
+          label={t('currencies.other')}
+          onPress={() => setOtherOpen(true)}
+          style={styles.chip}
+        />
+        <OtherCurrencyPicker
+          visible={otherOpen}
+          value={value}
+          onSelect={onChange}
+          onClose={() => setOtherOpen(false)}
+        />
       </View>
     </View>
   );

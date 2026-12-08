@@ -9,6 +9,7 @@ import Animated, { FadeIn, ZoomIn, useReducedMotion } from 'react-native-reanima
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AccountRow } from '@/components/accounts/AccountRow';
+import { useCurrencyLabel } from '@/components/forms/OtherCurrencyPicker';
 import { accountName } from '@/components/accounts/accountMeta';
 import { AmountInput } from '@/components/quick-add/AmountInput';
 import { CategoryEditModal } from '@/components/quick-add/CategoryEditModal';
@@ -38,6 +39,7 @@ import { useProfile } from '@/hooks/useProfile';
 import { useCreateRecurringRule } from '@/hooks/useRecurringRules';
 import { useCreateTransaction, useTransactions } from '@/hooks/useTransactions';
 import { buildCategoryModel, suggestCategory } from '@/lib/categorySuggest';
+import { SUPPORTED_CURRENCIES } from '@/lib/currencies';
 import { formatAbsoluteDate, formatCurrency, fromISODate, toISODate } from '@/lib/format';
 import { fromCents, toCents } from '@/lib/money';
 import { countOccurrencesUpTo, nextOccurrenceDate } from '@/lib/recurring';
@@ -183,11 +185,11 @@ export default function QuickAddScreen() {
   }, [profile?.defaultCurrency, setValue]);
 
   // Ayarlar'daki para birimi seçenekleriyle aynı etiketler (tek kaynak: i18n).
-  const currencyOptions: PreferenceOption<Currency>[] = [
-    { value: 'TRY', label: t('settings.currencyTry') },
-    { value: 'USD', label: t('settings.currencyUsd') },
-    { value: 'EUR', label: t('settings.currencyEur') },
-  ];
+  const currencyLabel = useCurrencyLabel();
+  const currencyOptions: PreferenceOption<Currency>[] = SUPPORTED_CURRENCIES.map((c) => ({
+    value: c,
+    label: currencyLabel(c),
+  }));
 
   /**
    * Başlangıç GELECEKTE mi? Bu, hangi kaydetme yolunun kullanılacağını belirler.

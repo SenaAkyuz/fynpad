@@ -11,10 +11,17 @@ import { Screen } from '@/components/ui/Screen';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
+import { useFxRates } from '@/hooks/useFxRates';
 import { useReportingCurrency, usePlanningData } from '@/hooks/usePlanning';
-import { formatCurrency, fromISODate } from '@/lib/format';
+import { formatAbsoluteDate, formatCurrency, fromISODate } from '@/lib/format';
 import { fromCents } from '@/lib/money';
-import { computeNetWorth, netWorthHistory, type NetWorthPoint } from '@/lib/netWorth';
+import {
+  combineHistory,
+  combineNetWorth,
+  computeNetWorth,
+  netWorthHistory,
+  type NetWorthPoint,
+} from '@/lib/netWorth';
 import { useAppStore } from '@/stores/useAppStore';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
@@ -41,15 +48,38 @@ export default function NetWorthScreen() {
   );
   const lines = useMemo(() => computeNetWorth(input), [input]);
   const currencies = lines.map((l) => l.currency);
-  const [picked, setPicked] = useState<Currency | null>(null);
-  const currency =
-    picked && currencies.includes(picked)
+  const multi = currencies.length > 1;
+  // ALL: tüm para birimleri raporlama para biriminde, güncel ECB kuruyla yaklaşık toplam.
+  const [picked, setPicked] = useState<Currency | 'ALL' | null>(null);
+  const all = picked === 'ALL' && multi;
+  const fx = useFxRates(multi);
+  const currency: Currency = all
+    ? reporting
+    : picked && picked !== 'ALL' && currencies.includes(picked)
       ? picked
       : currencies.includes(reporting)
         ? reporting
         : (currencies[0] ?? reporting);
-  const line = lines.find((l) => l.currency === currency);
-  const history = useMemo(() => netWorthHistory(input, currency, MONTHS), [input, currency]);
+  const combined = useMemo(
+    () => (all && fx.data ? combineNetWorth(lines, currency, fx.data) : null),
+    [all, fx.data, lines, currency]
+  );
+  const line = all ? combined?.line : lines.find((l) => l.currency === currency);
+  const history = useMemo(
+    () =>
+      all
+        ? fx.data
+          ? combineHistory(
+              currencies.map((c) => ({ currency: c, points: netWorthHistory(input, c, MONTHS) })),
+              currency,
+              fx.data
+            )
+          : []
+        : netWorthHistory(input, currency, MONTHS),
+    // currencies dizisi her render'da yeni; içeriği lines'tan türer.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [all, fx.data, input, lines, currency]
+  );
   const money = (c: number) => formatCurrency(fromCents(c), currency, locale);
 
   const prev = history.length >= 2 ? history[history.length - 2].netCents : null;
@@ -60,33 +90,39 @@ export default function NetWorthScreen() {
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <ScreenHeader title={t('netWorth.title')} subtitle={t('netWorth.subtitle')} />
         <View style={styles.content}>
-          {currencies.length > 1 ? (
+          {multi ? (
             <View style={styles.chips} accessibilityRole="radiogroup">
+              <Chip
+                tone="filled"
+                label={t('netWorth.allIn', { currency: reporting })}
+                selected={all}
+                onPress={() => setPicked('ALL')}
+              />
               {currencies.map((c) => (
                 <Chip
                   key={c}
                   tone="filled"
                   label={c}
-                  selected={c === currency}
+                  selected={!all && c === currency}
                   onPress={() => setPicked(c)}
                 />
               ))}
             </View>
           ) : null}
 
-          {isLoading && accounts.length === 0 ? (
+          {(isLoading && accounts.length === 0) || (all && !fx.data && fx.isLoading) ? (
             <View style={styles.loading}>
               <Spinner />
             </View>
           ) : !line ? (
             <Text variant="bodyMd" color="onSurfaceVariant" style={styles.centered}>
-              {t('netWorth.empty')}
+              {t(all ? 'netWorth.fxUnavailable' : 'netWorth.empty')}
             </Text>
           ) : (
             <>
               <View style={[styles.hero, { backgroundColor: colors.hero }]}>
                 <Text variant="labelMd" style={{ color: colors.onHeroVariant }}>
-                  {`${t('netWorth.net')}, ${currency}`}
+                  {all ? `${t('netWorth.net')}, ≈ ${currency}` : `${t('netWorth.net')}, ${currency}`}
                 </Text>
                 <AmountText
                   amount={fromCents(line.netCents)}
@@ -103,7 +139,18 @@ export default function NetWorthScreen() {
                     })}
                   </Text>
                 ) : null}
+                {all && fx.data ? (
+                  <Text variant="labelSm" style={{ color: colors.onHeroVariant }}>
+                    {t('netWorth.fxNote', { date: formatAbsoluteDate(fx.data.date, locale) })}
+                  </Text>
+                ) : null}
               </View>
+
+              {combined && combined.missing.length > 0 ? (
+                <Text variant="labelSm" color="error" style={styles.footnote}>
+                  {t('netWorth.fxMissing', { list: combined.missing.join(', ') })}
+                </Text>
+              ) : null}
 
               <HistoryChart points={history} currency={currency} locale={locale} />
 
@@ -150,7 +197,7 @@ export default function NetWorthScreen() {
                 style={styles.footnote}
                 onPress={() => router.push('/debts')}
               >
-                {t('netWorth.footnote')}
+                {all ? `${t('netWorth.fxHistoryNote')} ${t('netWorth.footnote')}` : t('netWorth.footnote')}
               </Text>
             </>
           )}
@@ -239,7 +286,7 @@ function HistoryChart({
 const styles = StyleSheet.create({
   scroll: { paddingBottom: spacing['2xl'] },
   content: { paddingHorizontal: spacing.lg, paddingTop: 2, gap: spacing.lg },
-  chips: { flexDirection: 'row', gap: spacing.sm },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   loading: { paddingVertical: spacing.stackLg, alignItems: 'center' },
   centered: { textAlign: 'center' },
   hero: { borderRadius: radii.xl, padding: 20, gap: 4 },

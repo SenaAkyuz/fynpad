@@ -2,7 +2,8 @@ import type { DatedFlow } from '@/lib/accounts';
 import { debtRemainingCents, paidByDebt } from '@/lib/debts';
 import { toISODate } from '@/lib/format';
 import { unpostedRemainingCents } from '@/lib/installments';
-import { toCents } from '@/lib/money';
+import { convert, type FxRates } from '@/lib/fx';
+import { fromCents, toCents } from '@/lib/money';
 import type { Account } from '@/types/account';
 import type { Debt, DebtPayment } from '@/types/debt';
 import type { InstallmentPlan } from '@/types/installment';
@@ -160,4 +161,67 @@ export function netWorthHistory(
   const now = computeNetWorth(input).find((x) => x.currency === currency);
   out.push({ date: toISODate(today), netCents: now?.netCents ?? 0 });
   return out;
+}
+
+/**
+ * Tüm para birimlerinin tek para biriminde yaklaşık toplamı (güncel ECB kuruyla). Her kalem
+ * ayrı ayrı çevrilir ve kuruşa yuvarlanır; kuru olmayan para birimi atlanıp `missing`te bildirilir.
+ * Saklanan veriler değişmez; yalnızca gösterim içindir.
+ */
+export function combineNetWorth(
+  lines: readonly NetWorthLine[],
+  target: Currency,
+  fx: FxRates | null | undefined
+): { line: NetWorthLine; missing: Currency[] } {
+  const keys = [
+    'accountAssetsCents',
+    'receivableCents',
+    'accountDebtCents',
+    'installmentCents',
+    'payableCents',
+  ] as const;
+  const out: NetWorthLine = {
+    currency: target,
+    accountAssetsCents: 0,
+    receivableCents: 0,
+    accountDebtCents: 0,
+    installmentCents: 0,
+    payableCents: 0,
+    assetsCents: 0,
+    liabilitiesCents: 0,
+    netCents: 0,
+  };
+  const missing: Currency[] = [];
+  for (const l of lines) {
+    if (l.currency !== target && convert(1, l.currency, target, fx) == null) {
+      missing.push(l.currency);
+      continue;
+    }
+    for (const k of keys) {
+      out[k] += toCents(convert(fromCents(l[k]), l.currency, target, fx) ?? 0);
+    }
+  }
+  out.assetsCents = out.accountAssetsCents + out.receivableCents;
+  out.liabilitiesCents = out.accountDebtCents + out.installmentCents + out.payableCents;
+  out.netCents = out.assetsCents - out.liabilitiesCents;
+  return { line: out, missing };
+}
+
+/** Para birimi geçmişlerini güncel kurla tek seride toplar (ay sonları aynı olmalı). */
+export function combineHistory(
+  series: readonly { currency: Currency; points: readonly NetWorthPoint[] }[],
+  target: Currency,
+  fx: FxRates | null | undefined
+): NetWorthPoint[] {
+  const byDate = new Map<string, number>();
+  for (const s of series) {
+    for (const p of s.points) {
+      const v = convert(fromCents(p.netCents), s.currency, target, fx);
+      if (v == null) continue;
+      byDate.set(p.date, (byDate.get(p.date) ?? 0) + toCents(v));
+    }
+  }
+  return [...byDate.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, netCents]) => ({ date, netCents }));
 }

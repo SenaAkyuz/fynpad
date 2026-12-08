@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
+import { OtherCurrencyPicker, currencyChoices } from '@/components/forms/OtherCurrencyPicker';
 import { ACCOUNT_ICONS, ACCOUNT_TYPE_META, accountName } from '@/components/accounts/accountMeta';
 import { AmountInput } from '@/components/quick-add/AmountInput';
 import { SubmitButton } from '@/components/quick-add/SubmitButton';
@@ -29,7 +30,6 @@ import { useTheme } from '@/theme/useTheme';
 import type { Currency } from '@/types';
 import { ACCOUNT_TYPES, type Account, type AccountType } from '@/types/account';
 
-const CURRENCIES: Currency[] = ['TRY', 'USD', 'EUR'];
 
 export default function AccountEditScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -64,6 +64,7 @@ function AccountEditForm({
   editing: Account | null;
   hasActivity: boolean;
 }) {
+  const [otherCurrencyOpen, setOtherCurrencyOpen] = useState(false);
   const { t } = useTranslation();
   const { colors } = useTheme();
   const router = useRouter();
@@ -246,7 +247,7 @@ function AccountEditForm({
       <View style={styles.section}>
         <Text variant="labelMd">{t('accounts.edit.currency')}</Text>
         <View style={styles.pills} accessibilityRole="radiogroup">
-          {CURRENCIES.map((c) => (
+          {currencyChoices(currency).map((c) => (
             <Pill
               key={c}
               label={c}
@@ -255,6 +256,19 @@ function AccountEditForm({
               onPress={() => setCurrency(c)}
             />
           ))}
+          {!currencyLocked ? (
+            <Pill
+              label={t('currencies.other')}
+              selected={false}
+              onPress={() => setOtherCurrencyOpen(true)}
+            />
+          ) : null}
+          <OtherCurrencyPicker
+            visible={otherCurrencyOpen}
+            value={currency}
+            onSelect={setCurrency}
+            onClose={() => setOtherCurrencyOpen(false)}
+          />
         </View>
         {currencyLocked ? (
           <Text variant="labelSm" color="onSurfaceVariant">

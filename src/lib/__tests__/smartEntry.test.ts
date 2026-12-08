@@ -104,6 +104,15 @@ describe('parseTransactionText (TR)', () => {
   });
 });
 
+describe('parseTransactionText (yeni para birimleri)', () => {
+  it('sterlin ve £; "yeni" yen sayılmaz', () => {
+    expect(parseTransactionText('£12.50 kahve', tr)).toMatchObject({ amount: 12.5, currency: 'GBP' });
+    expect(parseTransactionText('40 sterlin kitap', tr)).toMatchObject({ amount: 40, currency: 'GBP' });
+    const r = parseTransactionText('yeni ayakkabı 1.500 tl', tr);
+    expect(r).toMatchObject({ amount: 1500, currency: 'TRY', note: 'Yeni ayakkabı' });
+  });
+});
+
 describe('parseTransactionText (EN)', () => {
   it('spent $12.50 on coffee yesterday', () => {
     expect(parseTransactionText('spent $12.50 on coffee yesterday', en)).toEqual({

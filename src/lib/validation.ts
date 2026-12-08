@@ -1,3 +1,4 @@
+import { SUPPORTED_CURRENCIES } from '@/lib/currencies';
 import { z } from 'zod';
 
 /**
@@ -179,7 +180,7 @@ export const quickAddSchema = z
       .number({ message: 'errors.transaction.amountRequired' })
       .positive('errors.transaction.amountPositive'),
     categoryId: z.string().uuid('errors.transaction.categoryRequired'),
-    currency: z.enum(['TRY', 'USD', 'EUR']),
+    currency: z.enum(SUPPORTED_CURRENCIES),
     date: isoDateSchema,
     note: z.string().max(200, 'errors.transaction.noteTooLong').nullable().optional(),
     recurring: z.boolean(),
@@ -199,7 +200,7 @@ export const transactionEditSchema = z.object({
     .number({ message: 'errors.transaction.amountRequired' })
     .positive('errors.transaction.amountPositive'),
   categoryId: z.string().uuid('errors.transaction.categoryRequired'),
-  currency: z.enum(['TRY', 'USD', 'EUR']),
+  currency: z.enum(SUPPORTED_CURRENCIES),
   date: isoDateSchema,
   note: z.string().max(200, 'errors.transaction.noteTooLong').nullable().optional(),
 });
@@ -215,7 +216,7 @@ export const subscriptionSchema = z
     amount: z
       .number({ message: 'subscriptions.errors.amountRequired' })
       .positive('subscriptions.errors.amountPositive'),
-    currency: z.enum(['TRY', 'USD', 'EUR']),
+    currency: z.enum(SUPPORTED_CURRENCIES),
     frequency: z.enum(['monthly', 'yearly']),
     dayOfMonth: z.number().int().min(1).max(31),
     monthOfYear: z.number().int().min(1).max(12).nullable().optional(),
@@ -242,7 +243,7 @@ export const goalSchema = z.object({
   targetAmount: z
     .number({ message: 'goals.errors.amountRequired' })
     .positive('goals.errors.amountPositive'),
-  currency: z.enum(['TRY', 'USD', 'EUR']),
+  currency: z.enum(SUPPORTED_CURRENCIES),
   // Hedef tarihi geçmişte olamaz: geçmiş bir tarih "gereken aylık birikim" hesabını
   // anlamsız kılar (kalan ay sayısı ≤ 0). Bugün kabul edilir.
   targetDate: isoDateSchema
@@ -270,7 +271,7 @@ export const budgetSchema = z.object({
   amount: z
     .number({ message: 'errors.budget.amountRequired' })
     .positive('errors.budget.amountPositive'),
-  currency: z.enum(['TRY', 'USD', 'EUR']),
+  currency: z.enum(SUPPORTED_CURRENCIES),
 });
 
 export type BudgetForm = z.infer<typeof budgetSchema>;

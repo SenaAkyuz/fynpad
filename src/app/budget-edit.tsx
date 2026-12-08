@@ -1,9 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Controller, useForm } from 'react-hook-form';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
+import { OtherCurrencyPicker, currencyChoices } from '@/components/forms/OtherCurrencyPicker';
 import { AmountInput } from '@/components/quick-add/AmountInput';
 import { SubmitButton } from '@/components/quick-add/SubmitButton';
 import { AmountText } from '@/components/ui/AmountText';
@@ -27,7 +29,6 @@ import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Category, CategoryBudget, Currency } from '@/types';
 
-const CURRENCIES: Currency[] = ['TRY', 'USD', 'EUR'];
 /** Hızlı limit önerileri (tutar alanıyla aynı setValue'yu çağırır). */
 const PRESETS = [1000, 2500, 5000, 10000];
 /** Mürekkep zemin üstünde gider tonu (maket #FF8A7E); önizleme kartı her iki temada koyu. */
@@ -51,6 +52,7 @@ export default function BudgetEditScreen() {
 }
 
 function BudgetEditForm({ editing }: { editing: CategoryBudget | null }) {
+  const [otherCurrencyOpen, setOtherCurrencyOpen] = useState(false);
   const { t } = useTranslation();
   const { colors } = useTheme();
   const router = useRouter();
@@ -238,9 +240,20 @@ function BudgetEditForm({ editing }: { editing: CategoryBudget | null }) {
               accessibilityRole="radiogroup"
               accessibilityLabel={t('analytics.budgetEdit.currencyLabel')}
             >
-              {CURRENCIES.map((c) => (
+              {currencyChoices(value).map((c) => (
                 <ChoicePill key={c} label={c} selected={value === c} radio onPress={() => onChange(c)} />
               ))}
+              <ChoicePill
+                label={t('currencies.other')}
+                selected={false}
+                onPress={() => setOtherCurrencyOpen(true)}
+              />
+              <OtherCurrencyPicker
+                visible={otherCurrencyOpen}
+                value={value}
+                onSelect={onChange}
+                onClose={() => setOtherCurrencyOpen(false)}
+              />
             </View>
           )}
         />

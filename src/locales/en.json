@@ -1300,7 +1300,12 @@
     "totalLiabilities": "Total liabilities",
     "footnote": "Each currency is calculated separately. Goals aren't added because they already sit in account balances. Manage debts and loans.",
     "history": "Last 6 months",
-    "now": "Now"
+    "now": "Now",
+    "allIn": "All ({{currency}})",
+    "fxNote": "Approximate at ECB rate · rate date {{date}}",
+    "fxUnavailable": "Couldn't get exchange rates. Check your connection and try again, or pick a currency.",
+    "fxMissing": "Not included (no rate): {{list}}",
+    "fxHistoryNote": "History is converted at today's rate."
   },
   "import": {
     "title": "Import",
@@ -1364,5 +1369,39 @@
     "undoTitle": "Undo this import?",
     "undoMessage": "The {{count}} transactions added by this import will be deleted.",
     "undoFailed": "Couldn't undo the import."
+  },
+  "currencies": {
+    "TRY": "Turkish lira",
+    "USD": "US dollar",
+    "EUR": "Euro",
+    "GBP": "British pound",
+    "CHF": "Swiss franc",
+    "JPY": "Japanese yen",
+    "CAD": "Canadian dollar",
+    "AUD": "Australian dollar",
+    "NZD": "New Zealand dollar",
+    "SEK": "Swedish krona",
+    "NOK": "Norwegian krone",
+    "DKK": "Danish krone",
+    "PLN": "Polish złoty",
+    "CZK": "Czech koruna",
+    "HUF": "Hungarian forint",
+    "RON": "Romanian leu",
+    "ISK": "Icelandic króna",
+    "ILS": "Israeli shekel",
+    "CNY": "Chinese yuan",
+    "HKD": "Hong Kong dollar",
+    "SGD": "Singapore dollar",
+    "KRW": "South Korean won",
+    "INR": "Indian rupee",
+    "IDR": "Indonesian rupiah",
+    "MYR": "Malaysian ringgit",
+    "PHP": "Philippine peso",
+    "THB": "Thai baht",
+    "BRL": "Brazilian real",
+    "MXN": "Mexican peso",
+    "ZAR": "South African rand",
+    "other": "Other",
+    "pickTitle": "Currency"
   }
 }

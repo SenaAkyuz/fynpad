@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { OtherCurrencyPicker, currencyChoices } from '@/components/forms/OtherCurrencyPicker';
 import { PlatformDatePicker } from '@/components/ui/PlatformDatePicker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -36,7 +37,6 @@ import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Currency, Goal, Locale } from '@/types';
 
-const CURRENCIES: Currency[] = ['TRY', 'USD', 'EUR'];
 
 export default function GoalEditScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -56,6 +56,7 @@ export default function GoalEditScreen() {
 }
 
 function GoalEditForm({ editing }: { editing: Goal | null }) {
+  const [otherCurrencyOpen, setOtherCurrencyOpen] = useState(false);
   const { t } = useTranslation();
   const { colors } = useTheme();
   const router = useRouter();
@@ -290,9 +291,20 @@ function GoalEditForm({ editing }: { editing: Goal | null }) {
                 accessibilityRole="radiogroup"
                 accessibilityLabel={t('goals.form.currencyLabel')}
               >
-                {CURRENCIES.map((c) => (
+                {currencyChoices(value).map((c) => (
                   <ChoicePill key={c} label={c} selected={value === c} onPress={() => onChange(c)} />
                 ))}
+                <ChoicePill
+                  label={t('currencies.other')}
+                  selected={false}
+                  onPress={() => setOtherCurrencyOpen(true)}
+                />
+                <OtherCurrencyPicker
+                  visible={otherCurrencyOpen}
+                  value={value}
+                  onSelect={onChange}
+                  onClose={() => setOtherCurrencyOpen(false)}
+                />
               </View>
             )}
           />

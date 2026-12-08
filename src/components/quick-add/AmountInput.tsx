@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text as RNText, StyleSheet, TextInput, View } from 'react-native';
 
+import { currencyDecimals, limitDecimals, roundForCurrency } from '@/lib/currencies';
 import { currencySymbol } from '@/lib/format';
 import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
@@ -53,6 +54,18 @@ export function AmountInput({
   const sep = locale === 'tr' ? ',' : '.';
   const [text, setText] = useState(value > 0 ? String(value).replace('.', sep) : '');
   const [focused, setFocused] = useState(false);
+  const decimals = currencyDecimals(currency);
+
+  // Küsuratsız para birimine geçilirse (ör. TRY → JPY) tutar tam sayıya yuvarlanır.
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+  useEffect(() => {
+    if (decimals === 0 && value > 0 && !Number.isInteger(value)) {
+      onChangeRef.current(roundForCurrency(value, currency));
+    }
+    // Yalnızca para birimi değişince.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currency]);
 
   // Dışarıdan değişirse (form reset, hazır tutar seçimi) metni form değeriyle eşitle. Yalnızca
   // `value` prop'u gerçekten değiştiğinde ve metnin gösterdiği sayıdan farklıysa çalışır; kullanıcı
@@ -74,7 +87,8 @@ export function AmountInput({
   // "842,5" → "842" + ",5" (ondalık kısım küçük ve soluk).
   const splitAt = text.search(/[.,]/);
   const intPart = empty ? '0' : splitAt >= 0 ? text.slice(0, splitAt) : text;
-  const decPart = empty ? `${sep}00` : splitAt >= 0 ? text.slice(splitAt) : '';
+  const decPart =
+    empty && decimals > 0 ? `${sep}00` : !empty && splitAt >= 0 ? text.slice(splitAt) : '';
 
   const strong = hero ? colors.offWhite : colors.onSurface;
   const dim = hero ? colors.onHeroVariant : colors.outline;
@@ -123,14 +137,15 @@ export function AmountInput({
       <TextInput
         ref={inputRef}
         value={text}
-        onChangeText={(next) => {
+        onChangeText={(raw) => {
+          const next = limitDecimals(raw, decimals);
           setText(next);
           onChange(parseAmount(next));
         }}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        keyboardType="decimal-pad"
-        inputMode="decimal"
+        keyboardType={decimals === 0 ? 'number-pad' : 'decimal-pad'}
+        inputMode={decimals === 0 ? 'numeric' : 'decimal'}
         caretHidden
         contextMenuHidden
         selectionColor="transparent"
