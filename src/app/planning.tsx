@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { NavRow } from '@/components/planning/NavRow';
+import { ValueRow } from '@/components/planning/ValueRow';
 import { PlannedItemRow } from '@/components/planning/PlannedItemRow';
 import { AmountText } from '@/components/ui/AmountText';
 import { Button } from '@/components/ui/Button';
@@ -18,7 +19,7 @@ import { useCategories } from '@/hooks/useCategories';
 import { usePlanningData, useReportingCurrency, useUpcoming } from '@/hooks/usePlanning';
 import { formatCurrency, toISODate } from '@/lib/format';
 import { fromCents } from '@/lib/money';
-import { computeSafeToSpend } from '@/lib/planning';
+import { computeSafeToSpend, plannedItemCategoryId, plannedItemKey } from '@/lib/planning';
 import { useAppStore } from '@/stores/useAppStore';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
@@ -36,7 +37,7 @@ export default function PlanningScreen() {
   const router = useRouter();
   const locale = useAppStore((s) => s.locale);
   const reporting = useReportingCurrency();
-  const { budgets, transactions, rules, isLoading } = usePlanningData();
+  const { budgets, transactions, rules, plans, isLoading } = usePlanningData();
   const { data: categories = [] } = useCategories();
   const upcoming = useUpcoming(UPCOMING_DAYS);
 
@@ -53,8 +54,8 @@ export default function PlanningScreen() {
   const currency = picked && currencies.includes(picked) ? picked : reporting;
 
   const safe = useMemo(
-    () => computeSafeToSpend({ currency, budgets, transactions, rules }),
-    [currency, budgets, transactions, rules]
+    () => computeSafeToSpend({ currency, budgets, transactions, rules, plans }),
+    [currency, budgets, transactions, rules, plans]
   );
   const categoryById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
   const upcomingInCurrency = upcoming.filter((i) => i.currency === currency);
@@ -155,11 +156,9 @@ export default function PlanningScreen() {
             {upcomingInCurrency.length > 0 ? (
               upcomingInCurrency.map((item) => (
                 <PlannedItemRow
-                  key={`${item.type}-${item.type === 'rule' ? item.rule.id : item.account.id}-${item.date}`}
+                  key={plannedItemKey(item)}
                   item={item}
-                  category={
-                    item.type === 'rule' ? categoryById.get(item.rule.categoryId) : undefined
-                  }
+                  category={categoryById.get(plannedItemCategoryId(item) ?? '')}
                   locale={locale}
                 />
               ))
@@ -194,53 +193,12 @@ export default function PlanningScreen() {
   );
 }
 
-function ValueRow({
-  label,
-  value,
-  emphasis,
-  negative,
-}: {
-  label: string;
-  value: string;
-  emphasis?: boolean;
-  negative?: boolean;
-}) {
-  const { colors } = useTheme();
-  return (
-    <View style={styles.valueRow} accessible accessibilityLabel={`${label}, ${value}`}>
-      <Text variant="bodyMd" style={styles.flex}>
-        {label}
-      </Text>
-      <Text
-        variant="labelMd"
-        style={[
-          styles.value,
-          emphasis && styles.valueStrong,
-          { color: negative ? colors.tertiary : colors.onSurface },
-        ]}
-      >
-        {value}
-      </Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   scroll: { paddingBottom: spacing['2xl'] },
   content: { paddingHorizontal: spacing.lg, paddingTop: 2, gap: spacing.lg },
   chips: { flexDirection: 'row', gap: spacing.sm },
   loading: { paddingVertical: spacing.stackLg, alignItems: 'center' },
   hero: { borderRadius: radii.xl, padding: 20, gap: 4 },
-  valueRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: 14,
-    gap: spacing.md,
-  },
-  flex: { flex: 1 },
-  value: { fontVariant: ['tabular-nums'] },
-  valueStrong: { fontSize: 16 },
   footnote: { marginTop: -spacing.sm, paddingHorizontal: 4 },
   empty: {
     alignItems: 'center',

@@ -1,6 +1,7 @@
 import { fromCents, toCents } from '@/lib/money';
 import { supabase } from '@/lib/supabase';
 import type { Account, AccountType, Transfer } from '@/types/account';
+import type { Debt, DebtPayment } from '@/types/debt';
 import type { Currency, Transaction } from '@/types/transaction';
 
 // ───────────────────────── DB satırları ─────────────────────────
@@ -280,10 +281,15 @@ export type AccountBalance = {
  * eski kayıt) işlemler o para birimindeki varsayılan hesaba sayılır — DB trigger'ı da aynı
  * kuralla bağlar, böylece çevrimdışı ve sunucu bakiyesi tutarlı kalır.
  */
+/** Hesaba işaretli para hareketi (kuruş). Borç/alacak kayıtları bu biçimde bakiyeye girer. */
+export type AccountFlow = { accountId: string; date: string; cents: number };
+
 export function computeAccountBalances(
   accounts: readonly Account[],
   transactions: readonly Transaction[],
-  transfers: readonly Transfer[]
+  transfers: readonly Transfer[],
+  /** 0019: borç/alacak hareketleri (gelir/gider değildir, yalnızca bakiye). */
+  extraFlows: readonly AccountFlow[] = []
 ): Map<string, AccountBalance> {
   const result = new Map<string, AccountBalance>();
   const defaultByCurrency = new Map<Currency, string>();
@@ -309,7 +315,41 @@ export function computeAccountBalances(
     bump(tr.fromAccountId, -toCents(tr.fromAmount));
     bump(tr.toAccountId, toCents(tr.toAmount));
   }
+  for (const f of extraFlows) bump(f.accountId, f.cents);
   return result;
+}
+
+export type DatedFlow = { date: string; cents: number };
+
+/**
+ * Hesap başına tarihli hareketler (başlangıç bakiyesi hariç) — ekstre ve geçmiş net varlık için.
+ * computeAccountBalances ile aynı kurallar: hesabı boş işlem → para biriminin varsayılan hesabı.
+ */
+export function accountFlowsById(
+  accounts: readonly Account[],
+  transactions: readonly Transaction[],
+  transfers: readonly Transfer[],
+  extraFlows: readonly AccountFlow[] = []
+): Map<string, DatedFlow[]> {
+  const map = new Map<string, DatedFlow[]>();
+  const defaultByCurrency = new Map<Currency, string>();
+  for (const a of accounts) {
+    map.set(a.id, []);
+    if (a.isDefault) defaultByCurrency.set(a.currency, a.id);
+  }
+  const push = (id: string | null | undefined, date: string, cents: number) => {
+    if (id) map.get(id)?.push({ date, cents });
+  };
+  for (const tx of transactions) {
+    const cents = toCents(tx.amount);
+    push(tx.accountId ?? defaultByCurrency.get(tx.currency), tx.date, tx.kind === 'income' ? cents : -cents);
+  }
+  for (const tr of transfers) {
+    push(tr.fromAccountId, tr.date, -toCents(tr.fromAmount));
+    push(tr.toAccountId, tr.date, toCents(tr.toAmount));
+  }
+  for (const f of extraFlows) push(f.accountId, f.date, f.cents);
+  return map;
 }
 
 /**
@@ -417,13 +457,24 @@ export type AccountHistoryEntry =
       createdAt: string;
       transfer: Transfer;
       direction: 'in' | 'out';
+    }
+  | {
+      /** 0019: hesaba bağlı borç/alacak kaydı veya ödemesi (gelir/gider değil). */
+      kind: 'debt';
+      date: string;
+      createdAt: string;
+      debt: Debt;
+      payment: DebtPayment | null;
+      /** İşaretli bakiye etkisi (kuruş). */
+      cents: number;
     };
 
 export function accountHistory(
   account: Account,
   transactions: readonly Transaction[],
   transfers: readonly Transfer[],
-  defaultAccountId?: string
+  defaultAccountId?: string,
+  debtRecords?: { debts: readonly Debt[]; payments: readonly DebtPayment[] }
 ): AccountHistoryEntry[] {
   const entries: AccountHistoryEntry[] = [];
   for (const tx of transactions) {
@@ -445,6 +496,34 @@ export function accountHistory(
         createdAt: tr.createdAt,
         transfer: tr,
         direction: tr.toAccountId === account.id ? 'in' : 'out',
+      });
+    }
+  }
+  if (debtRecords) {
+    const byId = new Map(debtRecords.debts.map((d) => [d.id, d]));
+    for (const d of debtRecords.debts) {
+      if (d.accountId !== account.id) continue;
+      const c = toCents(d.amount);
+      entries.push({
+        kind: 'debt',
+        date: d.startDate,
+        createdAt: d.createdAt,
+        debt: d,
+        payment: null,
+        cents: d.direction === 'lent' ? -c : c,
+      });
+    }
+    for (const p of debtRecords.payments) {
+      const d = byId.get(p.debtId);
+      if (!d || p.accountId !== account.id) continue;
+      const c = toCents(p.amount);
+      entries.push({
+        kind: 'debt',
+        date: p.date,
+        createdAt: p.createdAt,
+        debt: d,
+        payment: p,
+        cents: d.direction === 'lent' ? c : -c,
       });
     }
   }

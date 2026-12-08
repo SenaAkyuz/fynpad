@@ -168,6 +168,13 @@ export function formatAbsoluteDate(date: string, locale: Locale = 'tr'): string 
   }).format(fromISODate(date));
 }
 
+/** Kısa tarih "15 Ara" / "Dec 15" (yıl yok; ekstre/taksit satırları için). */
+export function formatShortDate(date: string, locale: Locale = 'tr'): string {
+  return new Intl.DateTimeFormat(intlLocale(locale), { day: 'numeric', month: 'short' }).format(
+    fromISODate(date)
+  );
+}
+
 /** JS Date → 'YYYY-MM-DD' (yerel saat). DB `date` kolonu için. */
 export function toISODate(date: Date): string {
   const y = date.getFullYear();

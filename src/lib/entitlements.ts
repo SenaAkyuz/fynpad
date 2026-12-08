@@ -10,13 +10,23 @@ export type Feature =
   | 'planning.calendar'
   | 'planning.paymentReminders'
   | 'planning.summaries'
-  | 'goals.contributionHistory';
+  | 'goals.contributionHistory'
+  | 'cards.statements'
+  | 'finance.installments'
+  | 'finance.debts'
+  | 'finance.netWorthHistory';
 
-/** İleride Premium'a bağlanması düşünülenler (onaylı plan: takvim, özetler, hatırlatıcılar). */
+/**
+ * İleride Premium'a bağlanması düşünülenler (onaylı planlar: takvim, özetler, hatırlatıcılar;
+ * Paket 3: taksit, borç/alacak, net varlık geçmişi). Şimdilik hiçbiri kilitli değil.
+ */
 export const PREMIUM_CANDIDATES: readonly Feature[] = [
   'planning.calendar',
   'planning.summaries',
   'planning.paymentReminders',
+  'finance.installments',
+  'finance.debts',
+  'finance.netWorthHistory',
 ];
 
 export function hasEntitlement(_feature: Feature): boolean {

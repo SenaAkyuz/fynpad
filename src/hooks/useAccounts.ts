@@ -2,10 +2,12 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { accountsKey, transfersKey } from '@/hooks/queryKeys';
+import { useDebtPayments, useDebts } from '@/hooks/useDebts';
 import { ownedById, useOwnedMutation } from '@/hooks/useOwnedMutation';
 import { useProfile } from '@/hooks/useProfile';
 import { useTransactions } from '@/hooks/useTransactions';
 import {
+  accountFlowsById,
   computeAccountBalances,
   ensureDefaultAccount,
   listAccounts,
@@ -16,6 +18,7 @@ import {
   type TransferInput,
   type TransferPatch,
 } from '@/lib/accounts';
+import { debtAccountFlows } from '@/lib/debts';
 import {
   archiveAccountOwned,
   createAccountOwned,
@@ -73,21 +76,44 @@ export function useTransfers() {
   });
 }
 
-/** Hesaplar + güncel bakiyeler (kuruş tabanlı, çevrimdışı eklenenler dahil). */
+/**
+ * Hesaplar + güncel bakiyeler (kuruş tabanlı, çevrimdışı eklenenler dahil). 0019: hesaba bağlı
+ * borç/alacak kayıtları ve ödemeleri de bakiyeye girer (gelir/gider olmadan).
+ */
 export function useAccountBalances() {
   const accounts = useAccounts();
   const transactions = useTransactions();
   const transfers = useTransfers();
+  const debts = useDebts();
+  const payments = useDebtPayments();
+  const debtFlows = useMemo(
+    () => debtAccountFlows(debts.data ?? [], payments.data ?? []),
+    [debts.data, payments.data]
+  );
   const balances = useMemo(
     () =>
-      computeAccountBalances(accounts.data ?? [], transactions.data ?? [], transfers.data ?? []),
-    [accounts.data, transactions.data, transfers.data]
+      computeAccountBalances(
+        accounts.data ?? [],
+        transactions.data ?? [],
+        transfers.data ?? [],
+        debtFlows
+      ),
+    [accounts.data, transactions.data, transfers.data, debtFlows]
+  );
+  /** Hesap başına tarihli hareketler (ekstre, geçmiş net varlık). */
+  const flows = useMemo(
+    () =>
+      accountFlowsById(accounts.data ?? [], transactions.data ?? [], transfers.data ?? [], debtFlows),
+    [accounts.data, transactions.data, transfers.data, debtFlows]
   );
   return {
     accounts: accounts.data ?? [],
     transfers: transfers.data ?? [],
     transactions: transactions.data ?? [],
+    debts: debts.data ?? [],
+    debtPayments: payments.data ?? [],
     balances,
+    flows,
     isLoading: accounts.isLoading || transactions.isLoading || transfers.isLoading,
     isError: accounts.isError || transfers.isError,
     refetch: () => Promise.all([accounts.refetch(), transfers.refetch(), transactions.refetch()]),

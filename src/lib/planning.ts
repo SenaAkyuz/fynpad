@@ -1,7 +1,11 @@
+import { debtRemainingCents, paidByDebt } from '@/lib/debts';
 import { fromISODate, toISODate } from '@/lib/format';
+import { upcomingInstallments } from '@/lib/installments';
 import { toCents } from '@/lib/money';
 import { nextOccurrenceDate } from '@/lib/recurring';
 import type { Account, Transfer } from '@/types/account';
+import type { Debt, DebtPayment } from '@/types/debt';
+import type { InstallmentPlan } from '@/types/installment';
 import type { CategoryBudget, CategoryKind, Currency, RecurringRule, Transaction } from '@/types';
 
 /**
@@ -28,9 +32,49 @@ export type PlannedItem =
       account: Account;
       currency: Currency;
       kind: 'expense';
-      /** Bugünkü kart borcu (bilinmiyorsa 0); tahmini ödeme tutarı. */
+      /** Ekstre kalanı (ekstreli kart) ya da bugünkü kart borcu; tahmini ödeme tutarı. */
+      amountCents: number;
+    }
+  | {
+      /** Henüz karta yansımamış taksit (vadesinde sunucu gider olarak yazar). */
+      type: 'installment';
+      date: string;
+      plan: InstallmentPlan;
+      no: number;
+      currency: Currency;
+      kind: 'expense';
+      amountCents: number;
+    }
+  | {
+      /** Borç/alacak vadesi: borrowed → ödeyeceğim, lent → tahsil edeceğim (gelir/gider değil). */
+      type: 'debt_due';
+      date: string;
+      debt: Debt;
+      currency: Currency;
+      kind: CategoryKind;
       amountCents: number;
     };
+
+/** Kategorisi olan planlı öğeler (kural, taksit) için kategori kimliği. */
+export function plannedItemCategoryId(item: PlannedItem): string | undefined {
+  if (item.type === 'rule') return item.rule.categoryId;
+  if (item.type === 'installment') return item.plan.categoryId;
+  return undefined;
+}
+
+/** Listeler için kararlı anahtar. */
+export function plannedItemKey(item: PlannedItem): string {
+  switch (item.type) {
+    case 'rule':
+      return `rule-${item.rule.id}-${item.date}`;
+    case 'card_due':
+      return `card-${item.account.id}-${item.date}`;
+    case 'installment':
+      return `inst-${item.plan.id}-${item.no}`;
+    case 'debt_due':
+      return `debt-${item.debt.id}`;
+  }
+}
 
 /** Bir kuralın `fromISO` (hariç) ile `toISO` (dahil) arasındaki tetiklenme tarihleri. */
 export function ruleOccurrencesBetween(
@@ -79,6 +123,11 @@ export function plannedItemsBetween(params: {
   accounts?: readonly Account[];
   /** Kart borcu (hesap id → kuruş, pozitif = borç). */
   cardDebtCents?: ReadonlyMap<string, number>;
+  /** Ekstreli kartta son ödeme tutarı (verilmezse kart borcu). */
+  cardDueAmount?: (account: Account, dueISO: string) => number;
+  plans?: readonly InstallmentPlan[];
+  debts?: readonly Debt[];
+  payments?: readonly DebtPayment[];
   fromISO: string;
   toISO: string;
 }): PlannedItem[] {
@@ -103,7 +152,42 @@ export function plannedItemsBetween(params: {
         account,
         currency: account.currency,
         kind: 'expense',
-        amountCents: Math.max(0, params.cardDebtCents?.get(account.id) ?? 0),
+        amountCents: Math.max(
+          0,
+          params.cardDueAmount
+            ? params.cardDueAmount(account, date)
+            : (params.cardDebtCents?.get(account.id) ?? 0)
+        ),
+      });
+    }
+  }
+  for (const plan of params.plans ?? []) {
+    for (const inst of upcomingInstallments(plan)) {
+      if (inst.date <= params.fromISO || inst.date > params.toISO) continue;
+      items.push({
+        type: 'installment',
+        date: inst.date,
+        plan,
+        no: inst.no,
+        currency: plan.currency,
+        kind: 'expense',
+        amountCents: inst.cents,
+      });
+    }
+  }
+  if (params.debts?.length) {
+    const paid = paidByDebt(params.payments ?? []);
+    for (const debt of params.debts) {
+      if (!debt.dueDate || debt.dueDate <= params.fromISO || debt.dueDate > params.toISO) continue;
+      const left = debtRemainingCents(debt, paid);
+      if (left === 0) continue;
+      items.push({
+        type: 'debt_due',
+        date: debt.dueDate,
+        debt,
+        currency: debt.currency,
+        kind: debt.direction === 'borrowed' ? 'expense' : 'income',
+        amountCents: left,
       });
     }
   }
@@ -145,6 +229,8 @@ export function computeSafeToSpend(params: {
   budgets: readonly CategoryBudget[];
   transactions: readonly Transaction[];
   rules: readonly RecurringRule[];
+  /** 0019: ay içinde vadesi gelecek taksitler de yaklaşan gidere girer (kart ödemesi girmez). */
+  plans?: readonly InstallmentPlan[];
   today?: Date;
 }): SafeToSpend | null {
   const today = params.today ?? new Date();
@@ -181,10 +267,13 @@ export function computeSafeToSpend(params: {
   let upcomingCents = 0;
   for (const item of plannedItemsBetween({
     rules: params.rules.filter((r) => r.currency === params.currency && r.kind === 'expense'),
+    plans: (params.plans ?? []).filter((p) => p.currency === params.currency),
     fromISO: todayISO,
     toISO: monthEndISO,
   })) {
     if (item.type === 'rule' && counts(item.rule.categoryId)) upcomingCents += item.amountCents;
+    if (item.type === 'installment' && counts(item.plan.categoryId))
+      upcomingCents += item.amountCents;
   }
 
   const forTodayCents = limitCents - spentBeforeTodayCents - upcomingCents;

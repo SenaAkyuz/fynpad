@@ -41,6 +41,10 @@ export type Transaction = {
    * o para birimindeki varsayılan hesaba bağlar, bakiye hesabı da aynı kuralı izler.
    */
   accountId: string | null;
+  /** 0019: kredi kartı taksit planı (sunucu üretir). Eski kayıtlarda yok. */
+  installmentPlanId?: string | null;
+  /** 0019: kaçıncı taksit (1'den başlar). */
+  installmentNo?: number | null;
   createdAt: string;
   updatedAt: string;
 };

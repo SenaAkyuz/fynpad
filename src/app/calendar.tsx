@@ -13,7 +13,12 @@ import { Text } from '@/components/ui/Text';
 import { useCategories } from '@/hooks/useCategories';
 import { usePlanningData } from '@/hooks/usePlanning';
 import { formatMonthYear, toISODate } from '@/lib/format';
-import { plannedItemsBetween, type PlannedItem } from '@/lib/planning';
+import {
+  plannedItemCategoryId,
+  plannedItemKey,
+  plannedItemsBetween,
+  type PlannedItem,
+} from '@/lib/planning';
 import { useAppStore } from '@/stores/useAppStore';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
@@ -39,7 +44,7 @@ export default function CalendarScreen() {
   const { colors } = useTheme();
   const router = useRouter();
   const locale = useAppStore((s) => s.locale);
-  const { rules, accounts, cardDebtCents, transactions } = usePlanningData();
+  const { plannedSources, transactions } = usePlanningData();
   const { data: categories = [] } = useCategories();
 
   const todayISO = toISODate(new Date());
@@ -58,8 +63,8 @@ export default function CalendarScreen() {
     if (monthEnd <= todayISO) return [];
     const dayBefore = new Date(month.getFullYear(), month.getMonth(), 0);
     const fromISO = monthStart > todayISO ? toISODate(dayBefore) : todayISO;
-    return plannedItemsBetween({ rules, accounts, cardDebtCents, fromISO, toISO: monthEnd });
-  }, [rules, accounts, cardDebtCents, month, monthStart, monthEnd, todayISO]);
+    return plannedItemsBetween({ ...plannedSources, fromISO, toISO: monthEnd });
+  }, [plannedSources, month, monthStart, monthEnd, todayISO]);
 
   const plannedByDay = useMemo(() => {
     const map = new Map<string, PlannedItem[]>();
@@ -219,14 +224,12 @@ export default function CalendarScreen() {
             ))}
             {dayPlanned.map((item, i) => (
               <Fragment
-                key={`${item.type}-${item.type === 'rule' ? item.rule.id : item.account.id}`}
+                key={plannedItemKey(item)}
               >
                 {i > 0 || dayActual.length > 0 ? <RowDivider /> : null}
                 <PlannedItemRow
                   item={item}
-                  category={
-                    item.type === 'rule' ? categoryById.get(item.rule.categoryId) : undefined
-                  }
+                  category={categoryById.get(plannedItemCategoryId(item) ?? '')}
                   locale={locale}
                   showDate={false}
                 />

@@ -13,7 +13,10 @@ import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Category, Locale } from '@/types';
 
-/** Planlı kalemin başlığı: abonelikte servis adı, kuralda not/kategori, kartta hesap adı. */
+/**
+ * Planlı kalemin başlığı: abonelikte servis adı, kuralda not/kategori, kartta hesap adı,
+ * taksitte not/kategori, borçta kişi.
+ */
 export function plannedItemTitle(
   item: PlannedItem,
   category: Category | undefined,
@@ -21,6 +24,14 @@ export function plannedItemTitle(
 ): string {
   if (item.type === 'card_due') {
     return t('planning.cardDue', { name: accountName(item.account, t) });
+  }
+  if (item.type === 'installment') {
+    return item.plan.note || (category ? t(category.name) : t('installments.title'));
+  }
+  if (item.type === 'debt_due') {
+    return t(item.debt.direction === 'lent' ? 'debts.dueLent' : 'debts.dueBorrowed', {
+      name: item.debt.personName,
+    });
   }
   const r = item.rule;
   if (r.isSubscription && r.serviceName) return r.serviceName;
@@ -54,12 +65,20 @@ export function PlannedItemRow({
     subtitleParts.push(
       t(item.rule.isSubscription ? 'planning.subscription' : 'planning.recurring')
     );
+  } else if (item.type === 'installment') {
+    subtitleParts.push(
+      t('installments.progress', { no: item.no, count: item.plan.installmentCount })
+    );
+  } else if (item.type === 'debt_due') {
+    subtitleParts.push(t('debts.remaining'));
   } else {
     subtitleParts.push(t('planning.estimatedDebt'));
   }
 
   const onPress = () => {
     if (item.type === 'card_due') router.push(`/account-detail?id=${item.account.id}`);
+    else if (item.type === 'installment') router.push(`/installment?id=${item.plan.id}`);
+    else if (item.type === 'debt_due') router.push(`/debt-edit?id=${item.debt.id}`);
     else if (item.rule.isSubscription) router.push(`/subscription-edit?id=${item.rule.id}`);
     else router.push('/recurring-rules');
   };
@@ -74,6 +93,8 @@ export function PlannedItemRow({
     >
       {item.type === 'card_due' ? (
         <CategoryIcon icon={accountIcon(item.account)} tone="violet" size={40} />
+      ) : item.type === 'debt_due' ? (
+        <CategoryIcon icon="users" tone={item.kind === 'income' ? 'green' : 'neutral'} size={40} />
       ) : (
         <CategoryIcon icon={category?.icon ?? 'repeat'} color={category?.color} size={40} />
       )}

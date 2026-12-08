@@ -14,6 +14,8 @@ type TransactionRow = {
   note: string | null;
   recurring_rule_id: string | null;
   account_id?: string | null; // 0017 öncesi şemada yok
+  installment_plan_id?: string | null; // 0019 öncesi şemada yok
+  installment_no?: number | null;
   created_at: string;
   updated_at: string;
 };
@@ -30,6 +32,8 @@ function rowToTransaction(r: TransactionRow): Transaction {
     note: r.note,
     recurringRuleId: r.recurring_rule_id,
     accountId: r.account_id ?? null,
+    installmentPlanId: r.installment_plan_id ?? null,
+    installmentNo: r.installment_no ?? null,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
   };

@@ -3,10 +3,24 @@ import type { QueryClient } from '@tanstack/react-query';
 import { budgetsKey } from '@/hooks/useBudgets';
 import { categoriesKey } from '@/hooks/useCategories';
 import { goalContributionsKey, goalsKey } from '@/hooks/useGoals';
-import { accountsKey, recurringRulesKey, subscriptionsKey, transfersKey } from '@/hooks/queryKeys';
+import {
+  accountsKey,
+  debtPaymentsKey,
+  debtsKey,
+  installmentPlansKey,
+  recurringRulesKey,
+  subscriptionsKey,
+  transfersKey,
+} from '@/hooks/queryKeys';
 import { transactionsKey } from '@/hooks/useTransactions';
 import { OWNER_MISMATCH } from '@/lib/mutationOwner';
 import {
+  addDebtPaymentOwned,
+  createDebtOwned,
+  createInstallmentPlanOwned,
+  deleteDebtOwned,
+  deleteDebtPaymentOwned,
+  updateDebtOwned,
   addToGoalOwned,
   archiveAccountOwned,
   createAccountOwned,
@@ -212,6 +226,38 @@ export function registerMutationDefaults(qc: QueryClient): void {
     mutationFn: deleteTransferOwned,
     retry,
     onSuccess: () => invalidate(transfersKey),
+  });
+
+  // — Taksit / Borç-alacak (0019) —
+  qc.setMutationDefaults(['createInstallmentPlan'], {
+    mutationFn: createInstallmentPlanOwned,
+    retry,
+    onSuccess: () => invalidate(installmentPlansKey, transactionsKey),
+  });
+  qc.setMutationDefaults(['createDebt'], {
+    mutationFn: createDebtOwned,
+    retry,
+    onSuccess: () => invalidate(debtsKey),
+  });
+  qc.setMutationDefaults(['updateDebt'], {
+    mutationFn: updateDebtOwned,
+    retry,
+    onSuccess: () => invalidate(debtsKey),
+  });
+  qc.setMutationDefaults(['deleteDebt'], {
+    mutationFn: deleteDebtOwned,
+    retry,
+    onSuccess: () => invalidate(debtsKey, debtPaymentsKey),
+  });
+  qc.setMutationDefaults(['addDebtPayment'], {
+    mutationFn: addDebtPaymentOwned,
+    retry,
+    onSuccess: () => invalidate(debtsKey, debtPaymentsKey),
+  });
+  qc.setMutationDefaults(['deleteDebtPayment'], {
+    mutationFn: deleteDebtPaymentOwned,
+    retry,
+    onSuccess: () => invalidate(debtsKey, debtPaymentsKey),
   });
 
   // — Budgets —

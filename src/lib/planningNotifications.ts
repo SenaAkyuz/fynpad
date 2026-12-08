@@ -4,7 +4,8 @@ import { Platform } from 'react-native';
 import i18n from '@/locales/i18n';
 import { formatCurrency, fromISODate, toISODate } from '@/lib/format';
 import { fromCents } from '@/lib/money';
-import { plannedItemsBetween, type PlannedItem } from '@/lib/planning';
+import { plannedItemKey, plannedItemsBetween, type PlannedItem } from '@/lib/planning';
+import type { Debt, DebtPayment } from '@/types/debt';
 import type { Account } from '@/types/account';
 import type { Locale, RecurringRule } from '@/types';
 
@@ -50,6 +51,11 @@ export function paymentReminderPlan(params: {
   rules: readonly RecurringRule[];
   accounts: readonly Account[];
   cardDebtCents: ReadonlyMap<string, number>;
+  /** Ekstreli kartta son ödeme tutarı (0019). */
+  cardDueAmount?: (account: Account, dueISO: string) => number;
+  /** Borç/alacak vadeleri "ödemeler" tercihine bağlı (0019). Taksitler kart son ödemesiyle ödenir. */
+  debts?: readonly Debt[];
+  payments?: readonly DebtPayment[];
   now?: Date;
 }): { item: PlannedItem; fireAt: Date }[] {
   const now = params.now ?? new Date();
@@ -63,6 +69,9 @@ export function paymentReminderPlan(params: {
       : [],
     accounts: params.prefs.cardDue ? params.accounts : [],
     cardDebtCents: params.cardDebtCents,
+    cardDueAmount: params.cardDueAmount,
+    debts: params.prefs.payments ? params.debts : [],
+    payments: params.payments,
     fromISO: toISODate(now),
     toISO,
   });
@@ -101,6 +110,17 @@ function paymentTitle(item: PlannedItem, categoryName: (id: string) => string | 
       item.account.name === 'accounts.defaultName' ? i18n.t(item.account.name) : item.account.name;
     return i18n.t('notifications.cardDueTitle', { name });
   }
+  if (item.type === 'debt_due') {
+    return i18n.t(
+      item.debt.direction === 'lent' ? 'notifications.debtDueLentTitle' : 'notifications.debtDueBorrowedTitle',
+      { name: item.debt.personName }
+    );
+  }
+  if (item.type === 'installment') {
+    return i18n.t('notifications.paymentTitle', {
+      name: item.plan.note || categoryName(item.plan.categoryId) || i18n.t('installments.title'),
+    });
+  }
   const r = item.rule;
   const label = r.note || categoryName(r.categoryId) || i18n.t('planning.recurring');
   return i18n.t('notifications.paymentTitle', { name: label });
@@ -116,6 +136,9 @@ export async function syncPlanningReminders(params: {
   rules: readonly RecurringRule[];
   accounts: readonly Account[];
   cardDebtCents: ReadonlyMap<string, number>;
+  cardDueAmount?: (account: Account, dueISO: string) => number;
+  debts?: readonly Debt[];
+  payments?: readonly DebtPayment[];
   locale: Locale;
   categoryName: (id: string) => string | undefined;
 }): Promise<void> {
@@ -134,7 +157,7 @@ export async function syncPlanningReminders(params: {
           ? formatCurrency(fromCents(item.amountCents), item.currency, params.locale)
           : null;
       await Notifications.scheduleNotificationAsync({
-        identifier: `${prefix}${item.type}.${item.type === 'rule' ? item.rule.id : item.account.id}.${item.date}`,
+        identifier: `${prefix}${plannedItemKey(item)}.${item.date}`,
         content: {
           title: paymentTitle(item, params.categoryName),
           body: amount

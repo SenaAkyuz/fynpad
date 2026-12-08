@@ -34,6 +34,17 @@ import {
   updateSubscription,
   type SubscriptionPatch,
 } from '@/lib/subscriptions';
+import {
+  addDebtPayment,
+  createDebt,
+  deleteDebt,
+  deleteDebtPayment,
+  updateDebt,
+  type DebtInput,
+  type DebtPatch,
+  type DebtPaymentInput,
+} from '@/lib/debts';
+import { createInstallmentPlan, type InstallmentPlanInput } from '@/lib/installments';
 import { createTransaction, deleteTransaction, updateTransaction } from '@/lib/transactions';
 
 /**
@@ -145,3 +156,18 @@ export const updateTransferOwned = withOwner(
   ({ id, patch }: { id: string; patch: TransferPatch }) => updateTransfer(id, patch)
 );
 export const deleteTransferOwned = withOwner(({ id }: { id: string }) => deleteTransfer(id));
+
+// — Taksit / Borç-alacak (0019) —
+export type CreateInstallmentPlanVars = Owned<InstallmentPlanInput>;
+export type CreateDebtVars = Owned<DebtInput>;
+export type UpdateDebtVars = Owned<{ id: string; patch: DebtPatch }>;
+export type AddDebtPaymentVars = Owned<DebtPaymentInput>;
+
+export const createInstallmentPlanOwned = withOwner(createInstallmentPlan);
+export const createDebtOwned = withOwner(createDebt);
+export const updateDebtOwned = withOwner(({ id, patch }: { id: string; patch: DebtPatch }) =>
+  updateDebt(id, patch)
+);
+export const deleteDebtOwned = withOwner(({ id }: { id: string }) => deleteDebt(id));
+export const addDebtPaymentOwned = withOwner(addDebtPayment);
+export const deleteDebtPaymentOwned = withOwner(({ id }: { id: string }) => deleteDebtPayment(id));
