@@ -118,7 +118,7 @@ export type ChangePasswordForm = {
   confirmPassword: string;
 };
 
-/** OTP tabanlı şifre sıfırlama: 6 haneli kod + yeni şifre (e-posta route param'dan gelir). */
+/** OTP tabanlı şifre sıfırlama: 8 haneli kod (6–10 kabul) + yeni şifre (e-posta route param'dan gelir). */
 export const resetPasswordOtpSchema = z
   .object({
     // Supabase OTP uzunluğu projeye göre 6–10 hane olabilir (Dashboard ayarı). Sabit

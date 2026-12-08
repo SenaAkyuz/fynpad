@@ -411,9 +411,12 @@ export function GoogleButton({
   );
 }
 
+/** Supabase'in gönderdiği e-posta kodunun uzunluğu (Auth → Email OTP Length). */
+export const EMAIL_OTP_LENGTH = 8;
+
 /**
- * 6 kutulu OTP girişi. Görünmez bir TextInput kutuların üstünde durur (yapıştırma, SMS/e-posta
- * otomatik doldurma, number-pad çalışır). Kod 6–10 hane olabildiği için 6'dan uzun girişte
+ * 8 kutulu OTP girişi. Görünmez bir TextInput kutuların üstünde durur (yapıştırma, SMS/e-posta
+ * otomatik doldurma, number-pad çalışır). Doğrulama 6–10 haneyi kabul eder; daha uzun girişte
  * kutu sayısı büyür.
  */
 export function OtpCodeInput({
@@ -435,7 +438,7 @@ export function OtpCodeInput({
   const inputRef = useRef<RNTextInput>(null);
   const [focused, setFocused] = useState(false);
   const digits = value.replace(/\D/g, '');
-  const count = Math.min(maxLength, Math.max(6, digits.length));
+  const count = Math.min(maxLength, Math.max(EMAIL_OTP_LENGTH, digits.length));
   const activeIndex = Math.min(digits.length, count - 1);
 
   return (

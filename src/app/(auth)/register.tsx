@@ -71,7 +71,7 @@ export default function RegisterScreen() {
       return;
     }
     if (res.requiresVerification) {
-      // Email confirmation açık → 6 haneli kod ekranına yönlendir (e-postayı param geçir).
+      // Email confirmation açık → 8 haneli kod ekranına yönlendir (e-postayı param geçir).
       router.replace({
         pathname: '/(auth)/verify-email-otp',
         params: { email: values.email },

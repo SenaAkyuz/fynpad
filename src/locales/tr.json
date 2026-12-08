@@ -572,7 +572,7 @@
     "resendIn": "Tekrar gönder ({{seconds}} sn)",
     "verifyEmailOtp": {
       "title": "E-postanı doğrula",
-      "subtitle": "{{email}} adresine gönderilen 6 haneli kodu gir.",
+      "subtitle": "{{email}} adresine gönderilen 8 haneli kodu gir.",
       "codeLabel": "Doğrulama kodu",
       "submit": "Doğrula",
       "resend": "Kodu tekrar gönder",

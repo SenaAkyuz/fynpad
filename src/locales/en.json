@@ -572,7 +572,7 @@
     "resendIn": "Resend in {{seconds}}s",
     "verifyEmailOtp": {
       "title": "Verify your email",
-      "subtitle": "Enter the 6-digit code sent to {{email}}.",
+      "subtitle": "Enter the 8-digit code sent to {{email}}.",
       "codeLabel": "Verification code",
       "submit": "Verify",
       "resend": "Resend code",

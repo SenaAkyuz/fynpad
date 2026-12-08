@@ -23,7 +23,7 @@ export type AuthResult =
 
 /**
  * Kayıt sonucu. Email confirmation AÇIK ise signUp session döndürmez (requiresVerification:true)
- * → kullanıcı 6 haneli kodla e-postasını doğrulamalı. KAPALI ise auto-login (requiresVerification:false).
+ * → kullanıcı 8 haneli kodla e-postasını doğrulamalı. KAPALI ise auto-login (requiresVerification:false).
  */
 export type SignUpResult =
   { success: true; requiresVerification: boolean } | { success: false; errorKey: string };
@@ -522,7 +522,7 @@ export async function signOut(): Promise<void> {
 
 /**
  * Şifre sıfırlama OTP kodunu e-posta ile gönderir. Deep link (redirectTo) KULLANMAZ —
- * e-posta template'i `{{ .Token }}` ile 6 haneli kod basar; kullanıcı kodu app'e girer.
+ * e-posta template'i `{{ .Token }}` ile 8 haneli kod basar; kullanıcı kodu app'e girer.
  */
 export async function sendPasswordResetEmail(params: { email: string }): Promise<AuthResult> {
   try {
