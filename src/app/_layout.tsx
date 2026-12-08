@@ -130,7 +130,7 @@ function PlanningRemindersBootstrap() {
   const prefsUserId = usePlanningPrefsStore((s) => s.userId);
   const prefs = usePlanningPrefsStore((s) => s.prefs);
   const hydratePrefs = usePlanningPrefsStore((s) => s.hydrate);
-  const { rules, accounts, cardDebtCents, isLoading } = usePlanningData();
+  const { plannedSources, isLoading } = usePlanningData();
   const { data: categories } = useCategories();
 
   useEffect(() => {
@@ -145,15 +145,13 @@ function PlanningRemindersBootstrap() {
       void syncPlanningReminders({
         userId,
         prefs,
-        rules,
-        accounts,
-        cardDebtCents,
+        ...plannedSources,
         locale,
         categoryName: (id) => names.get(id),
       });
     }, 1500);
     return () => clearTimeout(timer);
-  }, [userId, prefsUserId, prefs, rules, accounts, cardDebtCents, locale, categories, isLoading]);
+  }, [userId, prefsUserId, prefs, plannedSources, locale, categories, isLoading]);
 
   return null;
 }
@@ -425,6 +423,17 @@ export default function RootLayout() {
                 <Stack.Screen name="planning" />
                 <Stack.Screen name="calendar" />
                 <Stack.Screen name="summary" />
+                <Stack.Screen name="installment" />
+                <Stack.Screen name="debts" />
+                <Stack.Screen name="net-worth" />
+                <Stack.Screen
+                  name="debt-edit"
+                  options={{
+                    presentation: 'modal',
+                    headerShown: false,
+                    animation: 'slide_from_bottom',
+                  }}
+                />
                 <Stack.Screen name="privacy" />
                 <Stack.Screen name="terms" />
                 <Stack.Screen
