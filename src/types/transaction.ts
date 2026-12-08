@@ -77,6 +77,8 @@ export type RecurringRule = {
   planName: string | null;
   /** ServiceIconPicker key'i (örn. 'netflix', 'tv') */
   iconKey: string | null;
+  /** 0017: kuralın hesabı; null → para biriminin varsayılan hesabı (eski kayıtlar). */
+  accountId: string | null;
   createdAt: string;
   updatedAt: string;
 };

@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Alert,
@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AccountRow } from '@/components/accounts/AccountRow';
 import { AmountInput } from '@/components/quick-add/AmountInput';
 import { CategoryPicker } from '@/components/quick-add/CategoryPicker';
 import { CurrencyRow } from '@/components/quick-add/CurrencyRow';
@@ -23,6 +24,7 @@ import { ErrorText } from '@/components/ui/ErrorText';
 import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { Text } from '@/components/ui/Text';
+import { useAccounts } from '@/hooks/useAccounts';
 import { useDeleteRecurringRule, useUpdateRecurringRule } from '@/hooks/useRecurringRules';
 import { recurringRuleSchema, type RecurringRuleForm } from '@/lib/validation';
 import { useNetworkStore } from '@/stores/useNetworkStore';
@@ -69,6 +71,16 @@ export function RecurringRuleEditModal({ rule, categories, locale, onClose }: Re
   const [note, setNote] = useState(rule.note ?? '');
   const [config, setConfig] = useState<RecurringRuleForm>(() => ruleToForm(rule));
   const [error, setError] = useState('');
+  const { data: accounts = [] } = useAccounts();
+  // Arşivlenmiş olsa da kuralın mevcut hesabı listede kalır.
+  const selectableAccounts = useMemo(
+    () => accounts.filter((a) => !a.archivedAt || a.id === rule.accountId),
+    [accounts, rule.accountId]
+  );
+  const [accountId, setAccountId] = useState<string | null>(rule.accountId);
+  const chosenAccount = selectableAccounts.find((a) => a.id === accountId) ?? null;
+  // Hesap para birimi kuralın para birimidir; uyuşmazsa para biriminin varsayılan hesabı.
+  const effectiveAccountId = chosenAccount?.currency === currency ? chosenAccount.id : null;
 
   // Abonelik metadata'sı (servis adı/ikon/plan) tek editor'de yönetilir: subscription-edit.
   // Bu modal yalnızca temel kural alanlarını düzenler + abonelik editor'üne yönlendirir.
@@ -105,6 +117,8 @@ export function RecurringRuleEditModal({ rule, categories, locale, onClose }: Re
         monthOfYear: parsed.data.monthOfYear ?? null,
         startDate: parsed.data.startDate,
         endDate: parsed.data.endDate ?? null,
+        // Yalnızca ileride üretilecek işlemleri etkiler; geçmiş işlemler yerinde kalır.
+        ...(effectiveAccountId !== rule.accountId ? { accountId: effectiveAccountId } : {}),
       },
     };
 
@@ -222,6 +236,21 @@ export function RecurringRuleEditModal({ rule, categories, locale, onClose }: Re
               </View>
 
               <CurrencyRow value={currency} onChange={setCurrency} />
+              {selectableAccounts.length > 1 ? (
+                <View style={[styles.accountGroup, { backgroundColor: colors.background }]}>
+                  <AccountRow
+                    accounts={selectableAccounts}
+                    value={effectiveAccountId}
+                    fallback={
+                      selectableAccounts.find((a) => a.isDefault && a.currency === currency) ?? null
+                    }
+                    onChange={(a) => {
+                      setAccountId(a.id);
+                      setCurrency(a.currency);
+                    }}
+                  />
+                </View>
+              ) : null}
               <NoteInput value={note} onChange={setNote} />
 
               <RecurringConfig value={config} onChange={setConfig} locale={locale} />
@@ -261,6 +290,7 @@ export function RecurringRuleEditModal({ rule, categories, locale, onClose }: Re
 }
 
 const styles = StyleSheet.create({
+  accountGroup: { borderRadius: 18, overflow: 'hidden' },
   flex: {
     flex: 1,
   },

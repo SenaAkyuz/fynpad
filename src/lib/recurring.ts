@@ -23,6 +23,7 @@ type RecurringRuleRow = {
   service_name: string | null;
   plan_name: string | null;
   icon_key: string | null;
+  account_id?: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -48,6 +49,7 @@ function rowToRule(r: RecurringRuleRow): RecurringRule {
     serviceName: r.service_name,
     planName: r.plan_name,
     iconKey: r.icon_key,
+    accountId: r.account_id ?? null,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
   };
@@ -86,6 +88,8 @@ export type RecurringRuleInput = {
   serviceName?: string | null;
   planName?: string | null;
   iconKey?: string | null;
+  /** 0017: kuralın hesabı (para birimiyle aynı olmalı); null/undefined → varsayılan hesap. */
+  accountId?: string | null;
 };
 
 /**
@@ -170,7 +174,45 @@ export async function createRecurringRule(input: RecurringRuleInput): Promise<Re
   if (error) {
     throw error;
   }
-  // Backfill: start_date geçmişteyse eksik işlemleri üret.
+  const rule = rowToRule(data as RecurringRuleRow);
+  // RPC imzası eski sürümle aynı kalır (hesap parametresi yok): hesap seçildiyse kurala
+  // sonradan yazılır. İleride üretilen işlemler 0017 tetikleyicisiyle kuralın hesabına düşer.
+  if (input.accountId && rule.accountId == null) {
+    return assignNewRuleAccount(rule, input.accountId);
+  }
+  return rule;
+}
+
+/**
+ * Yeni oluşturulan kurala hesap atar ve RPC'nin o an ürettiği (ilk ödeme + geçmiş) işlemleri
+ * aynı hesaba taşır. Yalnızca kuralın hesabı henüz boşken çağrılır → çevrimdışı tekrarda
+ * kullanıcının sonradan elle taşıdığı işlemlere dokunulmaz.
+ */
+async function assignNewRuleAccount(
+  rule: RecurringRule,
+  accountId: string
+): Promise<RecurringRule> {
+  const { data, error } = await supabase
+    .from('recurring_rules')
+    .update({ account_id: accountId })
+    .eq('id', rule.id)
+    .is('account_id', null)
+    .select('*')
+    .maybeSingle();
+  if (error) {
+    throw error;
+  }
+  if (!data) {
+    return rule;
+  }
+  const { error: txError } = await supabase
+    .from('transactions')
+    .update({ account_id: accountId })
+    .eq('recurring_rule_id', rule.id)
+    .eq('currency', rule.currency);
+  if (txError) {
+    throw txError;
+  }
   return rowToRule(data as RecurringRuleRow);
 }
 
@@ -296,6 +338,8 @@ export type RecurringRulePatch = Partial<{
   serviceName: string | null;
   planName: string | null;
   iconKey: string | null;
+  /** 0017: yalnızca ileride üretilecek işlemleri etkiler; geçmiş işlemler yerinde kalır. */
+  accountId: string | null;
 }>;
 
 /**
@@ -324,6 +368,7 @@ export async function updateRecurringRule(
   if (patch.serviceName !== undefined) dbPatch.service_name = patch.serviceName;
   if (patch.planName !== undefined) dbPatch.plan_name = patch.planName;
   if (patch.iconKey !== undefined) dbPatch.icon_key = patch.iconKey;
+  if (patch.accountId !== undefined) dbPatch.account_id = patch.accountId;
   if (patch.isSubscription !== undefined) {
     dbPatch.is_subscription = patch.isSubscription;
     // Aboneliği geri alınca metadata temizlenir (constraint + temiz state).

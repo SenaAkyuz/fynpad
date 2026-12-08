@@ -65,7 +65,7 @@ export function useCreateRecurringRule() {
             date: input.initialTransactionDate,
             note: input.note ?? null,
             recurringRuleId: `temp_rule_${input.clientRequestId}`,
-            accountId: null,
+            accountId: input.accountId ?? null,
             createdAt: now,
             updatedAt: now,
           };

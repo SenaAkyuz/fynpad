@@ -267,6 +267,7 @@ export default function QuickAddScreen() {
         endDate: values.recurringRule!.endDate ?? null,
         clientRequestId: (recurringRequestId.current ??= Crypto.randomUUID()),
         initialTransactionDate: initialDate,
+        accountId: selectedAccount?.currency === values.currency ? selectedAccount.id : null,
       });
     const runTransaction = () =>
       createTransaction.mutateAsync({
@@ -320,7 +321,7 @@ export default function QuickAddScreen() {
   const fallbackAccount =
     activeAccounts.find((a) => a.isDefault && a.currency === currency) ?? null;
   // Hesap seçimi yalnızca birden fazla hesap varsa görünür (tek hesaplı kullanıcıda kalabalık yok).
-  const showAccountRow = activeAccounts.length > 1 && !recurring;
+  const showAccountRow = activeAccounts.length > 1;
 
   return (
     <View style={styles.flex}>

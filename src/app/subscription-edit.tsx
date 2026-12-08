@@ -1,11 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { PlatformDatePicker } from '@/components/ui/PlatformDatePicker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { AccountRow } from '@/components/accounts/AccountRow';
 import { ServiceIcon, ServiceIconPicker } from '@/components/subscriptions/ServiceIconPicker';
 import { AmountInput } from '@/components/quick-add/AmountInput';
 import { NoteInput } from '@/components/quick-add/NoteInput';
@@ -19,6 +20,7 @@ import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
 import { TextInput } from '@/components/ui/TextInput';
 import { useProfile } from '@/hooks/useProfile';
+import { useAccounts } from '@/hooks/useAccounts';
 import { useRecurringRules, useUpdateRecurringRule } from '@/hooks/useRecurringRules';
 import {
   useCreateSubscription,
@@ -130,6 +132,14 @@ function SubscriptionEditForm({
         },
   });
 
+  const { data: accounts = [] } = useAccounts();
+  // Arşivlenmiş olsa da aboneliğin mevcut hesabı listede kalır.
+  const selectableAccounts = useMemo(
+    () => accounts.filter((a) => !a.archivedAt || a.id === source?.accountId),
+    [accounts, source?.accountId]
+  );
+  const [accountId, setAccountId] = useState<string | null>(source?.accountId ?? null);
+
   const frequency = watch('frequency');
   const startDate = watch('startDate');
   const endDate = watch('endDate');
@@ -148,6 +158,12 @@ function SubscriptionEditForm({
       endDate: values.endDate ?? null,
       note: values.note?.trim() ? values.note.trim() : null,
     };
+    // Hesap para birimi aboneliğin para birimidir; uyuşmazsa para biriminin varsayılan hesabı.
+    const chosen = selectableAccounts.find((a) => a.id === accountId);
+    const effectiveAccountId = chosen?.currency === values.currency ? chosen.id : null;
+    // Düzenlemede yalnızca değiştiyse gönderilir (ileride üretilecek ödemeleri etkiler).
+    const accountPatch =
+      effectiveAccountId !== (source?.accountId ?? null) ? { accountId: effectiveAccountId } : {};
 
     // İlk kez abonelik (yeni veya çevirme): bildirim izni iste. Reddedilse de oluşturulur.
     if (mode !== 'edit') {
@@ -180,6 +196,7 @@ function SubscriptionEditForm({
         startDate: input.startDate,
         endDate: input.endDate,
         note: input.note,
+        ...accountPatch,
       };
       if (!isOnline) {
         updateRule.mutate({ id: converting.id, patch });
@@ -200,9 +217,9 @@ function SubscriptionEditForm({
     // gelince otomatik gönderilir.
     if (!isOnline) {
       if (editing) {
-        updateSub.mutate({ id: editing.id, patch: input });
+        updateSub.mutate({ id: editing.id, patch: { ...input, ...accountPatch } });
       } else {
-        createSub.mutate(input);
+        createSub.mutate({ ...input, accountId: effectiveAccountId });
       }
       router.back();
       return;
@@ -210,9 +227,9 @@ function SubscriptionEditForm({
 
     try {
       if (editing) {
-        await updateSub.mutateAsync({ id: editing.id, patch: input });
+        await updateSub.mutateAsync({ id: editing.id, patch: { ...input, ...accountPatch } });
       } else {
-        await createSub.mutateAsync(input);
+        await createSub.mutateAsync({ ...input, accountId: effectiveAccountId });
       }
       router.back();
       void maybeShowInterstitial(); // görev tamamlandı → frequency cap servisinde
@@ -395,6 +412,25 @@ function SubscriptionEditForm({
             )}
           />
         </View>
+        {selectableAccounts.length > 1 ? (
+          <View style={[styles.accountGroup, { backgroundColor: colors.background }]}>
+            <AccountRow
+              accounts={selectableAccounts}
+              value={
+                selectableAccounts.find((a) => a.id === accountId)?.currency === currency
+                  ? accountId
+                  : null
+              }
+              fallback={
+                selectableAccounts.find((a) => a.isDefault && a.currency === currency) ?? null
+              }
+              onChange={(a) => {
+                setAccountId(a.id);
+                setValue('currency', a.currency, { shouldValidate: true });
+              }}
+            />
+          </View>
+        ) : null}
       </View>
 
       {/* Sıklık */}
@@ -646,6 +682,7 @@ function SheetDateRow({
 }
 
 const styles = StyleSheet.create({
+  accountGroup: { borderRadius: 18, overflow: 'hidden' },
   flex1: { flex: 1 },
   semibold: { fontFamily: 'Geist_600SemiBold', fontWeight: '600' },
   regular: { fontFamily: 'Geist_400Regular', fontWeight: '400' },

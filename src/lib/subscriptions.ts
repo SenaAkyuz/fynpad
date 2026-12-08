@@ -59,6 +59,8 @@ export type SubscriptionInput = {
   startDate: string;
   endDate?: string | null;
   note?: string | null;
+  /** 0017: aboneliğin ödendiği hesap (para birimiyle aynı); null → varsayılan hesap. */
+  accountId?: string | null;
 };
 
 export async function createSubscription(input: SubscriptionInput): Promise<Subscription> {
@@ -84,6 +86,7 @@ export async function createSubscription(input: SubscriptionInput): Promise<Subs
       service_name: input.serviceName,
       plan_name: input.planName ?? null,
       icon_key: input.iconKey,
+      ...(input.accountId ? { account_id: input.accountId } : {}),
     })
     .select('*')
     .single();
@@ -111,6 +114,7 @@ export type SubscriptionPatch = Partial<{
   startDate: string;
   endDate: string | null;
   note: string | null;
+  accountId: string | null;
 }>;
 
 /**
@@ -130,6 +134,7 @@ export async function updateSubscription(id: string, patch: SubscriptionPatch): 
   if (patch.startDate !== undefined) dbPatch.start_date = patch.startDate;
   if (patch.endDate !== undefined) dbPatch.end_date = patch.endDate;
   if (patch.note !== undefined) dbPatch.note = patch.note;
+  if (patch.accountId !== undefined) dbPatch.account_id = patch.accountId;
 
   const { data, error } = await supabase
     .from('recurring_rules')
