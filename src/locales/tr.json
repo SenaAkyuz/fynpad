@@ -237,7 +237,13 @@
     "saved": "Kaydedildi",
     "savedExpenseNamed": "{{name}} harcaması kaydedildi",
     "savedIncomeNamed": "{{name}} geliri kaydedildi",
-    "autoCloseHint": "Ekran kendiliğinden kapanır"
+    "autoCloseHint": "Ekran kendiliğinden kapanır",
+    "smartLabel": "Yazarak ekle",
+    "smartHint": "Tutar, tarih, para birimi ve notu formda doldurur",
+    "smartPlaceholder": "Yaz: dün 250 TL market",
+    "smartApply": "Formu doldur",
+    "smartNothing": "Tutar, tarih veya kategori bulunamadı. Örnek: dün 250 TL market",
+    "suggested": "Öneri: {{name}}"
   },
   "recurringEdit": {
     "isSubscriptionBanner": "Bu kayıt bir abonelik olarak işaretli. Servis adı, ikon ve plan bilgisi için Abonelik Düzenleyici'yi kullan.",

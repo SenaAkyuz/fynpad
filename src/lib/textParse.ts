@@ -1,0 +1,458 @@
+import type { CategoryKind, Currency } from '@/types';
+
+/**
+ * Doğal dilden işlem ayrıştırma (TR/EN), tamamen cihazda ve kural tabanlı.
+ * "dün 250 tl migros", "spent $12.50 on coffee yesterday", "maaş 45.000 ₺ 1 mart".
+ * Sonuç yalnızca formu ÖN DOLDURUR; kullanıcı kaydetmeden önce görür ve düzeltebilir.
+ */
+
+export type ParseAccount = {
+  id: string;
+  /** Görünen ad (çevrilmiş). */
+  name: string;
+  type: string;
+  currency: Currency;
+};
+
+export type ParseContext = {
+  locale: 'tr' | 'en';
+  /** Kullanıcının yerel bugünü, 'YYYY-MM-DD'. */
+  today: string;
+  accounts?: ParseAccount[];
+};
+
+export type ParsedTransaction = {
+  amount?: number;
+  currency?: Currency;
+  kind?: CategoryKind;
+  date?: string;
+  accountId?: string;
+  /** Tutar/tarih/para birimi gibi tanınan parçalar çıkarıldıktan sonra kalan metin. */
+  note: string;
+};
+
+const FOLD: Record<string, string> = {
+  ç: 'c',
+  ğ: 'g',
+  ı: 'i',
+  ö: 'o',
+  ş: 's',
+  ü: 'u',
+  â: 'a',
+  î: 'i',
+  û: 'u',
+};
+
+/** Küçük harf (Türkçe kurallarıyla) + aksan katlama: eşleştirme için tek biçim. */
+export function foldText(s: string): string {
+  return s.toLocaleLowerCase('tr').replace(/[çğıöşüâîû]/g, (c) => FOLD[c] ?? c);
+}
+
+const CURRENCY_WORDS: [string, Currency][] = [
+  ['tl', 'TRY'],
+  ['try', 'TRY'],
+  ['lira', 'TRY'],
+  ['₺', 'TRY'],
+  ['usd', 'USD'],
+  ['dolar', 'USD'],
+  ['dollar', 'USD'],
+  ['$', 'USD'],
+  ['eur', 'EUR'],
+  ['euro', 'EUR'],
+  ['avro', 'EUR'],
+  ['€', 'EUR'],
+];
+const SYMBOL_CURRENCY: Record<string, Currency> = { '₺': 'TRY', $: 'USD', '€': 'EUR' };
+
+const INCOME_WORDS = [
+  'maas',
+  'gelir',
+  'kazanc',
+  'kazandim',
+  'ikramiye',
+  'prim',
+  'salary',
+  'income',
+  'earned',
+  'received',
+  'bonus',
+  'paycheck',
+];
+const EXPENSE_WORDS = [
+  'harcadim',
+  'harcama',
+  'odedim',
+  'gider',
+  'spent',
+  'paid',
+  'bought',
+  'expense',
+];
+const FILLER = new Set([
+  'icin',
+  'olarak',
+  'ile',
+  'icin:',
+  'for',
+  'on',
+  'at',
+  'with',
+  'to',
+  'the',
+  'a',
+  'an',
+  've',
+  'and',
+  'de',
+  'da',
+]);
+
+const MONTHS: Record<string, number> = {
+  ocak: 1,
+  subat: 2,
+  mart: 3,
+  nisan: 4,
+  mayis: 5,
+  haziran: 6,
+  temmuz: 7,
+  agustos: 8,
+  eylul: 9,
+  ekim: 10,
+  kasim: 11,
+  aralik: 12,
+  january: 1,
+  february: 2,
+  march: 3,
+  april: 4,
+  may: 5,
+  june: 6,
+  july: 7,
+  august: 8,
+  september: 9,
+  october: 10,
+  november: 11,
+  december: 12,
+  jan: 1,
+  feb: 2,
+  mar: 3,
+  apr: 4,
+  jun: 6,
+  jul: 7,
+  aug: 8,
+  sep: 9,
+  sept: 9,
+  oct: 10,
+  nov: 11,
+  dec: 12,
+};
+// Uzun adlar önce: "cumartesi" "cuma"dan, "pazartesi" "pazar"dan önce denenir.
+const WEEKDAYS: [string, number][] = [
+  ['pazartesi', 1],
+  ['cumartesi', 6],
+  ['carsamba', 3],
+  ['persembe', 4],
+  ['sali', 2],
+  ['cuma', 5],
+  ['pazar', 0],
+  ['monday', 1],
+  ['tuesday', 2],
+  ['wednesday', 3],
+  ['thursday', 4],
+  ['friday', 5],
+  ['saturday', 6],
+  ['sunday', 0],
+];
+
+type Token = { raw: string; f: string; used: boolean };
+
+function isoAdd(iso: string, days: number): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + days));
+  return dt.toISOString().slice(0, 10);
+}
+
+function isoOf(y: number, m: number, d: number): string | null {
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return null;
+  return dt.toISOString().slice(0, 10);
+}
+
+/** Yılsız tarih: bu yıl; bugünden sonraysa geçen yıl (geçmiş harcama varsayımı). */
+function dayMonth(d: number, m: number, today: string, year?: number): string | null {
+  if (year != null) return isoOf(year < 100 ? 2000 + year : year, m, d);
+  const y = Number(today.slice(0, 4));
+  const iso = isoOf(y, m, d);
+  if (iso && iso > today) return isoOf(y - 1, m, d);
+  return iso;
+}
+
+/** "1.250,50" / "1,250.50" / "12,5" / "1.250" → sayı. Tek ayırıcı + 3 hane: TR'de nokta, EN'de virgül binliktir. */
+export function parseNumber(s: string, locale: 'tr' | 'en'): number | null {
+  if (!/^\d[\d.,]*$/.test(s) || /[.,]$/.test(s)) return null;
+  const lastDot = s.lastIndexOf('.');
+  const lastComma = s.lastIndexOf(',');
+  let normalized: string;
+  if (lastDot >= 0 && lastComma >= 0) {
+    const dec = lastDot > lastComma ? '.' : ',';
+    const thou = dec === '.' ? ',' : '.';
+    normalized = s.split(thou).join('').replace(dec, '.');
+  } else if (lastDot >= 0 || lastComma >= 0) {
+    const sep = lastDot >= 0 ? '.' : ',';
+    const parts = s.split(sep);
+    const groupsOf3 = parts.length > 1 && parts.slice(1).every((p) => p.length === 3);
+    const thousandSep = locale === 'tr' ? '.' : ',';
+    if (parts.length > 2 && groupsOf3) normalized = parts.join('');
+    else if (parts.length > 2) return null;
+    else if (groupsOf3 && sep === thousandSep) normalized = parts.join('');
+    else normalized = parts.join('.');
+  } else normalized = s;
+  const n = Number(normalized);
+  return Number.isFinite(n) ? n : null;
+}
+
+function matchCurrencyWord(f: string): Currency | undefined {
+  for (const [w, c] of CURRENCY_WORDS) {
+    if (f === w || (w.length >= 3 && f.startsWith(w) && /^[a-z]*'?[a-z]*$/.test(f.slice(w.length))))
+      return c;
+  }
+  return undefined;
+}
+
+const startsWithAny = (f: string, words: string[]) => words.some((w) => f.startsWith(w));
+
+export function parseTransactionText(text: string, ctx: ParseContext): ParsedTransaction {
+  const out: ParsedTransaction = { note: '' };
+  const tokens: Token[] = text
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((raw) => ({ raw, f: foldText(raw).replace(/^[("'“]+|[)"'”.,!?;:]+$/g, ''), used: false }));
+  const { today, locale } = ctx;
+
+  // 1) Göreli tarihler ve gün adları.
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    const next = tokens[i + 1]?.f ?? '';
+    if (t.f === 'bugun' || t.f === 'today') {
+      out.date ??= today;
+      t.used = true;
+    } else if (t.f.startsWith('dun') && t.f.length <= 5) {
+      out.date ??= isoAdd(today, -1);
+      t.used = true;
+    } else if (t.f === 'yesterday') {
+      out.date ??= isoAdd(today, -1);
+      t.used = true;
+    } else if ((t.f === 'onceki' || t.f === 'evvelsi') && next.startsWith('gun')) {
+      out.date ??= isoAdd(today, -2);
+      t.used = tokens[i + 1].used = true;
+    } else if (
+      /^\d{1,2}$/.test(t.f) &&
+      (next.startsWith('gun') || next.startsWith('day')) &&
+      ['once', 'ago'].includes(tokens[i + 2]?.f ?? '')
+    ) {
+      out.date ??= isoAdd(today, -Number(t.f));
+      t.used = tokens[i + 1].used = tokens[i + 2].used = true;
+    } else {
+      // Yalnızca tam gün adı ("pazar"); "pazardan" (semt pazarı) gibi ekli biçimler sayılmaz.
+      const wd = WEEKDAYS.find(([w]) => t.f === w || t.f === `${w}ki` || t.f === `${w}ku`);
+      if (wd) {
+        const todayDow = new Date(`${today}T00:00:00Z`).getUTCDay();
+        out.date ??= isoAdd(today, -((todayDow - wd[1] + 7) % 7));
+        t.used = true;
+        const prev = tokens[i - 1];
+        if (prev && (prev.f === 'gecen' || prev.f === 'last')) {
+          prev.used = true;
+          if (out.date === today) out.date = isoAdd(today, -7);
+        }
+      }
+    }
+  }
+
+  // 2) Ay adlı tarihler: "12 mart", "mart 12", "march 12th".
+  for (let i = 0; i < tokens.length; i++) {
+    const m = MONTHS[tokens[i].f.replace(/'.*$/, '')];
+    if (!m || tokens[i].used) continue;
+    const before = tokens[i - 1];
+    const after = tokens[i + 1];
+    const dayTok = [before, after].find(
+      (x) => x && !x.used && /^\d{1,2}(st|nd|rd|th|\.)?$/.test(x.f)
+    );
+    if (!dayTok) continue;
+    const yearTok = tokens[i + (dayTok === after ? 2 : 1)];
+    const year = yearTok && /^\d{4}$/.test(yearTok.f) ? Number(yearTok.f) : undefined;
+    const iso = dayMonth(parseInt(dayTok.f, 10), m, today, year);
+    if (!iso) continue;
+    out.date ??= iso;
+    tokens[i].used = dayTok.used = true;
+    if (year != null) yearTok.used = true;
+  }
+
+  // 3) Tutar adayları ve sayısal tarihler.
+  type Cand = { i: number; value: number; currency?: Currency; dateIso?: string | null };
+  const cands: Cand[] = [];
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    if (t.used) continue;
+    let s = t.f;
+    let currency: Currency | undefined;
+    const sym = s[0] in SYMBOL_CURRENCY ? s[0] : s.at(-1)! in SYMBOL_CURRENCY ? s.at(-1)! : null;
+    if (sym) {
+      currency = SYMBOL_CURRENCY[sym];
+      s = s.replace(sym, '');
+    }
+    s = s.replace(/'.*$/, '');
+    const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+    if (iso && !currency) {
+      const d = isoOf(Number(iso[1]), Number(iso[2]), Number(iso[3]));
+      if (d) {
+        out.date ??= d;
+        t.used = true;
+        continue;
+      }
+    }
+    const m = /^(\d[\d.,/]*)([a-z]*)$/.exec(s);
+    if (!m) continue;
+    let mult = 1;
+    const suffix = m[2];
+    if (suffix === 'k' || suffix === 'bin') mult = 1000;
+    else if (suffix) {
+      const c = matchCurrencyWord(suffix);
+      if (!c) continue;
+      currency = c;
+    }
+    // Ayrı kelime çarpanı / para birimi: "2 bin", "250 tl".
+    const nf = tokens[i + 1]?.f.replace(/'.*$/, '');
+    if (nf === 'bin' || nf === 'k' || nf === 'thousand') {
+      mult = 1000;
+      tokens[i + 1].used = true;
+    }
+    const after = tokens[i + 1]?.used ? tokens[i + 2] : tokens[i + 1];
+    if (!currency && after && !after.used) {
+      const c = matchCurrencyWord(after.f);
+      if (c) {
+        currency = c;
+        after.used = true;
+      }
+    }
+    if (!currency && i > 0 && !tokens[i - 1].used) {
+      const c = matchCurrencyWord(tokens[i - 1].f);
+      if (c && tokens[i - 1].f.length <= 4) {
+        currency = c;
+        tokens[i - 1].used = true;
+      }
+    }
+    // Sayısal tarih: gg.aa(.yyyy) / gg/aa(/yyyy). EN'de eğik çizgi ay/gün.
+    let dateIso: string | null | undefined;
+    const dm = /^(\d{1,2})([./])(\d{1,2})(?:\2(\d{2}|\d{4}))?$/.exec(m[1]);
+    if (dm && !currency && mult === 1) {
+      const [a, b] = [Number(dm[1]), Number(dm[3])];
+      const [d, mo] = dm[2] === '/' && locale === 'en' ? [b, a] : [a, b];
+      if (mo >= 1 && mo <= 12) dateIso = dayMonth(d, mo, today, dm[4] ? Number(dm[4]) : undefined);
+      if (dm[4] && dateIso) {
+        out.date ??= dateIso;
+        t.used = true;
+        continue;
+      }
+    }
+    const value = parseNumber(m[1], locale);
+    if (value == null || value <= 0) {
+      // "12/3" gibi yalnızca tarih olabilen biçim.
+      if (dateIso) cands.push({ i, value: 0, dateIso });
+      continue;
+    }
+    cands.push({ i, value: value * mult, currency, dateIso });
+  }
+  // Tarih gibi görünen bir aday ("12.03"), başka bir tutar adayı varsa tarih sayılır.
+  const nonDate = cands.filter((c) => !c.dateIso);
+  for (const c of cands) {
+    if (c.dateIso && (nonDate.length > 0 || c.value === 0)) {
+      out.date ??= c.dateIso;
+      tokens[c.i].used = true;
+    }
+  }
+  const amountCands = cands.filter((c) => !tokens[c.i].used);
+  const pick = amountCands.find((c) => c.currency) ?? amountCands[0];
+  if (pick) {
+    const v = Math.round(pick.value * 100) / 100;
+    if (v > 0 && v < 1e12) {
+      out.amount = v;
+      if (pick.currency) out.currency = pick.currency;
+      tokens[pick.i].used = true;
+    }
+  }
+  // Tutarın yanında olmayan para birimi kelimesi ("dolar olarak 20").
+  if (!out.currency) {
+    for (const t of tokens) {
+      const c = !t.used && t.f.length <= 6 ? matchCurrencyWord(t.f) : undefined;
+      if (c) {
+        out.currency = c;
+        t.used = true;
+        break;
+      }
+    }
+  }
+
+  // 4) Yön (gelir/gider).
+  for (const t of tokens) {
+    if (t.used) continue;
+    if (startsWithAny(t.f, INCOME_WORDS)) {
+      out.kind ??= 'income';
+      // "maaş" not olarak da anlamlı: kullanılmış sayma.
+      if (!['maas', 'salary', 'ikramiye', 'prim', 'bonus'].some((w) => t.f.startsWith(w)))
+        t.used = true;
+    } else if (startsWithAny(t.f, EXPENSE_WORDS)) {
+      out.kind ??= 'expense';
+      t.used = true;
+    }
+  }
+
+  // 5) Hesap: ad eşleşmesi; yoksa "kart"/"nakit" tek hesaba işaret ediyorsa o.
+  const accounts = ctx.accounts ?? [];
+  const folded = tokens.map((t) => t.f);
+  for (const a of accounts) {
+    const words = foldText(a.name)
+      .split(/\s+/)
+      .filter((w) => w.length >= 2);
+    if (words.length === 0) continue;
+    for (let i = 0; i + words.length <= tokens.length; i++) {
+      const ok = words.every((w, k) => {
+        const f = folded[i + k];
+        return f === w || (w.length >= 4 && f.startsWith(w) && f.length - w.length <= 4);
+      });
+      if (ok && words.every((_, k) => !tokens[i + k].used)) {
+        out.accountId = a.id;
+        for (let k = 0; k < words.length; k++) tokens[i + k].used = true;
+        break;
+      }
+    }
+    if (out.accountId) break;
+  }
+  if (!out.accountId) {
+    const byType = (type: string) => accounts.filter((a) => a.type === type);
+    for (let i = 0; i < tokens.length && !out.accountId; i++) {
+      const t = tokens[i];
+      if (t.used) continue;
+      const isCard = t.f.startsWith('kart') || t.f === 'card' || t.f === 'credit';
+      const isCash = t.f.startsWith('nakit') || t.f === 'cash';
+      const list = isCard ? byType('credit_card') : isCash ? byType('cash') : [];
+      if (list.length === 1) {
+        out.accountId = list[0].id;
+        t.used = true;
+        if (tokens[i - 1]?.f === 'kredi') tokens[i - 1].used = true;
+        if (tokens[i + 1]?.f.startsWith('kart')) tokens[i + 1].used = true;
+      }
+    }
+  }
+
+  // 6) Not: kalan kelimeler (dolgu kelimeleri hariç), özgün yazımıyla.
+  const rest = tokens
+    .filter((t) => !t.used && t.f && !FILLER.has(t.f))
+    .map((t) => t.raw.replace(/^[,.;:]+|[,.;:]+$/g, ''))
+    .filter(Boolean)
+    .join(' ')
+    .trim();
+  out.note = rest
+    ? rest.charAt(0).toLocaleUpperCase(locale === 'tr' ? 'tr' : 'en') + rest.slice(1)
+    : '';
+  if (out.note.length > 200) out.note = out.note.slice(0, 200);
+  return out;
+}

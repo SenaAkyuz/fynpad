@@ -9,6 +9,7 @@ import Animated, { FadeIn, ZoomIn, useReducedMotion } from 'react-native-reanima
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AccountRow } from '@/components/accounts/AccountRow';
+import { accountName } from '@/components/accounts/accountMeta';
 import { AmountInput } from '@/components/quick-add/AmountInput';
 import { CategoryEditModal } from '@/components/quick-add/CategoryEditModal';
 import { CategoryPicker } from '@/components/quick-add/CategoryPicker';
@@ -18,9 +19,11 @@ import { KindToggle } from '@/components/quick-add/KindToggle';
 import { NoteInput } from '@/components/quick-add/NoteInput';
 import { RecurringConfig, defaultRecurringRule } from '@/components/quick-add/RecurringConfig';
 import { RecurringToggle } from '@/components/quick-add/RecurringToggle';
+import { SmartEntryRow } from '@/components/quick-add/SmartEntryRow';
 import { SubmitButton } from '@/components/quick-add/SubmitButton';
 import { PreferencePicker, type PreferenceOption } from '@/components/settings/PreferencePicker';
 import { AmountText } from '@/components/ui/AmountText';
+import { Chip } from '@/components/ui/Chip';
 import { ErrorText } from '@/components/ui/ErrorText';
 import { Icon } from '@/components/ui/Icon';
 import { SheetScreen } from '@/components/ui/SheetScreen';
@@ -33,11 +36,13 @@ import { splitInstallments } from '@/lib/installments';
 import { useCategories } from '@/hooks/useCategories';
 import { useProfile } from '@/hooks/useProfile';
 import { useCreateRecurringRule } from '@/hooks/useRecurringRules';
-import { useCreateTransaction } from '@/hooks/useTransactions';
+import { useCreateTransaction, useTransactions } from '@/hooks/useTransactions';
+import { buildCategoryModel, suggestCategory } from '@/lib/categorySuggest';
 import { formatAbsoluteDate, formatCurrency, fromISODate, toISODate } from '@/lib/format';
 import { fromCents, toCents } from '@/lib/money';
 import { countOccurrencesUpTo, nextOccurrenceDate } from '@/lib/recurring';
 import { maybeShowInterstitial } from '@/lib/interstitialAd';
+import { parseTransactionText } from '@/lib/textParse';
 import { quickAddSchema, type QuickAddForm } from '@/lib/validation';
 import { useAppStore } from '@/stores/useAppStore';
 import { useNetworkStore } from '@/stores/useNetworkStore';
@@ -146,6 +151,7 @@ export default function QuickAddScreen() {
     control,
     handleSubmit,
     setValue,
+    getValues,
     watch,
     formState: { isValid },
   } = useForm<QuickAddForm>({
@@ -349,6 +355,67 @@ export default function QuickAddScreen() {
   const showAccountRow = activeAccounts.length > 1;
   const effectiveAccount =
     (selectedAccount?.currency === currency ? selectedAccount : null) ?? fallbackAccount;
+  // Cihaz içi kategori önerisi: kullanıcının geçmişi + kategori adları + küçük sözlük.
+  // "Abonelikler" önerilmez (Hızlı Ekle'de abonelik akışını açar).
+  const { data: history } = useTransactions();
+  const categoryModel = useMemo(() => buildCategoryModel(history ?? []), [history]);
+  const suggestable = useMemo(
+    () => (categories ?? []).filter((c) => c.name !== 'dashboard.categories.subscriptions'),
+    [categories]
+  );
+  const suggestFor = (text: string, k: CategoryKind) =>
+    suggestCategory(categoryModel, text, k, suggestable, (c) => t(c.name));
+  const note = watch('note');
+  const categoryId = watch('categoryId');
+  const suggestion = useMemo(
+    () => (note?.trim() ? suggestFor(note, kind) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [note, kind, categoryModel, suggestable]
+  );
+  const suggestedCategory =
+    suggestion && suggestion.categoryId !== categoryId
+      ? suggestable.find((c) => c.id === suggestion.categoryId)
+      : undefined;
+
+  /** "dün 250 TL market" → formu ön doldurur. Bir şey tanındıysa true. */
+  const applySmartEntry = (text: string): boolean => {
+    const parsed = parseTransactionText(text, {
+      locale: locale === 'tr' ? 'tr' : 'en',
+      today: toISODate(new Date()),
+      accounts: activeAccounts.map((a) => ({
+        id: a.id,
+        name: accountName(a, t),
+        type: a.type,
+        currency: a.currency,
+      })),
+    });
+    let nextKind = getValues('kind');
+    if (parsed.kind && parsed.kind !== nextKind) {
+      nextKind = parsed.kind;
+      setValue('kind', nextKind, { shouldValidate: true });
+      setValue('categoryId', '', { shouldValidate: true });
+    }
+    if (parsed.amount) setValue('amount', parsed.amount, { shouldValidate: true });
+    const account = parsed.accountId
+      ? activeAccounts.find((a) => a.id === parsed.accountId)
+      : undefined;
+    if (account) {
+      // Hesap para birimi işlemin para birimidir.
+      setAccountId(account.id);
+      setValue('currency', account.currency, { shouldValidate: true });
+    } else if (parsed.currency) {
+      setValue('currency', parsed.currency, { shouldValidate: true });
+    }
+    if (parsed.date && !getValues('recurring')) {
+      setValue('date', parsed.date, { shouldValidate: true });
+    }
+    if (parsed.note) setValue('note', parsed.note, { shouldValidate: true });
+    // Kategori seçilmemişse öneriyi doğrudan uygula; kullanıcı ızgaradan değiştirebilir.
+    const picked = !getValues('categoryId') ? suggestFor(parsed.note || text, nextKind) : null;
+    if (picked) setValue('categoryId', picked.categoryId, { shouldValidate: true });
+    return !!(parsed.amount || parsed.date || parsed.kind || account || parsed.currency || picked);
+  };
+
   // Taksit: yalnızca kredi kartından tek seferlik gider.
   const canInstall = kind === 'expense' && !recurring && effectiveAccount?.type === 'credit_card';
   const useInstallments = canInstall && installmentCount >= 2;
@@ -414,6 +481,8 @@ export default function QuickAddScreen() {
           )}
         />
 
+        <SmartEntryRow onApply={applySmartEntry} />
+
         {/* Büyük ortalanmış tutar + para birimi hapı (maket: işaretsiz, soluk sembol ve ondalık). */}
         <View style={styles.amountBlock}>
           <Controller
@@ -439,9 +508,21 @@ export default function QuickAddScreen() {
         </View>
 
         <View style={styles.section}>
-          <Text variant="labelMd" accessibilityRole="header">
-            {t('quickAdd.category')}
-          </Text>
+          <View style={styles.sectionHeader}>
+            <Text variant="labelMd" accessibilityRole="header">
+              {t('quickAdd.category')}
+            </Text>
+            {suggestedCategory ? (
+              <Chip
+                tone="filled"
+                icon="zap"
+                label={t('quickAdd.suggested', { name: t(suggestedCategory.name) })}
+                onPress={() =>
+                  setValue('categoryId', suggestedCategory.id, { shouldValidate: true })
+                }
+              />
+            ) : null}
+          </View>
           {categoriesLoading || !categories ? (
             <View style={styles.loading}>
               <Spinner />
@@ -672,6 +753,13 @@ const styles = StyleSheet.create({
   },
   section: {
     gap: spacing.md,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    minHeight: 32,
   },
   group: {
     borderRadius: 18,

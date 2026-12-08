@@ -237,7 +237,13 @@
     "saved": "Saved",
     "savedExpenseNamed": "{{name}} expense saved",
     "savedIncomeNamed": "{{name}} income saved",
-    "autoCloseHint": "This screen closes automatically"
+    "autoCloseHint": "This screen closes automatically",
+    "smartLabel": "Type to add",
+    "smartHint": "Fills in the amount, date, currency and note",
+    "smartPlaceholder": "Type: 250 groceries yesterday",
+    "smartApply": "Fill in the form",
+    "smartNothing": "Couldn't find an amount, date or category. Try: 250 groceries yesterday",
+    "suggested": "Suggested: {{name}}"
   },
   "recurringEdit": {
     "isSubscriptionBanner": "This is marked as a subscription. Use Subscription Editor for service name, icon, and plan info.",
