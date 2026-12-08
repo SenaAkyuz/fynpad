@@ -126,6 +126,9 @@ export default function QuickAddScreen() {
   const successTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const afterSuccess = useRef<{ isRecurring: boolean } | null>(null);
 
+  // Widget'taki "+" ile doğrudan açıldığında arkada ekran olmayabilir: ana sayfaya dön.
+  const closeSheet = () => (router.canGoBack() ? router.back() : router.replace('/'));
+
   const finishSuccess = () => {
     const pending = afterSuccess.current;
     if (!pending) return;
@@ -134,7 +137,7 @@ export default function QuickAddScreen() {
       clearTimeout(successTimer.current);
       successTimer.current = null;
     }
-    router.back();
+    closeSheet();
     // Reklam yalnızca düz işlem eklemede (recurring kural değil) tetiklenir; frequency
     // cap (her 3 işlem + min 90 sn) interstitialAd servisinde kontrol edilir. Web'de no-op.
     if (!pending.isRecurring) {
@@ -328,7 +331,7 @@ export default function QuickAddScreen() {
       // Kuyruğa alındı → bu gönderim tamamlandı sayılır; sonraki kayıt taze anahtar alsın.
       recurringRequestId.current = null;
       installmentRequestId.current = null;
-      router.back();
+      closeSheet();
       return;
     }
 
@@ -522,7 +525,7 @@ export default function QuickAddScreen() {
     <View style={styles.flex}>
       <SheetScreen
         title={t('quickAdd.title')}
-        onClose={() => router.back()}
+        onClose={closeSheet}
         footer={
           <>
             {formError ? <ErrorText style={styles.centered}>{formError}</ErrorText> : null}

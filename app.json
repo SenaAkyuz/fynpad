@@ -101,6 +101,24 @@
           "androidSpeechServicePackages": ["com.google.android.googlequicksearchbox", "com.google.android.as"]
         }
       ],
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "MoneyPadSummary",
+              "label": "MoneyPad",
+              "description": "Bugün harcayabileceğin tutar ve hızlı ekleme",
+              "minWidth": "250dp",
+              "minHeight": "80dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 1,
+              "resizeMode": "horizontal",
+              "updatePeriodMillis": 1800000
+            }
+          ]
+        }
+      ],
       "@react-native-community/datetimepicker",
       [
         "expo-notifications",

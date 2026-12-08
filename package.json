@@ -1,6 +1,6 @@
 {
   "name": "fynpad",
-  "main": "expo-router/entry",
+  "main": "index.ts",
   "version": "1.0.0",
   "dependencies": {
     "@expo-google-fonts/geist": "^0.4.2",
@@ -45,6 +45,7 @@
     "react-hook-form": "^7.76.0",
     "react-i18next": "^17.0.8",
     "react-native": "0.81.5",
+    "react-native-android-widget": "0.26.1",
     "react-native-gesture-handler": "~2.28.0",
     "react-native-get-random-values": "~1.11.0",
     "react-native-google-mobile-ads": "16.0.0",

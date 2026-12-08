@@ -1424,5 +1424,14 @@
     "ZAR": "South African rand",
     "other": "Other",
     "pickTitle": "Currency"
+  },
+  "widget": {
+    "signedOutTitle": "MoneyPad",
+    "signedOutBody": "Sign in to see your summary",
+    "lockedTitle": "MoneyPad",
+    "lockedBody": "App lock is on. Amounts are hidden.",
+    "safeTitle": "Safe to spend today",
+    "spentTitle": "Spent today",
+    "spentDetail": "Spent today {{amount}}"
   }
 }

@@ -1424,5 +1424,14 @@
     "ZAR": "Güney Afrika randı",
     "other": "Diğer",
     "pickTitle": "Para birimi"
+  },
+  "widget": {
+    "signedOutTitle": "MoneyPad",
+    "signedOutBody": "Görmek için giriş yap",
+    "lockedTitle": "MoneyPad",
+    "lockedBody": "Uygulama kilidi açık. Tutarlar gizli.",
+    "safeTitle": "Bugün harcayabileceğin",
+    "spentTitle": "Bugün harcanan",
+    "spentDetail": "Bugün harcanan {{amount}}"
   }
 }

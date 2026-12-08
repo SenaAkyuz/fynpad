@@ -1,6 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { asyncStoragePersister, queryClient } from '@/lib/queryClient';
+import { clearWidgetData } from '@/lib/widgetStore';
+import { signedOutSnapshot } from '@/lib/widgetTexts';
 
 /**
  * Oturum kapanışında TÜM kullanıcı verisini cache'ten siler.
@@ -35,6 +37,13 @@ export class CacheClearError extends Error {
 export async function clearAppCache(): Promise<void> {
   // Bellek her koşulda temizlenir; bu senkron ve başarısız olamaz.
   queryClient.clear();
+
+  // Ana ekran widget'ındaki tutarlar da silinir ("giriş yap" durumuna döner). Hata fırlatmaz.
+  try {
+    await clearWidgetData(signedOutSnapshot());
+  } catch {
+    // Widget temizliği çıkışı bloklamaz.
+  }
 
   // Disk temizliği: persister → (başarısızsa) doğrudan AsyncStorage key silme.
   // Tek deneme yetmiyordu; geçici bir I/O hatası hassas veriyi diskte bırakıyordu.

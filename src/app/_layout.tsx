@@ -16,6 +16,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import mobileAds from 'react-native-google-mobile-ads';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { WidgetBootstrap } from '@/components/widgets/WidgetBootstrap';
 import i18n from '@/locales/i18n';
 import { LockScreen } from '@/components/screens/LockScreen';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
@@ -535,6 +536,7 @@ export default function RootLayout() {
               </Stack>
               </ErrorBoundary>
               {session ? <NotificationsBootstrap /> : null}
+              {session ? <WidgetBootstrap /> : null}
               {showLock ? <LockScreen /> : null}
               <Toast />
             </View>
