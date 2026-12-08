@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Controller, useForm, type Resolver } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -19,6 +19,7 @@ import { useNetworkStore } from '@/stores/useNetworkStore';
 import { useToastStore } from '@/stores/useToastStore';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+import { useRouter } from '@/lib/navigation';
 
 /**
  * Ayarlar → Hesap'tan açılır. Google ile giren (şifresiz) kullanıcı hesabına şifre ekler

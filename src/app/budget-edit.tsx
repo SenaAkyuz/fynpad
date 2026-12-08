@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { Controller, useForm } from 'react-hook-form';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -28,6 +28,7 @@ import { useNetworkStore } from '@/stores/useNetworkStore';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Category, CategoryBudget, Currency } from '@/types';
+import { useRouter } from '@/lib/navigation';
 
 /** Hızlı limit önerileri (tutar alanıyla aynı setValue'yu çağırır). */
 const PRESETS = [1000, 2500, 5000, 10000];

@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, BackHandler, StyleSheet, View } from 'react-native';
@@ -22,6 +22,7 @@ import { authenticate, canUseBiometric, getBiometricKind } from '@/lib/biometric
 import { PIN_LENGTH, setPin } from '@/lib/pin';
 import { useLockStore } from '@/stores/useLockStore';
 import { useTheme } from '@/theme/useTheme';
+import { useRouter } from '@/lib/navigation';
 
 type Stage = 'welcome' | 'create' | 'confirm' | 'biometric' | 'done';
 

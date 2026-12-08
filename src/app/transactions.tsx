@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, SectionList, StyleSheet, View } from 'react-native';
@@ -26,6 +25,7 @@ import { useAppStore } from '@/stores/useAppStore';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { CategoryKind, Currency, Transaction } from '@/types';
+import { useRouter } from '@/lib/navigation';
 
 type KindFilter = 'all' | CategoryKind;
 type DateRange = 'all' | 'thisMonth' | 'thisYear' | 'last30days';

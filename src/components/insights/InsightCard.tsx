@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -9,6 +8,7 @@ import { spacing } from '@/theme/tokens';
 import { getTone, type ToneName } from '@/theme/tones';
 import { useTheme } from '@/theme/useTheme';
 import type { Insight } from '@/types';
+import { useRouter } from '@/lib/navigation';
 
 export type InsightCardProps = {
   insight: Insight;

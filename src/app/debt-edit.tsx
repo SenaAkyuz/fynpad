@@ -1,5 +1,5 @@
 import * as Crypto from 'expo-crypto';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
@@ -43,6 +43,7 @@ import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Currency } from '@/types';
 import type { Debt, DebtDirection, DebtPayment } from '@/types/debt';
+import { useRouter } from '@/lib/navigation';
 
 
 /** Borç/alacak oluştur, düzenle; ödeme geçmişi ve kısmi ödeme. `?id=` ile düzenleme. */

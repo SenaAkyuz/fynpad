@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
-import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { IconButton } from '@/components/ui/IconButton';
@@ -9,6 +8,7 @@ import { OfflineBanner } from '@/components/ui/OfflineBanner';
 import { Text } from '@/components/ui/Text';
 import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+import { useRouter } from '@/lib/navigation';
 
 export type SheetScreenProps = {
   title: string;

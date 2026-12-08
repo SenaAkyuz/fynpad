@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Platform, Pressable, ScrollView, StatusBar, StyleSheet, View } from 'react-native';
@@ -25,6 +25,7 @@ import { useIsPremium, usePremiumStore } from '@/stores/usePremiumStore';
 import { getTone, type ToneName } from '@/theme/tones';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+import { useRouter } from '@/lib/navigation';
 
 /** Hero'daki önizleme karoları: en çok fark yaratan üç araç. */
 const HIGHLIGHTS: { icon: IconName; key: string }[] = [
@@ -130,6 +131,8 @@ export default function PremiumScreen() {
     const res = await purchasePlan(plan);
     setBusy(null);
     if (res === 'purchased') {
+      // Kullanıcı geldiği araca döner (kilit kalkmıştır); ikinci kez çarpıya basmaz.
+      close();
       Alert.alert(t('premium.thanksTitle'), t('premium.thanksBody'));
     } else if (res === 'pending') {
       Alert.alert(t('premium.title'), t('premium.pending'));
@@ -143,6 +146,7 @@ export default function PremiumScreen() {
     setBusy('restore');
     const found = await restorePlans();
     setBusy(null);
+    if (found) close();
     Alert.alert(
       t('premium.restore'),
       t(

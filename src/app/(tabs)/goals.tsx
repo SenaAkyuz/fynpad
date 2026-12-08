@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router';
 
 import { AdBannerDock } from '@/components/ads/AdBanner';
 import { GoalList } from '@/components/goals/GoalList';
@@ -6,6 +5,7 @@ import { GoalsHero } from '@/components/goals/GoalsHero';
 import { SavingsInsightsSection } from '@/components/goals/SavingsInsightsSection';
 import { HeroScreen } from '@/components/ui/HeroScreen';
 import type { Goal } from '@/types';
+import { useRouter } from '@/lib/navigation';
 
 /**
  * Finansal Hedefler (tur 4, ana sayfa dili). Mürekkep hero: toplam birikim + lime yüzde halkası,

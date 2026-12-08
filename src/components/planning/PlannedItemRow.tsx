@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -12,6 +11,7 @@ import type { PlannedItem } from '@/lib/planning';
 import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Category, Locale } from '@/types';
+import { useRouter } from '@/lib/navigation';
 
 /**
  * Planlı kalemin başlığı: abonelikte servis adı, kuralda not/kategori, kartta hesap adı,

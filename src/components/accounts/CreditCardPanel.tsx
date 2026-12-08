@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -18,6 +17,7 @@ import { useTheme } from '@/theme/useTheme';
 import type { Category, Locale } from '@/types';
 import type { Account } from '@/types/account';
 import type { InstallmentPlan } from '@/types/installment';
+import { useRouter } from '@/lib/navigation';
 
 /**
  * Kart detayı ek bölümleri: son ekstre (kesim, ödenen, kalan, son ödeme), "Ödeme yap"

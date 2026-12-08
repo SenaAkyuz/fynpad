@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
@@ -10,6 +9,7 @@ import { useAppStore } from '@/stores/useAppStore';
 import { getTone, type ToneName } from '@/theme/tones';
 import { useTheme } from '@/theme/useTheme';
 import type { Insight, Locale } from '@/types';
+import { useRouter } from '@/lib/navigation';
 
 /** HeroScreen kâğıt sayfası: yatay 16 boşluk, en fazla 600 genişlik. */
 const SHEET_PADDING = 16;

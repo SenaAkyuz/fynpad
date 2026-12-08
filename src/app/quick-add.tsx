@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as Crypto from 'expo-crypto';
-import { useRouter } from 'expo-router';
 import { Children, Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -60,6 +59,7 @@ import type { CategoryKind, Currency, Locale } from '@/types';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { useRequirePremium } from '@/components/premium/PremiumGate';
+import { useRouter } from '@/lib/navigation';
 
 /** Başarılı kayıttan sonra kısa onay ekranı süresi (ms). */
 const SUCCESS_HOLD_MS = 900;
@@ -567,8 +567,7 @@ export default function QuickAddScreen() {
               onTransferPress={
                 activeAccounts.length >= 2
                   ? () => {
-                      router.dismiss();
-                      router.push('/transfer-edit');
+                      router.switchTo('/transfer-edit');
                     }
                   : undefined
               }
@@ -642,9 +641,7 @@ export default function QuickAddScreen() {
                   onAddPress={() => setShowCategoryModal(true)}
                   onSubscriptionPress={() => {
                     // "Abonelikler" kategorisi → Quick Add'i kapat, subscription-edit'i aç.
-                    // İki modal arası geçiş: router.replace modal→modal'da tutarsız → dismiss + push.
-                    router.dismiss();
-                    router.push('/subscription-edit');
+                    router.switchTo('/subscription-edit');
                   }}
                 />
               )}

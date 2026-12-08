@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Platform } from 'react-native';
@@ -7,6 +6,7 @@ import { authenticate, canUseBiometric, getBiometricKind } from '@/lib/biometric
 import { clearLocalSecurityForUser } from '@/lib/lockSecurity';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useLockStore } from '@/stores/useLockStore';
+import { useRouter } from '@/lib/navigation';
 
 /**
  * Ayarlar → güvenlik mantığı (hero "Kilit" karosu ve Güvenlik bölümü aynı akışı paylaşır).

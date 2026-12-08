@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -28,6 +27,7 @@ import { useTheme } from '@/theme/useTheme';
 import type { Currency, Locale } from '@/types';
 import { PremiumLockedPanel, useRequirePremium } from '@/components/premium/PremiumGate';
 import { useEntitlement } from '@/lib/entitlements';
+import { useRouter } from '@/lib/navigation';
 
 const MONTHS = 6;
 

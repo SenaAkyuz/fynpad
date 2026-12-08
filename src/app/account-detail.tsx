@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { Fragment, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -31,6 +31,7 @@ import { useTheme } from '@/theme/useTheme';
 import type { Locale } from '@/types';
 import type { Account, Transfer } from '@/types/account';
 import type { Debt, DebtPayment } from '@/types/debt';
+import { useRouter } from '@/lib/navigation';
 
 /**
  * Hesap detayı: güncel bakiye (kartta borç / kullanılabilir limit ayrı) + hesap geçmişi.

@@ -1,5 +1,5 @@
 import * as Crypto from 'expo-crypto';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
@@ -29,6 +29,7 @@ import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Currency } from '@/types';
 import { ACCOUNT_TYPES, type Account, type AccountType } from '@/types/account';
+import { useRouter } from '@/lib/navigation';
 
 
 export default function AccountEditScreen() {

@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
@@ -10,6 +9,7 @@ import { Text } from '@/components/ui/Text';
 import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Category, Locale, Transaction } from '@/types';
+import { useRouter } from '@/lib/navigation';
 
 export type RecentTransactionsListProps = {
   items: Transaction[];

@@ -8,7 +8,7 @@ import '@/lib/logbox';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { useFonts } from 'expo-font';
 import * as Notifications from 'expo-notifications';
-import { Stack, useRouter, useSegments } from 'expo-router';
+import { Stack, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
@@ -58,6 +58,7 @@ import { ThemeProvider } from '@/theme/ThemeProvider';
 import { darkColors, lightColors } from '@/theme/tokens';
 import { useEntitlement } from '@/lib/entitlements';
 import { usePremiumStore } from '@/stores/usePremiumStore';
+import { useRouter } from '@/lib/navigation';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -105,17 +106,17 @@ function NotificationsBootstrap() {
         return;
       }
       if (type === 'subscription_renewal') {
-        router.push('/subscriptions');
+        router.navigate('/subscriptions');
       } else if (type === 'planning_payment') {
-        router.push('/planning');
+        router.navigate('/planning');
       } else if (type === 'planning_summary') {
-        router.push(data?.period === 'month' ? '/summary?period=month' : '/summary?period=week');
+        router.navigate(data?.period === 'month' ? '/summary?period=month' : '/summary?period=week');
       } else if (type === 'daily_reminder') {
         // Hatırlatmanın amacı işlem ekletmek → doğrudan hızlı ekleme ekranı.
-        router.push('/quick-add');
+        router.navigate('/quick-add');
       } else {
         // data.type taşımayan ESKİ zamanlanmış bildirimler (sürüm öncesi) → güvenli varsayılan.
-        router.push('/(tabs)/dashboard');
+        router.navigate('/(tabs)/dashboard');
       }
     });
     return () => sub.remove();

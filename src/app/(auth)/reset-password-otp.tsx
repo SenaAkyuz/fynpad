@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -18,6 +18,7 @@ import { useResendCooldown } from '@/hooks/useResendCooldown';
 import { sendPasswordResetEmail, verifyPasswordResetOtp } from '@/lib/auth';
 import { resetPasswordOtpSchema, type ResetPasswordOtpForm } from '@/lib/validation';
 import { useNetworkStore } from '@/stores/useNetworkStore';
+import { useRouter } from '@/lib/navigation';
 
 export default function ResetPasswordOtpScreen() {
   const { t } = useTranslation();

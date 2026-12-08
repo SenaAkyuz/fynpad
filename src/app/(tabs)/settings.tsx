@@ -1,5 +1,4 @@
 import Constants from 'expo-constants';
-import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
@@ -32,6 +31,7 @@ import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Currency } from '@/types';
 import { useIsPremium } from '@/stores/usePremiumStore';
+import { useRouter } from '@/lib/navigation';
 
 type PickerKind = 'language' | 'currency' | 'theme' | null;
 

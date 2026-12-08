@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { OtherCurrencyPicker, currencyChoices } from '@/components/forms/OtherCurrencyPicker';
 import { PlatformDatePicker } from '@/components/ui/PlatformDatePicker';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -36,6 +36,7 @@ import { useNetworkStore } from '@/stores/useNetworkStore';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Currency, Goal, Locale } from '@/types';
+import { useRouter } from '@/lib/navigation';
 
 
 export default function GoalEditScreen() {

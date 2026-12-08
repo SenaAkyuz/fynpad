@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
@@ -44,6 +43,7 @@ import { usePeriodStore } from '@/stores/usePeriodStore';
 import { darkColors, radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { BudgetStatus, Currency } from '@/types';
+import { useRouter } from '@/lib/navigation';
 
 /**
  * Detaylı Analitik (Part 8, brief 4.5). Takvim-bazlı dönem seçici (Gün/Ay/Yıl/Özel) tüm metrikleri günceller.

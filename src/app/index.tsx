@@ -1,4 +1,4 @@
-import { Redirect, useRouter } from 'expo-router';
+import { Redirect } from 'expo-router';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -28,6 +28,7 @@ import { useAuthStore } from '@/stores/useAuthStore';
 import { radii } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { useScreenStatusBar } from '@/hooks/useScreenStatusBar';
+import { useRouter } from '@/lib/navigation';
 
 /** Mockup genişliği (390 − 2×24): büyük rakam ve sparkline bu genişliğe göre ölçeklenir. */
 const DESIGN_WIDTH = 342;

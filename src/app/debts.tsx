@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -23,6 +22,7 @@ import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Locale } from '@/types';
 import type { Debt, DebtDirection } from '@/types/debt';
+import { useRouter } from '@/lib/navigation';
 
 /**
  * Borç ve alacak: yöne göre (alacaklarım / borçlarım) açık kayıtlar, para birimi başına kalan

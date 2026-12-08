@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router';
 import { Fragment, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -24,6 +23,7 @@ import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Locale, Transaction } from '@/types';
 import { PremiumGate } from '@/components/premium/PremiumGate';
+import { useRouter } from '@/lib/navigation';
 
 type DayMarks = { planned: boolean; income: boolean; actual: boolean };
 

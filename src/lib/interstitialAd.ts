@@ -1,15 +1,35 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { AdEventType, InterstitialAd } from 'react-native-google-mobile-ads';
 
 import { adAllowed } from '@/lib/adPolicy';
+import { msSinceLastNavigation } from '@/lib/navigation';
 
 import {
   AD_UNIT_IDS,
   INTERSTITIAL_MIN_INTERVAL_MS,
   INTERSTITIAL_TRANSACTION_THRESHOLD,
 } from './ads';
-import { createFullScreenAdController, getLastFullScreenAdClosedAt } from './fullScreenAd';
+import {
+  createFullScreenAdController,
+  getLastFullScreenAdClosedAt,
+  isFullScreenAdActive,
+} from './fullScreenAd';
+
+/**
+ * Sayfa kapandıktan sonra reklamdan önce beklenen süre: kapanış animasyonu biter, kullanıcı
+ * sonucu görür. Bu sırada yeni bir ekran açtıysa (yeni bir göreve başladıysa) reklam gösterilmez.
+ */
+export const INTERSTITIAL_SETTLE_MS = 1200;
+
+/** Saf karar: bekleme sonrası reklam hâlâ uygun mu? */
+export function canShowAfterSettle(p: {
+  appActive: boolean;
+  otherAdActive: boolean;
+  msSinceNavigation: number;
+}): boolean {
+  return p.appActive && !p.otherAdActive && p.msSinceNavigation >= INTERSTITIAL_SETTLE_MS;
+}
 
 const COUNT_KEY = 'interstitial_tx_count';
 const LAST_SHOWN_KEY = 'interstitial_last_shown';
@@ -61,7 +81,17 @@ export async function maybeShowInterstitial(): Promise<void> {
     now - lastShown >= INTERSTITIAL_MIN_INTERVAL_MS &&
     now - getLastFullScreenAdClosedAt() >= INTERSTITIAL_MIN_INTERVAL_MS;
 
-  if (thresholdMet && intervalMet && controller.show()) {
+  let shown = false;
+  if (thresholdMet && intervalMet && controller.isReady()) {
+    await new Promise((r) => setTimeout(r, INTERSTITIAL_SETTLE_MS));
+    shown =
+      canShowAfterSettle({
+        appActive: AppState.currentState === 'active',
+        otherAdActive: isFullScreenAdActive(),
+        msSinceNavigation: msSinceLastNavigation(),
+      }) && controller.show();
+  }
+  if (shown) {
     await AsyncStorage.setItem(COUNT_KEY, '0');
     await AsyncStorage.setItem(LAST_SHOWN_KEY, String(Date.now()));
     // Not: yeniden yükleme controller'ın CLOSED işleyicisinde yapılır.

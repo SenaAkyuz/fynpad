@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text as RNText, View } from 'react-native';
@@ -10,6 +9,7 @@ import { TextInput } from '@/components/ui/TextInput';
 import { useProfile, useUpdateProfile } from '@/hooks/useProfile';
 import { useNetworkStore } from '@/stores/useNetworkStore';
 import { useTheme } from '@/theme/useTheme';
+import { useRouter } from '@/lib/navigation';
 
 /**
  * Profil düzenleme modal'ı. full_name editable (dashboard greeting + ProfileCard kullanır).

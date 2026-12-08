@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -27,6 +26,7 @@ import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Locale } from '@/types';
 import type { Account } from '@/types/account';
+import { useRouter } from '@/lib/navigation';
 
 /**
  * Hesaplar: para birimi başına özet (varlık / kart borcu / net) + hesap listesi.

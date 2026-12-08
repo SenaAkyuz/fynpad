@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
-import { useRouter } from 'expo-router';
 
 import { IconButton } from '@/components/ui/IconButton';
 import { Text } from '@/components/ui/Text';
 import { spacing } from '@/theme/tokens';
+import { useRouter } from '@/lib/navigation';
 
 export type ScreenHeaderProps = {
   title: string;

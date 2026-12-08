@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -31,6 +30,7 @@ import { useNetworkStore } from '@/stores/useNetworkStore';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Category, Currency, Locale, RecurringRule } from '@/types';
+import { useRouter } from '@/lib/navigation';
 
 export type RecurringRuleEditModalProps = {
   /** Düzenlenecek kural — yalnızca düzenleme açıkken mount edilir (rule daima dolu). */
@@ -86,7 +86,8 @@ export function RecurringRuleEditModal({ rule, categories, locale, onClose }: Re
   // Bu modal yalnızca temel kural alanlarını düzenler + abonelik editor'üne yönlendirir.
   const openSubscriptionEditor = (params: { id: string } | { fromRecurringId: string }) => {
     onClose();
-    router.push({ pathname: '/subscription-edit', params });
+    // RN Modal kapanırken itilen yerel modal iOS'ta yutulabiliyor: kapanış animasyonundan sonra aç.
+    setTimeout(() => router.push({ pathname: '/subscription-edit', params }), 350);
   };
 
   const onSave = () => {

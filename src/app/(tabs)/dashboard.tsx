@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -32,6 +31,7 @@ import { usePeriodStore } from '@/stores/usePeriodStore';
 import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Currency } from '@/types';
+import { useRouter } from '@/lib/navigation';
 
 export default function DashboardScreen() {
   const { t } = useTranslation();

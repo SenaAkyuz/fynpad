@@ -1,5 +1,4 @@
 import * as Crypto from 'expo-crypto';
-import { useRouter } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, FlatList, Pressable, StyleSheet, View } from 'react-native';
@@ -52,6 +51,7 @@ import { useTheme } from '@/theme/useTheme';
 import type { Category } from '@/types';
 import type { Account } from '@/types/account';
 import { PremiumGate } from '@/components/premium/PremiumGate';
+import { useRouter } from '@/lib/navigation';
 
 type Loaded = { name: string; source: ImportSource; table: Table; headerRow: number };
 type ReviewRow = ImportRow & { hash: string; status: DuplicateStatus; categoryId: string };
@@ -75,7 +75,7 @@ const FILE_TYPES = [
 export default function ImportScreenRoute() {
   const { t } = useTranslation();
   return (
-    <PremiumGate feature="import.files" title={t('import.title')}>
+    <PremiumGate feature="import.files" title={t('import.title')} sheet>
       <ImportScreen />
     </PremiumGate>
   );

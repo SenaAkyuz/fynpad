@@ -1,5 +1,5 @@
 import { PlatformDatePicker } from '@/components/ui/PlatformDatePicker';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
@@ -160,6 +160,7 @@ export default function ExportScreen() {
     setExporting(true);
     const result = await showRewardedAd();
     if (result === 'dismissed') {
+      busyRef.current = false;
       setExporting(false);
       setError(t('errors.export.rewardedIncomplete'));
       return;
@@ -170,19 +171,30 @@ export default function ExportScreen() {
     await runExport();
   };
 
+  // Tek akış: çift dokunuş / ikinci uyarı ikinci bir reklam + paylaşım sayfası açmasın.
+  const busyRef = useRef(false);
+
   const onSubmit = () => {
+    if (busyRef.current) return;
     setError('');
     if (invalidRange) {
       setError(t('errors.export.invalidDateRange'));
       return;
     }
     if (adsAllowed && !isExportUnlocked() && isRewardedReady()) {
-      Alert.alert(t('export.rewardedTitle'), t('export.rewardedBody'), [
-        { text: t('common.cancel'), style: 'cancel' },
-        { text: t('export.rewardedWatch'), onPress: () => void watchThenExport() },
-      ]);
+      busyRef.current = true;
+      Alert.alert(
+        t('export.rewardedTitle'),
+        t('export.rewardedBody'),
+        [
+          { text: t('common.cancel'), style: 'cancel', onPress: () => (busyRef.current = false) },
+          { text: t('export.rewardedWatch'), onPress: () => void watchThenExport() },
+        ],
+        { cancelable: true, onDismiss: () => (busyRef.current = false) }
+      );
       return;
     }
+    busyRef.current = true;
     void runExport();
   };
 
@@ -214,6 +226,7 @@ export default function ExportScreen() {
       }
     } finally {
       setExporting(false);
+      busyRef.current = false;
     }
   };
 

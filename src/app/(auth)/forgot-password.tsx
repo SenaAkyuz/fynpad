@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -11,6 +10,7 @@ import { Text } from '@/components/ui/Text';
 import { sendPasswordResetEmail } from '@/lib/auth';
 import { forgotPasswordSchema, type ForgotPasswordForm } from '@/lib/validation';
 import { useNetworkStore } from '@/stores/useNetworkStore';
+import { useRouter } from '@/lib/navigation';
 
 export default function ForgotPasswordScreen() {
   const { t } = useTranslation();

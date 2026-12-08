@@ -1,5 +1,5 @@
 import * as Crypto from 'expo-crypto';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { Children, Fragment, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, StyleSheet, View } from 'react-native';
@@ -29,6 +29,7 @@ import { useNetworkStore } from '@/stores/useNetworkStore';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Account, Transfer } from '@/types/account';
+import { useRouter } from '@/lib/navigation';
 
 /**
  * Transfer oluştur / düzenle / sil. `?id=` ile düzenleme. Kart ödemesi için
@@ -77,8 +78,7 @@ export default function TransferEditScreen() {
           variant="secondary"
           icon="plus"
           onPress={() => {
-            router.back();
-            router.push('/account-edit');
+            router.switchTo('/account-edit');
           }}
         />
       </SheetScreen>
