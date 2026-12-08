@@ -395,7 +395,16 @@
     "dailyMorningTitle": "MoneyPad",
     "dailyMorningBody": "Don't forget to log your expenses.",
     "dailyEveningTitle": "MoneyPad",
-    "dailyEveningBody": "Did you track today's activity?"
+    "dailyEveningBody": "Did you track today's activity?",
+    "planningChannel": "Payment and summary reminders",
+    "paymentTitle": "Payment due tomorrow: {{name}}",
+    "paymentBody": "Check your upcoming payment.",
+    "paymentBodyAmount": "Amount: {{amount}}",
+    "cardDueTitle": "Card payment due tomorrow: {{name}}",
+    "weeklySummaryTitle": "Your weekly summary is ready",
+    "weeklySummaryBody": "Take a look at last week's income and expenses.",
+    "monthlySummaryTitle": "Your monthly summary is ready",
+    "monthlySummaryBody": "Take a look at last month's income and expenses."
   },
   "reminders": {
     "title": "Reminders",
@@ -404,7 +413,14 @@
     "toggleHint": "You can turn these off here anytime.",
     "enabledToast": "Notifications enabled.",
     "permissionDenied": "Notification permission denied. You can enable it in your device settings.",
-    "saveFailed": "Preference could not be saved. Please try again."
+    "saveFailed": "Preference could not be saved. Please try again.",
+    "planningTitle": "Payments and summaries",
+    "payments": "Upcoming payments",
+    "paymentsHint": "1 day before recurring expenses",
+    "cardDue": "Card payment due",
+    "cardDueHint": "1 day before a credit card's due date",
+    "summaries": "Weekly and monthly summary",
+    "summariesHint": "Monday and the 1st of the month, in the morning"
   },
   "analytics": {
     "title": "Analytics",
@@ -1093,7 +1109,8 @@
     "recurring": "Recurring",
     "estimatedDebt": "Current balance owed",
     "openCalendar": "Financial calendar",
-    "more": "More"
+    "more": "More",
+    "openSummary": "Weekly and monthly summary"
   },
   "calendar": {
     "title": "Financial calendar",
@@ -1104,5 +1121,26 @@
     "legendPlanned": "Planned payment",
     "legendIncome": "Planned income",
     "emptyDay": "Nothing on this day."
+  },
+  "summary": {
+    "title": "Summary",
+    "subtitle": "Income, expenses and highlights",
+    "weekly": "Weekly",
+    "monthly": "Monthly",
+    "previous": "Previous period",
+    "next": "Next period",
+    "net": "Net",
+    "income": "Income",
+    "expense": "Expenses",
+    "change": "{{percent}}% vs previous period",
+    "noComparison": "No comparison",
+    "topCategories": "Top spending categories",
+    "otherCategory": "Other",
+    "share": "{{percent}}% of expenses",
+    "byAccount": "By account",
+    "transfersNote_one": "{{count}} transfer in this period; not counted as income or expense.",
+    "transfersNote_other": "{{count}} transfers in this period; not counted as income or expense.",
+    "transfersExcluded": "Transfers are not counted as income or expense.",
+    "empty": "No transactions in this period."
   }
 }

@@ -395,7 +395,16 @@
     "dailyMorningTitle": "MoneyPad",
     "dailyMorningBody": "Harcamalarını eklemeyi unutma.",
     "dailyEveningTitle": "MoneyPad",
-    "dailyEveningBody": "Bugünkü hareketlerini kaydettin mi?"
+    "dailyEveningBody": "Bugünkü hareketlerini kaydettin mi?",
+    "planningChannel": "Ödeme ve özet hatırlatmaları",
+    "paymentTitle": "Yarın ödeme: {{name}}",
+    "paymentBody": "Yaklaşan ödemeni kontrol et.",
+    "paymentBodyAmount": "Tutar: {{amount}}",
+    "cardDueTitle": "Yarın kart son ödeme günü: {{name}}",
+    "weeklySummaryTitle": "Haftalık özetin hazır",
+    "weeklySummaryBody": "Geçen haftaki gelir ve giderlerine göz at.",
+    "monthlySummaryTitle": "Aylık özetin hazır",
+    "monthlySummaryBody": "Geçen ayın gelir ve giderlerine göz at."
   },
   "reminders": {
     "title": "Hatırlatmalar",
@@ -404,7 +413,14 @@
     "toggleHint": "İstediğin zaman buradan kapatabilirsin.",
     "enabledToast": "Bildirimler açıldı.",
     "permissionDenied": "Bildirim izni verilmedi. Cihaz ayarlarından açabilirsin.",
-    "saveFailed": "Tercih kaydedilemedi. Lütfen tekrar dene."
+    "saveFailed": "Tercih kaydedilemedi. Lütfen tekrar dene.",
+    "planningTitle": "Ödemeler ve özetler",
+    "payments": "Yaklaşan ödemeler",
+    "paymentsHint": "Tekrarlayan giderlerden 1 gün önce",
+    "cardDue": "Kart son ödeme günü",
+    "cardDueHint": "Kredi kartı son ödeme gününden 1 gün önce",
+    "summaries": "Haftalık ve aylık özet",
+    "summariesHint": "Pazartesi ve ayın ilk günü sabah"
   },
   "analytics": {
     "title": "Analiz",
@@ -1093,7 +1109,8 @@
     "recurring": "Tekrarlayan",
     "estimatedDebt": "Güncel borç",
     "openCalendar": "Finansal takvim",
-    "more": "Daha fazla"
+    "more": "Daha fazla",
+    "openSummary": "Haftalık ve aylık özet"
   },
   "calendar": {
     "title": "Finansal takvim",
@@ -1104,5 +1121,26 @@
     "legendPlanned": "Planlı ödeme",
     "legendIncome": "Planlı gelir",
     "emptyDay": "Bu gün için kayıt yok."
+  },
+  "summary": {
+    "title": "Özet",
+    "subtitle": "Gelir, gider ve öne çıkanlar",
+    "weekly": "Haftalık",
+    "monthly": "Aylık",
+    "previous": "Önceki dönem",
+    "next": "Sonraki dönem",
+    "net": "Net",
+    "income": "Gelir",
+    "expense": "Gider",
+    "change": "Önceki döneme göre %{{percent}}",
+    "noComparison": "Karşılaştırma yok",
+    "topCategories": "En çok harcanan kategoriler",
+    "otherCategory": "Diğer",
+    "share": "Giderlerin %{{percent}}'i",
+    "byAccount": "Hesaplara göre",
+    "transfersNote_one": "Bu dönemde {{count}} transfer var; gelir ve gidere dahil değildir.",
+    "transfersNote_other": "Bu dönemde {{count}} transfer var; gelir ve gidere dahil değildir.",
+    "transfersExcluded": "Transferler gelir ve gidere dahil değildir.",
+    "empty": "Bu dönemde işlem yok."
   }
 }

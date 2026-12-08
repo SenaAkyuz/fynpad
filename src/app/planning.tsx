@@ -181,6 +181,12 @@ export default function PlanningScreen() {
               label={t('planning.openCalendar')}
               onPress={() => router.push('/calendar')}
             />
+            <NavRow
+              icon="bar-chart"
+              tone="sky"
+              label={t('planning.openSummary')}
+              onPress={() => router.push('/summary')}
+            />
           </ListGroup>
         </View>
       </ScrollView>

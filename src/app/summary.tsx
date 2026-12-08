@@ -1,0 +1,342 @@
+import { useLocalSearchParams } from 'expo-router';
+import { useMemo, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { ScrollView, StyleSheet, View } from 'react-native';
+
+import { accountIcon, accountName, accountTone } from '@/components/accounts/accountMeta';
+import { AmountText } from '@/components/ui/AmountText';
+import { CategoryIcon } from '@/components/ui/CategoryIcon';
+import { Chip } from '@/components/ui/Chip';
+import { IconButton } from '@/components/ui/IconButton';
+import { ListGroup } from '@/components/ui/ListGroup';
+import { Screen } from '@/components/ui/Screen';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { Text } from '@/components/ui/Text';
+import { useCategories } from '@/hooks/useCategories';
+import { usePlanningData, useReportingCurrency } from '@/hooks/usePlanning';
+import { formatAbsoluteDate, formatCurrency, formatMonthYear } from '@/lib/format';
+import { fromCents } from '@/lib/money';
+import {
+  percentChange,
+  summarize,
+  summaryRange,
+  type CurrencySummary,
+  type SummaryPeriod,
+} from '@/lib/planning';
+import { useAppStore } from '@/stores/useAppStore';
+import { radii, spacing } from '@/theme/tokens';
+import { useTheme } from '@/theme/useTheme';
+import type { Account } from '@/types/account';
+import type { Currency, Locale } from '@/types';
+
+const TOP_CATEGORIES = 5;
+
+/**
+ * Haftalık / aylık finansal özet. Para birimi başına ayrı (asla toplanmaz); transferler
+ * gelir/gider değildir, yalnızca sayısı bilgi olarak gösterilir. Önceki döneme göre değişim.
+ */
+export default function SummaryScreen() {
+  const params = useLocalSearchParams<{ period?: string }>();
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const locale = useAppStore((s) => s.locale);
+  const reporting = useReportingCurrency();
+  const { transactions, transfers, accounts } = usePlanningData();
+  const { data: categories = [] } = useCategories();
+
+  const [period, setPeriod] = useState<SummaryPeriod>(params.period === 'month' ? 'month' : 'week');
+  // Bildirimden gelince tamamlanmış (önceki) dönem gösterilir; elle açılınca içinde bulunulan.
+  const [offset, setOffset] = useState(params.period ? -1 : 0);
+  const [picked, setPicked] = useState<Currency | null>(null);
+
+  const range = useMemo(() => summaryRange(period, offset), [period, offset]);
+  const prevRange = useMemo(() => summaryRange(period, offset - 1), [period, offset]);
+  const current = useMemo(
+    () => summarize({ transactions, transfers, accounts, ...range }),
+    [transactions, transfers, accounts, range]
+  );
+  const previous = useMemo(
+    () => summarize({ transactions, accounts, ...prevRange }),
+    [transactions, accounts, prevRange]
+  );
+
+  const currencies = current.map((s) => s.currency);
+  const currency =
+    picked && currencies.includes(picked)
+      ? picked
+      : currencies.includes(reporting)
+        ? reporting
+        : (currencies[0] ?? reporting);
+  const summary = current.find((s) => s.currency === currency) ?? null;
+  const prev = previous.find((s) => s.currency === currency) ?? null;
+
+  const rangeLabel =
+    period === 'month'
+      ? formatMonthYear(range.from.slice(0, 7), locale)
+      : `${formatAbsoluteDate(range.from, locale)} – ${formatAbsoluteDate(range.to, locale)}`;
+
+  return (
+    <Screen edges={['top']}>
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        <ScreenHeader title={t('summary.title')} subtitle={t('summary.subtitle')} />
+
+        <View style={styles.content}>
+          <SegmentedControl
+            options={[
+              { value: 'week', label: t('summary.weekly') },
+              { value: 'month', label: t('summary.monthly') },
+            ]}
+            value={period}
+            onChange={(v) => {
+              setPeriod(v as SummaryPeriod);
+              setOffset(0);
+            }}
+          />
+
+          <View style={styles.periodRow}>
+            <IconButton
+              icon="chevron-left"
+              size={36}
+              accessibilityLabel={t('summary.previous')}
+              onPress={() => setOffset((o) => o - 1)}
+            />
+            <Text variant="labelMd" accessibilityRole="header" style={styles.periodLabel}>
+              {rangeLabel}
+            </Text>
+            <IconButton
+              icon="chevron-right"
+              size={36}
+              disabled={offset >= 0}
+              accessibilityLabel={t('summary.next')}
+              onPress={() => setOffset((o) => Math.min(0, o + 1))}
+            />
+          </View>
+
+          {currencies.length > 1 ? (
+            <View style={styles.chips} accessibilityRole="radiogroup">
+              {currencies.map((c) => (
+                <Chip
+                  key={c}
+                  tone="filled"
+                  label={c}
+                  selected={c === currency}
+                  onPress={() => setPicked(c)}
+                />
+              ))}
+            </View>
+          ) : null}
+
+          {summary ? (
+            <>
+              <View style={[styles.hero, { backgroundColor: colors.hero }]}>
+                <Text variant="labelMd" style={{ color: colors.onHeroVariant }}>
+                  {t('summary.net')}
+                </Text>
+                <AmountText
+                  amount={fromCents(summary.netCents)}
+                  signed
+                  currency={currency}
+                  locale={locale}
+                  size={40}
+                  color={colors.onHero}
+                  dimColor={colors.onHeroVariant}
+                />
+                <View style={styles.heroRow}>
+                  <HeroStat
+                    label={t('summary.income')}
+                    cents={summary.incomeCents}
+                    change={prev ? percentChange(summary.incomeCents, prev.incomeCents) : null}
+                    currency={currency}
+                    locale={locale}
+                  />
+                  <HeroStat
+                    label={t('summary.expense')}
+                    cents={summary.expenseCents}
+                    change={prev ? percentChange(summary.expenseCents, prev.expenseCents) : null}
+                    currency={currency}
+                    locale={locale}
+                  />
+                </View>
+              </View>
+
+              {summary.topCategories.length > 0 ? (
+                <ListGroup
+                  title={t('summary.topCategories')}
+                  titleVariant="small"
+                  inset={spacing.lg + 40 + spacing.md}
+                >
+                  {summary.topCategories.slice(0, TOP_CATEGORIES).map((c) => {
+                    const cat = categories.find((x) => x.id === c.categoryId);
+                    const share = summary.expenseCents
+                      ? Math.round((c.cents / summary.expenseCents) * 100)
+                      : 0;
+                    return (
+                      <Row
+                        key={c.categoryId}
+                        icon={<CategoryIcon icon={cat?.icon} color={cat?.color} size={40} />}
+                        title={cat ? t(cat.name) : t('summary.otherCategory')}
+                        subtitle={t('summary.share', { percent: share })}
+                        value={formatCurrency(fromCents(c.cents), currency, locale)}
+                      />
+                    );
+                  })}
+                </ListGroup>
+              ) : null}
+
+              <AccountsBlock
+                summary={summary}
+                accounts={accounts}
+                currency={currency}
+                locale={locale}
+              />
+
+              <Text variant="labelSm" color="onSurfaceVariant" style={styles.footnote}>
+                {summary.transferCount > 0
+                  ? t('summary.transfersNote', { count: summary.transferCount })
+                  : t('summary.transfersExcluded')}
+              </Text>
+            </>
+          ) : (
+            <View style={[styles.empty, { backgroundColor: colors.surfaceContainerLowest }]}>
+              <CategoryIcon icon="bar-chart" tone="sky" size={48} />
+              <Text variant="bodyMd" color="onSurfaceVariant" style={styles.centered}>
+                {t('summary.empty')}
+              </Text>
+            </View>
+          )}
+        </View>
+      </ScrollView>
+    </Screen>
+  );
+}
+
+function AccountsBlock({
+  summary: s,
+  accounts,
+  currency: c,
+  locale: l,
+}: {
+  summary: CurrencySummary;
+  accounts: readonly Account[];
+  currency: Currency;
+  locale: Locale;
+}) {
+  const { t } = useTranslation();
+  const rows = s.byAccount
+    .map((f) => ({ flow: f, account: accounts.find((a) => a.id === f.accountId) }))
+    .filter((r) => r.account);
+  if (rows.length < 2) return null;
+  return (
+    <ListGroup
+      title={t('summary.byAccount')}
+      titleVariant="small"
+      inset={spacing.lg + 40 + spacing.md}
+    >
+      {rows.map(({ flow, account }) => (
+        <Row
+          key={flow.accountId}
+          icon={
+            <CategoryIcon icon={accountIcon(account!)} tone={accountTone(account!)} size={40} />
+          }
+          title={accountName(account!, t)}
+          subtitle={`${t('summary.income')} ${formatCurrency(fromCents(flow.incomeCents), c, l)}`}
+          value={`−${formatCurrency(fromCents(flow.expenseCents), c, l)}`}
+        />
+      ))}
+    </ListGroup>
+  );
+}
+
+function HeroStat({
+  label,
+  cents,
+  change,
+  currency,
+  locale,
+}: {
+  label: string;
+  cents: number;
+  change: number | null;
+  currency: Currency;
+  locale: Locale;
+}) {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  return (
+    <View style={styles.heroStat}>
+      <Text variant="labelSm" style={{ color: colors.onHeroVariant }}>
+        {label}
+      </Text>
+      <Text variant="labelMd" style={[styles.heroValue, { color: colors.onHero }]}>
+        {formatCurrency(fromCents(cents), currency, locale)}
+      </Text>
+      <Text variant="labelSm" style={{ color: colors.onHeroVariant }}>
+        {change === null
+          ? t('summary.noComparison')
+          : t('summary.change', { percent: `${change > 0 ? '+' : ''}${change}` })}
+      </Text>
+    </View>
+  );
+}
+
+function Row({
+  icon,
+  title,
+  subtitle,
+  value,
+}: {
+  icon: ReactNode;
+  title: string;
+  subtitle: string;
+  value: string;
+}) {
+  return (
+    <View style={styles.row} accessible accessibilityLabel={`${title}, ${value}, ${subtitle}`}>
+      {icon}
+      <View style={styles.rowText}>
+        <Text variant="labelMd" numberOfLines={1} style={styles.rowTitle}>
+          {title}
+        </Text>
+        <Text variant="labelSm" color="onSurfaceVariant" numberOfLines={1}>
+          {subtitle}
+        </Text>
+      </View>
+      <Text variant="labelMd" style={styles.rowValue}>
+        {value}
+      </Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  scroll: { paddingBottom: spacing['2xl'] },
+  content: { paddingHorizontal: spacing.lg, paddingTop: 2, gap: spacing.lg },
+  periodRow: { flexDirection: 'row', alignItems: 'center', marginTop: -spacing.sm },
+  periodLabel: { flex: 1, textAlign: 'center', fontSize: 15 },
+  chips: { flexDirection: 'row', gap: spacing.sm },
+  hero: { borderRadius: radii.xl, padding: 20, gap: 4 },
+  heroRow: { flexDirection: 'row', gap: spacing.lg, marginTop: 12 },
+  heroStat: { flex: 1, gap: 2 },
+  heroValue: { fontSize: 16, fontVariant: ['tabular-nums'] },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: 12,
+    minHeight: 64,
+  },
+  rowText: { flex: 1, gap: 2 },
+  rowTitle: { fontSize: 15 },
+  rowValue: { fontVariant: ['tabular-nums'] },
+  footnote: { paddingHorizontal: 4, marginTop: -spacing.sm },
+  empty: {
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 28,
+    paddingHorizontal: 20,
+    borderRadius: radii.xl - 4,
+  },
+  centered: { textAlign: 'center' },
+});
