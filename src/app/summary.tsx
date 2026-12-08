@@ -60,7 +60,10 @@ function SummaryScreen() {
   const [period, setPeriod] = useState<SummaryPeriod>(params.period === 'month' ? 'month' : 'week');
   // Bildirimden gelince tamamlanmış (önceki) dönem gösterilir; elle açılınca içinde bulunulan.
   const [offset, setOffset] = useState(params.period ? -1 : 0);
-  const [picked, setPicked] = useState<Currency | null>(null);
+  // Ana sayfa, analiz ve aboneliklerle ortak görünüm para birimi: bir ekranda seçilen diğerlerinde de geçerli.
+  const viewCurrency = useAppStore((s) => s.viewCurrency);
+  const setPicked = useAppStore((s) => s.setViewCurrency);
+  const picked = viewCurrency && viewCurrency !== 'ALL' ? viewCurrency : null;
 
   const range = useMemo(() => summaryRange(period, offset), [period, offset]);
   const prevRange = useMemo(() => summaryRange(period, offset - 1), [period, offset]);

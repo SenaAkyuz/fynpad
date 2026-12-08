@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/ui/Text';
 import { fromISODate, toISODate } from '@/lib/format';
+import { SCRIM } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 export type PlatformDatePickerProps = {
@@ -139,7 +140,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, justifyContent: 'flex-end' },
   backdrop: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0,0,0,0.35)',
+    backgroundColor: SCRIM,
   },
   sheet: {
     borderTopLeftRadius: 28,

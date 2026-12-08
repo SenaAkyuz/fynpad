@@ -33,7 +33,7 @@ import { maybeShowInterstitial } from '@/lib/interstitialAd';
 import { goalSchema, type GoalForm } from '@/lib/validation';
 import { useAppStore } from '@/stores/useAppStore';
 import { useNetworkStore } from '@/stores/useNetworkStore';
-import { radii, spacing } from '@/theme/tokens';
+import { SCRIM, radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Goal, Locale } from '@/types';
 import { useRouter } from '@/lib/navigation';
@@ -615,7 +615,7 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.45 },
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: SCRIM,
     justifyContent: 'center',
     paddingHorizontal: spacing.xl,
   },

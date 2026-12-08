@@ -37,9 +37,10 @@ export function SegmentedControl({
   tone = 'default',
   surface = 'paper',
 }: SegmentedControlProps) {
-  const { colors } = useTheme();
+  const { colors, resolved } = useTheme();
   const hero = tone === 'hero';
-  const ink = tone === 'ink';
+  // 'ink' koyu temada beyaz hapa dönüşüyordu; orada da lime kullanılır.
+  const ink = tone === 'ink' && resolved !== 'dark';
   const reduceMotion = useReducedMotion();
   const [trackWidth, setTrackWidth] = useState(0);
 

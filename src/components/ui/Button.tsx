@@ -37,11 +37,13 @@ export function Button({
   disabled,
   ...rest
 }: ButtonProps) {
-  const { colors } = useTheme();
+  const { colors, resolved } = useTheme();
   const isDisabled = disabled || loading;
+  // Koyu temada birincil buton beyaz blok yerine lime (uygulamanın vurgu rengi) olur.
+  const dark = resolved === 'dark';
 
   const palette: Record<ButtonVariant, { bg: string; fg: string; border?: string }> = {
-    primary: { bg: colors.primary, fg: colors.onPrimary },
+    primary: dark ? { bg: colors.accent, fg: colors.onAccent } : { bg: colors.primary, fg: colors.onPrimary },
     secondary: { bg: colors.surfaceContainerHigh, fg: colors.onSurface },
     outline: { bg: 'transparent', fg: colors.onSurface, border: colors.outlineVariant },
     danger: { bg: colors.tertiary, fg: colors.onTertiary },

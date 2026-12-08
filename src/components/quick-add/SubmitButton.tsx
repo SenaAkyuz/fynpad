@@ -22,9 +22,12 @@ export type SubmitButtonProps = {
  * Devre dışıyken aynı hap soluklaşır. accessibilityState disabled/busy, loading'de Spinner.
  */
 export function SubmitButton({ label, onPress, disabled = false, loading = false, icon, style }: SubmitButtonProps) {
-  const { colors } = useTheme();
+  const { colors, resolved } = useTheme();
   const isDisabled = disabled || loading;
-  const fg = colors.onPrimary;
+  // Koyu temada beyaz blok yerine lime (Button primary ile aynı kural).
+  const dark = resolved === 'dark';
+  const bg = dark ? colors.accent : colors.primary;
+  const fg = dark ? colors.onAccent : colors.onPrimary;
 
   return (
     <Pressable
@@ -35,7 +38,7 @@ export function SubmitButton({ label, onPress, disabled = false, loading = false
       onPress={onPress}
       style={({ pressed }) => [
         styles.base,
-        { backgroundColor: colors.primary },
+        { backgroundColor: bg },
         disabled && !loading && styles.disabled,
         pressed && styles.pressed,
         style,

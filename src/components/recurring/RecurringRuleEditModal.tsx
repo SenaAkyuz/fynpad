@@ -27,7 +27,7 @@ import { useAccounts } from '@/hooks/useAccounts';
 import { useDeleteRecurringRule, useUpdateRecurringRule } from '@/hooks/useRecurringRules';
 import { recurringRuleSchema, type RecurringRuleForm } from '@/lib/validation';
 import { useNetworkStore } from '@/stores/useNetworkStore';
-import { radii, spacing } from '@/theme/tokens';
+import { SCRIM, radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Category, Currency, Locale, RecurringRule } from '@/types';
 import { useRouter } from '@/lib/navigation';
@@ -297,7 +297,7 @@ const styles = StyleSheet.create({
   },
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.45)',
+    backgroundColor: SCRIM,
     justifyContent: 'flex-end',
   },
   sheet: {

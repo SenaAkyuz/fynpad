@@ -5,7 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
-import { spacing } from '@/theme/tokens';
+import { SCRIM, spacing } from '@/theme/tokens';
+import { getTone } from '@/theme/tones';
 import { useTheme } from '@/theme/useTheme';
 
 export type PreferenceOption<T extends string> = {
@@ -40,7 +41,9 @@ export function PreferencePicker<T extends string>({
   description,
 }: PreferencePickerProps<T>) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
+  const { colors, resolved } = useTheme();
+  // Seçili satır: yumuşak lime zemin + lime onay rozeti (iki temada da okunur).
+  const selectedBg = getTone('sky', resolved === 'dark').bg;
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
 
@@ -108,6 +111,7 @@ export function PreferencePicker<T extends string>({
                       }}
                       style={({ pressed }) => [
                         styles.option,
+                        active && { backgroundColor: selectedBg },
                         pressed && { backgroundColor: colors.surfaceContainer },
                       ]}
                     >
@@ -122,7 +126,9 @@ export function PreferencePicker<T extends string>({
                         ) : null}
                       </View>
                       {active ? (
-                        <Icon name="check" size={20} color={colors.onSurface} strokeWidth={2.5} />
+                        <View style={[styles.check, { backgroundColor: colors.accent }]}>
+                          <Icon name="check" size={14} color={colors.onAccent} strokeWidth={3} />
+                        </View>
                       ) : null}
                     </Pressable>
                   </View>
@@ -142,7 +148,14 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   backdrop: {
-    backgroundColor: 'rgba(15,16,18,0.55)',
+    backgroundColor: SCRIM,
+  },
+  check: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   sheet: {
     maxHeight: '88%',

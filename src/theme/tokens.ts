@@ -216,3 +216,6 @@ export const shadows = {
     elevation: 10,
   },
 } as const;
+
+/** Tüm alttan açılan menü ve diyalogların arka plan karartması (iki temada aynı). */
+export const SCRIM = 'rgba(15, 16, 18, 0.55)';

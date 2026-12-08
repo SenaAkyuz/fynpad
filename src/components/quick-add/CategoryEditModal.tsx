@@ -15,7 +15,7 @@ import { useCreateCategory, useDeleteCategory, useUpdateCategory } from '@/hooks
 import { categoryEditSchema } from '@/lib/validation';
 import { useNetworkStore } from '@/stores/useNetworkStore';
 import { TONE_SWATCHES } from '@/theme/tones';
-import { spacing } from '@/theme/tokens';
+import { SCRIM, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Category, CategoryKind } from '@/types';
 
@@ -323,7 +323,7 @@ const styles = StyleSheet.create({
   },
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15,16,18,0.55)',
+    backgroundColor: SCRIM,
     justifyContent: 'flex-end',
   },
   sheet: {

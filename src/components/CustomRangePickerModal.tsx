@@ -3,9 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 
 import { DateRow } from '@/components/quick-add/DateRow';
+import { Button } from '@/components/ui/Button';
+import { IconButton } from '@/components/ui/IconButton';
 import { Text } from '@/components/ui/Text';
 import { useAppStore } from '@/stores/useAppStore';
-import { radii, spacing } from '@/theme/tokens';
+import { SCRIM, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 export type CustomRangePickerModalProps = {
@@ -49,12 +51,16 @@ export function CustomRangePickerModal({
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <Pressable style={styles.overlay} onPress={onClose}>
         <Pressable
-          style={[styles.sheet, { backgroundColor: colors.surfaceContainerLow }]}
+          style={[styles.sheet, { backgroundColor: colors.surfaceContainerLowest }]}
           onPress={(e) => e.stopPropagation()}
         >
-          <Text variant="headlineSm" style={styles.title}>
-            {t('period.customRange.title')}
-          </Text>
+          <View style={[styles.grabber, { backgroundColor: colors.surfaceContainerHighest }]} />
+          <View style={styles.header}>
+            <Text variant="headlineMd" accessibilityRole="header" style={styles.title}>
+              {t('period.customRange.title')}
+            </Text>
+            <IconButton icon="x" accessibilityLabel={t('common.close')} onPress={onClose} />
+          </View>
 
           <View style={styles.rows}>
             <DateRow
@@ -73,24 +79,8 @@ export function CustomRangePickerModal({
           </View>
 
           <View style={styles.actions}>
-            <Pressable
-              accessibilityRole="button"
-              onPress={onClose}
-              style={[styles.button, { backgroundColor: colors.surfaceContainerHigh }]}
-            >
-              <Text variant="labelMd" color="onSurfaceVariant">
-                {t('common.cancel')}
-              </Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => onConfirm(start, end)}
-              style={[styles.button, { backgroundColor: colors.primary }]}
-            >
-              <Text variant="labelMd" style={{ color: colors.onPrimary }}>
-                {t('common.apply')}
-              </Text>
-            </Pressable>
+            <Button label={t('common.cancel')} variant="secondary" onPress={onClose} style={styles.flex} />
+            <Button label={t('common.apply')} onPress={() => onConfirm(start, end)} style={styles.flex} />
           </View>
         </Pressable>
       </Pressable>
@@ -101,19 +91,29 @@ export function CustomRangePickerModal({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.45)',
+    backgroundColor: SCRIM,
     justifyContent: 'flex-end',
   },
   sheet: {
-    borderTopLeftRadius: radii.xl,
-    borderTopRightRadius: radii.xl,
-    padding: spacing.lg,
+    width: '100%',
+    maxWidth: 600,
+    alignSelf: 'center',
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    paddingTop: spacing.sm,
+    paddingHorizontal: spacing.lg,
     paddingBottom: spacing.stackLg,
     gap: spacing.lg,
   },
-  title: {
-    textAlign: 'center',
+  grabber: { width: 36, height: 5, borderRadius: 3, alignSelf: 'center' },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+    paddingHorizontal: spacing.xs,
   },
+  title: { flex: 1 },
   rows: {
     gap: spacing.sm,
   },
@@ -121,10 +121,5 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.md,
   },
-  button: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: spacing.md,
-    borderRadius: radii.full,
-  },
+  flex: { flex: 1 },
 });

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
@@ -50,7 +50,10 @@ export default function PlanningScreen() {
     for (const tx of transactions) if (tx.date.startsWith(ym)) set.add(tx.currency);
     return Array.from(set);
   }, [budgets, rules, transactions, reporting]);
-  const [picked, setPicked] = useState<Currency | null>(null);
+  // Ana sayfa, analiz ve aboneliklerle ortak görünüm para birimi: bir ekranda seçilen diğerlerinde de geçerli.
+  const viewCurrency = useAppStore((s) => s.viewCurrency);
+  const setPicked = useAppStore((s) => s.setViewCurrency);
+  const picked = viewCurrency && viewCurrency !== 'ALL' ? viewCurrency : null;
   const currency = picked && currencies.includes(picked) ? picked : reporting;
 
   const safe = useMemo(

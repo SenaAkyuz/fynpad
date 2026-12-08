@@ -26,12 +26,12 @@ export function Checkbox({ value, onValueChange, accessibilityLabel }: CheckboxP
       style={[
         styles.box,
         {
-          backgroundColor: value ? colors.primary : 'transparent',
-          borderColor: value ? colors.primary : colors.outline,
+          backgroundColor: value ? colors.accent : 'transparent',
+          borderColor: value ? colors.accent : colors.outline,
         },
       ]}
     >
-      {value ? <Icon name="check" size={16} color={colors.onPrimary} strokeWidth={3} /> : null}
+      {value ? <Icon name="check" size={16} color={colors.onAccent} strokeWidth={3} /> : null}
     </Pressable>
   );
 }

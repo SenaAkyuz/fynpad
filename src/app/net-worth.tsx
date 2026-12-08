@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
@@ -54,7 +54,10 @@ export default function NetWorthScreen() {
   const currencies = lines.map((l) => l.currency);
   const multi = currencies.length > 1;
   // ALL: tüm para birimleri raporlama para biriminde, güncel ECB kuruyla yaklaşık toplam.
-  const [picked, setPicked] = useState<Currency | 'ALL' | null>(null);
+  // Ana sayfa, analiz ve aboneliklerle ortak görünüm para birimi: bir ekranda seçilen diğerlerinde de geçerli.
+  const viewCurrency = useAppStore((s) => s.viewCurrency);
+  const setPicked = useAppStore((s) => s.setViewCurrency);
+  const picked = viewCurrency;
   // Premium: kurla çevrilmiş toplam ve 6 aylık geçmiş grafiği.
   const fxAllowed = useEntitlement('fx.convertedTotals');
   const historyAllowed = useEntitlement('finance.netWorthHistory');

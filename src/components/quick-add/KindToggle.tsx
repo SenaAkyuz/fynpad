@@ -79,8 +79,9 @@ function SlidingKindToggle({
   const income = value === 'income';
   const height = hero ? HEIGHT : PLAIN_HEIGHT;
   const trackBg = hero ? colors.heroContainer : colors.surfaceContainer;
-  const tileBg = hero ? (income ? colors.secondary : colors.accent) : colors.primary;
-  const tileFg = hero ? (income ? colors.onSecondary : colors.onAccent) : colors.onPrimary;
+  // Düz (hero dışı) seçili hap: uygulamadaki diğer seçicilerle aynı lime vurgu (iki temada).
+  const tileBg = hero ? (income ? colors.secondary : colors.accent) : colors.accent;
+  const tileFg = hero ? (income ? colors.onSecondary : colors.onAccent) : colors.onAccent;
   const idleFg = hero ? colors.onHeroVariant : colors.onSurfaceVariant;
 
   const tx = useSharedValue(0);

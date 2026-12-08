@@ -16,7 +16,8 @@ import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { useMainCurrency } from '@/hooks/useMainCurrency';
 import { SUPPORTED_CURRENCIES, suggestedCurrencies, symbolOf } from '@/lib/currencies';
-import { radii, spacing } from '@/theme/tokens';
+import { SCRIM, radii, spacing } from '@/theme/tokens';
+import { getTone } from '@/theme/tones';
 import { useTheme } from '@/theme/useTheme';
 import type { Currency } from '@/types';
 
@@ -60,7 +61,8 @@ export function CurrencyPicker({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
+  const { colors, resolved } = useTheme();
+  const selectedBg = getTone('sky', resolved === 'dark').bg;
   const insets = useSafeAreaInsets();
   const main = useMainCurrency();
   const [query, setQuery] = useState('');
@@ -181,7 +183,7 @@ export function CurrencyPicker({
                   }}
                   style={({ pressed }) => [
                     styles.row,
-                    active && { backgroundColor: colors.primaryContainer },
+                    active && { backgroundColor: selectedBg },
                     pressed && !active && { backgroundColor: colors.surfaceContainer },
                   ]}
                 >
@@ -211,7 +213,9 @@ export function CurrencyPicker({
                     </Text>
                   ) : null}
                   {active ? (
-                    <Icon name="check" size={20} color={colors.onPrimaryContainer} strokeWidth={2.5} />
+                    <View style={[styles.check, { backgroundColor: colors.accent }]}>
+                      <Icon name="check" size={14} color={colors.onAccent} strokeWidth={3} />
+                    </View>
                   ) : null}
                 </Pressable>
               );
@@ -225,7 +229,8 @@ export function CurrencyPicker({
 
 const styles = StyleSheet.create({
   root: { flex: 1, justifyContent: 'flex-end' },
-  backdrop: { backgroundColor: 'rgba(15,16,18,0.55)' },
+  backdrop: { backgroundColor: SCRIM },
+  check: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   flex: { flex: 1 },
   sheet: {
     height: '82%',

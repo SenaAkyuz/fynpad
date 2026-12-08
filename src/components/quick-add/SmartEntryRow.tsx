@@ -75,11 +75,11 @@ export function SmartEntryRow({
             hitSlop={8}
             style={({ pressed }) => [
               styles.apply,
-              { backgroundColor: colors.primary },
+              { backgroundColor: colors.accent },
               pressed && styles.pressed,
             ]}
           >
-            <Icon name="check" size={16} color={colors.onPrimary} strokeWidth={2.4} />
+            <Icon name="check" size={16} color={colors.onAccent} strokeWidth={2.4} />
           </Pressable>
         ) : (
           <>
@@ -133,14 +133,14 @@ function RoundAction({
       hitSlop={6}
       style={({ pressed }) => [
         styles.apply,
-        active ? { backgroundColor: colors.primary } : null,
+        active ? { backgroundColor: colors.accent } : null,
         pressed && styles.pressed,
       ]}
     >
       <Icon
         name={icon}
         size={18}
-        color={active ? colors.onPrimary : colors.onSurfaceVariant}
+        color={active ? colors.onAccent : colors.onSurfaceVariant}
         strokeWidth={1.9}
       />
     </Pressable>
