@@ -204,6 +204,13 @@ export default function SettingsScreen() {
       onPress: () => router.push('/planning'),
     },
     {
+      key: 'debts',
+      icon: 'users',
+      label: t('debts.title'),
+      tone: 'violet',
+      onPress: () => router.push('/debts'),
+    },
+    {
       key: 'categories',
       icon: 'tag',
       label: t('settings.categories'),
