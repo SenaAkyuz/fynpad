@@ -5,6 +5,7 @@ const expoConfig = require("eslint-config-expo/flat");
 module.exports = defineConfig([
   expoConfig,
   {
-    ignores: ["dist/*"],
+    // Edge Functions Deno ile çalışır (npm:/jsr: içe aktarımları); RN lint kuralları uymaz.
+    ignores: ["dist/*", "supabase/functions/*"],
   }
 ]);
