@@ -19,6 +19,9 @@
         "usesNonExemptEncryption": false
       },
       "usesAppleSignIn": true,
+      "entitlements": {
+        "com.apple.security.application-groups": ["group.com.ordino.fynpad"]
+      },
       "privacyManifests": {
         "NSPrivacyAccessedAPITypes": [
           {
@@ -119,6 +122,7 @@
           ]
         }
       ],
+      "@bacons/apple-targets",
       "@react-native-community/datetimepicker",
       [
         "expo-notifications",

@@ -12,10 +12,10 @@ import { useLockStore } from '@/stores/useLockStore';
 
 /**
  * Oturum açıkken ana ekran widget özetini günceller (veri, dil veya kilit ayarı değişince).
- * Uygulama kilidi açıksa özet tutar içermez. Şimdilik yalnızca Android'de widget vardır.
+ * Uygulama kilidi açıksa özet tutar içermez. Android ve iOS (WidgetKit).
  */
 export function WidgetBootstrap() {
-  if (Platform.OS !== 'android') return null;
+  if (Platform.OS !== 'android' && Platform.OS !== 'ios') return null;
   return <WidgetSync />;
 }
 

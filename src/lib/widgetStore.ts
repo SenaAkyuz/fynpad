@@ -44,22 +44,31 @@ export async function clearWidgetData(signedOut: WidgetSnapshot): Promise<void> 
   await refreshWidgets(signedOut);
 }
 
+/** iOS: uygulama ile WidgetKit eklentisinin paylaştığı App Group (app.json ile aynı). */
+export const IOS_APP_GROUP = 'group.com.ordino.fynpad';
+
 /**
- * Android: widget kütüphanesi yerel modülünü import anında ister; modül içermeyen eski
- * geliştirme istemcisinde çökmemesi için tembel ve korumalı yüklenir. iOS widget'ı
- * (App Group gerektirir) ayrı aşamada eklenecek; şimdilik iOS'ta no-op.
+ * Widget'ları yeniler. Yerel modüller tembel ve korumalı yüklenir: modül içermeyen eski
+ * geliştirme istemcisi çökmez.
+ *  - Android: react-native-android-widget ile doğrudan yeniden çizilir.
+ *  - iOS: özet App Group'a (UserDefaults) yazılır, WidgetKit zaman çizelgesi yeniden yüklenir.
  */
 async function refreshWidgets(s: WidgetSnapshot): Promise<void> {
-  if (Platform.OS !== 'android') return;
   try {
-    const [{ requestWidgetUpdate }, { renderSummaryWidget }] = await Promise.all([
-      import('react-native-android-widget'),
-      import('@/widgets/SummaryWidget'),
-    ]);
-    await requestWidgetUpdate({
-      widgetName: WIDGET_NAME,
-      renderWidget: () => renderSummaryWidget(s),
-    });
+    if (Platform.OS === 'android') {
+      const [{ requestWidgetUpdate }, { renderSummaryWidget }] = await Promise.all([
+        import('react-native-android-widget'),
+        import('@/widgets/SummaryWidget'),
+      ]);
+      await requestWidgetUpdate({
+        widgetName: WIDGET_NAME,
+        renderWidget: () => renderSummaryWidget(s),
+      });
+    } else if (Platform.OS === 'ios') {
+      const { ExtensionStorage } = await import('@bacons/apple-targets');
+      new ExtensionStorage(IOS_APP_GROUP).set(WIDGET_STORAGE_KEY, JSON.stringify(s));
+      ExtensionStorage.reloadWidget(WIDGET_NAME);
+    }
   } catch {
     // Yerel modül yok (eski istemci) ya da widget eklenmemiş.
   }
