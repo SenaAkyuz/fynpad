@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { Children, Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { AccessibilityInfo, Alert, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, ZoomIn, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -41,6 +41,12 @@ import { useCreateTransaction, useTransactions } from '@/hooks/useTransactions';
 import { buildCategoryModel, suggestCategory } from '@/lib/categorySuggest';
 import { captureReceipt, type ReceiptSource } from '@/lib/receiptCapture';
 import { parseReceiptText } from '@/lib/receiptParse';
+import {
+  abortListening,
+  downloadVoiceModel,
+  listenOnce,
+  stopListening,
+} from '@/lib/voiceCapture';
 import { SUPPORTED_CURRENCIES } from '@/lib/currencies';
 import { formatAbsoluteDate, formatCurrency, fromISODate, toISODate } from '@/lib/format';
 import { fromCents, toCents } from '@/lib/money';
@@ -452,6 +458,44 @@ export default function QuickAddScreen() {
       setScanning(false);
     }
   };
+  // Sesle ekleme: cihaz içi tanıma; metin "yazarak ekle" ayrıştırıcısından geçer.
+  const [listening, setListening] = useState(false);
+  const [liveText, setLiveText] = useState<string | null>(null);
+  useEffect(() => () => abortListening(), []);
+  const lang = locale === 'tr' ? 'tr' : 'en';
+  const toggleVoice = async () => {
+    if (listening) {
+      stopListening();
+      return;
+    }
+    setListening(true);
+    setLiveText('');
+    try {
+      const res = await listenOnce(lang, setLiveText);
+      if (res.status === 'ok' && res.text) {
+        if (applySmartEntry(res.text)) {
+          AccessibilityInfo.announceForAccessibility(t('quickAdd.voiceFilled'));
+        } else {
+          Alert.alert(t('quickAdd.voice'), t('quickAdd.voiceNothing', { text: res.text }));
+        }
+      } else if (res.status === 'noModel' && Platform.OS === 'android') {
+        Alert.alert(t('quickAdd.voice'), t('quickAdd.voice_noModel'), [
+          { text: t('common.cancel'), style: 'cancel' },
+          { text: t('quickAdd.voiceDownload'), onPress: () => void downloadVoiceModel(lang) },
+        ]);
+      } else if (res.status !== 'cancelled' && res.status !== 'ok') {
+        const key =
+          res.status === 'updateRequired'
+            ? 'common.updateRequired'
+            : `quickAdd.voice_${res.status === 'noModel' ? 'unsupported' : res.status}`;
+        Alert.alert(t('quickAdd.voice'), t(key));
+      }
+    } finally {
+      setListening(false);
+      setLiveText(null);
+    }
+  };
+
   const scanReceipt = () =>
     Alert.alert(t('quickAdd.receiptTitle'), t('quickAdd.receiptBody'), [
       { text: t('quickAdd.receiptCamera'), onPress: () => void runScan('camera') },
@@ -524,7 +568,14 @@ export default function QuickAddScreen() {
           )}
         />
 
-        <SmartEntryRow onApply={applySmartEntry} onScan={scanReceipt} scanning={scanning} />
+        <SmartEntryRow
+          onApply={applySmartEntry}
+          onScan={scanReceipt}
+          scanning={scanning}
+          onVoice={() => void toggleVoice()}
+          listening={listening}
+          liveText={liveText}
+        />
 
         {/* Büyük ortalanmış tutar + para birimi hapı (maket: işaretsiz, soluk sembol ve ondalık). */}
         <View style={styles.amountBlock}>

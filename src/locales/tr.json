@@ -254,7 +254,18 @@
     "receipt_noAmount": "Fişte toplam tutar bulunamadı. Tutarı elle girebilirsin.",
     "receipt_denied": "Kamera izni verilmedi. Ayarlar'dan izin verebilir ya da galeriden seçebilirsin.",
     "receipt_unsupported": "Bu cihaz fiş okumayı desteklemiyor.",
-    "receipt_failed": "Fiş okunamadı. Daha aydınlık bir ortamda, fişi düz tutarak tekrar dene."
+    "receipt_failed": "Fiş okunamadı. Daha aydınlık bir ortamda, fişi düz tutarak tekrar dene.",
+    "voice": "Sesle ekle",
+    "voiceStop": "Dinlemeyi bitir",
+    "voiceListening": "Dinliyorum… ör. \"dün markete 250 lira\"",
+    "voiceFilled": "Söylediklerinden form dolduruldu. Kaydetmeden önce kontrol et.",
+    "voiceNothing": "\"{{text}}\" içinde tutar, tarih veya kategori bulunamadı.",
+    "voiceDownload": "Ses paketini indir",
+    "voice_noModel": "Cihaz içi Türkçe ses paketi yüklü değil. Ücretsiz paketi indirdikten sonra tekrar dene.",
+    "voice_denied": "Mikrofon izni verilmedi. Ayarlar'dan izin verebilirsin.",
+    "voice_unsupported": "Bu cihaz cihaz içi ses tanımayı desteklemiyor. Gizliliğin için ses buluta gönderilmez; yazarak ekleyebilirsin.",
+    "voice_noSpeech": "Ses algılanamadı. Mikrofona yakın konuşup tekrar dene.",
+    "voice_failed": "Ses tanıma başlatılamadı. Tekrar dene."
   },
   "recurringEdit": {
     "isSubscriptionBanner": "Bu kayıt bir abonelik olarak işaretli. Servis adı, ikon ve plan bilgisi için Abonelik Düzenleyici'yi kullan.",

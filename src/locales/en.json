@@ -254,7 +254,18 @@
     "receipt_noAmount": "Couldn't find a total on the receipt. You can enter the amount yourself.",
     "receipt_denied": "Camera access is off. Allow it in Settings, or choose a photo from your library.",
     "receipt_unsupported": "This device can't read receipts.",
-    "receipt_failed": "Couldn't read the receipt. Try again in better light with the receipt flat."
+    "receipt_failed": "Couldn't read the receipt. Try again in better light with the receipt flat.",
+    "voice": "Add by voice",
+    "voiceStop": "Stop listening",
+    "voiceListening": "Listening… e.g. \"250 groceries yesterday\"",
+    "voiceFilled": "Form filled from what you said. Check it before saving.",
+    "voiceNothing": "Couldn't find an amount, date or category in \"{{text}}\".",
+    "voiceDownload": "Download voice pack",
+    "voice_noModel": "The on-device English voice pack isn't installed. Download the free pack, then try again.",
+    "voice_denied": "Microphone access is off. You can allow it in Settings.",
+    "voice_unsupported": "This device doesn't support on-device speech recognition. To keep your data private, audio is never sent to the cloud. You can type instead.",
+    "voice_noSpeech": "No speech detected. Speak closer to the microphone and try again.",
+    "voice_failed": "Couldn't start speech recognition. Try again."
   },
   "recurringEdit": {
     "isSubscriptionBanner": "This is marked as a subscription. Use Subscription Editor for service name, icon, and plan info.",

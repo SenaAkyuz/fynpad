@@ -17,6 +17,8 @@ export type SmartEntryRowProps = {
   /** Sesle ekle (cihaz içi tanıma). Verilmezse düğme görünmez. */
   onVoice?: () => void;
   listening?: boolean;
+  /** Dinlerken tanınan metin (salt okunur gösterilir). */
+  liveText?: string | null;
 };
 
 /**
@@ -29,6 +31,7 @@ export function SmartEntryRow({
   scanning,
   onVoice,
   listening,
+  liveText,
 }: SmartEntryRowProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -50,9 +53,10 @@ export function SmartEntryRow({
         <RNTextInput
           accessibilityLabel={t('quickAdd.smartLabel')}
           accessibilityHint={t('quickAdd.smartHint')}
-          placeholder={t('quickAdd.smartPlaceholder')}
+          placeholder={t(listening ? 'quickAdd.voiceListening' : 'quickAdd.smartPlaceholder')}
           placeholderTextColor={colors.outline}
-          value={text}
+          value={listening ? (liveText ?? '') : text}
+          editable={!listening}
           onChangeText={(v) => {
             setText(v);
             if (missed) setMissed(false);
@@ -63,7 +67,7 @@ export function SmartEntryRow({
           autoCorrect={false}
           style={[styles.input, { color: colors.onSurface }]}
         />
-        {text.trim() ? (
+        {text.trim() && !listening ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t('quickAdd.smartApply')}
