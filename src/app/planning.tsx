@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { NavRow } from '@/components/planning/NavRow';
 import { PlannedItemRow } from '@/components/planning/PlannedItemRow';
 import { AmountText } from '@/components/ui/AmountText';
 import { Button } from '@/components/ui/Button';
@@ -167,6 +168,19 @@ export default function PlanningScreen() {
                 {t('planning.noUpcoming')}
               </Text>
             )}
+          </ListGroup>
+
+          <ListGroup
+            title={t('planning.more')}
+            titleVariant="small"
+            inset={spacing.lg + 40 + spacing.md}
+          >
+            <NavRow
+              icon="calendar"
+              tone="amber"
+              label={t('planning.openCalendar')}
+              onPress={() => router.push('/calendar')}
+            />
           </ListGroup>
         </View>
       </ScrollView>

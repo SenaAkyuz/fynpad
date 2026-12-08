@@ -1091,6 +1091,18 @@
     "cardDue": "{{name}} son ödeme",
     "subscription": "Abonelik",
     "recurring": "Tekrarlayan",
-    "estimatedDebt": "Güncel borç"
+    "estimatedDebt": "Güncel borç",
+    "openCalendar": "Finansal takvim",
+    "more": "Daha fazla"
+  },
+  "calendar": {
+    "title": "Finansal takvim",
+    "subtitle": "Ödemeler, abonelikler ve işlemler",
+    "previousMonth": "Önceki ay",
+    "nextMonth": "Sonraki ay",
+    "legendActual": "İşlem",
+    "legendPlanned": "Planlı ödeme",
+    "legendIncome": "Planlı gelir",
+    "emptyDay": "Bu gün için kayıt yok."
   }
 }

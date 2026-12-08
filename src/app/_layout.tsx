@@ -377,6 +377,7 @@ export default function RootLayout() {
                 <Stack.Screen name="accounts" />
                 <Stack.Screen name="account-detail" />
                 <Stack.Screen name="planning" />
+                <Stack.Screen name="calendar" />
                 <Stack.Screen name="privacy" />
                 <Stack.Screen name="terms" />
                 <Stack.Screen

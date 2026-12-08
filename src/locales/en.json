@@ -1091,6 +1091,18 @@
     "cardDue": "{{name}} payment due",
     "subscription": "Subscription",
     "recurring": "Recurring",
-    "estimatedDebt": "Current balance owed"
+    "estimatedDebt": "Current balance owed",
+    "openCalendar": "Financial calendar",
+    "more": "More"
+  },
+  "calendar": {
+    "title": "Financial calendar",
+    "subtitle": "Payments, subscriptions and transactions",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "legendActual": "Transaction",
+    "legendPlanned": "Planned payment",
+    "legendIncome": "Planned income",
+    "emptyDay": "Nothing on this day."
   }
 }
