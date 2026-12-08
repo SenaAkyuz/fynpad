@@ -374,6 +374,8 @@ export default function RootLayout() {
                 <Stack.Screen name="reminders" />
                 <Stack.Screen name="categories" />
                 <Stack.Screen name="subscriptions" />
+                <Stack.Screen name="accounts" />
+                <Stack.Screen name="account-detail" />
                 <Stack.Screen name="privacy" />
                 <Stack.Screen name="terms" />
                 <Stack.Screen
@@ -434,6 +436,22 @@ export default function RootLayout() {
                 />
                 <Stack.Screen
                   name="budget-edit"
+                  options={{
+                    presentation: 'modal',
+                    headerShown: false,
+                    animation: 'slide_from_bottom',
+                  }}
+                />
+                <Stack.Screen
+                  name="account-edit"
+                  options={{
+                    presentation: 'modal',
+                    headerShown: false,
+                    animation: 'slide_from_bottom',
+                  }}
+                />
+                <Stack.Screen
+                  name="transfer-edit"
                   options={{
                     presentation: 'modal',
                     headerShown: false,
