@@ -14,8 +14,12 @@ import { Screen } from '@/components/ui/Screen';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
+import { NavRow } from '@/components/planning/NavRow';
 import { useAccountBalances } from '@/hooks/useAccounts';
-import { creditCardSummary, totalsByCurrency, type AccountBalance } from '@/lib/accounts';
+import { useInstallmentPlans } from '@/hooks/useInstallments';
+import { totalsByCurrency, type AccountBalance } from '@/lib/accounts';
+import { cardLimit } from '@/lib/creditCards';
+import { unpostedByAccount } from '@/lib/installments';
 import { formatCurrency } from '@/lib/format';
 import { fromCents } from '@/lib/money';
 import { useAppStore } from '@/stores/useAppStore';
@@ -39,6 +43,9 @@ export default function AccountsScreen() {
   const active = useMemo(() => accounts.filter((a) => !a.archivedAt), [accounts]);
   const archived = useMemo(() => accounts.filter((a) => a.archivedAt), [accounts]);
   const totals = useMemo(() => totalsByCurrency(accounts, balances), [accounts, balances]);
+  const { data: plans = [] } = useInstallmentPlans();
+  // Kartta işlenmemiş taksit kalanı kullanılabilir limitten düşer.
+  const installmentsByCard = useMemo(() => unpostedByAccount(plans), [plans]);
 
   const open = (a: Account) => router.push(`/account-detail?id=${a.id}`);
 
@@ -107,10 +114,27 @@ export default function AccountsScreen() {
                     key={a.id}
                     account={a}
                     balance={balances.get(a.id)}
+                    installmentCents={installmentsByCard.get(a.id) ?? 0}
                     locale={locale}
                     onPress={() => open(a)}
                   />
                 ))}
+              </ListGroup>
+
+              {/* Net varlık: hesaplar + borç/alacak + taksitler; ayrıntı ayrı ekranda. */}
+              <ListGroup>
+                <NavRow
+                  icon="scale"
+                  tone="teal"
+                  label={t('netWorth.title')}
+                  onPress={() => router.push('/net-worth')}
+                />
+                <NavRow
+                  icon="users"
+                  tone="violet"
+                  label={t('debts.title')}
+                  onPress={() => router.push('/debts')}
+                />
               </ListGroup>
 
               {archived.length > 0 ? (
@@ -156,11 +180,13 @@ export default function AccountsScreen() {
 function AccountListItem({
   account,
   balance,
+  installmentCents = 0,
   locale,
   onPress,
 }: {
   account: Account;
   balance: AccountBalance | undefined;
+  installmentCents?: number;
   locale: Locale;
   onPress: () => void;
 }) {
@@ -171,7 +197,7 @@ function AccountListItem({
 
   let subtitle = t(`accounts.types.${account.type}`);
   if (account.type === 'credit_card') {
-    const card = creditCardSummary(account, cents);
+    const card = cardLimit(account, cents, installmentCents);
     if (card.overLimitCents > 0) {
       subtitle = t('accounts.overLimit', {
         amount: formatCurrency(fromCents(card.overLimitCents), account.currency, locale),

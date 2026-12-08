@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { accountIcon, accountName, accountTone } from '@/components/accounts/accountMeta';
+import { CreditCardPanel } from '@/components/accounts/CreditCardPanel';
 import {
   formatDayLabel,
   RowDivider,
@@ -17,9 +18,11 @@ import { Screen } from '@/components/ui/Screen';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
-import { useAccountBalances } from '@/hooks/useAccounts';
 import { useCategories } from '@/hooks/useCategories';
-import { accountHistory, creditCardSummary, type AccountHistoryEntry } from '@/lib/accounts';
+import { usePlanningData } from '@/hooks/usePlanning';
+import { accountHistory, type AccountHistoryEntry } from '@/lib/accounts';
+import { cardLimit } from '@/lib/creditCards';
+import { unpostedByAccount } from '@/lib/installments';
 import { formatCurrency } from '@/lib/format';
 import { fromCents } from '@/lib/money';
 import { useAppStore } from '@/stores/useAppStore';
@@ -27,6 +30,7 @@ import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Locale } from '@/types';
 import type { Account, Transfer } from '@/types/account';
+import type { Debt, DebtPayment } from '@/types/debt';
 
 /**
  * Hesap detayı: güncel bakiye (kartta borç / kullanılabilir limit ayrı) + hesap geçmişi.
@@ -39,7 +43,17 @@ export default function AccountDetailScreen() {
   const { colors } = useTheme();
   const router = useRouter();
   const locale = useAppStore((s) => s.locale);
-  const { accounts, balances, transactions, transfers, isLoading } = useAccountBalances();
+  const {
+    accounts,
+    balances,
+    transactions,
+    transfers,
+    plans,
+    debts,
+    debtPayments,
+    statements,
+    isLoading,
+  } = usePlanningData();
   const { data: categories = [] } = useCategories();
 
   const account = accounts.find((a) => a.id === id) ?? null;
@@ -54,9 +68,16 @@ export default function AccountDetailScreen() {
     [accounts, account?.currency]
   );
   const history = useMemo(
-    () => (account ? accountHistory(account, transactions, transfers, defaultId) : []),
-    [account, transactions, transfers, defaultId]
+    () =>
+      account
+        ? accountHistory(account, transactions, transfers, defaultId, {
+            debts,
+            payments: debtPayments,
+          })
+        : [],
+    [account, transactions, transfers, defaultId, debts, debtPayments]
   );
+  const cardPlans = useMemo(() => plans.filter((p) => p.accountId === id), [plans, id]);
   const days = useMemo(() => {
     const map = new Map<string, AccountHistoryEntry[]>();
     for (const e of history) {
@@ -98,7 +119,22 @@ export default function AccountDetailScreen() {
         />
 
         <View style={styles.content}>
-          <BalanceHero account={account} cents={cents} locale={locale} />
+          <BalanceHero
+            account={account}
+            cents={cents}
+            installmentCents={unpostedByAccount(cardPlans).get(account.id) ?? 0}
+            locale={locale}
+          />
+          {account.type === 'credit_card' ? (
+            <CreditCardPanel
+              account={account}
+              debtCents={Math.max(0, -cents)}
+              statement={statements.get(account.id) ?? null}
+              plans={cardPlans}
+              categoryById={categoryById}
+              locale={locale}
+            />
+          ) : null}
 
           <View style={styles.section}>
             <Text
@@ -126,9 +162,18 @@ export default function AccountDetailScreen() {
                     {formatDayLabel(date, locale)}
                   </Text>
                   {entries.map((e, i) => (
-                    <Fragment key={e.kind === 'transfer' ? e.transfer.id : e.transaction.id}>
+                    <Fragment key={entryKey(e)}>
                       {i > 0 ? <RowDivider /> : null}
-                      {e.kind === 'transaction' ? (
+                      {e.kind === 'debt' ? (
+                        <DebtFlowRow
+                          debt={e.debt}
+                          payment={e.payment}
+                          cents={e.cents}
+                          account={account}
+                          locale={locale}
+                          onPress={() => router.push(`/debt-edit?id=${e.debt.id}`)}
+                        />
+                      ) : e.kind === 'transaction' ? (
                         <TransactionItem
                           transaction={e.transaction}
                           category={categoryById.get(e.transaction.categoryId)}
@@ -164,19 +209,27 @@ export default function AccountDetailScreen() {
   );
 }
 
+function entryKey(e: AccountHistoryEntry): string {
+  if (e.kind === 'transfer') return e.transfer.id;
+  if (e.kind === 'debt') return e.payment ? `pay-${e.payment.id}` : `debt-${e.debt.id}`;
+  return e.transaction.id;
+}
+
 function BalanceHero({
   account,
   cents,
+  installmentCents,
   locale,
 }: {
   account: Account;
   cents: number;
+  installmentCents: number;
   locale: Locale;
 }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const isCard = account.type === 'credit_card';
-  const card = isCard ? creditCardSummary(account, cents) : null;
+  const card = isCard ? cardLimit(account, cents, installmentCents) : null;
   const money = (c: number) => formatCurrency(fromCents(c), account.currency, locale);
 
   const label = isCard
@@ -206,7 +259,81 @@ function BalanceHero({
             : `${t('accounts.available', { amount: money(card.availableCents ?? 0) })}   ${t('accounts.limitOf', { amount: money(Math.round(account.creditLimit * 100)) })}`}
         </Text>
       ) : null}
+      {card && card.usedRatio != null ? (
+        <View
+          style={[styles.track, { backgroundColor: colors.onHeroVariant + '33' }]}
+          accessibilityRole="progressbar"
+          accessibilityValue={{ min: 0, max: 100, now: Math.round(card.usedRatio * 100) }}
+        >
+          <View
+            style={[
+              styles.fill,
+              {
+                width: `${Math.round(card.usedRatio * 100)}%`,
+                backgroundColor: card.overLimitCents > 0 ? colors.tertiary : colors.onHero,
+              },
+            ]}
+          />
+        </View>
+      ) : null}
+      {card && card.installmentCents > 0 ? (
+        <Text variant="labelSm" style={{ color: colors.onHeroVariant }}>
+          {t('cards.installmentsBlocked', { amount: money(card.installmentCents) })}
+        </Text>
+      ) : null}
     </View>
+  );
+}
+
+function DebtFlowRow({
+  debt,
+  payment,
+  cents,
+  account,
+  locale,
+  onPress,
+}: {
+  debt: Debt;
+  payment: DebtPayment | null;
+  cents: number;
+  account: Account;
+  locale: Locale;
+  onPress: () => void;
+}) {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const lent = debt.direction === 'lent';
+  const title = payment
+    ? t(lent ? 'debts.flow.collected' : 'debts.flow.repaid', { name: debt.personName })
+    : t(lent ? 'debts.flow.lent' : 'debts.flow.borrowed', { name: debt.personName });
+  const subtitle = t('debts.flow.note');
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${title}, ${subtitle}`}
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+    >
+      <CategoryIcon icon="users" tone="neutral" size={44} />
+      <View style={styles.rowText}>
+        <Text variant="labelMd" numberOfLines={1} style={styles.rowTitle}>
+          {title}
+        </Text>
+        <Text variant="labelSm" color="onSurfaceVariant" numberOfLines={1}>
+          {subtitle}
+        </Text>
+      </View>
+      <AmountText
+        amount={fromCents(cents)}
+        signed
+        currency={account.currency}
+        locale={locale}
+        size={16}
+        weight="600"
+        color={colors.onSurfaceVariant}
+        dimColor={colors.onSurfaceVariant}
+      />
+    </Pressable>
   );
 }
 
@@ -268,6 +395,8 @@ const styles = StyleSheet.create({
   scroll: { paddingBottom: spacing['2xl'] },
   content: { paddingHorizontal: spacing.lg, paddingTop: 2, gap: spacing.lg },
   hero: { borderRadius: radii.xl, padding: 20, gap: 4 },
+  track: { height: 6, borderRadius: 3, overflow: 'hidden', marginTop: 8 },
+  fill: { height: 6, borderRadius: 3 },
   section: { gap: spacing.md },
   sectionTitle: { paddingHorizontal: 4 },
   empty: { alignItems: 'center', gap: 10, paddingVertical: 28, borderRadius: radii.xl - 4 },

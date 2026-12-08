@@ -30,9 +30,16 @@ import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Account, Transfer } from '@/types/account';
 
-/** Transfer oluştur / düzenle / sil. `?id=` ile düzenleme. */
+/**
+ * Transfer oluştur / düzenle / sil. `?id=` ile düzenleme. Kart ödemesi için
+ * `?toAccountId=&amount=` ile hedef hesap ve tutar önceden doldurulur.
+ */
 export default function TransferEditScreen() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, toAccountId, amount } = useLocalSearchParams<{
+    id?: string;
+    toAccountId?: string;
+    amount?: string;
+  }>();
   const { t } = useTranslation();
   const router = useRouter();
   const { accounts, transfers, isLoading } = useAccountBalances();
@@ -77,10 +84,29 @@ export default function TransferEditScreen() {
       </SheetScreen>
     );
   }
-  return <TransferForm accounts={selectable} editing={editing} />;
+  const prefillTo = !editing ? selectable.find((a) => a.id === toAccountId) : undefined;
+  const prefillAmount = Number(amount);
+  return (
+    <TransferForm
+      accounts={selectable}
+      editing={editing}
+      prefillTo={prefillTo}
+      prefillAmount={Number.isFinite(prefillAmount) && prefillAmount > 0 ? prefillAmount : 0}
+    />
+  );
 }
 
-function TransferForm({ accounts, editing }: { accounts: Account[]; editing: Transfer | null }) {
+function TransferForm({
+  accounts,
+  editing,
+  prefillTo,
+  prefillAmount = 0,
+}: {
+  accounts: Account[];
+  editing: Transfer | null;
+  prefillTo?: Account;
+  prefillAmount?: number;
+}) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const router = useRouter();
@@ -94,17 +120,27 @@ function TransferForm({ accounts, editing }: { accounts: Account[]; editing: Tra
 
   const initialFrom = useMemo(() => {
     if (editing) return editing.fromAccountId;
+    if (prefillTo) {
+      // Kart ödemesi: aynı para biriminde kart olmayan (tercihen varsayılan) hesaptan.
+      const candidates = accounts.filter(
+        (a) => a.id !== prefillTo.id && a.currency === prefillTo.currency && a.type !== 'credit_card'
+      );
+      const pick = candidates.find((a) => a.isDefault) ?? candidates[0];
+      if (pick) return pick.id;
+    }
     return (
       accounts.find((a) => a.isDefault && a.currency === profile?.defaultCurrency)?.id ??
       accounts[0].id
     );
-  }, [accounts, editing, profile?.defaultCurrency]);
+  }, [accounts, editing, prefillTo, profile?.defaultCurrency]);
 
   const [fromId, setFromId] = useState(initialFrom);
   const [toId, setToId] = useState(
-    editing?.toAccountId ?? accounts.find((a) => a.id !== initialFrom)!.id
+    editing?.toAccountId ??
+      (prefillTo && prefillTo.id !== initialFrom ? prefillTo.id : undefined) ??
+      accounts.find((a) => a.id !== initialFrom)!.id
   );
-  const [amount, setAmount] = useState(editing?.fromAmount ?? 0);
+  const [amount, setAmount] = useState(editing?.fromAmount ?? prefillAmount);
   const [received, setReceived] = useState(editing?.toAmount ?? 0);
   const [date, setDate] = useState(editing?.date ?? toISODate(new Date()));
   const [note, setNote] = useState(editing?.note ?? '');
