@@ -16,12 +16,14 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import mobileAds from 'react-native-google-mobile-ads';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import '@/locales/i18n';
+import i18n from '@/locales/i18n';
 import { LockScreen } from '@/components/screens/LockScreen';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { Toast } from '@/components/ui/Toast';
 import { useAppLifecycle } from '@/hooks/useAppLifecycle';
+import { useCategories } from '@/hooks/useCategories';
 import { useForegroundAppOpenAd } from '@/hooks/useForegroundAppOpenAd';
+import { usePlanningData } from '@/hooks/usePlanning';
 import { useSubscriptions } from '@/hooks/useSubscriptions';
 import { transactionsKey } from '@/hooks/useTransactions';
 import { AD_UNIT_IDS } from '@/lib/ads';
@@ -42,11 +44,13 @@ import { registerMutationDefaults } from '@/lib/offlineMutations';
 import { applyOrientationPolicy } from '@/lib/orientation';
 import { asyncStoragePersister, queryClient } from '@/lib/queryClient';
 import { consumeIntentionalSignOut } from '@/lib/auth';
+import { syncPlanningReminders } from '@/lib/planningNotifications';
 import { processRecurringRules } from '@/lib/recurring';
 import { supabase } from '@/lib/supabase';
 import { useAppStore } from '@/stores/useAppStore';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useLockStore } from '@/stores/useLockStore';
+import { usePlanningPrefsStore } from '@/stores/usePlanningPrefsStore';
 import { useToastStore } from '@/stores/useToastStore';
 import { ThemeProvider } from '@/theme/ThemeProvider';
 import { darkColors, lightColors } from '@/theme/tokens';
@@ -98,6 +102,10 @@ function NotificationsBootstrap() {
       }
       if (type === 'subscription_renewal') {
         router.push('/subscriptions');
+      } else if (type === 'planning_payment') {
+        router.push('/planning');
+      } else if (type === 'planning_summary') {
+        router.push(data?.period === 'month' ? '/summary?period=month' : '/summary?period=week');
       } else if (type === 'daily_reminder') {
         // Hatırlatmanın amacı işlem ekletmek → doğrudan hızlı ekleme ekranı.
         router.push('/quick-add');
@@ -108,6 +116,44 @@ function NotificationsBootstrap() {
     });
     return () => sub.remove();
   }, [router]);
+
+  return <PlanningRemindersBootstrap />;
+}
+
+/**
+ * Paket 2: ödeme/özet hatırlatıcılarını kullanıcı tercihine göre (idempotent) yeniden kurar.
+ * Kurallar, hesaplar veya tercih değişince ve her açılışta çalışır.
+ */
+function PlanningRemindersBootstrap() {
+  const userId = useAuthStore((s) => s.session?.user?.id ?? null);
+  const locale = useAppStore((s) => s.locale);
+  const prefsUserId = usePlanningPrefsStore((s) => s.userId);
+  const prefs = usePlanningPrefsStore((s) => s.prefs);
+  const hydratePrefs = usePlanningPrefsStore((s) => s.hydrate);
+  const { rules, accounts, cardDebtCents, isLoading } = usePlanningData();
+  const { data: categories } = useCategories();
+
+  useEffect(() => {
+    void hydratePrefs(userId);
+  }, [userId, hydratePrefs]);
+
+  useEffect(() => {
+    if (!userId || prefsUserId !== userId || isLoading) return;
+    // Kısa gecikme: art arda gelen veri değişikliklerinde (işlem ekleme, senkron) tek kurulum.
+    const timer = setTimeout(() => {
+      const names = new Map((categories ?? []).map((c) => [c.id, i18n.t(c.name)]));
+      void syncPlanningReminders({
+        userId,
+        prefs,
+        rules,
+        accounts,
+        cardDebtCents,
+        locale,
+        categoryName: (id) => names.get(id),
+      });
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [userId, prefsUserId, prefs, rules, accounts, cardDebtCents, locale, categories, isLoading]);
 
   return null;
 }
@@ -378,6 +424,7 @@ export default function RootLayout() {
                 <Stack.Screen name="account-detail" />
                 <Stack.Screen name="planning" />
                 <Stack.Screen name="calendar" />
+                <Stack.Screen name="summary" />
                 <Stack.Screen name="privacy" />
                 <Stack.Screen name="terms" />
                 <Stack.Screen

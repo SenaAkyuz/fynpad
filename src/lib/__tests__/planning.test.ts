@@ -7,6 +7,7 @@ import {
   summarize,
   summaryRange,
 } from '@/lib/planning';
+import { DEFAULT_PLANNING_PREFS, paymentReminderPlan } from '@/lib/planningNotifications';
 import type { Account, Transfer } from '@/types/account';
 import type { CategoryBudget, Currency, RecurringRule, Transaction } from '@/types';
 
@@ -290,5 +291,49 @@ describe('percentChange', () => {
     expect(percentChange(150, 100)).toBe(50);
     expect(percentChange(50, 100)).toBe(-50);
     expect(percentChange(10, 0)).toBeNull();
+  });
+});
+
+describe('paymentReminderPlan', () => {
+  const base = {
+    accounts: [card({ dueDay: 15 })],
+    cardDebtCents: new Map([['card', 5000]]),
+    now: TODAY,
+  };
+
+  it('tercih kapalıyken hiçbir şey zamanlamaz', () => {
+    expect(
+      paymentReminderPlan({ ...base, prefs: DEFAULT_PLANNING_PREFS, rules: [rule({})] })
+    ).toEqual([]);
+  });
+
+  it('abonelikleri atlar (kendi modülünde), 1 gün önce 09:00, geçmişi atlar', () => {
+    const plan = paymentReminderPlan({
+      ...base,
+      now: new Date(2026, 11, 10, 8, 0, 0),
+      prefs: { payments: true, cardDue: true, summaries: false },
+      rules: [
+        rule({ id: 'bill', dayOfMonth: 11, amount: 450 }),
+        rule({ id: 'sub', isSubscription: true, serviceName: 'X', dayOfMonth: 12 }),
+        rule({ id: 'inc', kind: 'income', dayOfMonth: 12 }),
+      ],
+    });
+    const first = plan
+      .slice(0, 2)
+      .map((p) => [p.item.type, p.item.date, p.fireAt.getDate(), p.fireAt.getHours()]);
+    expect(first).toEqual([
+      ['rule', '2026-12-11', 10, 9],
+      ['card_due', '2026-12-15', 14, 9],
+    ]);
+    expect(plan.some((p) => p.item.type === 'rule' && p.item.rule.id === 'sub')).toBe(false);
+  });
+
+  it('en fazla 20 hatırlatma (iOS 64 sınırı)', () => {
+    const plan = paymentReminderPlan({
+      ...base,
+      prefs: { payments: true, cardDue: false, summaries: false },
+      rules: [rule({ frequency: 'daily' })],
+    });
+    expect(plan).toHaveLength(20);
   });
 });

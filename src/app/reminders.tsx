@@ -7,9 +7,15 @@ import { Icon } from '@/components/ui/Icon';
 import { Screen } from '@/components/ui/Screen';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Text } from '@/components/ui/Text';
-import { cancelDailyExpenseReminders, scheduleDailyExpenseReminders } from '@/lib/notifications';
+import {
+  cancelDailyExpenseReminders,
+  requestPermissions,
+  scheduleDailyExpenseReminders,
+} from '@/lib/notifications';
+import type { PlanningReminderPrefs } from '@/lib/planningNotifications';
 import { useAppStore } from '@/stores/useAppStore';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { usePlanningPrefsStore } from '@/stores/usePlanningPrefsStore';
 import { useToastStore } from '@/stores/useToastStore';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
@@ -48,6 +54,22 @@ export default function RemindersScreen() {
     })();
   };
 
+  // Paket 2: planlama hatırlatıcıları (zamanlama NotificationsBootstrap'ta tercihe göre kurulur).
+  const planningPrefs = usePlanningPrefsStore((s) => s.prefs);
+  const setPlanningPref = usePlanningPrefsStore((s) => s.setPref);
+  const onPlanningToggle = (key: keyof PlanningReminderPrefs) => (next: boolean) => {
+    void (async () => {
+      // Açarken izin iste; reddedilirse tercih kapalı kalır.
+      if (next && !(await requestPermissions())) {
+        useToastStore.getState().show('reminders.permissionDenied', 'error');
+        return;
+      }
+      if (!(await setPlanningPref(key, next))) {
+        useToastStore.getState().show('reminders.saveFailed', 'error');
+      }
+    })();
+  };
+
   return (
     <Screen edges={['top', 'bottom']}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
@@ -70,6 +92,30 @@ export default function RemindersScreen() {
               value={enabled}
               onValueChange={onToggle}
               hint={t('reminders.toggleHint')}
+            />
+          </SettingsSection>
+
+          <SettingsSection title={t('reminders.planningTitle')}>
+            <SettingsToggle
+              icon="calendar"
+              label={t('reminders.payments')}
+              value={planningPrefs.payments}
+              onValueChange={onPlanningToggle('payments')}
+              hint={t('reminders.paymentsHint')}
+            />
+            <SettingsToggle
+              icon="credit-card"
+              label={t('reminders.cardDue')}
+              value={planningPrefs.cardDue}
+              onValueChange={onPlanningToggle('cardDue')}
+              hint={t('reminders.cardDueHint')}
+            />
+            <SettingsToggle
+              icon="bar-chart"
+              label={t('reminders.summaries')}
+              value={planningPrefs.summaries}
+              onValueChange={onPlanningToggle('summaries')}
+              hint={t('reminders.summariesHint')}
             />
           </SettingsSection>
         </View>
