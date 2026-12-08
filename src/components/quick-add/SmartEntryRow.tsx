@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, TextInput as RNTextInput, StyleSheet, View } from 'react-native';
 
-import { Icon } from '@/components/ui/Icon';
+import { Icon, type IconName } from '@/components/ui/Icon';
+import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
@@ -10,13 +11,25 @@ import { useTheme } from '@/theme/useTheme';
 export type SmartEntryRowProps = {
   /** Metni ayrıştırıp formu doldurur; hiçbir şey tanınmadıysa false döner. */
   onApply: (text: string) => boolean;
+  /** Fiş tara (cihaz içi OCR). Verilmezse düğme görünmez. */
+  onScan?: () => void;
+  scanning?: boolean;
+  /** Sesle ekle (cihaz içi tanıma). Verilmezse düğme görünmez. */
+  onVoice?: () => void;
+  listening?: boolean;
 };
 
 /**
  * "Yazarak ekle" satırı: "dün 250 TL market" → tutar, tarih, para birimi, hesap, not ve kategori
  * formda önceden dolar. Ayrıştırma tamamen cihazda yapılır; kayıt yine kullanıcının onayıyla olur.
  */
-export function SmartEntryRow({ onApply }: SmartEntryRowProps) {
+export function SmartEntryRow({
+  onApply,
+  onScan,
+  scanning,
+  onVoice,
+  listening,
+}: SmartEntryRowProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const [text, setText] = useState('');
@@ -64,7 +77,27 @@ export function SmartEntryRow({ onApply }: SmartEntryRowProps) {
           >
             <Icon name="check" size={16} color={colors.onPrimary} strokeWidth={2.4} />
           </Pressable>
-        ) : null}
+        ) : (
+          <>
+            {onVoice ? (
+              <RoundAction
+                icon={listening ? 'square' : 'mic'}
+                label={t(listening ? 'quickAdd.voiceStop' : 'quickAdd.voice')}
+                onPress={onVoice}
+                active={listening}
+              />
+            ) : null}
+            {onScan ? (
+              scanning ? (
+                <View style={styles.apply}>
+                  <Spinner />
+                </View>
+              ) : (
+                <RoundAction icon="scan-text" label={t('quickAdd.receipt')} onPress={onScan} />
+              )
+            ) : null}
+          </>
+        )}
       </View>
       {missed ? (
         <Text variant="labelSm" color="onSurfaceVariant" style={styles.hint}>
@@ -72,6 +105,41 @@ export function SmartEntryRow({ onApply }: SmartEntryRowProps) {
         </Text>
       ) : null}
     </View>
+  );
+}
+
+function RoundAction({
+  icon,
+  label,
+  onPress,
+  active,
+}: {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+  active?: boolean;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={active ? { selected: true } : undefined}
+      onPress={onPress}
+      hitSlop={6}
+      style={({ pressed }) => [
+        styles.apply,
+        active ? { backgroundColor: colors.primary } : null,
+        pressed && styles.pressed,
+      ]}
+    >
+      <Icon
+        name={icon}
+        size={18}
+        color={active ? colors.onPrimary : colors.onSurfaceVariant}
+        strokeWidth={1.9}
+      />
+    </Pressable>
   );
 }
 

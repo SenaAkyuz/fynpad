@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { Children, Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Alert, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, ZoomIn, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -39,12 +39,14 @@ import { useProfile } from '@/hooks/useProfile';
 import { useCreateRecurringRule } from '@/hooks/useRecurringRules';
 import { useCreateTransaction, useTransactions } from '@/hooks/useTransactions';
 import { buildCategoryModel, suggestCategory } from '@/lib/categorySuggest';
+import { captureReceipt, type ReceiptSource } from '@/lib/receiptCapture';
+import { parseReceiptText } from '@/lib/receiptParse';
 import { SUPPORTED_CURRENCIES } from '@/lib/currencies';
 import { formatAbsoluteDate, formatCurrency, fromISODate, toISODate } from '@/lib/format';
 import { fromCents, toCents } from '@/lib/money';
 import { countOccurrencesUpTo, nextOccurrenceDate } from '@/lib/recurring';
 import { maybeShowInterstitial } from '@/lib/interstitialAd';
-import { parseTransactionText } from '@/lib/textParse';
+import { parseTransactionText, type ParsedTransaction } from '@/lib/textParse';
 import { quickAddSchema, type QuickAddForm } from '@/lib/validation';
 import { useAppStore } from '@/stores/useAppStore';
 import { useNetworkStore } from '@/stores/useNetworkStore';
@@ -380,17 +382,23 @@ export default function QuickAddScreen() {
       : undefined;
 
   /** "dün 250 TL market" → formu ön doldurur. Bir şey tanındıysa true. */
-  const applySmartEntry = (text: string): boolean => {
-    const parsed = parseTransactionText(text, {
-      locale: locale === 'tr' ? 'tr' : 'en',
-      today: toISODate(new Date()),
-      accounts: activeAccounts.map((a) => ({
-        id: a.id,
-        name: accountName(a, t),
-        type: a.type,
-        currency: a.currency,
-      })),
-    });
+  const applySmartEntry = (text: string): boolean =>
+    applyParsed(
+      parseTransactionText(text, {
+        locale: locale === 'tr' ? 'tr' : 'en',
+        today: toISODate(new Date()),
+        accounts: activeAccounts.map((a) => ({
+          id: a.id,
+          name: accountName(a, t),
+          type: a.type,
+          currency: a.currency,
+        })),
+      }),
+      text
+    );
+
+  /** Ayrıştırılmış alanları forma yazar (yazı, fiş ve ses ortak). Bir şey tanındıysa true. */
+  const applyParsed = (parsed: ParsedTransaction, text: string): boolean => {
     let nextKind = getValues('kind');
     if (parsed.kind && parsed.kind !== nextKind) {
       nextKind = parsed.kind;
@@ -417,6 +425,39 @@ export default function QuickAddScreen() {
     if (picked) setValue('categoryId', picked.categoryId, { shouldValidate: true });
     return !!(parsed.amount || parsed.date || parsed.kind || account || parsed.currency || picked);
   };
+
+  // Fiş tarama: fotoğraf cihazda okunur (ML Kit / Vision), yalnızca form ön doldurulur.
+  const [scanning, setScanning] = useState(false);
+  const runScan = async (source: ReceiptSource) => {
+    setScanning(true);
+    try {
+      const res = await captureReceipt(source);
+      if (res.status === 'cancelled') return;
+      if (res.status !== 'ok') {
+        const key =
+          res.status === 'updateRequired'
+            ? 'common.updateRequired'
+            : `quickAdd.receipt_${res.status}`;
+        Alert.alert(t('quickAdd.receiptTitle'), t(key));
+        return;
+      }
+      const parsed = parseReceiptText(res.blocks, {
+        locale: locale === 'tr' ? 'tr' : 'en',
+        today: toISODate(new Date()),
+      });
+      applyParsed(parsed, parsed.note);
+      if (!parsed.amount) Alert.alert(t('quickAdd.receiptTitle'), t('quickAdd.receipt_noAmount'));
+      else AccessibilityInfo.announceForAccessibility(t('quickAdd.receiptFilled'));
+    } finally {
+      setScanning(false);
+    }
+  };
+  const scanReceipt = () =>
+    Alert.alert(t('quickAdd.receiptTitle'), t('quickAdd.receiptBody'), [
+      { text: t('quickAdd.receiptCamera'), onPress: () => void runScan('camera') },
+      { text: t('quickAdd.receiptLibrary'), onPress: () => void runScan('library') },
+      { text: t('common.cancel'), style: 'cancel' },
+    ]);
 
   // Taksit: yalnızca kredi kartından tek seferlik gider.
   const canInstall = kind === 'expense' && !recurring && effectiveAccount?.type === 'credit_card';
@@ -483,7 +524,7 @@ export default function QuickAddScreen() {
           )}
         />
 
-        <SmartEntryRow onApply={applySmartEntry} />
+        <SmartEntryRow onApply={applySmartEntry} onScan={scanReceipt} scanning={scanning} />
 
         {/* Büyük ortalanmış tutar + para birimi hapı (maket: işaretsiz, soluk sembol ve ondalık). */}
         <View style={styles.amountBlock}>

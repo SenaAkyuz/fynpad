@@ -244,7 +244,17 @@
     "smartPlaceholder": "Yaz: dün 250 TL market",
     "smartApply": "Formu doldur",
     "smartNothing": "Tutar, tarih veya kategori bulunamadı. Örnek: dün 250 TL market",
-    "suggested": "Öneri: {{name}}"
+    "suggested": "Öneri: {{name}}",
+    "receipt": "Fiş tara",
+    "receiptTitle": "Fiş tara",
+    "receiptBody": "Fiş cihazında okunur; fotoğraf yüklenmez ve okunduktan sonra silinir.",
+    "receiptCamera": "Fotoğraf çek",
+    "receiptLibrary": "Galeriden seç",
+    "receiptFilled": "Fişten tutar ve tarih dolduruldu. Kaydetmeden önce kontrol et.",
+    "receipt_noAmount": "Fişte toplam tutar bulunamadı. Tutarı elle girebilirsin.",
+    "receipt_denied": "Kamera izni verilmedi. Ayarlar'dan izin verebilir ya da galeriden seçebilirsin.",
+    "receipt_unsupported": "Bu cihaz fiş okumayı desteklemiyor.",
+    "receipt_failed": "Fiş okunamadı. Daha aydınlık bir ortamda, fişi düz tutarak tekrar dene."
   },
   "recurringEdit": {
     "isSubscriptionBanner": "Bu kayıt bir abonelik olarak işaretli. Servis adı, ikon ve plan bilgisi için Abonelik Düzenleyici'yi kullan.",

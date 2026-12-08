@@ -244,7 +244,17 @@
     "smartPlaceholder": "Type: 250 groceries yesterday",
     "smartApply": "Fill in the form",
     "smartNothing": "Couldn't find an amount, date or category. Try: 250 groceries yesterday",
-    "suggested": "Suggested: {{name}}"
+    "suggested": "Suggested: {{name}}",
+    "receipt": "Scan receipt",
+    "receiptTitle": "Scan receipt",
+    "receiptBody": "The receipt is read on your device. The photo isn't uploaded and is deleted after reading.",
+    "receiptCamera": "Take photo",
+    "receiptLibrary": "Choose from library",
+    "receiptFilled": "Amount and date filled from the receipt. Check them before saving.",
+    "receipt_noAmount": "Couldn't find a total on the receipt. You can enter the amount yourself.",
+    "receipt_denied": "Camera access is off. Allow it in Settings, or choose a photo from your library.",
+    "receipt_unsupported": "This device can't read receipts.",
+    "receipt_failed": "Couldn't read the receipt. Try again in better light with the receipt flat."
   },
   "recurringEdit": {
     "isSubscriptionBanner": "This is marked as a subscription. Use Subscription Editor for service name, icon, and plan info.",
