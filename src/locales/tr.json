@@ -69,7 +69,6 @@
   },
   "goals": {
     "title": "Hedefler",
-    "subtitle": "Birikim hedeflerini takip et",
     "addGoal": "Yeni hedef",
     "totalProgress": {
       "label": "Toplam birikim",
@@ -179,7 +178,6 @@
     "total": "Toplam",
     "currencyNote": "Özetler yalnızca {{currency}} işlemlerine göre hesaplanır. Diğer para birimleri toplamlara dahil edilmez.",
     "noCurrencyTransactions": "Bu dönemde {{currency}} işlemi bulunmuyor.",
-    "currencyChangeHint": "Para birimini ayarlar'dan değiştirebilirsiniz.",
     "noTransactions": "Bu dönemde işlem yok",
     "period": {
       "day": "Gün",
@@ -487,7 +485,6 @@
   },
   "analytics": {
     "title": "Analiz",
-    "subtitle": "Finansal akışına dair içgörüler",
     "cashFlow": "Nakit akışı",
     "cashFlowFixed": "Nakit akışı · sabit giderler",
     "cashFlowVariable": "Nakit akışı · değişken giderler",
@@ -533,8 +530,7 @@
     },
     "empty": {
       "noTransactions": "Bu dönem için veri yok",
-      "noBudgets": "Henüz bütçen yok",
-      "noBudgetsHint": "+ tuşuna basarak ilk bütçeni oluştur"
+      "noBudgets": "Henüz bütçen yok"
     },
     "savingsRateCaption": "Birikim oranı %{{percent}}",
     "totalSpending": "Toplam harcama",
@@ -546,7 +542,6 @@
   },
   "insights": {
     "strategicInsights": "Akıllı uyarılar",
-    "subtitle": "Harcama paternlerinden çıkarımlar",
     "empty": "Şu an uyarı yok",
     "viewBudget": "Bütçeyi gör",
     "viewAnalytics": "Analizi gör",
@@ -631,7 +626,6 @@
     },
     "resetPassword": {
       "title": "Yeni şifre",
-      "subtitle": "Yeni şifreni belirle",
       "newPasswordLabel": "Yeni şifre",
       "newPasswordPlaceholder": "Yeni şifreni gir",
       "confirmPasswordLabel": "Yeni şifre (tekrar)",
@@ -712,7 +706,6 @@
   },
   "settings": {
     "title": "Ayarlar",
-    "subtitle": "Hesap, tercihler ve veri",
     "sections": {
       "profile": "Profil",
       "preferences": "Tercihler",
@@ -732,7 +725,6 @@
     "languageTr": "Türkçe",
     "languageEn": "İngilizce",
     "currency": "Ana para birimi",
-    "currencyDescription": "Yeni işlemlerde otomatik seçilir, raporlar bu para birimiyle açılır. Mevcut kayıtların tutarı değişmez.",
     "currencyTry": "Türk Lirası (₺)",
     "currencyUsd": "ABD doları ($)",
     "currencyEur": "Euro (€)",
@@ -748,11 +740,9 @@
     "lockSaveFailedTitle": "Kaydedilemedi",
     "lockSaveFailedMessage": "Kilit ayarların güvenli şekilde kaydedilemedi. Lütfen tekrar dene.",
     "dailyExpenseReminders": "Günlük harcama hatırlatmaları",
-    "dailyExpenseRemindersHint": "Her gün 10:00 ve 20:00'de kısa bir kontrol bildirimi gönderir.",
     "notificationPermissionDeniedTitle": "Bildirim izni kapalı",
     "notificationPermissionDeniedMessage": "Günlük hatırlatmaları kullanmak için cihaz ayarlarından MoneyPad bildirimlerine izin vermen gerekiyor.",
     "categories": "Kategoriler",
-    "categoriesSubtitle": "{{defaults}} varsayılan + {{custom}} özel",
     "recurringTransactions": "Tekrarlayan işlemler",
     "subscriptions": "Abonelikler",
     "exportData": "Veriyi dışa aktar",
@@ -785,14 +775,12 @@
     "subscriptionsCount_one": "{{count}} abonelik",
     "subscriptionsCount_other": "{{count}} abonelik",
     "exportFormats": "CSV · PDF",
-    "securitySubtitle": "Bu telefonda, çevrimdışı çalışır",
     "biometricFallbackLabel": "Parmak izi / yüz",
     "biometricNeedsPinTitle": "{{name}} için önce PIN gerekir",
     "biometricNeedsPinMessage": "{{name}} çalışmadığında uygulama PIN'ini sorar.",
     "createPin": "PIN oluştur",
     "changePin": "PIN'i değiştir",
     "accountPassword": "Hesap şifresi",
-    "accountPasswordHint": "Giriş yaparken kullanılır",
     "planning": "Planlama",
     "importData": "İçe aktar",
     "importFormats": "CSV · Excel"

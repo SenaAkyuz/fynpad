@@ -69,7 +69,6 @@
   },
   "goals": {
     "title": "Goals",
-    "subtitle": "Track your savings goals",
     "addGoal": "New goal",
     "totalProgress": {
       "label": "Total savings",
@@ -179,7 +178,6 @@
     "total": "Total",
     "currencyNote": "Summaries are calculated using {{currency}} transactions only. Other currencies are excluded from totals.",
     "noCurrencyTransactions": "There are no {{currency}} transactions in this period.",
-    "currencyChangeHint": "You can change the currency in Settings.",
     "noTransactions": "No transactions in this period",
     "period": {
       "day": "Day",
@@ -487,7 +485,6 @@
   },
   "analytics": {
     "title": "Analytics",
-    "subtitle": "Insights into your financial flow",
     "cashFlow": "Cash flow",
     "cashFlowFixed": "Cash flow · fixed expenses",
     "cashFlowVariable": "Cash flow · variable expenses",
@@ -533,8 +530,7 @@
     },
     "empty": {
       "noTransactions": "No data for this period",
-      "noBudgets": "You don't have any budgets yet",
-      "noBudgetsHint": "Tap + to create your first budget"
+      "noBudgets": "You don't have any budgets yet"
     },
     "savingsRateCaption": "Savings rate {{percent}}%",
     "totalSpending": "Total spending",
@@ -546,7 +542,6 @@
   },
   "insights": {
     "strategicInsights": "Strategic insights",
-    "subtitle": "Patterns from your spending",
     "empty": "No insights right now",
     "viewBudget": "View budget",
     "viewAnalytics": "View analytics",
@@ -631,7 +626,6 @@
     },
     "resetPassword": {
       "title": "New password",
-      "subtitle": "Set your new password",
       "newPasswordLabel": "New password",
       "newPasswordPlaceholder": "Enter your new password",
       "confirmPasswordLabel": "Confirm new password",
@@ -712,7 +706,6 @@
   },
   "settings": {
     "title": "Settings",
-    "subtitle": "Account, preferences and data",
     "sections": {
       "profile": "Profile",
       "preferences": "Preferences",
@@ -732,7 +725,6 @@
     "languageTr": "Turkish",
     "languageEn": "English",
     "currency": "Main currency",
-    "currencyDescription": "Selected automatically for new transactions; reports open in this currency. Existing records keep their amounts.",
     "currencyTry": "Turkish Lira (₺)",
     "currencyUsd": "US Dollar ($)",
     "currencyEur": "Euro (€)",
@@ -748,11 +740,9 @@
     "lockSaveFailedTitle": "Could not save",
     "lockSaveFailedMessage": "Your lock settings could not be saved securely. Please try again.",
     "dailyExpenseReminders": "Daily spending reminders",
-    "dailyExpenseRemindersHint": "Sends a quick check-in every day at 10:00 and 20:00.",
     "notificationPermissionDeniedTitle": "Notifications are off",
     "notificationPermissionDeniedMessage": "Enable MoneyPad notifications in device settings to use daily reminders.",
     "categories": "Categories",
-    "categoriesSubtitle": "{{defaults}} default + {{custom}} custom",
     "recurringTransactions": "Recurring transactions",
     "subscriptions": "Subscriptions",
     "exportData": "Export data",
@@ -785,14 +775,12 @@
     "subscriptionsCount_one": "{{count}} subscription",
     "subscriptionsCount_other": "{{count}} subscriptions",
     "exportFormats": "CSV · PDF",
-    "securitySubtitle": "On this phone, works offline",
     "biometricFallbackLabel": "Fingerprint / face",
     "biometricNeedsPinTitle": "{{name}} needs a PIN first",
     "biometricNeedsPinMessage": "If {{name}} doesn't work, the app asks for your PIN.",
     "createPin": "Create PIN",
     "changePin": "Change PIN",
     "accountPassword": "Account password",
-    "accountPasswordHint": "Used when signing in",
     "planning": "Planning",
     "importData": "Import data",
     "importFormats": "CSV · Excel"
