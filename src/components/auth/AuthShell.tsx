@@ -1,4 +1,5 @@
 import { createElement, forwardRef, useRef, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -115,18 +116,18 @@ export function AuthShell({ title, subtitle, children }: AuthShellProps) {
   );
 }
 
-/** Form üstü bilgi/hata şeridi. info: açık lime zemin + koyu yeşil metin. */
+/**
+ * Form üstü bilgi/hata şeridi. info: nötr kâğıt zemin + mürekkep metin (lime yalnız marka/seçim);
+ * error: hata konteyneri.
+ */
 export function FormBanner({ tone, message }: { tone: 'info' | 'error'; message: string }) {
-  const { colors, resolved } = useTheme();
+  const { colors } = useTheme();
   if (!message) {
     return null;
   }
   const info = tone === 'info';
-  const dark = resolved === 'dark';
-  // Maket: info şeridi #F4FAD9 zemin + #3D4A0C metin (açık tema); koyu temada lime konteyner.
-  const infoBg = dark ? colors.primaryContainer : '#F4FAD9';
-  const infoFg = dark ? colors.onPrimaryContainer : colors.onPrimaryFixedVariant;
-  const fg = info ? infoFg : colors.onErrorContainer;
+  const infoBg = colors.surfaceContainer;
+  const fg = info ? colors.onSurface : colors.onErrorContainer;
   return (
     <View
       accessibilityLiveRegion="polite"
@@ -161,6 +162,7 @@ export const AuthTextInput = forwardRef<RNTextInput, AuthTextInputProps>(functio
   ref
 ) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(!!secureTextEntry);
   const borderColor = error ? colors.error : focused ? colors.onSurface : 'transparent';
@@ -187,8 +189,8 @@ export const AuthTextInput = forwardRef<RNTextInput, AuthTextInputProps>(functio
         {secureTextEntry ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={hidden ? 'Show password' : 'Hide password'}
-            hitSlop={10}
+            accessibilityLabel={hidden ? t('common.showPassword') : t('common.hidePassword')}
+            hitSlop={12}
             onPress={() => setHidden((h) => !h)}
           >
             <Icon name={hidden ? 'eye' : 'eye-off'} size={20} color={colors.onSurfaceVariant} />
