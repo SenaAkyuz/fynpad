@@ -1,3 +1,4 @@
+import { revokeAppleIfLinked } from '@/lib/appleRevoke';
 import { markIntentionalSignOut } from '@/lib/auth';
 import { clearAppCache } from '@/lib/clearAppCache';
 import { clearLocalSecurityForUser } from '@/lib/lockSecurity';
@@ -14,6 +15,11 @@ export async function deleteAccount(): Promise<void> {
   // temizlikte kullanılacak kimlik kaybolur (bkz. lib/lockSecurity.ts).
   const { data: userData } = await supabase.auth.getUser();
   const userId = userData.user?.id ?? null;
+
+  // Apple ile bağlı hesap: Apple yetkisi silmeden önce iptal edilir (oturum hâlâ geçerliyken).
+  // Kullanıcı Apple sayfasını kapatırsa AppleRevokeCancelled fırlar ve hiçbir şey silinmez.
+  const providers = (userData.user?.app_metadata?.providers as string[] | undefined) ?? [];
+  await revokeAppleIfLinked(providers);
 
   const { error } = await supabase.rpc('delete_user_account');
   if (error) {

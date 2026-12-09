@@ -9,6 +9,7 @@ import { SheetScreen } from '@/components/ui/SheetScreen';
 import { Text } from '@/components/ui/Text';
 import { TextInput } from '@/components/ui/TextInput';
 import { deleteAccount } from '@/lib/account';
+import { AppleRevokeCancelled } from '@/lib/appleRevoke';
 import { intlLocale } from '@/lib/format';
 import { useAppStore } from '@/stores/useAppStore';
 import { useNetworkStore } from '@/stores/useNetworkStore';
@@ -59,6 +60,7 @@ export default function DeleteAccountScreen() {
       router.replace('/');
     } catch (e) {
       setSubmitting(false);
+      if (e instanceof AppleRevokeCancelled) return;
       setError(isAuthError(e) ? t('deleteAccount.errorAuth') : t('deleteAccount.errorGeneric'));
     }
   };
