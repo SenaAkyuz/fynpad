@@ -1223,6 +1223,8 @@
     "otherCategory": "Diğer",
     "share": "Giderlerdeki payı %{{percent}}",
     "byAccount": "Hesaplara göre",
+    "trendWeeks": "Gider, son {{count}} hafta",
+    "trendMonths": "Gider, son {{count}} ay",
     "transfersNote_one": "Bu dönemde {{count}} transfer var; gelir ve gidere dahil değildir.",
     "transfersNote_other": "Bu dönemde {{count}} transfer var; gelir ve gidere dahil değildir.",
     "empty": "Bu dönemde işlem yok."

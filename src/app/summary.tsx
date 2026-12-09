@@ -17,7 +17,7 @@ import { useBottomInsetPadding } from '@/hooks/useBottomInsetPadding';
 import { useCategories } from '@/hooks/useCategories';
 import { usePlanningData, useReportingCurrency } from '@/hooks/usePlanning';
 import { categoryLabel } from '@/lib/categories';
-import { formatAbsoluteDate, formatCurrency, formatMonthYear } from '@/lib/format';
+import { formatAbsoluteDate, formatCurrency, formatMonthYear, formatShortDate } from '@/lib/format';
 import { fromCents } from '@/lib/money';
 import {
   percentChange,
@@ -76,6 +76,16 @@ function SummaryScreen() {
   const previous = useMemo(
     () => summarize({ transactions, accounts, ...prevRange }),
     [transactions, accounts, prevRange]
+  );
+
+  // Son 6 dönemin gideri (seçili dönem dahil, gerçek kayıtlardan; transferler hariç).
+  const trend = useMemo(
+    () =>
+      Array.from({ length: TREND_PERIODS }, (_, i) => {
+        const r = summaryRange(period, offset - (TREND_PERIODS - 1 - i));
+        return { from: r.from, all: summarize({ transactions, accounts, ...r }) };
+      }),
+    [transactions, accounts, period, offset]
   );
 
   const currencies = current.map((s) => s.currency);
@@ -177,6 +187,16 @@ function SummaryScreen() {
                 </View>
               </View>
 
+              <ExpenseTrend
+                points={trend.map((p) => ({
+                  from: p.from,
+                  cents: p.all.find((s) => s.currency === currency)?.expenseCents ?? 0,
+                }))}
+                period={period}
+                currency={currency}
+                locale={locale}
+              />
+
               {summary.topCategories.length > 0 ? (
                 <ListGroup
                   title={t('summary.topCategories')}
@@ -221,6 +241,83 @@ function SummaryScreen() {
         </View>
       </ScrollView>
     </Screen>
+  );
+}
+
+const TREND_PERIODS = 6;
+
+/**
+ * Gider gidişatı: son 6 haftanın/ayın gideri, seçili dönem koyu. Yalnız en az iki dönemde gerçek
+ * gider varsa çizilir (tek çubukla kıyas anlamsız). Net varlık grafiğiyle aynı çubuk dili.
+ */
+function ExpenseTrend({
+  points,
+  period,
+  currency,
+  locale,
+}: {
+  points: { from: string; cents: number }[];
+  period: SummaryPeriod;
+  currency: Currency;
+  locale: Locale;
+}) {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  if (points.filter((p) => p.cents > 0).length < 2) return null;
+  const HEIGHT = 96;
+  const max = Math.max(...points.map((p) => p.cents)) || 1;
+  const label = (iso: string) =>
+    period === 'month'
+      ? new Intl.DateTimeFormat(locale === 'tr' ? 'tr-TR' : 'en-US', { month: 'short' }).format(
+          new Date(`${iso}T00:00:00`)
+        )
+      : formatShortDate(iso, locale);
+  const title = t(period === 'month' ? 'summary.trendMonths' : 'summary.trendWeeks', { count: points.length });
+  const a11y = points
+    .map((p) => `${label(p.from)} ${formatCurrency(fromCents(p.cents), currency, locale)}`)
+    .join(', ');
+
+  return (
+    <View
+      style={[styles.trendCard, { backgroundColor: colors.surfaceContainerLowest }]}
+      accessible
+      accessibilityLabel={`${title}: ${a11y}`}
+    >
+      <Text variant="labelMd" color="onSurfaceVariant">
+        {title}
+      </Text>
+      <View style={[styles.trendChart, { height: HEIGHT }]}>
+        {points.map((p, i) => {
+          const last = i === points.length - 1;
+          return (
+            <View key={p.from} style={styles.trendSlot}>
+              <View
+                style={[
+                  styles.trendBar,
+                  {
+                    height: Math.max(2, (p.cents / max) * HEIGHT),
+                    backgroundColor: last ? colors.primary : colors.surfaceContainerHigh,
+                  },
+                ]}
+              />
+            </View>
+          );
+        })}
+      </View>
+      <View style={styles.trendLabels}>
+        {points.map((p, i) => (
+          <Text
+            key={p.from}
+            variant="labelSm"
+            color={i === points.length - 1 ? 'onSurface' : 'onSurfaceVariant'}
+            numberOfLines={1}
+            style={styles.trendLabel}
+          >
+            {label(p.from)}
+          </Text>
+        ))}
+      </View>
+    </View>
   );
 }
 
@@ -337,6 +434,12 @@ function Row({
 }
 
 const styles = StyleSheet.create({
+  trendCard: { borderRadius: radii.xl - 4, padding: spacing.lg, gap: spacing.md },
+  trendChart: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm },
+  trendSlot: { flex: 1, justifyContent: 'flex-end', height: '100%' },
+  trendBar: { marginHorizontal: 4, borderRadius: 6 },
+  trendLabels: { flexDirection: 'row', gap: spacing.sm },
+  trendLabel: { flex: 1, textAlign: 'center' },
   scroll: { paddingBottom: spacing['2xl'] },
   content: { paddingHorizontal: spacing.lg, paddingTop: 2, gap: spacing.lg },
   periodRow: { flexDirection: 'row', alignItems: 'center', marginTop: -spacing.md },

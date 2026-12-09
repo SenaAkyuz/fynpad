@@ -1223,6 +1223,8 @@
     "otherCategory": "Other",
     "share": "{{percent}}% of expenses",
     "byAccount": "By account",
+    "trendWeeks": "Spending, last {{count}} weeks",
+    "trendMonths": "Spending, last {{count}} months",
     "transfersNote_one": "{{count}} transfer in this period; not counted as income or expense.",
     "transfersNote_other": "{{count}} transfers in this period; not counted as income or expense.",
     "empty": "No transactions in this period."
