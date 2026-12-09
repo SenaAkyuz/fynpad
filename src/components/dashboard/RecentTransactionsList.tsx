@@ -26,7 +26,7 @@ export type RecentTransactionsListProps = {
 };
 
 /**
- * Son işlemler: SectionTitle (adet + "Tümü" → /transactions) + tek beyaz kart; günler kart içinde
+ * Son işlemler: SectionTitle ("Tümü" → /transactions) + tek beyaz kart; günler kart içinde
  * soluk başlıklarla ayrılır. Boşsa ortak boş durum.
  */
 export function RecentTransactionsList({
@@ -65,7 +65,7 @@ export function RecentTransactionsList({
 
   return (
     <View style={styles.section}>
-      <SectionTitle title={t('dashboard.recentTransactions')} meta={String(items.length)} action={action} />
+      <SectionTitle title={t('dashboard.recentTransactions')} action={action} />
       {/* Tek kart: günler kartın içinde soluk başlıklarla ayrılır (gün başına ayrı kart kalabalık). */}
       <View style={[styles.card, { backgroundColor: colors.surfaceContainerLowest }]}>
         {days.map((day, d) => (

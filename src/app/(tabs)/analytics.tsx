@@ -306,10 +306,7 @@ export default function AnalyticsScreen() {
         </View>
       ) : (
         <Animated.View entering={reduceMotion ? undefined : FadeInDown.duration(220)} style={styles.section}>
-          <SectionTitle
-            title={t('analytics.topCategories')}
-            meta={topCats.length > 0 ? String(topCats.length) : undefined}
-          />
+          <SectionTitle title={t('analytics.topCategories')} />
           <TopCategoriesList items={topCats} categories={categories} currency={currency} locale={locale} />
         </Animated.View>
       )}

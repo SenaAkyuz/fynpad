@@ -24,7 +24,7 @@ const barWidth = (percent: number) => `${Math.max(Math.min(percent, 100), 3)}%` 
 
 /**
  * En çok harcanan kategoriler: 1. kategori mürekkep "öne çıkan" kart (lime ikon, büyük tutar,
- * lime pay çubuğu + yüzde, "#1" rozeti); kalanlar beyaz grupta sıra numaralı satırlar
+ * lime pay çubuğu + yüzde; sırası kartın kendisinden belli, rozet yok); kalanlar beyaz grupta sıra numaralı satırlar
  * (numara · ikon · ad · tutar, altında mürekkep pay çubuğu + yüzde).
  */
 export function TopCategoriesList({ items, categories, currency, locale }: TopCategoriesListProps) {
@@ -56,9 +56,6 @@ export function TopCategoriesList({ items, categories, currency, locale }: TopCa
           <Text numberOfLines={1} style={[styles.featureName, { color: colors.onHero }]}>
             {nameOf(firstCat)}
           </Text>
-          <View style={[styles.rankPill, { backgroundColor: colors.heroContainer }]}>
-            <Text style={[styles.rankPillText, { color: colors.accent }]}>#1</Text>
-          </View>
         </View>
 
         <AmountText
@@ -146,21 +143,6 @@ const styles = StyleSheet.create({
     fontSize: 17,
     lineHeight: 22,
     letterSpacing: -0.3,
-  },
-  rankPill: {
-    height: 28,
-    minWidth: 40,
-    paddingHorizontal: 10,
-    borderRadius: radii.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  rankPillText: {
-    fontFamily: 'Geist_600SemiBold',
-    fontWeight: '600',
-    fontSize: 13,
-    lineHeight: 16,
-    fontVariant: ['tabular-nums'],
   },
   barRow: {
     flexDirection: 'row',
