@@ -9,6 +9,7 @@ import { AmountText } from '@/components/ui/AmountText';
 import { Button } from '@/components/ui/Button';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { Chip } from '@/components/ui/Chip';
+import { InfoTip } from '@/components/ui/InfoTip';
 import { ListGroup } from '@/components/ui/ListGroup';
 import { Screen } from '@/components/ui/Screen';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
@@ -90,7 +91,7 @@ export default function PlanningScreen() {
         contentContainerStyle={[styles.scroll, { paddingBottom: bottomPad }]}
         showsVerticalScrollIndicator={false}
       >
-        <ScreenHeader title={t('planning.title')} subtitle={t('planning.subtitle')} />
+        <ScreenHeader title={t('planning.title')} />
 
         <View style={styles.content}>
           {currencies.length > 1 ? (
@@ -116,9 +117,18 @@ export default function PlanningScreen() {
           ) : safe ? (
             <>
               <View style={[styles.hero, { backgroundColor: colors.hero }]}>
-                <Text variant="labelMd" style={{ color: colors.onHeroVariant }}>
-                  {t('planning.todayLeft')}
-                </Text>
+                <View style={styles.heroLabel}>
+                  <Text variant="labelMd" style={{ color: colors.onHeroVariant }}>
+                    {t('planning.todayLeft')}
+                  </Text>
+                  {/* Hesap yöntemi (bütçe ya da gelir esaslı) ekranda paragraf değil, (i) içinde. */}
+                  <InfoTip
+                    title={t('planning.todayLeft')}
+                    body={t(safe.basis === 'budget' ? 'planning.basisBudget' : 'planning.basisIncome')}
+                    color={colors.onHeroVariant}
+                    style={styles.heroInfo}
+                  />
+                </View>
                 <AmountText
                   amount={fromCents(Math.max(0, safe.todayLeftCents))}
                   currency={currency}
@@ -132,10 +142,13 @@ export default function PlanningScreen() {
                     ? t('planning.overMonth', { amount: money(-safe.monthLeftCents) })
                     : safe.todayLeftCents < 0
                       ? t('planning.overToday', { amount: money(-safe.todayLeftCents) })
-                      : t('planning.dailyAllowance', {
-                          amount: money(safe.dailyAllowanceCents),
-                          count: safe.daysLeft,
-                        })}
+                      : safe.spentTodayCents === 0
+                        ? // Bugün harcama yokken günlük pay üstteki tutarın aynısı: tekrar yazılmaz.
+                          t('planning.daysLeft', { count: safe.daysLeft })
+                        : t('planning.dailyAllowance', {
+                            amount: money(safe.dailyAllowanceCents),
+                            count: safe.daysLeft,
+                          })}
                 </Text>
               </View>
 
@@ -176,12 +189,12 @@ export default function PlanningScreen() {
                   negative={safe.monthLeftCents < 0}
                 />
               </ListGroup>
-              <Text variant="labelSm" color="onSurfaceVariant" style={styles.footnote}>
-                {t(safe.basis === 'budget' ? 'planning.basisBudget' : 'planning.basisIncome')}
-                {safe.outsideSpentCents > 0
-                  ? ` ${t('planning.outsideBudget', { spent: money(safe.outsideSpentCents) })}`
-                  : ''}
-              </Text>
+              {/* Doğruluk notu görünür kalır: hesaba girmeyen gerçek harcama tutarı. */}
+              {safe.outsideSpentCents > 0 ? (
+                <Text variant="labelSm" color="onSurfaceVariant" style={styles.footnote}>
+                  {t('planning.outsideBudget', { spent: money(safe.outsideSpentCents) })}
+                </Text>
+              ) : null}
             </>
           ) : (
             <View style={[styles.empty, { backgroundColor: colors.surfaceContainerLowest }]}>
@@ -248,6 +261,8 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', gap: spacing.sm },
   loading: { paddingVertical: spacing.stackLg, alignItems: 'center' },
   hero: { borderRadius: radii.xl, padding: 20, gap: 4 },
+  heroLabel: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  heroInfo: { marginVertical: -4 },
   footnote: { marginTop: -spacing.sm, paddingHorizontal: 4 },
   empty: {
     alignItems: 'center',

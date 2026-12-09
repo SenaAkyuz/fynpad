@@ -135,7 +135,7 @@ function CalendarScreen() {
         contentContainerStyle={[styles.scroll, { paddingBottom: bottomPad }]}
         showsVerticalScrollIndicator={false}
       >
-        <ScreenHeader title={t('calendar.title')} subtitle={t('calendar.subtitle')} />
+        <ScreenHeader title={t('calendar.title')} />
 
         <View style={styles.content}>
           <View style={[styles.card, { backgroundColor: colors.surfaceContainerLowest }]}>

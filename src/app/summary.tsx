@@ -100,7 +100,7 @@ function SummaryScreen() {
         contentContainerStyle={[styles.scroll, { paddingBottom: bottomPad }]}
         showsVerticalScrollIndicator={false}
       >
-        <ScreenHeader title={t('summary.title')} subtitle={t('summary.subtitle')} />
+        <ScreenHeader title={t('summary.title')} />
 
         <View style={styles.content}>
           <SegmentedControl
@@ -215,11 +215,12 @@ function SummaryScreen() {
                 locale={locale}
               />
 
-              <Text variant="labelSm" color="onSurfaceVariant" style={styles.footnote}>
-                {summary.transferCount > 0
-                  ? t('summary.transfersNote', { count: summary.transferCount })
-                  : t('summary.transfersExcluded')}
-              </Text>
+              {/* Doğruluk notu yalnızca dönemde gerçekten transfer varken. */}
+              {summary.transferCount > 0 ? (
+                <Text variant="labelSm" color="onSurfaceVariant" style={styles.footnote}>
+                  {t('summary.transfersNote', { count: summary.transferCount })}
+                </Text>
+              ) : null}
             </>
           ) : (
             <EmptyState icon="bar-chart" body={t('summary.empty')} />

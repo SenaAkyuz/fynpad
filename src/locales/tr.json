@@ -293,7 +293,7 @@
     "voice_failed": "Ses tanıma başlatılamadı. Tekrar dene."
   },
   "recurringEdit": {
-    "isSubscriptionBanner": "Bu kayıt bir abonelik olarak işaretli. Servis adı, ikon ve plan bilgisi için Abonelik Düzenleyici'yi kullan.",
+    "isSubscriptionBanner": "Bu kayıt bir abonelik.",
     "editAsSubscription": "Abonelik olarak düzenle",
     "convertToSubscription": "Aboneliğe çevir"
   },
@@ -364,7 +364,6 @@
     "deleteConfirmMessage": "Bu kuralı silersen ileride yeni işlem üretilmez. Geçmiş işlemler aynen kalır.",
     "deleteConfirmAction": "Sil",
     "deleteCancel": "Vazgeç",
-    "subtitle": "Otomatik eklenen gelir ve giderlerin",
     "overview": {
       "title": "Her ay otomatik",
       "remaining": "Sabit ödemelerden sonra ayda {{amount}} kalıyor",
@@ -375,13 +374,11 @@
     "groupIncome": "Gelirler",
     "groupExpense": "Giderler",
     "subscriptionBadge": "Abonelik",
-    "listHint": "Bir kurala dokunarak tutarı, kategoriyi veya sıklığı değiştirebilirsin. Yeni kural için hızlı eklemede Tekrarla'yı aç.",
     "subscriptionsLink_one": "Abonelikler · {{count}} abonelik",
     "subscriptionsLink_other": "Abonelikler · {{count}} abonelik"
   },
   "subscriptions": {
     "title": "Abonelikler",
-    "subtitle": "Aylık tekrarlanan ödemeler",
     "totalMonthly": "Aylık abonelik harcaması",
     "activeSubs": "Aktif abonelik",
     "activeCount": "{{count}} aktif abonelik",
@@ -389,7 +386,6 @@
     "growth": "Abonelik büyümesi",
     "addSubscription": "Yeni abonelik",
     "empty": "Henüz aboneliğin yok",
-    "emptyHint": "Aboneliklerini eklemek için alttaki + butonunu kullan",
     "perMonth": "/ay",
     "nextShort": "Sonraki",
     "nextDueLabel": "Sıradaki",
@@ -418,7 +414,7 @@
     "form": {
       "editTitle": "Aboneliği düzenle",
       "convertTitle": "Aboneliğe çevir",
-      "convertHint": "Mevcut tekrarlayan kaydın bilgileri dolduruldu. Servis adı ve ikonu ekleyip kaydet.",
+      "convertHint": "Tekrarlayan kayıttan dolduruldu.",
       "serviceName": "Servis adı",
       "serviceNamePlaceholder": "örn. Netflix",
       "planName": "Plan",
@@ -477,9 +473,8 @@
   },
   "reminders": {
     "title": "Hatırlatmalar",
-    "intro": "Sana günde iki kez, uygulamana dönüp harcamalarını kaydetmen için hatırlatma gönderiyoruz.",
     "toggleLabel": "Günlük hatırlatmalar",
-    "toggleHint": "İstediğin zaman buradan kapatabilirsin.",
+    "toggleHint": "Her gün 10:00 ve 20:00",
     "enabledToast": "Bildirimler açıldı.",
     "permissionDenied": "Bildirim izni verilmedi. Cihaz ayarlarından açabilirsin.",
     "saveFailed": "Tercih kaydedilemedi. Lütfen tekrar dene.",
@@ -1175,7 +1170,6 @@
   },
   "planning": {
     "title": "Planlama",
-    "subtitle": "Günlük bütçe ve yaklaşan ödemeler",
     "link": "Bugün harcanabilir {{amount}}",
     "todayLeft": "Bugün harcanabilir",
     "dailyAllowance_one": "Günlük pay {{amount}}, ay sonuna {{count}} gün",
@@ -1192,12 +1186,12 @@
     "upcomingInCalc": "Hesaba dahil",
     "hintRecurringInstallments": "Tekrarlayanlar ve taksitler",
     "monthLeft": "Kalan",
-    "basisBudget": "Yalnızca bütçe belirlediğin kategoriler sayılır. Transferler dahil değildir.",
+    "basisBudget": "Bütçenden bu ay harcanan ve ay sonuna kadar yaklaşan ödemeler düşülür, kalan tutar kalan günlere bölünür. Yalnızca bütçeli kategoriler sayılır, transferler sayılmaz.",
     "hintBudgeted": "Bütçeli kategoriler",
     "hintToMonthEnd": "Ay sonuna kadar",
     "outsideBudget": "Bütçesiz kategorilerde bu ay {{spent}} harcama var; burada sayılmaz.",
-    "basisIncome": "Bütçen olmadığı için bu ayki gelirine göre hesaplanır. Transferler dahil değildir.",
-    "emptySafe": "{{currency}} için günlük tutarı görmek üzere bir bütçe belirle ya da bu ayki gelirini ekle.",
+    "basisIncome": "Bütçen olmadığı için bu ayki gelirinden harcananlar ve ay sonuna kadar yaklaşan ödemeler düşülür, kalan tutar kalan günlere bölünür. Transferler sayılmaz.",
+    "emptySafe": "{{currency}} için bütçe ya da bu ay gelir yok.",
     "setBudget": "Bütçe belirle",
     "nextDays_one": "Önümüzdeki {{count}} gün",
     "nextDays_other": "Önümüzdeki {{count}} gün",
@@ -1208,11 +1202,12 @@
     "estimatedDebt": "Güncel borç",
     "openCalendar": "Finansal takvim",
     "more": "Daha fazla",
-    "openSummary": "Haftalık ve aylık özet"
+    "openSummary": "Haftalık ve aylık özet",
+    "daysLeft_one": "Ay sonuna {{count}} gün",
+    "daysLeft_other": "Ay sonuna {{count}} gün"
   },
   "calendar": {
     "title": "Finansal takvim",
-    "subtitle": "Ödemeler, abonelikler ve işlemler",
     "previousMonth": "Önceki ay",
     "nextMonth": "Sonraki ay",
     "legendActual": "İşlem",
@@ -1222,7 +1217,6 @@
   },
   "summary": {
     "title": "Özet",
-    "subtitle": "Gelir, gider ve öne çıkanlar",
     "weekly": "Haftalık",
     "monthly": "Aylık",
     "previous": "Önceki dönem",
@@ -1238,7 +1232,6 @@
     "byAccount": "Hesaplara göre",
     "transfersNote_one": "Bu dönemde {{count}} transfer var; gelir ve gidere dahil değildir.",
     "transfersNote_other": "Bu dönemde {{count}} transfer var; gelir ve gidere dahil değildir.",
-    "transfersExcluded": "Transferler gelir ve gidere dahil değildir.",
     "empty": "Bu dönemde işlem yok."
   },
   "installments": {

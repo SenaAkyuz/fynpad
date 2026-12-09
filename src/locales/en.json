@@ -293,7 +293,7 @@
     "voice_failed": "Couldn't start speech recognition. Try again."
   },
   "recurringEdit": {
-    "isSubscriptionBanner": "This is marked as a subscription. Use Subscription Editor for service name, icon, and plan info.",
+    "isSubscriptionBanner": "This is a subscription.",
     "editAsSubscription": "Edit as subscription",
     "convertToSubscription": "Convert to subscription"
   },
@@ -364,7 +364,6 @@
     "deleteConfirmMessage": "If you delete this rule, no new transactions will be generated. Past transactions stay as they are.",
     "deleteConfirmAction": "Delete",
     "deleteCancel": "Cancel",
-    "subtitle": "Your automatically added income and expenses",
     "overview": {
       "title": "Automatic every month",
       "remaining": "After fixed payments, {{amount}} is left each month",
@@ -375,13 +374,11 @@
     "groupIncome": "Income",
     "groupExpense": "Expenses",
     "subscriptionBadge": "Subscription",
-    "listHint": "Tap a rule to change its amount, category or frequency. To add a new rule, turn on Repeat in quick add.",
     "subscriptionsLink_one": "Subscriptions · {{count}} subscription",
     "subscriptionsLink_other": "Subscriptions · {{count}} subscriptions"
   },
   "subscriptions": {
     "title": "Subscriptions",
-    "subtitle": "Recurring monthly payments",
     "totalMonthly": "Monthly subscription spend",
     "activeSubs": "Active subs",
     "activeCount": "{{count}} active subscriptions",
@@ -389,7 +386,6 @@
     "growth": "Subscription growth",
     "addSubscription": "New subscription",
     "empty": "You don't have any subscriptions yet",
-    "emptyHint": "Use the + button at the bottom to add subscriptions",
     "perMonth": "/mo",
     "nextShort": "Next",
     "nextDueLabel": "Next",
@@ -418,7 +414,7 @@
     "form": {
       "editTitle": "Edit subscription",
       "convertTitle": "Convert to subscription",
-      "convertHint": "Prefilled from your existing recurring rule. Add a service name and icon, then save.",
+      "convertHint": "Filled in from your recurring transaction.",
       "serviceName": "Service name",
       "serviceNamePlaceholder": "e.g. Netflix",
       "planName": "Plan",
@@ -477,9 +473,8 @@
   },
   "reminders": {
     "title": "Reminders",
-    "intro": "We send you two daily reminders to check back in and log your spending.",
     "toggleLabel": "Daily reminders",
-    "toggleHint": "You can turn these off here anytime.",
+    "toggleHint": "Every day at 10:00 and 20:00",
     "enabledToast": "Notifications enabled.",
     "permissionDenied": "Notification permission denied. You can enable it in your device settings.",
     "saveFailed": "Preference could not be saved. Please try again.",
@@ -1175,7 +1170,6 @@
   },
   "planning": {
     "title": "Planning",
-    "subtitle": "Daily budget and upcoming payments",
     "link": "Spendable today {{amount}}",
     "todayLeft": "Spendable today",
     "dailyAllowance_one": "Daily allowance {{amount}}, {{count}} day left this month",
@@ -1192,12 +1186,12 @@
     "upcomingInCalc": "In this calculation",
     "hintRecurringInstallments": "Recurring and installments",
     "monthLeft": "Left",
-    "basisBudget": "Only categories with a budget are counted. Transfers are excluded.",
+    "basisBudget": "This month's spending and upcoming payments to month end come off your budget; the rest is split over the days left. Only budgeted categories count, transfers don't.",
     "hintBudgeted": "Budgeted categories",
     "hintToMonthEnd": "Until month end",
     "outsideBudget": "Categories without a budget have {{spent}} spent this month; they aren't counted here.",
-    "basisIncome": "You have no budget, so this uses this month's income. Transfers are excluded.",
-    "emptySafe": "To see a daily amount in {{currency}}, set a budget or add this month's income.",
+    "basisIncome": "With no budget, this month's spending and upcoming payments to month end come off your income; the rest is split over the days left. Transfers don't count.",
+    "emptySafe": "No {{currency}} budget or income this month.",
     "setBudget": "Set a budget",
     "nextDays_one": "Next {{count}} day",
     "nextDays_other": "Next {{count}} days",
@@ -1208,11 +1202,12 @@
     "estimatedDebt": "Current balance owed",
     "openCalendar": "Financial calendar",
     "more": "More",
-    "openSummary": "Weekly and monthly summary"
+    "openSummary": "Weekly and monthly summary",
+    "daysLeft_one": "{{count}} day left this month",
+    "daysLeft_other": "{{count}} days left this month"
   },
   "calendar": {
     "title": "Financial calendar",
-    "subtitle": "Payments, subscriptions and transactions",
     "previousMonth": "Previous month",
     "nextMonth": "Next month",
     "legendActual": "Transaction",
@@ -1222,7 +1217,6 @@
   },
   "summary": {
     "title": "Summary",
-    "subtitle": "Income, expenses and highlights",
     "weekly": "Weekly",
     "monthly": "Monthly",
     "previous": "Previous period",
@@ -1238,7 +1232,6 @@
     "byAccount": "By account",
     "transfersNote_one": "{{count}} transfer in this period; not counted as income or expense.",
     "transfersNote_other": "{{count}} transfers in this period; not counted as income or expense.",
-    "transfersExcluded": "Transfers are not counted as income or expense.",
     "empty": "No transactions in this period."
   },
   "installments": {

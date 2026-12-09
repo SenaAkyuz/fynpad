@@ -23,7 +23,7 @@ import { formatAbsoluteDate } from '@/lib/format';
 import { useSubscriptions, useSubscriptionTotals } from '@/hooks/useSubscriptions';
 import { subscriptionsInCurrency } from '@/lib/subscriptions';
 import { distinctCurrencies } from '@/lib/currencyScope';
-import { radii, spacing } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 import type { Currency, Subscription } from '@/types';
 import { useAppStore } from '@/stores/useAppStore';
 import { useRouter } from '@/lib/navigation';
@@ -88,7 +88,6 @@ export default function SubscriptionsScreen() {
       >
         <ScreenHeader
           title={t('subscriptions.title')}
-          subtitle={t('subscriptions.subtitle')}
           right={
             <IconButton
               icon="plus"
@@ -174,24 +173,5 @@ const styles = StyleSheet.create({
   loading: {
     paddingVertical: spacing.stackLg,
     alignItems: 'center',
-  },
-  empty: {
-    alignItems: 'center',
-    gap: 10,
-    paddingVertical: 28,
-    paddingHorizontal: spacing.xl - 4,
-    borderRadius: radii.xl - 4,
-  },
-  emptyTitle: {
-    fontFamily: 'Geist_600SemiBold',
-    fontWeight: '600',
-    lineHeight: 22,
-  },
-  emptyHint: {
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  emptyText: {
-    textAlign: 'center',
   },
 });

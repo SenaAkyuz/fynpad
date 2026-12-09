@@ -134,12 +134,7 @@ export default function RecurringRulesScreen() {
   return (
     <Screen edges={['top', 'bottom']}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        <ScreenHeader
-          title={t('recurring.listTitle')}
-          subtitle={t('recurring.subtitle', {
-            defaultValue: 'Otomatik eklenen gelir ve giderlerin',
-          })}
-        />
+        <ScreenHeader title={t('recurring.listTitle')} />
 
         <View style={styles.content}>
           {isLoading ? (
@@ -326,13 +321,6 @@ export default function RecurringRulesScreen() {
                   </ListGroup>
                 </View>
               ) : null}
-
-              <Text variant="bodyMd" color="onSurfaceVariant" style={styles.hint}>
-                {t('recurring.listHint', {
-                  defaultValue:
-                    "Bir kurala dokunarak tutarı, kategoriyi veya sıklığı değiştirebilirsin. Yeni kural için hızlı eklemede Tekrarla'yı aç.",
-                })}
-              </Text>
             </>
           ) : (
             <EmptyState icon="repeat" body={t('recurring.listEmpty')} />
@@ -445,11 +433,6 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   groupTitle: {
-    paddingHorizontal: spacing.xs,
-  },
-  hint: {
-    fontSize: 14,
-    lineHeight: 20,
     paddingHorizontal: spacing.xs,
   },
   loading: {

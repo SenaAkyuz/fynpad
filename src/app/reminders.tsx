@@ -76,7 +76,7 @@ export default function RemindersScreen() {
   return (
     <Screen edges={['top', 'bottom']}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        <ScreenHeader title={t('reminders.title')} subtitle={t('reminders.intro')} />
+        <ScreenHeader title={t('reminders.title')} />
 
         <View style={styles.content}>
 

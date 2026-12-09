@@ -11,20 +11,13 @@ import { nextOccurrenceDate } from '@/lib/recurring';
 import { describeRecurrence } from '@/lib/recurringFormat';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
-import type { Category, Locale, RecurringFrequency, RecurringRule } from '@/types';
+import type { Category, Locale, RecurringRule } from '@/types';
 
 export type RecurringRuleItemProps = {
   rule: RecurringRule;
   category?: Category;
   locale: Locale;
   onPress: () => void;
-};
-
-const FREQ_KEY: Record<RecurringFrequency, string> = {
-  daily: 'recurring.freqDaily',
-  weekly: 'recurring.freqWeekly',
-  monthly: 'recurring.freqMonthly',
-  yearly: 'recurring.freqYearly',
 };
 
 /** Kuralın gösterim adı: abonelikte servis adı, yoksa not, yoksa kategori adı. */
@@ -39,8 +32,8 @@ export function recurringRuleTitle(
 }
 
 /**
- * Tekrarlayan kural satırı (ListGroup içinde): ikon + ad (+ Abonelik rozeti) + sıklık hapı ve
- * özet, sağda işaretli tutar + sonraki tekrar.
+ * Tekrarlayan kural satırı (ListGroup içinde): ikon + ad (+ Abonelik rozeti) + sıklık
+ * özeti, sağda işaretli tutar + sonraki tekrar.
  */
 export function RecurringRuleItem({ rule, category, locale, onPress }: RecurringRuleItemProps) {
   const { t } = useTranslation();
@@ -73,14 +66,10 @@ export function RecurringRuleItem({ rule, category, locale, onPress }: Recurring
             </View>
           ) : null}
         </View>
-        <View style={styles.metaLine}>
-          <View style={[styles.pill, { backgroundColor: colors.surfaceContainer }]}>
-            <Text variant="labelSm">{t(FREQ_KEY[rule.frequency])}</Text>
-          </View>
-          <Text variant="bodyMd" color="onSurfaceVariant" numberOfLines={1} style={styles.meta}>
-            {describeRecurrence(rule, t)}
-          </Text>
-        </View>
+        {/* Sıklık özette zaten var ("Her ayın 12. günü"); ayrı "Aylık" hapı tekrar olurdu. */}
+        <Text variant="bodyMd" color="onSurfaceVariant" numberOfLines={1} style={styles.meta}>
+          {describeRecurrence(rule, t)}
+        </Text>
       </View>
       <View style={styles.right}>
         <AmountText
@@ -125,11 +114,6 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     fontFamily: 'Geist_600SemiBold',
     fontWeight: '600',
-  },
-  metaLine: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
   },
   pill: {
     paddingHorizontal: spacing.sm,

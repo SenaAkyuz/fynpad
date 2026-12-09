@@ -326,9 +326,12 @@ function SubscriptionEditForm({
       <View style={[styles.summary, { backgroundColor: colors.background }]}>
         <ServiceIcon iconKey={iconKey} size={56} surface="white" />
         <View style={styles.summaryTexts}>
-          <Text variant="bodyLg" numberOfLines={1} style={styles.semibold}>
-            {serviceName.trim() || t('subscriptions.form.serviceNamePlaceholder')}
-          </Text>
+          {/* Ad boşken yer tutucu burada tekrarlanmaz (aynı metin hemen alttaki alanda). */}
+          {serviceName.trim() ? (
+            <Text variant="bodyLg" numberOfLines={1} style={styles.semibold}>
+              {serviceName.trim()}
+            </Text>
+          ) : null}
           <Text variant="labelMd" color="onSurfaceVariant" numberOfLines={1} style={styles.regular}>
             {summary}
           </Text>
