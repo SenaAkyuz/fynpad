@@ -1,5 +1,5 @@
 import { createContext, useEffect, useMemo, type ReactNode } from 'react';
-import { Platform } from 'react-native';
+import { Appearance, Platform } from 'react-native';
 import { requireOptionalNativeModule } from 'expo-modules-core';
 import { StatusBar } from 'expo-status-bar';
 
@@ -45,12 +45,25 @@ function useNavigationBarTheme(resolved: ResolvedMode) {
   }, [resolved]);
 }
 
+/**
+ * Android native diyalogları (tarih seçici) values-night kaynaklarını sistem temasından okur.
+ * Uygulamanın gece modunu seçili temaya sabitleyerek diyalog renkleri uygulama temasını izler.
+ * Uygulamada sistem-takip modu yok (yalnız açık/koyu); iOS'ta seçici themeVariant ile zaten uyumlu.
+ */
+function useNativeColorScheme(resolved: ResolvedMode) {
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    Appearance.setColorScheme(resolved);
+  }, [resolved]);
+}
+
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const mode = useAppStore((s) => s.themeMode);
   const setThemeMode = useAppStore((s) => s.setThemeMode);
 
   const resolved: ResolvedMode = mode;
   useNavigationBarTheme(resolved);
+  useNativeColorScheme(resolved);
 
   const value = useMemo<Theme>(
     () => ({
