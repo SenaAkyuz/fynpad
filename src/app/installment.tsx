@@ -148,7 +148,13 @@ export default function InstallmentScreen() {
               dimColor={colors.onHeroVariant}
             />
             <Text variant="labelSm" style={{ color: colors.onHeroVariant }}>
-              {t('installments.countOption', { count: plan.installmentCount })}
+              {/* Devam ederken kredi kartı panelindeki ilerlemeyle aynı dil: "2/6 taksit". */}
+              {active
+                ? t('installments.progress', {
+                    no: plan.generatedCount,
+                    count: plan.installmentCount,
+                  })
+                : t('installments.countOption', { count: plan.installmentCount })}
             </Text>
           </View>
 
