@@ -11,7 +11,7 @@ import { DateRow } from '@/components/quick-add/DateRow';
 import { NoteInput } from '@/components/quick-add/NoteInput';
 import { SubmitButton } from '@/components/quick-add/SubmitButton';
 import { Button } from '@/components/ui/Button';
-import { InfoTip } from '@/components/ui/InfoTip';
+import { InfoButton } from '@/components/ui/InfoButton';
 import { Screen } from '@/components/ui/Screen';
 import { SheetScreen } from '@/components/ui/SheetScreen';
 import { Spinner } from '@/components/ui/Spinner';
@@ -281,7 +281,7 @@ function TransferForm({
         />
         {/* "Gelir/gider sayılmaz" bilgisi (i) içinde; tutarın simetrisi bozulmasın diye kenarda. */}
         <View style={styles.amountInfo} pointerEvents="box-none">
-          <InfoTip title={t('transfer.notCountedTitle')} body={t('transfer.notCounted')} size={16} />
+          <InfoButton title={t('transfer.notCountedTitle')} body={t('transfer.notCounted')} size={16} />
         </View>
       </View>
 

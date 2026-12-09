@@ -15,7 +15,7 @@ import { SubmitButton } from '@/components/quick-add/SubmitButton';
 import { Button } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
 import { Icon } from '@/components/ui/Icon';
-import { InfoTip } from '@/components/ui/InfoTip';
+import { InfoButton } from '@/components/ui/InfoButton';
 import { ListGroup } from '@/components/ui/ListGroup';
 import { Screen } from '@/components/ui/Screen';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
@@ -254,7 +254,7 @@ function DebtForm({
           <Text variant="labelMd" color="onSurfaceVariant" style={styles.labelText}>
             {t('debts.amount')}
           </Text>
-          <InfoTip title={t('debts.notCountedTitle')} body={t('debts.notCounted')} />
+          <InfoButton title={t('debts.notCountedTitle')} body={t('debts.notCounted')} />
         </View>
         <AmountInput
           value={amount}

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { AmountText } from '@/components/ui/AmountText';
-import { InfoTip } from '@/components/ui/InfoTip';
+import { InfoButton } from '@/components/ui/InfoButton';
 import { Text } from '@/components/ui/Text';
 import { useFxSeries } from '@/hooks/useCurrencyView';
 import { distinctCurrencies } from '@/lib/currencyScope';
@@ -159,7 +159,7 @@ export function TransactionsSummaryCard({
           })}
         </Text>
         {s.mode === 'converted' && s.rateDate ? (
-          <InfoTip
+          <InfoButton
             title={t('transactions.summary.netApprox', { currency: s.currency })}
             body={t('currencies.approxNote', { date: formatAbsoluteDate(s.rateDate, locale) })}
             color={colors.onHeroVariant}

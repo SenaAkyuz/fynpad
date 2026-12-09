@@ -7,7 +7,7 @@ import { ValueRow } from '@/components/planning/ValueRow';
 import { AmountText } from '@/components/ui/AmountText';
 import { CurrencyScopeSelector } from '@/components/CurrencyScopeSelector';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { InfoTip } from '@/components/ui/InfoTip';
+import { InfoButton } from '@/components/ui/InfoButton';
 import { ListGroup } from '@/components/ui/ListGroup';
 import { Screen } from '@/components/ui/Screen';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
@@ -132,12 +132,14 @@ export default function NetWorthScreen() {
                   <Text variant="labelMd" style={{ color: colors.onHeroVariant }}>
                     {all ? `${t('netWorth.net')}, ≈ ${currency}` : `${t('netWorth.net')}, ${currency}`}
                   </Text>
-                  <InfoTip
+                  <InfoButton
                     title={t('netWorth.net')}
                     body={
                       all && fx.data
                         ? `${t('netWorth.info')}\n\n${t('netWorth.fxNote', { date: formatAbsoluteDate(fx.data.date, locale) })}. ${t('netWorth.fxHistoryNote')}`
-                        : t('netWorth.info')
+                        : multi
+                          ? `${t('netWorth.info')} ${t('netWorth.perCurrency')}`
+                          : t('netWorth.info')
                     }
                     color={colors.onHeroVariant}
                     style={styles.heroInfo}
@@ -213,12 +215,7 @@ export default function NetWorthScreen() {
                 />
               </ListGroup>
 
-              {/* Çok para biriminde ayrı hesap notu görünür kalır; kur açıklaması hero'daki (i)'de. */}
-              {multi && !all ? (
-                <Text variant="labelSm" color="onSurfaceVariant" style={styles.footnote}>
-                  {t('netWorth.perCurrency')}
-                </Text>
-              ) : null}
+              {/* "Her para birimi ayrı hesaplanır" ve kur açıklaması hero'daki (i)'de; ekranda tekrar yok. */}
 
               <ListGroup inset={NAV_ROW_INSET}>
                 <NavRow

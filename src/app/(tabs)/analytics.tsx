@@ -17,7 +17,7 @@ import { InsightsList } from '@/components/insights/InsightsList';
 import { AmountText } from '@/components/ui/AmountText';
 import { HeroScreen } from '@/components/ui/HeroScreen';
 import { Icon } from '@/components/ui/Icon';
-import { InfoTip } from '@/components/ui/InfoTip';
+import { InfoButton } from '@/components/ui/InfoButton';
 import { SectionTitle } from '@/components/ui/ListGroup';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Spinner } from '@/components/ui/Spinner';
@@ -182,7 +182,7 @@ export default function AnalyticsScreen() {
           <Text variant="labelMd" numberOfLines={1} style={[styles.heroLabel, { color: colors.onHeroVariant }]}>
             {t('analytics.totalSpending', { defaultValue: 'Toplam harcama' })}
           </Text>
-          {fxInfo.tip ? <InfoTip {...fxInfo.tip} size={14} color={colors.onHeroVariant} /> : null}
+          {fxInfo.tip ? <InfoButton {...fxInfo.tip} size={14} color={colors.onHeroVariant} /> : null}
         </View>
         <HeroPeriodNav controls={period} />
       </View>

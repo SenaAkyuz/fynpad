@@ -73,7 +73,7 @@ export function ListGroup({
 /**
  * Bölüm başlığı: solda 22/600 başlık (+ isteğe bağlı soluk alt satır), sağda hap eylem.
  * `meta`: başlığın yanında küçük soluk sayı/etiket (ör. "4").
- * `info`: başlığın hemen yanında duran kontrol (ör. InfoTip); açıklama ekranda metin olarak durmaz.
+ * `info`: başlığın hemen yanında duran kontrol (ör. InfoButton); açıklama ekranda metin olarak durmaz.
  */
 export function SectionTitle({
   title,

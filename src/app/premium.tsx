@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
-import { InfoTip } from '@/components/ui/InfoTip';
+import { InfoButton } from '@/components/ui/InfoButton';
 import { Logo } from '@/components/ui/Logo';
 import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
@@ -245,7 +245,7 @@ export default function PremiumScreen() {
             <Text variant="caption" style={[styles.keepText, { color: colors.onHeroVariant }]}>
               {t('premium.keepData')}
             </Text>
-            <InfoTip
+            <InfoButton
               title={t('premium.freeTitle')}
               body={t('premium.freeBody')}
               color={colors.onHeroVariant}

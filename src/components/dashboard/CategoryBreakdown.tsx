@@ -7,7 +7,7 @@ import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import type { CurrencyInfo } from '@/components/ui/currencyNote';
 import { DonutChart } from '@/components/ui/DonutChart';
 import { Icon } from '@/components/ui/Icon';
-import { InfoTip } from '@/components/ui/InfoTip';
+import { InfoButton } from '@/components/ui/InfoButton';
 import { SectionTitle } from '@/components/ui/ListGroup';
 import { Text } from '@/components/ui/Text';
 import { categoryLabel } from '@/lib/categories';
@@ -89,7 +89,7 @@ export function CategoryBreakdown({
     <View style={styles.section}>
       <SectionTitle
         title={t('dashboard.spendingBreakdown')}
-        info={currencyInfo?.tip ? <InfoTip {...currencyInfo.tip} size={16} /> : undefined}
+        info={currencyInfo?.tip ? <InfoButton {...currencyInfo.tip} size={16} /> : undefined}
       />
 
       <View style={[styles.card, { backgroundColor: colors.surfaceContainerLowest }]}>

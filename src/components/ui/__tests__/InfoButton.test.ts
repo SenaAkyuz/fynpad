@@ -1,7 +1,7 @@
-import { createElement, type ReactElement, type ReactNode } from 'react';
+import { createElement, type ReactElement } from 'react';
 import { Text } from 'react-native';
 
-import { InfoTip } from '@/components/ui/InfoTip';
+import { InfoButton } from '@/components/ui/InfoButton';
 
 // react-test-renderer jest-expo ile gelir; tip paketi projede yok → kullanılan kadarını tiple.
 type TestNode = { props: Record<string, unknown> };
@@ -14,7 +14,7 @@ type ReactTestRenderer = { root: TestInstance };
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { act, create } = require('react-test-renderer') as {
   act: (cb: () => void) => void;
-  create: (el: ReactElement) => ReactTestRenderer;
+  create: (el: ReactElement, opts?: { createNodeMock: () => unknown }) => ReactTestRenderer;
 };
 
 jest.mock('@/theme/useTheme', () => ({
@@ -31,28 +31,27 @@ jest.mock('react-i18next', () => ({
   }),
 }));
 
-// Alt sayfa (Modal + reanimated) yerine yalnızca görünürlüğü ve içeriği taşıyan sade sahte.
-jest.mock('@/components/ui/BottomSheet', () => {
-  const { createElement: h } = jest.requireActual('react');
-  const { View } = jest.requireActual('react-native');
-  return {
-    BottomSheet: ({ visible, title, children }: { visible: boolean; title: string; children: ReactNode }) =>
-      visible ? h(View, { testID: 'sheet', accessibilityLabel: title }, children) : null,
-  };
+// Balonun yeri ikonun ölçüsünden hesaplanır: test ortamında sabit bir konum döndürülür.
+const nodeMock = () => ({
+  measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => cb(20, 100, 23, 23),
 });
 
 /** Etiketli, dokunulabilir buton düğümü (Pressable bileşen türü memo'lu; props ile bulunur). */
 const button = (tree: ReactTestRenderer) =>
   tree.root.find(
-    (n) => n.props.accessibilityRole === 'button' && typeof n.props.onPress === 'function'
+    (n) =>
+      n.props.accessibilityRole === 'button' &&
+      typeof n.props.onPress === 'function' &&
+      String(n.props.accessibilityLabel).startsWith('Bilgi:')
   );
 
-describe('InfoTip', () => {
+describe('InfoButton', () => {
   function render(): ReactTestRenderer {
     let tree!: ReactTestRenderer;
     act(() => {
       tree = create(
-        createElement(InfoTip, { title: 'Net varlık', body: 'Varlıklar eksi yükümlülükler.' })
+        createElement(InfoButton, { title: 'Net varlık', body: 'Varlıklar eksi yükümlülükler.' }),
+        { createNodeMock: nodeMock }
       );
     });
     return tree;
@@ -67,7 +66,7 @@ describe('InfoTip', () => {
     expect(box + 2 * (btn.props.hitSlop as number)).toBeGreaterThanOrEqual(44);
   });
 
-  it('açıklama kapalıyken görünmez, dokununca alt sayfada açılır', () => {
+  it('açıklama kapalıyken görünmez, dokununca ikonun yanında balonda açılır', () => {
     const tree = render();
     const bodyText = () =>
       tree.root.findAllByType(Text).filter((n) => n.props.children === 'Varlıklar eksi yükümlülükler.');
@@ -82,11 +81,12 @@ describe('InfoTip', () => {
     let tree!: ReactTestRenderer;
     act(() => {
       tree = create(
-        createElement(InfoTip, {
+        createElement(InfoButton, {
           title: 'Diğer para birimleri',
           body: 'Toplamlara dahil değil.',
           rows: [{ label: 'USD', value: '$120,00' }],
-        })
+        }),
+        { createNodeMock: nodeMock }
       );
     });
     const row = () => tree.root.findAll((n) => n.props.accessibilityLabel === 'USD: $120,00');

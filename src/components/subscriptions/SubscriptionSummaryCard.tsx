@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { ServiceIcon } from '@/components/subscriptions/ServiceIconPicker';
 import { AmountText } from '@/components/ui/AmountText';
-import { InfoTip } from '@/components/ui/InfoTip';
+import { InfoButton } from '@/components/ui/InfoButton';
 import { Text } from '@/components/ui/Text';
 import { formatRelativeFuture } from '@/lib/format';
 import { radii, spacing } from '@/theme/tokens';
@@ -82,7 +82,7 @@ export function SubscriptionSummaryCard({
             : t('subscriptions.totalMonthly')}
         </Text>
         {approxNote && !pending ? (
-          <InfoTip
+          <InfoButton
             title={t('subscriptions.totalMonthly')}
             body={approxNote}
             color={colors.onHeroVariant}

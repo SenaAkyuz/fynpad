@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { InfoTip } from '@/components/ui/InfoTip';
+import { InfoButton } from '@/components/ui/InfoButton';
 import { Text } from '@/components/ui/Text';
 import { lightColors } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
@@ -18,7 +18,7 @@ export type HeroStatTileProps = {
   children: ReactNode;
   /** Değerin altındaki isteğe bağlı satır (ör. ince ilerleme çubuğu). */
   footer?: ReactNode;
-  /** Etiketin yanındaki kavram açıklaması (i); verilirse InfoTip çizilir. */
+  /** Etiketin yanındaki kavram açıklaması (i); verilirse InfoButton çizilir. */
   info?: string;
   /** (i) sayfasının başlığı; dar karoda kısa etiket kullanıldığında tam kavram adı. */
   infoTitle?: string;
@@ -40,7 +40,7 @@ export function HeroStatTile({ label, dotColor, children, footer, info, infoTitl
         </Text>
         {info ? (
           // Negatif dikey boşluk: ikon kutusu etiket satırını uzatmaz, karolar hizalı kalır.
-          <InfoTip title={infoTitle ?? label} body={info} size={13} color={colors.onHeroVariant} style={styles.info} />
+          <InfoButton title={infoTitle ?? label} body={info} size={13} color={colors.onHeroVariant} style={styles.info} />
         ) : null}
       </View>
       {children}

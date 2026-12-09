@@ -15,7 +15,7 @@ import { NoteInput } from '@/components/quick-add/NoteInput';
 import { SubmitButton } from '@/components/quick-add/SubmitButton';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
-import { InfoTip } from '@/components/ui/InfoTip';
+import { InfoButton } from '@/components/ui/InfoButton';
 import { SheetScreen } from '@/components/ui/SheetScreen';
 import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
@@ -305,7 +305,7 @@ function TransactionEditFormView({ transaction }: { transaction: Transaction }) 
           <Text variant="labelMd" color="onSurfaceVariant" style={styles.sourceText}>
             {t('transactionEdit.fromRecurringShort')}
           </Text>
-          <InfoTip
+          <InfoButton
             title={t('transactionEdit.fromRecurringShort')}
             body={t('transactionEdit.fromRecurring')}
           />

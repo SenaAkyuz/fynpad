@@ -14,7 +14,7 @@ import { NoteInput } from '@/components/quick-add/NoteInput';
 import { SubmitButton } from '@/components/quick-add/SubmitButton';
 import { Button } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
-import { InfoTip } from '@/components/ui/InfoTip';
+import { InfoButton } from '@/components/ui/InfoButton';
 import { Screen } from '@/components/ui/Screen';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { SheetScreen } from '@/components/ui/SheetScreen';
@@ -338,7 +338,7 @@ function SubscriptionEditForm({
         </View>
         {/* Çevirme modu: alanların tekrarlayan kayıttan dolduğu bilgisi (i) içinde. */}
         {mode === 'convert' ? (
-          <InfoTip
+          <InfoButton
             title={t('subscriptions.form.convertHintTitle')}
             body={t('subscriptions.form.convertHint')}
             size={16}

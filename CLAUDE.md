@@ -6,6 +6,7 @@
 - Renk paleti, tipografi, ikonlar, navigasyon, açık/koyu tema ve TR/EN desteğini koru.
 - Yeni ekranlar profesyonel, modern, sade ve mevcut tasarımla uyumlu olsun; gereksiz kart ve görsel kalabalık yok.
 - UI işlerinde kökteki `DESIGN.md` tasarım rehberine (renk, ikon, yüzey ve metin minimalizmi kuralları) uy.
+- Bilgi ikonu (i) istisnasız: yalnız ortak `InfoButton` kullanılır; açıklama gizli, dokununca kompakt balonda açılır (karartılmış alt panel yok). Aynı metin ekranda ve (i) içinde tekrar etmez; tutar, ayar değeri, güvenlik/yasal bilgi ve hatalar ekranda kalır.
 - Eski kullanıcıların hesaplarını, finans kayıtlarını, ayarlarını ve oturumlarını koru.
 - Supabase migration'ları geriye uyumlu ve veri kaybına karşı güvenli olsun. Onay almadan production migration çalıştırma.
 - Android ve iOS uyumluluğunu birlikte gözet.

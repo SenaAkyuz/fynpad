@@ -12,7 +12,7 @@ import { ListGroup } from '@/components/ui/ListGroup';
 import { Screen } from '@/components/ui/Screen';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Spinner } from '@/components/ui/Spinner';
-import { InfoTip } from '@/components/ui/InfoTip';
+import { InfoButton } from '@/components/ui/InfoButton';
 import { Text } from '@/components/ui/Text';
 import { useMainCurrency } from '@/hooks/useMainCurrency';
 import { useCategories } from '@/hooks/useCategories';
@@ -149,7 +149,7 @@ export default function RecurringRulesScreen() {
                       })} · ${overview.currency}`}
                     </Text>
                     {overview.hasOtherCurrencies ? (
-                      <InfoTip
+                      <InfoButton
                         title={t('recurring.overview.title', { defaultValue: 'Her ay otomatik' })}
                         body={t('recurring.overview.onlyCurrency', { currency: overview.currency })}
                         color={colors.onHeroVariant}

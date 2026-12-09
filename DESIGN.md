@@ -31,6 +31,17 @@ Tasarım kendini açıklar; kullanıcı bir ekranın ne işe yaradığını anla
 - Slogan, gereksiz yönlendirme ve tekrar eden metin yok.
 - Açıklama isteyen finansal kavram (ör. günlük harcanabilir, net varlık, birikim oranı, kurla
   toplam) yanında küçük bilgi (i) ikonu durur; dokununca kısa açıklama açılır.
+
+### Bilgi ikonu (istisnasız)
+- (i) yalnız dokunulabilir bir bilgi düğmesidir; açıklama varsayılan olarak gizlidir.
+- Tek ortak bileşen: `src/components/ui/InfoButton.tsx`. Başka bilgi ikonu veya kopya bileşen yazılmaz.
+- Açıklama ikonun yanında kompakt bir bilgi balonunda açılır; ekran karartılmaz, alt panel açılmaz.
+- Aynı metin hem ekranda hem (i) içinde yer almaz. Dekoratif (i) yok; kaldırılan metinden boşluk
+  veya sahipsiz ikon kalmaz.
+- Gerçek tutarlar, ayar değerleri, finansal durum, güvenlik uyarısı, yasal bilgi ve hata mesajı
+  (i) içine taşınmaz; ekranda görünür kalır.
+- Balon 1–2 kısa cümle; gerekiyorsa hizalı değer satırları. Dokunma alanı en az 44pt, ekran
+  okuyucuda "Bilgi: <kavram>" etiketli.
 - Ünlem (!) ikonu yalnız gerçek uyarı ve dikkat gerektiren durumda.
 - Görünür kalması gerekenler: finansal doğruluk, veri kaybı, güvenlik, izinler, hata mesajları,
   abonelik ücreti ve yenileme koşulları, yasal zorunluluklar ve işlem yapmak için gereken bilgi.

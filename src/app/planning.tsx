@@ -7,7 +7,7 @@ import { ValueRow } from '@/components/planning/ValueRow';
 import { PlannedItemRow } from '@/components/planning/PlannedItemRow';
 import { AmountText } from '@/components/ui/AmountText';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { InfoTip } from '@/components/ui/InfoTip';
+import { InfoButton } from '@/components/ui/InfoButton';
 import { ListGroup } from '@/components/ui/ListGroup';
 import { Screen } from '@/components/ui/Screen';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
@@ -115,7 +115,7 @@ export default function PlanningScreen() {
                     {t('planning.todayLeft')}
                   </Text>
                   {/* Hesap yöntemi (bütçe ya da gelir esaslı) ekranda paragraf değil, (i) içinde. */}
-                  <InfoTip
+                  <InfoButton
                     title={t('planning.todayLeft')}
                     body={t(safe.basis === 'budget' ? 'planning.basisBudget' : 'planning.basisIncome')}
                     color={colors.onHeroVariant}
@@ -184,9 +184,9 @@ export default function PlanningScreen() {
                   <Text variant="labelMd" color="onSurfaceVariant" style={styles.outsideLabel} numberOfLines={1}>
                     {t('planning.outsideBudgetLabel')}
                   </Text>
-                  <InfoTip
+                  <InfoButton
                     title={t('planning.outsideBudgetLabel')}
-                    body={t('planning.outsideBudget', { spent: money(safe.outsideSpentCents) })}
+                    body={t('planning.outsideBudget')}
                     size={14}
                   />
                   <Text variant="labelMd" color="onSurface" style={styles.outsideValue}>

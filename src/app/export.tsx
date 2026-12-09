@@ -9,7 +9,7 @@ import { Chip } from '@/components/ui/Chip';
 import { ErrorText } from '@/components/ui/ErrorText';
 import { Icon } from '@/components/ui/Icon';
 import { SheetScreen } from '@/components/ui/SheetScreen';
-import { InfoTip } from '@/components/ui/InfoTip';
+import { InfoButton } from '@/components/ui/InfoButton';
 import { Text } from '@/components/ui/Text';
 import { useMainCurrency } from '@/hooks/useMainCurrency';
 import { dominantCurrency } from '@/hooks/useCurrencyView';
@@ -267,7 +267,7 @@ export default function ExportScreen() {
               {t('export.previewTitle', { defaultValue: 'Rapor önizlemesi' })}
             </Text>
             {totals && hasOtherCurrencies ? (
-              <InfoTip
+              <InfoButton
                 title={t('export.previewTitle', { defaultValue: 'Rapor önizlemesi' })}
                 body={t('export.totalsOnlyCurrency', { currency: summaryCurrency })}
                 color={colors.onHeroVariant}

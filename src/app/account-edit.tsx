@@ -11,7 +11,7 @@ import { SubmitButton } from '@/components/quick-add/SubmitButton';
 import { Button } from '@/components/ui/Button';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { Chip } from '@/components/ui/Chip';
-import { InfoTip } from '@/components/ui/InfoTip';
+import { InfoButton } from '@/components/ui/InfoButton';
 import { Screen } from '@/components/ui/Screen';
 import { SheetScreen } from '@/components/ui/SheetScreen';
 import { Spinner } from '@/components/ui/Spinner';
@@ -239,7 +239,7 @@ function AccountEditForm({
           <Text variant="bodyLg" numberOfLines={1} style={styles.shrink}>
             {accountName(editing, t)}
           </Text>
-          <InfoTip title={t(DEFAULT_ACCOUNT_NAME_KEY)} body={t('accounts.edit.defaultHint')} />
+          <InfoButton title={t(DEFAULT_ACCOUNT_NAME_KEY)} body={t('accounts.edit.defaultHint')} />
         </View>
       ) : (
         <TextInput
