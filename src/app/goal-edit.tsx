@@ -238,16 +238,6 @@ function GoalEditForm({ editing }: { editing: Goal | null }) {
         </>
       }
     >
-      {/* İkon — 46pt yuvarlak karolar (GoalEdit.dc.html) */}
-      <View style={styles.iconSection}>
-        <Text variant="labelMd">{t('goals.form.iconLabel')}</Text>
-        <Controller
-          control={control}
-          name="iconKey"
-          render={({ field: { value, onChange } }) => <GoalIconPicker value={value} onChange={onChange} />}
-        />
-      </View>
-
       {/* Hedef adı */}
       <Controller
         control={control}
@@ -304,6 +294,16 @@ function GoalEditForm({ editing }: { editing: Goal | null }) {
             )}
           />
         </View>
+      </View>
+
+      {/* İkon: ana alanlardan (ad, tutar) sonra; seçim ekranı yönetmez. */}
+      <View style={styles.iconSection}>
+        <Text variant="labelMd">{t('goals.form.iconLabel')}</Text>
+        <Controller
+          control={control}
+          name="iconKey"
+          render={({ field: { value, onChange } }) => <GoalIconPicker value={value} onChange={onChange} />}
+        />
       </View>
 
       {/* Son tarih — "Tarih belirle" anahtarı + tarih satırı (18pt çizgi ikonlar, karo yok) */}

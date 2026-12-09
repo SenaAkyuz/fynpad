@@ -376,16 +376,6 @@ function SubscriptionEditForm({
         )}
       />
 
-      {/* İkon */}
-      <View style={[styles.section, styles.iconSection]}>
-        <Text variant="labelMd">{t('subscriptions.form.icon')}</Text>
-        <Controller
-          control={control}
-          name="iconKey"
-          render={({ field: { value, onChange } }) => <ServiceIconPicker value={value} onChange={onChange} />}
-        />
-      </View>
-
       {/* Ücret + para birimi */}
       <View style={styles.section}>
         <Text variant="labelMd">{t('subscriptions.form.amount')}</Text>
@@ -545,6 +535,16 @@ function SubscriptionEditForm({
             locale={locale}
           />
         ) : null}
+      </View>
+
+      {/* Marka ikonu: ana alanlardan (ad, ücret, sıklık, tarih) sonra; seçili ikon üstteki özette görünür. */}
+      <View style={[styles.section, styles.iconSection]}>
+        <Text variant="labelMd">{t('subscriptions.form.icon')}</Text>
+        <Controller
+          control={control}
+          name="iconKey"
+          render={({ field: { value, onChange } }) => <ServiceIconPicker value={value} onChange={onChange} />}
+        />
       </View>
 
       {/* Not */}
