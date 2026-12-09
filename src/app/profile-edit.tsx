@@ -4,9 +4,11 @@ import { StyleSheet, Text as RNText, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { ErrorText } from '@/components/ui/ErrorText';
+import { ReadOnlyField } from '@/components/ui/ReadOnlyField';
 import { SheetScreen } from '@/components/ui/SheetScreen';
 import { TextInput } from '@/components/ui/TextInput';
 import { useProfile, useUpdateProfile } from '@/hooks/useProfile';
+import { useAuthStore } from '@/stores/useAuthStore';
 import { useNetworkStore } from '@/stores/useNetworkStore';
 import { useTheme } from '@/theme/useTheme';
 import { useRouter } from '@/lib/navigation';
@@ -23,6 +25,7 @@ export default function ProfileEditScreen() {
   const { data: profile } = useProfile();
   const updateProfile = useUpdateProfile();
   const isOnline = useNetworkStore((s) => s.isOnline);
+  const authEmail = useAuthStore((s) => s.user?.email ?? '');
 
   const [name, setName] = useState(profile?.fullName ?? '');
   const [error, setError] = useState('');
@@ -43,7 +46,8 @@ export default function ProfileEditScreen() {
     setName(profile?.fullName ?? '');
   }, [profile]);
 
-  const email = profile?.email ?? '';
+  // Ayarlar ile aynı geri dönüş: profil henüz yüklenmediyse oturumdaki e-posta.
+  const email = profile?.email || authEmail;
   const initial = (name.trim()[0] ?? email.trim()[0] ?? 'F').toUpperCase();
 
   const onSave = async () => {
@@ -83,10 +87,12 @@ export default function ProfileEditScreen() {
         </View>
       </View>
 
-      <TextInput
+      {/* E-posta salt okunur metin, giriş alanı değil: Android'de devre dışı TextInput bile
+          seçilebilir kalıyor ve akıllı seçim "E-posta" eylemiyle mail uygulamasını açıyordu. */}
+      <ReadOnlyField
+        testID="profile-email"
         label={t('profileEdit.emailLabel')}
         value={email}
-        editable={false}
         hint={t('profileEdit.emailHelper')}
       />
 

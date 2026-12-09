@@ -68,6 +68,8 @@ export function SettingsHero({ name, email, onEditProfile, tiles }: SettingsHero
           {email ? (
             <Text
               style={[styles.email, { color: colors.onHeroVariant }]}
+              selectable={false}
+              dataDetectorType="none"
               numberOfLines={1}
               maxFontSizeMultiplier={1.3}
             >
