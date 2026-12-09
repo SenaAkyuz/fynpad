@@ -148,24 +148,21 @@ export default function InstallmentScreen() {
               dimColor={colors.onHeroVariant}
             />
             <Text variant="labelSm" style={{ color: colors.onHeroVariant }}>
-              {t('installments.summaryLine', {
-                total: money(toCents(plan.totalAmount)),
-                count: plan.installmentCount,
-              })}
+              {t('installments.countOption', { count: plan.installmentCount })}
             </Text>
           </View>
 
+          {/* Hero'daki tutar burada tekrarlanmaz: devam ederken kalan, bitince toplam hero'da. */}
           <ListGroup title={t('installments.overview')} titleVariant="small">
-            <ValueRow label={t('installments.total')} value={money(toCents(plan.totalAmount))} />
+            {active ? (
+              <ValueRow label={t('installments.total')} value={money(toCents(plan.totalAmount))} />
+            ) : null}
             <ValueRow label={t('installments.posted')} value={money(toCents(plan.postedAmount))} />
             {plan.refundedAmount > 0 && plan.status !== 'cancelled' ? (
               <ValueRow
                 label={t('installments.refunded')}
                 value={money(toCents(plan.refundedAmount))}
               />
-            ) : null}
-            {active ? (
-              <ValueRow label={t('installments.remaining')} value={money(left)} emphasis />
             ) : null}
           </ListGroup>
 

@@ -1085,7 +1085,6 @@
   },
   "accounts": {
     "title": "Hesaplar",
-    "subtitle": "Nakit, banka, kart ve birikimlerin",
     "link": "Hesaplar",
     "defaultName": "Ana Hesap",
     "types": {
@@ -1134,7 +1133,7 @@
       "archive": "Arşivle",
       "unarchive": "Arşivden çıkar",
       "delete": "Hesabı sil",
-      "defaultHint": "Her para biriminin bir ana hesabı vardır: o para biriminde hesap seçmeden eklediğin kayıtlar buraya yazılır. Ana hesap silinemez ve arşivlenemez."
+      "defaultHint": "Bu para biriminde hesap seçmeden eklenen kayıtlar buraya yazılır. Ana hesap silinemez ve arşivlenemez."
     },
     "confirm": {
       "deleteTitle": "Hesap silinsin mi?",
@@ -1253,7 +1252,6 @@
       "cancelled": "İptal edildi"
     },
     "remaining": "Kalan borç",
-    "summaryLine": "{{total}}, {{count}} taksit",
     "overview": "Özet",
     "total": "Toplam tutar",
     "posted": "İşlenen taksitler",
@@ -1293,12 +1291,11 @@
   },
   "debts": {
     "title": "Borçlar ve alacaklar",
-    "subtitle": "Kime borç verdin, kimden aldın",
     "add": "Kayıt ekle",
     "lentTab": "Alacaklarım",
     "borrowedTab": "Borçlarım",
-    "emptyLent": "Henüz alacak kaydın yok. Birine borç verdiğinde buraya ekle.",
-    "emptyBorrowed": "Henüz borç kaydın yok. Birinden borç aldığında buraya ekle.",
+    "emptyLent": "Henüz alacak kaydın yok.",
+    "emptyBorrowed": "Henüz borç kaydın yok.",
     "totalLent": "Toplam alacak",
     "totalBorrowed": "Toplam borç",
     "showClosed": "Kapananları göster",
@@ -1362,7 +1359,6 @@
   },
   "netWorth": {
     "title": "Net varlık",
-    "subtitle": "Varlıkların eksi yükümlülüklerin",
     "empty": "Net varlığı görmek için bir hesap ekle.",
     "net": "Net varlık",
     "changeUp": "Geçen ay sonuna göre +{{amount}}",
@@ -1377,14 +1373,15 @@
     "installments": "Gelecek taksitler",
     "payables": "Borçlar",
     "totalLiabilities": "Toplam yükümlülük",
-    "footnote": "Her para birimi ayrı hesaplanır. Hedefler hesap bakiyelerinde olduğu için ayrıca eklenmez. Borçları ve alacakları yönet.",
     "history": "Son 6 ay",
     "now": "Şimdi",
     "allIn": "Tümü ({{currency}})",
     "fxNote": "ECB kuruyla yaklaşık · kur tarihi {{date}}",
     "fxUnavailable": "Kurlar alınamadı. İnternet bağlantısını kontrol edip tekrar dene ya da bir para birimi seç.",
     "fxMissing": "Kuru bulunamayan para birimleri toplama eklenmedi: {{list}}",
-    "fxHistoryNote": "Geçmiş, bugünkü kurla çevrildi."
+    "fxHistoryNote": "Geçmiş, bugünkü kurla çevrildi.",
+    "info": "Hesap bakiyeleri ve alacaklar eksi borçlar ve gelecek taksitler. Hedefler zaten bakiyelerde olduğu için ayrıca eklenmez.",
+    "perCurrency": "Her para birimi ayrı hesaplanır."
   },
   "import": {
     "title": "İçe aktar",

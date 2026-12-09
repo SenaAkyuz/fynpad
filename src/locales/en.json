@@ -1085,7 +1085,6 @@
   },
   "accounts": {
     "title": "Accounts",
-    "subtitle": "Cash, bank, cards and savings",
     "link": "Accounts",
     "defaultName": "Main Account",
     "types": {
@@ -1134,7 +1133,7 @@
       "archive": "Archive",
       "unarchive": "Unarchive",
       "delete": "Delete account",
-      "defaultHint": "Each currency has one main account: records in that currency added without an account go here. The main account can't be deleted or archived."
+      "defaultHint": "Records in this currency added without an account go here. The main account can't be deleted or archived."
     },
     "confirm": {
       "deleteTitle": "Delete this account?",
@@ -1253,7 +1252,6 @@
       "cancelled": "Cancelled"
     },
     "remaining": "Remaining",
-    "summaryLine": "{{total}} in {{count}} installments",
     "overview": "Overview",
     "total": "Total amount",
     "posted": "Posted installments",
@@ -1293,12 +1291,11 @@
   },
   "debts": {
     "title": "Debts and receivables",
-    "subtitle": "Money you lent and borrowed",
     "add": "Add record",
     "lentTab": "Owed to me",
     "borrowedTab": "I owe",
-    "emptyLent": "Nobody owes you money yet. Add a record when you lend someone money.",
-    "emptyBorrowed": "You don't owe anyone yet. Add a record when you borrow money.",
+    "emptyLent": "Nobody owes you money yet.",
+    "emptyBorrowed": "You don't owe anyone yet.",
     "totalLent": "Total owed to you",
     "totalBorrowed": "Total you owe",
     "showClosed": "Show settled",
@@ -1362,7 +1359,6 @@
   },
   "netWorth": {
     "title": "Net worth",
-    "subtitle": "What you own minus what you owe",
     "empty": "Add an account to see your net worth.",
     "net": "Net worth",
     "changeUp": "+{{amount}} since last month end",
@@ -1377,14 +1373,15 @@
     "installments": "Upcoming installments",
     "payables": "You owe",
     "totalLiabilities": "Total liabilities",
-    "footnote": "Each currency is calculated separately. Goals aren't added because they already sit in account balances. Manage debts and receivables.",
     "history": "Last 6 months",
     "now": "Now",
     "allIn": "All ({{currency}})",
     "fxNote": "Approximate at ECB rate · rate date {{date}}",
     "fxUnavailable": "Couldn't get exchange rates. Check your connection and try again, or pick a currency.",
     "fxMissing": "Not included (no rate): {{list}}",
-    "fxHistoryNote": "History is converted at today's rate."
+    "fxHistoryNote": "History is converted at today's rate.",
+    "info": "Account balances and money owed to you, minus debts and upcoming installments. Goals aren't added again; they're already in your balances.",
+    "perCurrency": "Each currency is calculated separately."
   },
   "import": {
     "title": "Import",

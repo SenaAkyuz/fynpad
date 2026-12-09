@@ -11,6 +11,7 @@ import { SubmitButton } from '@/components/quick-add/SubmitButton';
 import { Button } from '@/components/ui/Button';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { Chip } from '@/components/ui/Chip';
+import { InfoTip } from '@/components/ui/InfoTip';
 import { Screen } from '@/components/ui/Screen';
 import { SheetScreen } from '@/components/ui/SheetScreen';
 import { Spinner } from '@/components/ui/Spinner';
@@ -28,7 +29,12 @@ import { useNetworkStore } from '@/stores/useNetworkStore';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Currency } from '@/types';
-import { ACCOUNT_TYPES, type Account, type AccountType } from '@/types/account';
+import {
+  ACCOUNT_TYPES,
+  DEFAULT_ACCOUNT_NAME_KEY,
+  type Account,
+  type AccountType,
+} from '@/types/account';
 import { useRouter } from '@/lib/navigation';
 import { useMainCurrency } from '@/hooks/useMainCurrency';
 import { useDebtPayments, useDebts } from '@/hooks/useDebts';
@@ -227,10 +233,14 @@ function AccountEditForm({
         </>
       }
     >
-      {isDefault ? (
-        <Text variant="bodyMd" color="onSurfaceVariant">
-          {t('accounts.edit.defaultHint')}
-        </Text>
+      {isDefault && editing ? (
+        // Ana hesabın adı değişmez: ad + kavram açıklaması (i) içinde.
+        <View style={styles.defaultName}>
+          <Text variant="bodyLg" numberOfLines={1} style={styles.shrink}>
+            {accountName(editing, t)}
+          </Text>
+          <InfoTip title={t(DEFAULT_ACCOUNT_NAME_KEY)} body={t('accounts.edit.defaultHint')} />
+        </View>
       ) : (
         <TextInput
           label={t('accounts.edit.name')}
@@ -353,6 +363,8 @@ function AccountEditForm({
 const styles = StyleSheet.create({
   centered: { textAlign: 'center' },
   section: { gap: spacing.md },
+  defaultName: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  shrink: { flexShrink: 1 },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   amountCard: {
     alignItems: 'center',

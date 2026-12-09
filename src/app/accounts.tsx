@@ -59,7 +59,6 @@ export default function AccountsScreen() {
       >
         <ScreenHeader
           title={t('accounts.title')}
-          subtitle={t('accounts.subtitle')}
           right={
             <IconButton
               icon="plus"

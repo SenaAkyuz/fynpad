@@ -59,7 +59,6 @@ export default function DebtsScreen() {
       >
         <ScreenHeader
           title={t('debts.title')}
-          subtitle={t('debts.subtitle')}
           right={
             <IconButton
               icon="plus"

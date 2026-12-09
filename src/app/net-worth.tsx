@@ -2,10 +2,12 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { NavRow } from '@/components/planning/NavRow';
 import { ValueRow } from '@/components/planning/ValueRow';
 import { AmountText } from '@/components/ui/AmountText';
 import { Chip } from '@/components/ui/Chip';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { InfoTip } from '@/components/ui/InfoTip';
 import { ListGroup } from '@/components/ui/ListGroup';
 import { Screen } from '@/components/ui/Screen';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
@@ -104,7 +106,7 @@ export default function NetWorthScreen() {
         contentContainerStyle={[styles.scroll, { paddingBottom: bottomPad }]}
         showsVerticalScrollIndicator={false}
       >
-        <ScreenHeader title={t('netWorth.title')} subtitle={t('netWorth.subtitle')} />
+        <ScreenHeader title={t('netWorth.title')} />
         <View style={styles.content}>
           {multi ? (
             <View style={styles.chips} accessibilityRole="radiogroup">
@@ -141,9 +143,17 @@ export default function NetWorthScreen() {
           ) : (
             <>
               <View style={[styles.hero, { backgroundColor: colors.hero }]}>
-                <Text variant="labelMd" style={{ color: colors.onHeroVariant }}>
-                  {all ? `${t('netWorth.net')}, ≈ ${currency}` : `${t('netWorth.net')}, ${currency}`}
-                </Text>
+                <View style={styles.heroLabel}>
+                  <Text variant="labelMd" style={{ color: colors.onHeroVariant }}>
+                    {all ? `${t('netWorth.net')}, ≈ ${currency}` : `${t('netWorth.net')}, ${currency}`}
+                  </Text>
+                  <InfoTip
+                    title={t('netWorth.net')}
+                    body={t('netWorth.info')}
+                    color={colors.onHeroVariant}
+                    style={styles.heroInfo}
+                  />
+                </View>
                 <AmountText
                   amount={fromCents(line.netCents)}
                   currency={currency}
@@ -220,14 +230,21 @@ export default function NetWorthScreen() {
                 />
               </ListGroup>
 
-              <Text
-                variant="labelSm"
-                color="onSurfaceVariant"
-                style={styles.footnote}
-                onPress={() => router.push('/debts')}
-              >
-                {all ? `${t('netWorth.fxHistoryNote')} ${t('netWorth.footnote')}` : t('netWorth.footnote')}
-              </Text>
+              {/* Doğruluk notu görünür kalır: kurla geçmiş ya da (çok para biriminde) ayrı hesap. */}
+              {all || multi ? (
+                <Text variant="labelSm" color="onSurfaceVariant" style={styles.footnote}>
+                  {t(all ? 'netWorth.fxHistoryNote' : 'netWorth.perCurrency')}
+                </Text>
+              ) : null}
+
+              <ListGroup>
+                <NavRow
+                  icon="users"
+                  tone="neutral"
+                  label={t('debts.title')}
+                  onPress={() => router.push('/debts')}
+                />
+              </ListGroup>
             </>
           )}
         </View>
@@ -319,6 +336,8 @@ const styles = StyleSheet.create({
   loading: { paddingVertical: spacing.stackLg, alignItems: 'center' },
   centered: { textAlign: 'center' },
   hero: { borderRadius: radii.xl, padding: 20, gap: 4 },
+  heroLabel: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  heroInfo: { marginVertical: -4 },
   chartCard: { borderRadius: radii.xl - 4, padding: spacing.lg, gap: spacing.md },
   chart: { flexDirection: 'row', gap: spacing.sm, position: 'relative' },
   zero: { position: 'absolute', left: 0, right: 0, height: 1 },
