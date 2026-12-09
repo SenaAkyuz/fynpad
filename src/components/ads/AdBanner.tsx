@@ -66,9 +66,11 @@ export function useTabAdBand(): { contentPaddingBottom: number; band: ReactNode 
       style={[
         styles.band,
         {
-          bottom: navHeight,
+          // Opak zemin ekranın dibine kadar iner: banner ile menü arasında içerik görünmez.
+          bottom: 0,
           backgroundColor: colors.background,
-          paddingVertical: bandHeight > 0 ? BAND_PAD : 0,
+          paddingTop: bandHeight > 0 ? BAND_PAD : 0,
+          paddingBottom: bandHeight > 0 ? BAND_PAD + navHeight : 0,
         },
       ]}
     >
