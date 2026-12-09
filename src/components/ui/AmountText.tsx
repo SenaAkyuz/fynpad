@@ -1,6 +1,6 @@
 import { Text as RNText, type StyleProp, type TextStyle } from 'react-native';
 
-import { formatCurrency } from '@/lib/format';
+import { formatCurrency, roundToWholeUnits } from '@/lib/format';
 import { useTheme } from '@/theme/useTheme';
 import type { Currency, Locale } from '@/types';
 
@@ -45,7 +45,10 @@ export function AmountText({
   const { colors } = useTheme();
   const main = color ?? colors.onSurface;
   const dim = dimColor ?? colors.onSurfaceVariant;
-  const formatted = formatCurrency(Math.abs(amount), currency, locale);
+  // hideDecimals: ondalık KESİLMEZ, tek kurala göre yuvarlanır (roundToWholeUnits) — aynı tutar
+  // compact gösterimle (formatCompactCurrency) her yerde aynı tam sayıya çıkar.
+  const value = hideDecimals ? roundToWholeUnits(amount, currency) : amount;
+  const formatted = formatCurrency(Math.abs(value), currency, locale);
   const sep = locale === 'tr' ? ',' : '.';
   const idx = formatted.lastIndexOf(sep);
   // "12.347,50 €" gibi sonda sembol olan biçimlerde ondalık + sembol birlikte soluk kalır.
@@ -54,7 +57,7 @@ export function AmountText({
   // Sonda sembol varsa ("12.347,50 €") ondalık gizlenirken sembol korunur.
   const tail = hideDecimals ? rawTail.replace(/^[.,]\d+/, '') : rawTail;
   const big = size >= 28;
-  const sign = signed ? (amount < 0 ? '−' : '+') : amount < 0 ? '−' : '';
+  const sign = signed ? (value < 0 ? '−' : '+') : value < 0 ? '−' : '';
   const family = weight === '700' ? 'Geist_700Bold' : weight === '500' ? 'Geist_500Medium' : 'Geist_600SemiBold';
 
   return (

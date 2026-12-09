@@ -1,4 +1,4 @@
-import { currencyDecimals, symbolOf } from '@/lib/currencies';
+import { currencyDecimals, roundForCurrency, symbolOf } from '@/lib/currencies';
 import type { Currency, Locale } from '@/types';
 
 /** Uygulama locale'i → Intl/ECMA-402 etiketi. Büyük-küçük harf dönüşümü de bunu kullanmalı. */
@@ -20,6 +20,19 @@ export function formatCurrency(amount: number, currency: Currency, locale: Local
   }).format(amount);
 }
 
+/**
+ * Ondalıksız (tam birim) gösterim için TEK yuvarlama kuralı: yarım sıfırdan uzağa
+ * (2253,50 → 2254 · −2253,50 → −2254 · 2253,49 → 2253). Tutar önce para biriminin
+ * hassasiyetine (kuruş) yuvarlanır; böylece ekranda "2.253,50" görünen değer her yerde
+ * "2.254" olur ve kayan nokta artığı (2253,4999…) yarımı aşağı çekmez. Tutar ASLA kesilmez.
+ * AmountText `hideDecimals` ve formatCompactCurrency bunu kullanır.
+ */
+export function roundToWholeUnits(amount: number, currency: Currency): number {
+  const abs = Math.round(roundForCurrency(Math.abs(amount), currency));
+  if (abs === 0) return 0;
+  return amount < 0 ? -abs : abs;
+}
+
 /** Para birimi sembolü (compact gösterim + amount input prefix için). */
 export function currencySymbol(currency: Currency): string {
   return symbolOf(currency);
@@ -36,14 +49,13 @@ export function formatCompactCurrency(
 ): string {
   const sym = currencySymbol(currency);
   const abs = Math.abs(amount);
-  const sign = amount < 0 ? '-' : '';
   const sep = locale === 'tr' ? ',' : '.';
 
   const withUnit = (value: number, unit: string): string => {
     // tek ondalık, gereksiz ",0" kırp
     const fixed = value.toFixed(1).replace('.', sep);
     const clean = fixed.endsWith(`${sep}0`) ? fixed.slice(0, -2) : fixed;
-    return `${sign}${sym}${clean}${unit}`;
+    return `${amount < 0 ? '-' : ''}${sym}${clean}${unit}`;
   };
 
   // Küçük tutarlar tam yazılır (₺2.465); "B" (bin) kısaltması milyar sanılıyordu. Yalnızca
@@ -51,10 +63,12 @@ export function formatCompactCurrency(
   if (abs >= 1_000_000) {
     return withUnit(abs / 1_000_000, locale === 'tr' ? ' mn' : 'M');
   }
-  const grouped = Math.round(abs)
+  const whole = roundToWholeUnits(amount, currency);
+  const grouped = Math.abs(whole)
     .toString()
     .replace(/\B(?=(\d{3})+(?!\d))/g, locale === 'tr' ? '.' : ',');
-  return `${sign}${sym}${grouped}`;
+  // −0,40 → "₺0" (işaretsiz): yuvarlanınca sıfır olan tutar negatif görünmez.
+  return `${whole < 0 ? '-' : ''}${sym}${grouped}`;
 }
 
 const MS_HOUR = 3_600_000;
