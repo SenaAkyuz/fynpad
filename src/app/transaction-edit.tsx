@@ -15,6 +15,7 @@ import { NoteInput } from '@/components/quick-add/NoteInput';
 import { SubmitButton } from '@/components/quick-add/SubmitButton';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
+import { InfoTip } from '@/components/ui/InfoTip';
 import { SheetScreen } from '@/components/ui/SheetScreen';
 import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
@@ -58,17 +59,13 @@ function TransactionEditFallback({ loading }: { loading: boolean }) {
 
 function NotFound() {
   const { t } = useTranslation();
-  const { colors } = useTheme();
   const router = useRouter();
   return (
     <View style={styles.notFound}>
-      <View style={[styles.notFoundIcon, { backgroundColor: colors.surfaceContainer }]}>
-        <Icon name="alert-triangle" size={26} color={colors.onSurface} strokeWidth={1.9} />
-      </View>
       <Text variant="bodyMd" color="onSurfaceVariant" style={styles.notFoundText}>
         {t('transactionEdit.notFound')}
       </Text>
-      <Button label={t('common.cancel')} variant="secondary" onPress={() => router.back()} />
+      <Button label={t('common.close')} variant="secondary" onPress={() => router.back()} />
     </View>
   );
 }
@@ -300,14 +297,18 @@ function TransactionEditFormView({ transaction }: { transaction: Transaction }) 
         />
       </View>
 
-      {/* Recurring rule'dan üretilen işlemler edit edilebilir ama kullanıcı bilgilendirilir:
-          düzenleme yalnızca bu kaydı etkiler, kuralı/gelecek tekrarları değiştirmez. */}
+      {/* Tekrarlayan kuraldan üretilen kayıt: kaynak görünür, "yalnız bu kaydı değiştirir"
+          açıklaması (i) içinde. */}
       {transaction.recurringRuleId ? (
-        <View style={[styles.infoBanner, { backgroundColor: groupBg }]}>
-          <Icon name="repeat" size={18} color={colors.onSurfaceVariant} strokeWidth={1.9} />
-          <Text style={[styles.infoText, { color: colors.onSurfaceVariant }]}>
-            {t('transactionEdit.fromRecurring')}
+        <View style={styles.sourceRow}>
+          <Icon name="repeat" size={16} color={colors.onSurfaceVariant} strokeWidth={1.9} />
+          <Text variant="labelMd" color="onSurfaceVariant" style={styles.sourceText}>
+            {t('transactionEdit.fromRecurringShort')}
           </Text>
+          <InfoTip
+            title={t('transactionEdit.fromRecurringShort')}
+            body={t('transactionEdit.fromRecurring')}
+          />
         </View>
       ) : null}
     </SheetScreen>
@@ -324,15 +325,13 @@ const styles = StyleSheet.create({
   loading: { paddingVertical: spacing.xl, alignItems: 'center' },
   group: { borderRadius: 18, overflow: 'hidden' },
   divider: { height: StyleSheet.hairlineWidth, marginLeft: GROUP_INSET },
-  infoBanner: {
+  sourceRow: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.md,
-    paddingVertical: 14,
-    paddingHorizontal: spacing.lg,
-    borderRadius: 16,
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.xs,
   },
-  infoText: { flex: 1, fontFamily: 'Geist_400Regular', fontWeight: '400', fontSize: 14, lineHeight: 20 },
+  sourceText: { flexShrink: 1 },
   centered: { textAlign: 'center' },
   fallback: {
     flex: 1,
@@ -344,13 +343,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.lg,
     alignSelf: 'stretch',
-  },
-  notFoundIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   notFoundText: { textAlign: 'center', lineHeight: 22 },
 });

@@ -817,7 +817,8 @@
     "delete": "İşlemi sil",
     "deleteConfirmTitle": "İşlemi sil",
     "deleteConfirmMessage": "Bu işlemi silmek istediğine emin misin? Bu işlem geri alınamaz.",
-    "fromRecurring": "Tekrarlayan bir kuraldan oluştu. Düzenlemek kuralı ve gelecek tekrarları değiştirmez.",
+    "fromRecurring": "Düzenlemek yalnız bu kaydı değiştirir; kural ve gelecek tekrarlar aynı kalır.",
+    "fromRecurringShort": "Tekrarlayan kuraldan",
     "notFound": "İşlem bulunamadı."
   },
   "export": {
