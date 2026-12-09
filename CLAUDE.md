@@ -5,6 +5,7 @@
 - Çalışan özellikleri, kullanıcı akışlarını ve mevcut tasarım sistemini bozma.
 - Renk paleti, tipografi, ikonlar, navigasyon, açık/koyu tema ve TR/EN desteğini koru.
 - Yeni ekranlar profesyonel, modern, sade ve mevcut tasarımla uyumlu olsun; gereksiz kart ve görsel kalabalık yok.
+- UI işlerinde kökteki `DESIGN.md` tasarım rehberine (renk, ikon, yüzey ve metin minimalizmi kuralları) uy.
 - Eski kullanıcıların hesaplarını, finans kayıtlarını, ayarlarını ve oturumlarını koru.
 - Supabase migration'ları geriye uyumlu ve veri kaybına karşı güvenli olsun. Onay almadan production migration çalıştırma.
 - Android ve iOS uyumluluğunu birlikte gözet.
