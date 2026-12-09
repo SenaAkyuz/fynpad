@@ -114,7 +114,7 @@ export default function LoginScreen() {
   };
 
   return (
-    <AuthShell title={t('auth.login.title')} subtitle={t('auth.login.subtitle')}>
+    <AuthShell title={t('auth.login.title')}>
       <FormBanner tone="error" message={formError} />
 
       <Controller

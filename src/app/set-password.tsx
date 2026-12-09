@@ -95,7 +95,8 @@ export default function SetPasswordScreen() {
   return (
     <SheetScreen
       title={t(isChange ? 'setPassword.changeTitle' : 'setPassword.createTitle')}
-      subtitle={t(isChange ? 'setPassword.changeSubtitle' : 'setPassword.createSubtitle')}
+      // Değiştirmede başlık yeterli; oluşturmada alt yazı Google'ın yanı sıra e-postayla girişi açıklar.
+      subtitle={isChange ? undefined : t('setPassword.createSubtitle')}
       footer={
         <>
           {!isOnline ? (

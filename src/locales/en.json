@@ -262,7 +262,6 @@
     "saved": "Saved",
     "savedExpenseNamed": "{{name}} expense saved",
     "savedIncomeNamed": "{{name}} income saved",
-    "autoCloseHint": "This screen closes automatically",
     "smartLabel": "Type to add",
     "smartHint": "Fills in the amount, date, currency and note",
     "smartPlaceholder": "Type: amount, date, note",
@@ -593,7 +592,6 @@
     "continueWithGoogle": "Continue with Google",
     "login": {
       "title": "Welcome back",
-      "subtitle": "Sign in to your account",
       "emailLabel": "Email",
       "emailPlaceholder": "example@email.com",
       "passwordLabel": "Password",
@@ -610,7 +608,6 @@
     },
     "register": {
       "title": "Create account",
-      "subtitle": "Take control of your finances",
       "emailLabel": "Email",
       "emailPlaceholder": "example@email.com",
       "passwordLabel": "Password",
@@ -812,8 +809,7 @@
   "setPassword": {
     "createTitle": "Set password",
     "changeTitle": "Change password",
-    "createSubtitle": "Set a password for your account so you can sign in with email and password in addition to Google.",
-    "changeSubtitle": "Choose a new password for your account.",
+    "createSubtitle": "You'll also be able to sign in with email and password, not just Google.",
     "currentPasswordLabel": "Current password",
     "currentPasswordPlaceholder": "Enter your current password",
     "passwordLabel": "New password",
@@ -830,7 +826,7 @@
     "delete": "Delete transaction",
     "deleteConfirmTitle": "Delete transaction",
     "deleteConfirmMessage": "Are you sure you want to delete this transaction? This cannot be undone.",
-    "fromRecurring": "This transaction was created from a recurring rule. Editing does not affect the rule or future occurrences.",
+    "fromRecurring": "Created by a recurring rule. Editing it doesn't change the rule or future occurrences.",
     "notFound": "Transaction not found."
   },
   "export": {

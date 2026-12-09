@@ -117,7 +117,7 @@ export default function RegisterScreen() {
   };
 
   return (
-    <AuthShell title={t('auth.register.title')} subtitle={t('auth.register.subtitle')}>
+    <AuthShell title={t('auth.register.title')}>
       <FormBanner tone="error" message={formError} />
 
       <Controller

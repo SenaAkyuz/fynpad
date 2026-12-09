@@ -5,7 +5,6 @@ import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, ZoomIn, useReducedMotion } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AccountRow } from '@/components/accounts/AccountRow';
 import { CurrencyPicker } from '@/components/forms/CurrencyPicker';
@@ -785,14 +784,13 @@ function ScheduleSummary({ text }: { text: string }) {
 
 /**
  * Kaydedildi onayı (QuickAddSuccess): tam sheet lime zemin, mürekkep daire içinde lime tik,
- * işaretli tutar, "<Kategori> harcaması kaydedildi" ve altta "Ekran kendiliğinden kapanır".
+ * işaretli tutar ve "<Kategori> harcaması kaydedildi"; ekran kendiliğinden kapanır.
  * Hareket azaltılmışsa ölçek animasyonu yok, yalnızca belirir. Dokunma bekleme süresini kısaltır
  * (aynı kapanış adımlarını hemen çalıştırır).
  */
 function SuccessOverlay({ info, locale, onPress }: { info: SuccessInfo; locale: Locale; onPress: () => void }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
   const savedLabel = t('quickAdd.saved', { defaultValue: 'Kaydedildi' });
   const message = info.categoryName
@@ -836,13 +834,6 @@ function SuccessOverlay({ info, locale, onPress }: { info: SuccessInfo; locale: 
           {message}
         </Text>
       </Pressable>
-      <Text
-        variant="bodyMd"
-        style={[styles.successHint, { color: colors.onPrimaryFixedVariant, bottom: Math.max(insets.bottom, 14) + 34 }]}
-        pointerEvents="none"
-      >
-        {t('quickAdd.autoCloseHint', { defaultValue: 'Ekran kendiliğinden kapanır' })}
-      </Text>
     </Animated.View>
   );
 }
@@ -907,14 +898,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   successAmount: {
-    textAlign: 'center',
-  },
-  successHint: {
-    position: 'absolute',
-    left: spacing.xl,
-    right: spacing.xl,
-    fontSize: 13,
-    lineHeight: 18,
     textAlign: 'center',
   },
   successLabel: {

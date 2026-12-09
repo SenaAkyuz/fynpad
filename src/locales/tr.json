@@ -262,7 +262,6 @@
     "saved": "Kaydedildi",
     "savedExpenseNamed": "{{name}} harcaması kaydedildi",
     "savedIncomeNamed": "{{name}} geliri kaydedildi",
-    "autoCloseHint": "Ekran kendiliğinden kapanır",
     "smartLabel": "Yazarak ekle",
     "smartHint": "Tutar, tarih, para birimi ve notu formda doldurur",
     "smartPlaceholder": "Yaz: tutar, tarih, not",
@@ -593,7 +592,6 @@
     "continueWithGoogle": "Google ile devam et",
     "login": {
       "title": "Tekrar hoş geldin",
-      "subtitle": "Hesabına giriş yap",
       "emailLabel": "E-posta",
       "emailPlaceholder": "ornek@email.com",
       "passwordLabel": "Şifre",
@@ -610,7 +608,6 @@
     },
     "register": {
       "title": "Hesap oluştur",
-      "subtitle": "Finansını kontrol altına al",
       "emailLabel": "E-posta",
       "emailPlaceholder": "ornek@email.com",
       "passwordLabel": "Şifre",
@@ -812,8 +809,7 @@
   "setPassword": {
     "createTitle": "Şifre oluştur",
     "changeTitle": "Şifre değiştir",
-    "createSubtitle": "Hesabına bir şifre belirle; böylece Google'ın yanı sıra e-posta ve şifrenle de giriş yapabilirsin.",
-    "changeSubtitle": "Hesabın için yeni bir şifre belirle.",
+    "createSubtitle": "Google'ın yanı sıra e-posta ve şifreyle de giriş yapabilirsin.",
     "currentPasswordLabel": "Mevcut şifre",
     "currentPasswordPlaceholder": "Mevcut şifreni gir",
     "passwordLabel": "Yeni şifre",
@@ -830,7 +826,7 @@
     "delete": "İşlemi sil",
     "deleteConfirmTitle": "İşlemi sil",
     "deleteConfirmMessage": "Bu işlemi silmek istediğine emin misin? Bu işlem geri alınamaz.",
-    "fromRecurring": "Bu işlem tekrarlayan bir kuraldan oluştu. Düzenlemen kuralı veya gelecek tekrarları etkilemez.",
+    "fromRecurring": "Tekrarlayan bir kuraldan oluştu. Düzenlemek kuralı ve gelecek tekrarları değiştirmez.",
     "notFound": "İşlem bulunamadı."
   },
   "export": {
