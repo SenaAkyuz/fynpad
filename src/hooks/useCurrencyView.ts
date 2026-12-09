@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
+import { useAccounts } from '@/hooks/useAccounts';
 import { useFxRates } from '@/hooks/useFxRates';
 import { useMainCurrency } from '@/hooks/useMainCurrency';
 import { distinctCurrencies, dominantCurrency, resolveView } from '@/lib/currencyScope';
@@ -67,7 +68,18 @@ export function useCurrencyView(items: Transaction[], from: string, to: string):
   const stored = useAppStore((s) => s.viewCurrency);
   const setStored = useAppStore((s) => s.setViewCurrency);
 
-  const options = useMemo(() => distinctCurrencies(items), [items]);
+  // Seçenekler döneme bağlı DEĞİL: hesapların para birimleri + dönemdeki işlemler. Eskiden yalnız
+  // dönemin işlemlerinden çıkıyordu; Gün/Özel gibi kısa dönemlerde seçici kayboluyor, seçili para
+  // birimi kendiliğinden değişiyor ve ekran düzeni dönemden döneme farklılaşıyordu.
+  const { data: accounts } = useAccounts();
+  const options = useMemo(
+    () =>
+      distinctCurrencies([
+        ...items,
+        ...(accounts ?? []).filter((a) => !a.archivedAt).map((a) => ({ currency: a.currency })),
+      ]),
+    [items, accounts]
+  );
   const dominant = useMemo(() => dominantCurrency(items), [items]);
   const view = resolveView({ view: stored, main, available: options, dominant, premium });
   const isAll = view === 'ALL';

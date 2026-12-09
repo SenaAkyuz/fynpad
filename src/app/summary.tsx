@@ -17,6 +17,7 @@ import { useBottomInsetPadding } from '@/hooks/useBottomInsetPadding';
 import { useCategories } from '@/hooks/useCategories';
 import { usePlanningData, useReportingCurrency } from '@/hooks/usePlanning';
 import { categoryLabel } from '@/lib/categories';
+import { distinctCurrencies } from '@/lib/currencyScope';
 import { formatAbsoluteDate, formatCurrency, formatMonthYear, formatShortDate } from '@/lib/format';
 import { fromCents } from '@/lib/money';
 import {
@@ -88,14 +89,25 @@ function SummaryScreen() {
     [transactions, accounts, period, offset]
   );
 
-  const currencies = current.map((s) => s.currency);
+  // Seçenekler dönemden bağımsız: hesapların para birimleri + dönemdeki kayıtlar. Böylece haftalık
+  // ve aylık görünümde aynı seçici durur; kaydı olmayan para biriminde de düzen değişmez (sıfırlar).
+  const currencies = useMemo(
+    () =>
+      distinctCurrencies([
+        ...current,
+        ...accounts.filter((a) => !a.archivedAt).map((a) => ({ currency: a.currency })),
+      ]),
+    [current, accounts]
+  );
   const currency =
     picked && currencies.includes(picked)
       ? picked
       : currencies.includes(reporting)
         ? reporting
         : (currencies[0] ?? reporting);
-  const summary = current.find((s) => s.currency === currency) ?? null;
+  const summary: CurrencySummary | null =
+    current.find((s) => s.currency === currency) ??
+    (currencies.includes(currency) ? emptySummary(currency) : null);
   const prev = previous.find((s) => s.currency === currency) ?? null;
 
   const rangeLabel =
@@ -319,6 +331,20 @@ function ExpenseTrend({
       </View>
     </View>
   );
+}
+
+/** Seçili para biriminde dönem kaydı yoksa: aynı düzen, sıfır tutarlar. */
+function emptySummary(currency: Currency): CurrencySummary {
+  return {
+    currency,
+    incomeCents: 0,
+    expenseCents: 0,
+    netCents: 0,
+    transactionCount: 0,
+    topCategories: [],
+    byAccount: [],
+    transferCount: 0,
+  };
 }
 
 function AccountsBlock({
