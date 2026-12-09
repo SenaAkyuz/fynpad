@@ -26,7 +26,8 @@
     },
     "clear": "Temizle",
     "showPassword": "Şifreyi göster",
-    "hidePassword": "Şifreyi gizle"
+    "hidePassword": "Şifreyi gizle",
+    "infoAbout": "Bilgi: {{concept}}"
   },
   "period": {
     "goToCurrent": {

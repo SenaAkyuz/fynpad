@@ -26,7 +26,8 @@
     },
     "clear": "Clear",
     "showPassword": "Show password",
-    "hidePassword": "Hide password"
+    "hidePassword": "Hide password",
+    "infoAbout": "Info: {{concept}}"
   },
   "period": {
     "goToCurrent": {
