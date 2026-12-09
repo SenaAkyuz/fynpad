@@ -14,6 +14,7 @@ import { Screen } from '@/components/ui/Screen';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
+import { useBottomInsetPadding } from '@/hooks/useBottomInsetPadding';
 import { useCategories } from '@/hooks/useCategories';
 import { usePlanningData, useReportingCurrency, useUpcoming } from '@/hooks/usePlanning';
 import { formatCurrency, toISODate } from '@/lib/format';
@@ -40,6 +41,7 @@ const UPCOMING_DAYS = 14;
  */
 export default function PlanningScreen() {
   const { t } = useTranslation();
+  const bottomPad = useBottomInsetPadding();
   const { colors } = useTheme();
   const router = useRouter();
   const locale = useAppStore((s) => s.locale);
@@ -84,7 +86,10 @@ export default function PlanningScreen() {
 
   return (
     <Screen edges={['top']}>
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[styles.scroll, { paddingBottom: bottomPad }]}
+        showsVerticalScrollIndicator={false}
+      >
         <ScreenHeader title={t('planning.title')} subtitle={t('planning.subtitle')} />
 
         <View style={styles.content}>

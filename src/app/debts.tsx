@@ -13,6 +13,7 @@ import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
+import { useBottomInsetPadding } from '@/hooks/useBottomInsetPadding';
 import { useDebtPayments, useDebts } from '@/hooks/useDebts';
 import { debtRemainingCents, debtTotalsByCurrency, paidByDebt } from '@/lib/debts';
 import { formatShortDate, toISODate } from '@/lib/format';
@@ -31,6 +32,7 @@ import { useRouter } from '@/lib/navigation';
  */
 export default function DebtsScreen() {
   const { t } = useTranslation();
+  const bottomPad = useBottomInsetPadding();
   const { colors, resolved } = useTheme();
   const router = useRouter();
   const locale = useAppStore((s) => s.locale);
@@ -51,7 +53,10 @@ export default function DebtsScreen() {
 
   return (
     <Screen edges={['top']}>
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[styles.scroll, { paddingBottom: bottomPad }]}
+        showsVerticalScrollIndicator={false}
+      >
         <ScreenHeader
           title={t('debts.title')}
           subtitle={t('debts.subtitle')}

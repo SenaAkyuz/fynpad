@@ -9,6 +9,7 @@ import { IconButton } from '@/components/ui/IconButton';
 import { Screen } from '@/components/ui/Screen';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Text } from '@/components/ui/Text';
+import { useBottomInsetPadding } from '@/hooks/useBottomInsetPadding';
 import { useCategories } from '@/hooks/useCategories';
 import { usePlanningData } from '@/hooks/usePlanning';
 import { formatMonthYear, toISODate } from '@/lib/format';
@@ -53,6 +54,7 @@ export default function CalendarScreenRoute() {
 
 function CalendarScreen() {
   const { t } = useTranslation();
+  const bottomPad = useBottomInsetPadding();
   const { colors, resolved } = useTheme();
   const incomeColor = getTone('green', resolved === 'dark').fg;
   const router = useRouter();
@@ -129,7 +131,10 @@ function CalendarScreen() {
 
   return (
     <Screen edges={['top']}>
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[styles.scroll, { paddingBottom: bottomPad }]}
+        showsVerticalScrollIndicator={false}
+      >
         <ScreenHeader title={t('calendar.title')} subtitle={t('calendar.subtitle')} />
 
         <View style={styles.content}>

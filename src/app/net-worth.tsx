@@ -11,6 +11,7 @@ import { Screen } from '@/components/ui/Screen';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
+import { useBottomInsetPadding } from '@/hooks/useBottomInsetPadding';
 import { useFxRates } from '@/hooks/useFxRates';
 import { useReportingCurrency, usePlanningData } from '@/hooks/usePlanning';
 import { formatAbsoluteDate, formatCurrency, fromISODate } from '@/lib/format';
@@ -39,6 +40,7 @@ const MONTHS = 6;
  */
 export default function NetWorthScreen() {
   const { t } = useTranslation();
+  const bottomPad = useBottomInsetPadding();
   const { colors } = useTheme();
   const router = useRouter();
   const locale = useAppStore((s) => s.locale);
@@ -98,7 +100,10 @@ export default function NetWorthScreen() {
 
   return (
     <Screen edges={['top']}>
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[styles.scroll, { paddingBottom: bottomPad }]}
+        showsVerticalScrollIndicator={false}
+      >
         <ScreenHeader title={t('netWorth.title')} subtitle={t('netWorth.subtitle')} />
         <View style={styles.content}>
           {multi ? (

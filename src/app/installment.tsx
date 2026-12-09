@@ -13,6 +13,7 @@ import { Screen } from '@/components/ui/Screen';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
+import { useBottomInsetPadding } from '@/hooks/useBottomInsetPadding';
 import { useAccounts } from '@/hooks/useAccounts';
 import { useCategories } from '@/hooks/useCategories';
 import { useInstallmentPlanAction, useInstallmentPlans } from '@/hooks/useInstallments';
@@ -34,6 +35,7 @@ import { useRouter } from '@/lib/navigation';
 export default function InstallmentScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useTranslation();
+  const bottomPad = useBottomInsetPadding();
   const { colors } = useTheme();
   const router = useRouter();
   const locale = useAppStore((s) => s.locale);
@@ -127,7 +129,7 @@ export default function InstallmentScreen() {
   return (
     <Screen edges={['top']}>
       <ScrollView
-        contentContainerStyle={styles.scroll}
+        contentContainerStyle={[styles.scroll, { paddingBottom: bottomPad }]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >

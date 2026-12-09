@@ -19,6 +19,7 @@ import { Screen } from '@/components/ui/Screen';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
+import { useBottomInsetPadding } from '@/hooks/useBottomInsetPadding';
 import { useCategories } from '@/hooks/useCategories';
 import { usePlanningData } from '@/hooks/usePlanning';
 import { accountHistory, type AccountHistoryEntry } from '@/lib/accounts';
@@ -42,6 +43,7 @@ import { useRouter } from '@/lib/navigation';
 export default function AccountDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useTranslation();
+  const bottomPad = useBottomInsetPadding();
   const { colors } = useTheme();
   const router = useRouter();
   const locale = useAppStore((s) => s.locale);
@@ -107,7 +109,10 @@ export default function AccountDetailScreen() {
 
   return (
     <Screen edges={['top']}>
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[styles.scroll, { paddingBottom: bottomPad }]}
+        showsVerticalScrollIndicator={false}
+      >
         <ScreenHeader
           title={accountName(account, t)}
           subtitle={`${t(`accounts.types.${account.type}`)}, ${account.currency}`}

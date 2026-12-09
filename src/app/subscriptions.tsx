@@ -15,6 +15,7 @@ import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
 import { useRequirePremium } from '@/components/premium/PremiumGate';
+import { useBottomInsetPadding } from '@/hooks/useBottomInsetPadding';
 import { dominantCurrency, resolveView, useLatestConverter } from '@/hooks/useCurrencyView';
 import { useMainCurrency } from '@/hooks/useMainCurrency';
 import { useEntitlement } from '@/lib/entitlements';
@@ -33,6 +34,7 @@ import { useRouter } from '@/lib/navigation';
  */
 export default function SubscriptionsScreen() {
   const { t } = useTranslation();
+  const bottomPad = useBottomInsetPadding();
   const router = useRouter();
   const locale = useAppStore((s) => s.locale);
 
@@ -80,7 +82,10 @@ export default function SubscriptionsScreen() {
   return (
     <Screen edges={['top']}>
       {/* Artık tab değil, stack route (Settings → Abonelikler). Geri butonu ScreenHeader'da. */}
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[styles.scroll, { paddingBottom: bottomPad }]}
+        showsVerticalScrollIndicator={false}
+      >
         <ScreenHeader
           title={t('subscriptions.title')}
           subtitle={t('subscriptions.subtitle')}

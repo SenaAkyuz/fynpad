@@ -14,6 +14,7 @@ import { Screen } from '@/components/ui/Screen';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Text } from '@/components/ui/Text';
+import { useBottomInsetPadding } from '@/hooks/useBottomInsetPadding';
 import { useCategories } from '@/hooks/useCategories';
 import { usePlanningData, useReportingCurrency } from '@/hooks/usePlanning';
 import { categoryLabel } from '@/lib/categories';
@@ -52,6 +53,7 @@ export default function SummaryScreenRoute() {
 function SummaryScreen() {
   const params = useLocalSearchParams<{ period?: string }>();
   const { t } = useTranslation();
+  const bottomPad = useBottomInsetPadding();
   const { colors } = useTheme();
   const locale = useAppStore((s) => s.locale);
   const reporting = useReportingCurrency();
@@ -94,7 +96,10 @@ function SummaryScreen() {
 
   return (
     <Screen edges={['top']}>
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[styles.scroll, { paddingBottom: bottomPad }]}
+        showsVerticalScrollIndicator={false}
+      >
         <ScreenHeader title={t('summary.title')} subtitle={t('summary.subtitle')} />
 
         <View style={styles.content}>

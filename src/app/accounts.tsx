@@ -14,6 +14,7 @@ import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
 import { NavRow } from '@/components/planning/NavRow';
+import { useBottomInsetPadding } from '@/hooks/useBottomInsetPadding';
 import { useAccountBalances } from '@/hooks/useAccounts';
 import { useInstallmentPlans } from '@/hooks/useInstallments';
 import { totalsByCurrency, type AccountBalance } from '@/lib/accounts';
@@ -34,6 +35,7 @@ import { useRouter } from '@/lib/navigation';
  */
 export default function AccountsScreen() {
   const { t } = useTranslation();
+  const bottomPad = useBottomInsetPadding();
   const { colors } = useTheme();
   const router = useRouter();
   const locale = useAppStore((s) => s.locale);
@@ -51,7 +53,10 @@ export default function AccountsScreen() {
 
   return (
     <Screen edges={['top']}>
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[styles.scroll, { paddingBottom: bottomPad }]}
+        showsVerticalScrollIndicator={false}
+      >
         <ScreenHeader
           title={t('accounts.title')}
           subtitle={t('accounts.subtitle')}
