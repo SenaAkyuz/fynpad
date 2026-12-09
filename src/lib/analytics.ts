@@ -238,8 +238,8 @@ export function computeMonthlyNetSavings(
  * (negatif katkı) düşülür. Silinmiş/bilinmeyen hedefin katkısı yok sayılır. Kur dönüşümü yok.
  */
 export function computeMonthlyGoalContributions(
-  contributions: ReadonlyArray<{ goalId: string; amount: number; kind: string; contributedOn: string }>,
-  goals: ReadonlyArray<Pick<Goal, 'id' | 'currency'>>,
+  contributions: readonly { goalId: string; amount: number; kind: string; contributedOn: string }[],
+  goals: readonly Pick<Goal, 'id' | 'currency'>[],
   today: Date = new Date()
 ): MonthlyNetSavings {
   const startOfMonthISO = toISODate(new Date(today.getFullYear(), today.getMonth(), 1));

@@ -31,7 +31,7 @@ export type GoalInsightContext = {
    * Bu ayın gerçek hedef katkıları. undefined/null (yüklenmedi ya da hata) → aylık birikim
    * kontrolü üretilmez; gelir−gider farkı birikim gibi gösterilmez.
    */
-  goalContributions?: ReadonlyArray<{ goalId: string; amount: number; kind: string; contributedOn: string }> | null;
+  goalContributions?: readonly { goalId: string; amount: number; kind: string; contributedOn: string }[] | null;
   profile?: Profile | null;
   locale: Locale;
   today: Date;
