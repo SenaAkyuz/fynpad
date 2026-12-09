@@ -2,8 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 
 import {
-  isPremiumActive,
-  isServerPremiumActive,
+  resolvePremium,
   type PremiumSnapshot,
   type ServerEntitlement,
 } from '@/lib/premium';
@@ -73,8 +72,7 @@ export const usePremiumStore = create<PremiumState>()((set, get) => ({
 /** React dışı kullanım (reklam, hatırlatıcı, widget): şu an Premium mu? */
 export function isPremiumNow(): boolean {
   const { snapshot, server, userId } = usePremiumStore.getState();
-  const now = Date.now();
-  return isPremiumActive(snapshot, userId, now) || isServerPremiumActive(server, userId, now);
+  return resolvePremium(snapshot, server, userId, Date.now());
 }
 
 /** React: Premium durumu (abonelik değişince yeniden çizer). */
@@ -82,6 +80,5 @@ export function useIsPremium(): boolean {
   const snapshot = usePremiumStore((s) => s.snapshot);
   const server = usePremiumStore((s) => s.server);
   const userId = usePremiumStore((s) => s.userId);
-  const now = Date.now();
-  return isPremiumActive(snapshot, userId, now) || isServerPremiumActive(server, userId, now);
+  return resolvePremium(snapshot, server, userId, Date.now());
 }

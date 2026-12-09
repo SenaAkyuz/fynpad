@@ -4,6 +4,7 @@ import {
   isPremiumActive,
   isServerPremiumActive,
   periodOf,
+  resolvePremium,
   snapshotFromCustomerInfo,
   trialDaysOf,
   type PremiumSnapshot,
@@ -133,14 +134,49 @@ describe('özellik katmanları', () => {
 describe('isServerPremiumActive', () => {
   const now = Date.parse('2026-12-09T12:00:00Z');
   it('aktif ve süresi dolmamış kayıt Premium sayar', () => {
-    expect(isServerPremiumActive({ userId: 'u1', active: true, expiresAt: now + 1000 }, 'u1', now)).toBe(true);
-    expect(isServerPremiumActive({ userId: 'u1', active: true, expiresAt: null }, 'u1', now)).toBe(true);
+    expect(isServerPremiumActive({ userId: 'u1', active: true, expiresAt: now + 1000, eventAt: null }, 'u1', now)).toBe(true);
+    expect(isServerPremiumActive({ userId: 'u1', active: true, expiresAt: null, eventAt: null }, 'u1', now)).toBe(true);
   });
   it('süresi geçmiş, pasif, başka kullanıcıya ait veya boş kayıt Premium saymaz', () => {
-    expect(isServerPremiumActive({ userId: 'u1', active: true, expiresAt: now }, 'u1', now)).toBe(false);
-    expect(isServerPremiumActive({ userId: 'u1', active: false, expiresAt: null }, 'u1', now)).toBe(false);
-    expect(isServerPremiumActive({ userId: 'u2', active: true, expiresAt: null }, 'u1', now)).toBe(false);
+    expect(isServerPremiumActive({ userId: 'u1', active: true, expiresAt: now, eventAt: null }, 'u1', now)).toBe(false);
+    expect(isServerPremiumActive({ userId: 'u1', active: false, expiresAt: null, eventAt: null }, 'u1', now)).toBe(false);
+    expect(isServerPremiumActive({ userId: 'u2', active: true, expiresAt: null, eventAt: null }, 'u1', now)).toBe(false);
     expect(isServerPremiumActive(null, 'u1', now)).toBe(false);
-    expect(isServerPremiumActive({ userId: 'u1', active: true, expiresAt: null }, null, now)).toBe(false);
+    expect(isServerPremiumActive({ userId: 'u1', active: true, expiresAt: null, eventAt: null }, null, now)).toBe(false);
+  });
+});
+
+describe('resolvePremium', () => {
+  const now = Date.parse('2026-12-09T12:00:00Z');
+  const snap = (active: boolean, checkedAt: number): PremiumSnapshot => ({
+    userId: 'u1',
+    active,
+    expiresAt: null,
+    willRenew: false,
+    periodType: null,
+    store: null,
+    productId: null,
+    managementURL: null,
+    checkedAt,
+  });
+  const server = (eventAt: number | null) => ({
+    userId: 'u1',
+    active: true,
+    expiresAt: now + 86_400_000,
+    eventAt,
+  });
+  it('SDK aktifse Premium', () => {
+    expect(resolvePremium(snap(true, now - 1000), null, 'u1', now)).toBe(true);
+  });
+  it('SDK daha yeni "pasif" diyorsa eski aktif sunucu kaydı Premium açmaz (kaçan iade)', () => {
+    expect(resolvePremium(snap(false, now - 1000), server(now - 5000), 'u1', now)).toBe(false);
+    expect(resolvePremium(snap(false, now - 1000), server(null), 'u1', now)).toBe(false);
+  });
+  it('sunucu kaydı SDK doğrulamasından yeniyse veya SDK hiç doğrulamadıysa Premium', () => {
+    expect(resolvePremium(snap(false, now - 5000), server(now - 1000), 'u1', now)).toBe(true);
+    expect(resolvePremium(null, server(now - 1000), 'u1', now)).toBe(true);
+  });
+  it('süresi geçmiş sunucu kaydı hiçbir durumda Premium açmaz', () => {
+    expect(resolvePremium(null, { ...server(now), expiresAt: now - 1 }, 'u1', now)).toBe(false);
   });
 });

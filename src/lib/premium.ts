@@ -142,6 +142,8 @@ export type ServerEntitlement = {
   active: boolean;
   /** ms; ömür boyu/bilinmiyorsa null. */
   expiresAt: number | null;
+  /** Kaydı yazan son mağaza olayının zamanı (ms); bilinmiyorsa null. */
+  eventAt: number | null;
 };
 
 /** Sunucu kaydına göre Premium açık mı? (has_premium() SQL fonksiyonuyla aynı kural.) */
@@ -154,3 +156,21 @@ export function isServerPremiumActive(
   return e.expiresAt == null || e.expiresAt > now;
 }
 
+/**
+ * Son karar: en yeni bilgi kazanır. SDK (mağaza) durumu sunucu kaydından daha yeni bir zamanda
+ * doğruladıysa sunucu kaydı yok sayılır; böylece iade/iptal/sona erme bildirimi webhook'a
+ * ulaşmasa bile eski "aktif" sunucu kaydı Premium'u açık tutamaz. Sunucu kaydı yalnızca SDK'nın
+ * bu kullanıcı için hiç/daha önce doğrulamadığı durumda (ör. mağaza modülü yok) devreye girer.
+ */
+export function resolvePremium(
+  snap: PremiumSnapshot | null | undefined,
+  server: ServerEntitlement | null | undefined,
+  userId: string | null | undefined,
+  now: number,
+): boolean {
+  if (isPremiumActive(snap, userId, now)) return true;
+  if (!isServerPremiumActive(server, userId, now)) return false;
+  const sdkCheckedAt = snap && snap.userId === userId ? snap.checkedAt : null;
+  if (sdkCheckedAt == null) return true;
+  return server!.eventAt != null && server!.eventAt > sdkCheckedAt;
+}
