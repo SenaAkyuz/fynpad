@@ -1,7 +1,9 @@
 import {
   avgDailySpend,
   cashFlowSeries,
+  compareMonthlySavings,
   computeMonthlyNetSavings,
+  computeMonthlySavingsRequired,
   topCategories,
 } from '@/lib/analytics';
 import { computeBudgetStatus } from '@/lib/budgets';
@@ -309,6 +311,80 @@ describe('computeMonthlyNetSavings — yalnızca içinde bulunulan takvim ayı',
       today
     );
     expect(byCurrency.get('TRY')).toBe(4000);
+  });
+});
+
+describe('computeMonthlySavingsRequired — gecikmiş hedefler yok sayılmaz', () => {
+  const today = new Date(2026, 6, 20); // 20 Temmuz 2026
+  const net = (amount: number) => ({ byCurrency: new Map([['TRY' as const, amount]]) });
+
+  it('hepsi zamanında: yalnızca aylık paylar toplanır', () => {
+    const req = computeMonthlySavingsRequired(
+      [
+        goal({ id: 'a', targetDate: '2026-12-20', targetAmount: 6000 }), // 5 ay → 1200
+        goal({ id: 'b', targetDate: '2026-08-20', targetAmount: 1000 }), // 1 ay → 1000
+      ],
+      today
+    );
+    expect(req.byCurrency.get('TRY')).toBeCloseTo(2200);
+    expect(req.overdueCount).toBe(0);
+    expect(compareMonthlySavings(req, net(2500))[0].status).toBe('over');
+  });
+
+  it('bir hedef gecikmiş: kalan tutarın tamamı bu ay gereken olarak eklenir', () => {
+    const req = computeMonthlySavingsRequired(
+      [
+        goal({ id: 'a', targetDate: '2026-12-20', targetAmount: 6000 }), // 1200
+        goal({ id: 'late', targetDate: '2026-01-31', targetAmount: 10000, currentAmount: 4000 }), // 6000
+      ],
+      today
+    );
+    expect(req.byCurrency.get('TRY')).toBeCloseTo(7200);
+    expect(req.overdueCount).toBe(1);
+    // Eskiden gerekli 1200 sayılır ve 2500 net "Hedefi aştı" derdi.
+    expect(compareMonthlySavings(req, net(2500))[0].status).toBe('behind');
+  });
+
+  it('hepsi gecikmiş: kart kaybolmaz, gereken = kalanların toplamı', () => {
+    const req = computeMonthlySavingsRequired(
+      [
+        goal({ id: 'x', targetDate: '2026-01-31', targetAmount: 5000, currentAmount: 1000 }),
+        goal({ id: 'y', targetDate: '2026-07-20', targetAmount: 3000 }), // son gün bugün → vadesi geldi
+      ],
+      today
+    );
+    expect(req.hasAnyDeadline).toBe(true);
+    expect(req.byCurrency.get('TRY')).toBeCloseTo(7000);
+    expect(req.overdueCount).toBe(2);
+    const [cmp] = compareMonthlySavings(req, net(2500));
+    expect(cmp.required).toBeCloseTo(7000);
+    expect(cmp.status).toBe('behind');
+  });
+
+  it('tamamlanmış hedefler (completedAt veya tutar dolu) — gecikmiş olsa da — eklenmez', () => {
+    const req = computeMonthlySavingsRequired(
+      [
+        goal({ id: 'done', targetDate: '2026-01-31', completedAt: '2026-01-15T00:00:00Z' }),
+        goal({ id: 'full', targetDate: '2026-02-28', targetAmount: 1000, currentAmount: 1000 }),
+        goal({ id: 'full2', targetDate: '2026-12-20', targetAmount: 1000, currentAmount: 1500 }),
+      ],
+      today
+    );
+    expect(req.byCurrency.size).toBe(0);
+    expect(req.overdueCount).toBe(0);
+    expect(compareMonthlySavings(req, net(2500))).toEqual([]);
+  });
+
+  it('para birimleri ayrı tutulur; tarihsiz hedef eklenmez', () => {
+    const req = computeMonthlySavingsRequired(
+      [
+        goal({ id: 'eur', currency: 'EUR', targetDate: '2026-03-01', targetAmount: 7500 }),
+        goal({ id: 'nodate', targetAmount: 99999 }),
+      ],
+      today
+    );
+    expect(req.byCurrency.get('EUR')).toBeCloseTo(7500);
+    expect(req.byCurrency.has('TRY')).toBe(false);
   });
 });
 

@@ -162,12 +162,18 @@ export function avgDailySpend(
  * Otomatik aylık birikim hedefi (Part 14, tasarım revizyonu). Kullanıcı manuel hedef SET ETMEZ:
  * gereken aylık birikim, son tarihi olan tamamlanmamış hedeflerin `monthlyNeeded` toplamından
  * (para birimi başına grup) türetilir. Kur dönüşümü YOK — her para birimi ayrı tutulur.
+ *
+ * Son tarihi geçmiş (veya bugün olan) tamamlanmamış hedefler YOK SAYILMAZ: kalan tutarın
+ * tamamı "şimdi vadesi gelmiş" kabul edilip bu ayın gerekenine eklenir. Eskiden bunlar
+ * atlanıyordu; hedefler gecikmişken kart "Hedefi aştı" diyebiliyordu.
  */
 export type MonthlySavingsRequired = {
-  /** Para birimi → o ay gereken toplam birikim. */
+  /** Para birimi → o ay gereken toplam birikim (gecikmiş hedeflerin kalanı dahil). */
   byCurrency: Map<Currency, number>;
   /** Son tarihi olan, tamamlanmamış en az bir hedef var mı (kart/insight görünürlüğü). */
   hasAnyDeadline: boolean;
+  /** Son tarihi geçmiş/bugün olan, kalanı > 0 hedef sayısı. */
+  overdueCount: number;
 };
 
 export function computeMonthlySavingsRequired(
@@ -176,18 +182,31 @@ export function computeMonthlySavingsRequired(
 ): MonthlySavingsRequired {
   const byCurrency = new Map<Currency, number>();
   let hasAnyDeadline = false;
+  let overdueCount = 0;
 
   for (const g of goals) {
     if (!g.targetDate || g.completedAt) continue;
     hasAnyDeadline = true;
 
     const progress = computeGoalProgress(g, today);
-    if (progress.monthlyNeeded === null || progress.monthlyNeeded <= 0) continue;
+    let needed = progress.monthlyNeeded;
+    if (
+      needed === null &&
+      !progress.isCompleted &&
+      progress.daysUntilDeadline !== null &&
+      progress.daysUntilDeadline <= 0 &&
+      progress.remaining > 0
+    ) {
+      // Gecikmiş: kalan tutarın tamamı şimdi gerekli.
+      needed = progress.remaining;
+      overdueCount += 1;
+    }
+    if (needed === null || needed <= 0) continue;
 
-    byCurrency.set(g.currency, (byCurrency.get(g.currency) ?? 0) + progress.monthlyNeeded);
+    byCurrency.set(g.currency, (byCurrency.get(g.currency) ?? 0) + needed);
   }
 
-  return { byCurrency, hasAnyDeadline };
+  return { byCurrency, hasAnyDeadline, overdueCount };
 }
 
 /** Bu ayın gerçek net birikimi (gelir − gider), para birimi başına. Kur dönüşümü yok. */
