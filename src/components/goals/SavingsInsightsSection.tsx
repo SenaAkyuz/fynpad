@@ -76,19 +76,19 @@ function useRowModel(insight: Insight, locale: Locale): RowModel {
     }
     case 'monthly_savings_check': {
       const behind = insight.severity === 'warning';
+      const met = Number(dp.met) === 1;
       return {
         // Para birimi başına bir satır: başlık para birimini taşır, aynı başlık tekrarlanmaz.
         title: dp.currency
           ? t('goals.savingsInsights.thisMonthIn', { currency: dp.currency })
           : t('goals.savingsInsights.savedThisMonth', { defaultValue: 'Bu ay biriken' }),
-        sub: t('goals.savingsInsights.required', { amount: dp.required, defaultValue: 'Gereken {{amount}}' }),
-        figure: String(dp.actual ?? ''),
-        figureTint: behind ? 'warning' : 'default',
-        // Somut durum: karşılandıysa "Karşılandı", değilse eksik tutar.
-        caption: Number(dp.met) === 1
-          ? t('goals.savingsInsights.met')
-          : t('goals.savingsInsights.missing', { amount: dp.missing }),
-        captionTint: behind ? 'warning' : Number(dp.met) === 1 ? 'positive' : 'default',
+        // Solda eklenen ve gereken tek cümlede; sağda okunacak tek rakam: karşılandıysa eklenen
+        // tutar, değilse EKSİK tutar (küçük alt etikette değil, ana rakam olarak).
+        sub: t('goals.savingsInsights.addedOfRequired', { actual: dp.actual, required: dp.required }),
+        figure: String((met ? dp.actual : dp.missing) ?? ''),
+        figureTint: !met && behind ? 'warning' : 'default',
+        caption: met ? t('goals.savingsInsights.met') : t('goals.savingsInsights.shortLabel'),
+        captionTint: met ? 'positive' : behind ? 'warning' : 'default',
       };
     }
     default:
