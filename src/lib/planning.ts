@@ -194,6 +194,24 @@ export function plannedItemsBetween(params: {
   return items.sort((a, b) => a.date.localeCompare(b.date));
 }
 
+/** İçinde bulunulan ayın son günü (ISO). Günlük pay ve "tüm yaklaşan ödemeler" aynı pencereyi kullanır. */
+export function monthEndISO(today: Date = new Date()): string {
+  return toISODate(new Date(today.getFullYear(), today.getMonth() + 1, 0));
+}
+
+/**
+ * Bir para birimindeki planlı gerçek ödemelerin toplamı (kuruş): gider kuralları ve
+ * abonelikler, taksitler, kart son ödemeleri, ödenecek borçlar. Gelir kuralları ve
+ * tahsil edilecek alacaklar sayılmaz; başka para birimleri toplanmaz.
+ */
+export function upcomingOutflowCents(items: readonly PlannedItem[], currency: Currency): number {
+  let total = 0;
+  for (const item of items) {
+    if (item.currency === currency && item.kind === 'expense') total += item.amountCents;
+  }
+  return total;
+}
+
 // ──────────────────────────────────────────────
 // Günlük harcanabilir tutar
 // ──────────────────────────────────────────────
@@ -243,7 +261,7 @@ export function computeSafeToSpend(params: {
   const today = params.today ?? new Date();
   const todayISO = toISODate(today);
   const ym = todayISO.slice(0, 7);
-  const monthEndISO = toISODate(new Date(today.getFullYear(), today.getMonth() + 1, 0));
+  const monthEnd = monthEndISO(today);
   const daysLeft =
     new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate() - today.getDate() + 1;
 
@@ -280,7 +298,7 @@ export function computeSafeToSpend(params: {
     rules: params.rules.filter((r) => r.currency === params.currency && r.kind === 'expense'),
     plans: (params.plans ?? []).filter((p) => p.currency === params.currency),
     fromISO: todayISO,
-    toISO: monthEndISO,
+    toISO: monthEnd,
   })) {
     const categoryId = plannedItemCategoryId(item);
     if (categoryId === undefined) continue;

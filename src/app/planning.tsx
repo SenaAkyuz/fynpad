@@ -18,7 +18,14 @@ import { useCategories } from '@/hooks/useCategories';
 import { usePlanningData, useReportingCurrency, useUpcoming } from '@/hooks/usePlanning';
 import { formatCurrency, toISODate } from '@/lib/format';
 import { fromCents } from '@/lib/money';
-import { computeSafeToSpend, plannedItemCategoryId, plannedItemKey } from '@/lib/planning';
+import {
+  computeSafeToSpend,
+  monthEndISO,
+  plannedItemCategoryId,
+  plannedItemKey,
+  plannedItemsBetween,
+  upcomingOutflowCents,
+} from '@/lib/planning';
 import { useAppStore } from '@/stores/useAppStore';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
@@ -37,7 +44,7 @@ export default function PlanningScreen() {
   const router = useRouter();
   const locale = useAppStore((s) => s.locale);
   const reporting = useReportingCurrency();
-  const { budgets, transactions, rules, plans, isLoading } = usePlanningData();
+  const { budgets, transactions, rules, plans, plannedSources, isLoading } = usePlanningData();
   const { data: categories = [] } = useCategories();
   const upcoming = useUpcoming(UPCOMING_DAYS);
 
@@ -59,6 +66,17 @@ export default function PlanningScreen() {
   const safe = useMemo(
     () => computeSafeToSpend({ currency, budgets, transactions, rules, plans }),
     [currency, budgets, transactions, rules, plans]
+  );
+  // Tüm gerçek yaklaşan ödemeler (kural/abonelik, taksit, kart son ödemesi, borç), günlük payla
+  // aynı pencerede: yarından ay sonuna kadar. Günlük pay bunun yalnızca bir kısmını sayar.
+  const todayISO = toISODate(new Date());
+  const allUpcomingCents = useMemo(
+    () =>
+      upcomingOutflowCents(
+        plannedItemsBetween({ ...plannedSources, fromISO: todayISO, toISO: monthEndISO() }),
+        currency
+      ),
+    [plannedSources, todayISO, currency]
   );
   const categoryById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
   const upcomingInCurrency = upcoming.filter((i) => i.currency === currency);
@@ -121,19 +139,26 @@ export default function PlanningScreen() {
                   )}
                   value={money(safe.limitCents)}
                 />
-                {/* Kapsam açıkça yazılır: bütçe modunda yalnızca bütçeli kategoriler; yaklaşan ay
-                    sonuna kadardır (aşağıdaki liste 14 gün). */}
+                {/* Kapsam açıkça yazılır: bütçe modunda yalnızca bütçeli kategoriler. Yaklaşan
+                    ödemelerin tümü ve hesaba giren kısmı aynı pencerede (ay sonuna kadar). */}
                 <ValueRow
                   label={t('planning.spent')}
                   hint={safe.basis === 'budget' ? t('planning.hintBudgeted') : undefined}
                   value={money(safe.spentBeforeTodayCents + safe.spentTodayCents)}
                 />
                 <ValueRow
-                  label={t('planning.upcoming')}
+                  label={t('planning.upcomingAll')}
+                  hint={t('planning.hintToMonthEnd')}
+                  value={money(allUpcomingCents)}
+                />
+                <ValueRow
+                  label={t(
+                    safe.basis === 'budget' ? 'planning.upcomingInBudget' : 'planning.upcomingInCalc'
+                  )}
                   hint={t(
                     safe.basis === 'budget'
-                      ? 'planning.hintToMonthEndBudgeted'
-                      : 'planning.hintToMonthEnd'
+                      ? 'planning.hintBudgeted'
+                      : 'planning.hintRecurringInstallments'
                   )}
                   value={money(safe.upcomingCents)}
                 />
@@ -146,11 +171,8 @@ export default function PlanningScreen() {
               </ListGroup>
               <Text variant="labelSm" color="onSurfaceVariant" style={styles.footnote}>
                 {t(safe.basis === 'budget' ? 'planning.basisBudget' : 'planning.basisIncome')}
-                {safe.outsideSpentCents > 0 || safe.outsideUpcomingCents > 0
-                  ? ` ${t('planning.outsideBudget', {
-                      spent: money(safe.outsideSpentCents),
-                      upcoming: money(safe.outsideUpcomingCents),
-                    })}`
+                {safe.outsideSpentCents > 0
+                  ? ` ${t('planning.outsideBudget', { spent: money(safe.outsideSpentCents) })}`
                   : ''}
               </Text>
             </>

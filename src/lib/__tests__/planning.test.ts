@@ -1,11 +1,13 @@
 import {
   cardDueDatesBetween,
   computeSafeToSpend,
+  monthEndISO,
   percentChange,
   plannedItemsBetween,
   ruleOccurrencesBetween,
   summarize,
   summaryRange,
+  upcomingOutflowCents,
 } from '@/lib/planning';
 import { DEFAULT_PLANNING_PREFS, paymentReminderPlan } from '@/lib/planningNotifications';
 import type { Account, Transfer } from '@/types/account';
@@ -143,6 +145,56 @@ describe('plannedItemsBetween', () => {
       ['card_due', '2026-12-15', 123450],
       ['rule', '2026-12-20', 4990],
     ]);
+  });
+});
+
+describe('upcomingOutflowCents / monthEndISO', () => {
+  it('ay sonu penceresi günlük payla aynıdır', () => {
+    expect(monthEndISO(TODAY)).toBe('2026-12-31');
+    expect(monthEndISO(new Date(2027, 1, 3))).toBe('2027-02-28');
+  });
+
+  it('tüm gerçek ödemeleri sayar; gelir, alacak ve başka para birimi girmez', () => {
+    const items = plannedItemsBetween({
+      rules: [
+        rule({ currency: 'EUR', categoryId: 'food', dayOfMonth: 25, amount: 40 }), // bütçeli
+        rule({ currency: 'EUR', categoryId: 'medicine', dayOfMonth: 15, amount: 250 }), // bütçesiz
+        rule({ currency: 'EUR', kind: 'income', dayOfMonth: 28, amount: 3000 }), // gelir
+        rule({ currency: 'TRY', categoryId: 'subs', dayOfMonth: 20, amount: 65 }), // başka para
+      ],
+      accounts: [card({ currency: 'EUR', dueDay: 18 })],
+      cardDebtCents: new Map([['card', 12000]]),
+      debts: [
+        {
+          id: 'd1',
+          direction: 'borrowed',
+          amount: 100,
+          currency: 'EUR',
+          dueDate: '2026-12-22',
+        } as never,
+        { id: 'd2', direction: 'lent', amount: 70, currency: 'EUR', dueDate: '2026-12-23' } as never,
+      ],
+      fromISO: '2026-12-10',
+      toISO: monthEndISO(TODAY),
+    });
+    const all = upcomingOutflowCents(items, 'EUR');
+    // 40 + 250 + kart 120 + borç 100
+    expect(all).toBe(4000 + 25000 + 12000 + 10000);
+    expect(upcomingOutflowCents(items, 'TRY')).toBe(6500);
+
+    // Bütçe hesabındaki kısım tümünün alt kümesidir.
+    const safe = computeSafeToSpend({
+      currency: 'EUR',
+      budgets: [budget('food', 650, 'EUR')],
+      transactions: [],
+      rules: [
+        rule({ currency: 'EUR', categoryId: 'food', dayOfMonth: 25, amount: 40 }),
+        rule({ currency: 'EUR', categoryId: 'medicine', dayOfMonth: 15, amount: 250 }),
+      ],
+      today: TODAY,
+    })!;
+    expect(safe.upcomingCents).toBe(4000);
+    expect(safe.upcomingCents).toBeLessThanOrEqual(all);
   });
 });
 
