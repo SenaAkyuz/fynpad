@@ -7,7 +7,7 @@ import { AmountText } from '@/components/ui/AmountText';
 import { Button } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
 import { ErrorText } from '@/components/ui/ErrorText';
-import { Icon, type IconName } from '@/components/ui/Icon';
+import { Icon } from '@/components/ui/Icon';
 import { SheetScreen } from '@/components/ui/SheetScreen';
 import { Text } from '@/components/ui/Text';
 import { useMainCurrency } from '@/hooks/useMainCurrency';
@@ -379,12 +379,11 @@ export default function ExportScreen() {
       {/* Format */}
       <View style={styles.section}>
         <Text variant="labelMd">{t('export.format')}</Text>
-        <View style={styles.formatRow}>
+        <View style={styles.formatRow} accessibilityRole="radiogroup">
           <FormatTile
             title="CSV"
             hint={t('export.formatCsvHint', { defaultValue: 'Excel uyumlu' })}
             a11yLabel={t('export.formatCsv')}
-            icon="file-spreadsheet"
             selected={format === 'csv'}
             onPress={() => setFormat('csv')}
           />
@@ -392,7 +391,6 @@ export default function ExportScreen() {
             title="PDF"
             hint={t('export.formatPdfHint', { defaultValue: 'Rapor' })}
             a11yLabel={t('export.formatPdf')}
-            icon="file-text"
             selected={format === 'pdf'}
             onPress={() => setFormat('pdf')}
           />
@@ -442,19 +440,17 @@ function DateTile({
   );
 }
 
-/** Büyük format karosu: seçili = mürekkep zemin + lime onay. */
+/** Format karosu: seçili = mürekkep zemin + lime onay; kart içinde ikon karosu yok. */
 function FormatTile({
   title,
   hint,
   a11yLabel,
-  icon,
   selected,
   onPress,
 }: {
   title: string;
   hint: string;
   a11yLabel: string;
-  icon: IconName;
   selected: boolean;
   onPress: () => void;
 }) {
@@ -462,8 +458,8 @@ function FormatTile({
   return (
     <Pressable
       accessibilityRole="radio"
-      accessibilityLabel={a11yLabel}
-      accessibilityState={{ selected }}
+      accessibilityLabel={`${a11yLabel}, ${hint}`}
+      accessibilityState={{ checked: selected, selected }}
       onPress={onPress}
       style={({ pressed }) => [
         styles.formatTile,
@@ -471,27 +467,19 @@ function FormatTile({
         pressed && styles.pressed,
       ]}
     >
+      <View style={styles.formatTexts}>
+        <Text variant="bodyLg" style={[styles.semibold, { color: selected ? colors.onHero : colors.onSurface }]}>
+          {title}
+        </Text>
+        <Text variant="labelSm" numberOfLines={1} style={{ color: selected ? colors.onHeroVariant : colors.onSurfaceVariant }}>
+          {hint}
+        </Text>
+      </View>
       {selected ? (
         <View style={[styles.check, { backgroundColor: colors.accent }]}>
           <Icon name="check" size={13} color={colors.onAccent} strokeWidth={3} />
         </View>
       ) : null}
-      <View
-        style={[
-          styles.formatIcon,
-          { backgroundColor: selected ? colors.heroContainer : colors.surfaceContainerLowest },
-        ]}
-      >
-        <Icon name={icon} size={22} color={selected ? colors.accent : colors.onSurface} strokeWidth={1.9} />
-      </View>
-      <View style={styles.formatTexts}>
-        <Text variant="bodyLg" style={[styles.semibold, { color: selected ? colors.onHero : colors.onSurface }]}>
-          {title}
-        </Text>
-        <Text variant="labelSm" style={{ color: selected ? colors.onHeroVariant : colors.onSurfaceVariant }}>
-          {hint}
-        </Text>
-      </View>
     </Pressable>
   );
 }
@@ -576,27 +564,21 @@ const styles = StyleSheet.create({
   },
   formatTile: {
     flex: 1,
-    gap: spacing.md + 2,
-    padding: spacing.lg,
-    borderRadius: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    minHeight: 64,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
+    borderRadius: 18,
   },
   check: {
-    position: 'absolute',
-    right: spacing.md,
-    top: spacing.md,
     width: 22,
     height: 22,
     borderRadius: 11,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  formatIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  formatTexts: { gap: 2 },
+  formatTexts: { flex: 1, minWidth: 0, gap: 2 },
   pressed: { opacity: 0.85 },
 });
