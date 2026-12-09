@@ -30,11 +30,23 @@ import type { Currency } from '@/types';
 import { ACCOUNT_TYPES, type Account, type AccountType } from '@/types/account';
 import { useRouter } from '@/lib/navigation';
 import { useMainCurrency } from '@/hooks/useMainCurrency';
+import { useDebtPayments, useDebts } from '@/hooks/useDebts';
+import { useInstallmentPlans } from '@/hooks/useInstallments';
 
 export default function AccountEditScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { accounts, balances, isLoading } = useAccountBalances();
+  const plans = useInstallmentPlans().data;
+  const debts = useDebts().data;
+  const debtPayments = useDebtPayments().data;
   const editing = id ? (accounts.find((a) => a.id === id) ?? null) : null;
+  // Sunucu, taksit planı veya borç kaydı bağlı hesabın silinmesini reddeder (iptal edilmiş olsa bile).
+  // Bunları da hareket say ki kullanıcıya "Sil" yerine "Arşivle" sunulsun.
+  const linked =
+    !!editing &&
+    ((plans ?? []).some((p) => p.accountId === editing.id) ||
+      (debts ?? []).some((d) => d.accountId === editing.id) ||
+      (debtPayments ?? []).some((d) => d.accountId === editing.id));
 
   if (id && !editing && isLoading) {
     return (
@@ -46,7 +58,7 @@ export default function AccountEditScreen() {
   return (
     <AccountEditForm
       editing={editing}
-      hasActivity={editing ? (balances.get(editing.id)?.activityCount ?? 0) > 0 : false}
+      hasActivity={editing ? linked || (balances.get(editing.id)?.activityCount ?? 0) > 0 : false}
     />
   );
 }
