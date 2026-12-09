@@ -232,9 +232,66 @@ function matchCurrencyWord(f: string): Currency | undefined {
 
 const startsWithAny = (f: string, words: string[]) => words.some((w) => f.startsWith(w));
 
+// Sesli girişte tanıyıcı sayıları bazen yazıyla verir ("yüz elli lira", "iki bin"). Katlanmış
+// (foldText) Türkçe sayı sözcükleri.
+const TR_UNITS: Record<string, number> = {
+  bir: 1, iki: 2, uc: 3, dort: 4, bes: 5, alti: 6, yedi: 7, sekiz: 8, dokuz: 9,
+};
+const TR_TENS: Record<string, number> = {
+  on: 10, yirmi: 20, otuz: 30, kirk: 40, elli: 50, altmis: 60, yetmis: 70, seksen: 80, doksan: 90,
+};
+const TR_SCALES: Record<string, number> = { bin: 1_000, milyon: 1_000_000 };
+const NON_MONEY_UNITS = ['dakika', 'saat', 'hafta', 'kilo', 'kg', 'gram', 'adet', 'tane', 'kisi', 'litre'];
+const isNumberWord = (f: string) => f in TR_UNITS || f in TR_TENS || f === 'yuz' || f in TR_SCALES;
+
+/**
+ * Yazıyla sayı dizilerini rakama çevirir ("yüz elli" → "150", "iki bin beş yüz" → "2500").
+ * Yanlış tutar üretmemek için tek başına küçük birler ("bir kahve", "iki simit") çevrilmez;
+ * ancak hemen ardından para birimi sözcüğü geliyorsa ("beş lira") çevrilir.
+ */
+export function wordsToDigits(text: string): string {
+  const raw = text.split(/\s+/).filter(Boolean);
+  const f = raw.map((w) => foldText(w).replace(/[.,!?;:]+$/g, ''));
+  const out: string[] = [];
+  for (let i = 0; i < raw.length; ) {
+    if (!isNumberWord(f[i])) {
+      out.push(raw[i++]);
+      continue;
+    }
+    let j = i;
+    let total = 0;
+    let group = 0;
+    while (j < raw.length && isNumberWord(f[j])) {
+      const w = f[j];
+      if (w in TR_UNITS) group += TR_UNITS[w];
+      else if (w in TR_TENS) group += TR_TENS[w];
+      else if (w === 'yuz') group = (group || 1) * 100;
+      else {
+        total += (group || 1) * TR_SCALES[w];
+        group = 0;
+      }
+      j++;
+    }
+    const value = total + group;
+    const onlySmallUnit = j - i === 1 && f[i] in TR_UNITS;
+    const currencyNext = j < raw.length && matchCurrencyWord(f[j]) !== undefined;
+    // Miktar/süre bildiren sayı tutar değildir ("on dakika önce", "iki kilo"): olduğu gibi kalır.
+    const unitNext = j < raw.length && NON_MONEY_UNITS.some((u) => f[j].startsWith(u));
+    // "2 bin" gibi rakam + çarpan zaten aşağıda ele alınır; çarpan tek başına çevrilmez.
+    const scaleAfterDigit = j - i === 1 && f[i] in TR_SCALES && i > 0 && /\d$/.test(raw[i - 1]);
+    if ((onlySmallUnit && !currencyNext) || unitNext || scaleAfterDigit) {
+      out.push(raw[i++]);
+      continue;
+    }
+    out.push(String(value));
+    i = j;
+  }
+  return out.join(' ');
+}
+
 export function parseTransactionText(text: string, ctx: ParseContext): ParsedTransaction {
   const out: ParsedTransaction = { note: '' };
-  const tokens: Token[] = text
+  const tokens: Token[] = (ctx.locale === 'tr' ? wordsToDigits(text) : text)
     .split(/\s+/)
     .filter(Boolean)
     .map((raw) => ({ raw, f: foldText(raw).replace(/^[("'“]+|[)"'”.,!?;:]+$/g, ''), used: false }));

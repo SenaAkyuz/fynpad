@@ -152,6 +152,32 @@ const cat = (id: string, name: string, kind: 'income' | 'expense' = 'expense'): 
   updatedAt: '',
 });
 
+describe('parseTransactionText (yazıyla sayı, sesli giriş)', () => {
+  it.each([
+    ['öğle yemeği yüz elli lira', 150, 'Öğle yemeği'],
+    ['benzin iki bin lira', 2000, 'Benzin'],
+    ['kira on beş bin', 15000, 'Kira'],
+    ['üç yüz yirmi beş lira market', 325, 'Market'],
+    ['beş lira bahşiş', 5, 'Bahşiş'],
+    ['iki simit otuz lira', 30, 'İki simit'],
+  ])('%s', (text, amount, note) => {
+    expect(parseTransactionText(text, tr)).toMatchObject({ amount, note });
+  });
+
+  it('tek başına küçük sayı ve miktar sözcükleri tutar sayılmaz', () => {
+    expect(parseTransactionText('bir kahve 60 lira', tr)).toMatchObject({ amount: 60, note: 'Bir kahve' });
+    expect(parseTransactionText('iki kilo elma elli lira', tr)).toMatchObject({ amount: 50 });
+    expect(parseTransactionText('on dakika önce taksi 90', tr).amount).toBe(90);
+  });
+
+  it('"on gün önce" tarih olarak okunur', () => {
+    expect(parseTransactionText('on gün önce market iki yüz', tr)).toMatchObject({
+      amount: 200,
+      date: '2026-11-28',
+    });
+  });
+});
+
 describe('suggestCategory', () => {
   const categories = [
     cat('g', 'dashboard.categories.groceries'),
