@@ -134,12 +134,13 @@ export default function SetPasswordScreen() {
           render={({ field: { onChange, onBlur, value } }) => (
             <TextInput
               label={t('setPassword.currentPasswordLabel')}
-              placeholder={t('setPassword.currentPasswordPlaceholder')}
               value={value}
               onChangeText={onChange}
               onBlur={onBlur}
               secureTextEntry
               autoCapitalize="none"
+              autoComplete="current-password"
+              textContentType="password"
               error={errors.currentPassword?.message ? t(errors.currentPassword.message) : undefined}
             />
           )}
@@ -159,6 +160,8 @@ export default function SetPasswordScreen() {
               onBlur={onBlur}
               secureTextEntry
               autoCapitalize="none"
+              autoComplete="password-new"
+              textContentType="newPassword"
               error={errors.password?.message ? t(errors.password.message) : undefined}
             />
           )}
@@ -170,12 +173,13 @@ export default function SetPasswordScreen() {
           render={({ field: { onChange, onBlur, value } }) => (
             <TextInput
               label={t('setPassword.confirmPasswordLabel')}
-              placeholder={t('setPassword.confirmPasswordPlaceholder')}
               value={value}
               onChangeText={onChange}
               onBlur={onBlur}
               secureTextEntry
               autoCapitalize="none"
+              autoComplete="password-new"
+              textContentType="newPassword"
               error={errors.confirmPassword?.message ? t(errors.confirmPassword.message) : undefined}
             />
           )}
