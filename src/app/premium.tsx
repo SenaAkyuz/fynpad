@@ -152,7 +152,8 @@ export default function PremiumScreen() {
     ...FEATURES.map((f) => ({
       icon: f.icon,
       title: t(`premium.items.${f.key}.title`),
-      body: t(`premium.items.${f.key}.body`),
+      // Yalnız satın alma kararını etkileyen kısa not (gizlilik, kapsam); adından anlaşılanlarda yok.
+      body: t(`premium.items.${f.key}.body`, { defaultValue: '' }) || undefined,
     })),
     { icon: 'eye-off', title: t('premium.adFree') },
   ];

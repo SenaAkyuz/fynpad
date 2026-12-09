@@ -152,7 +152,6 @@
       "completedTitle": "Tamamlananlar"
     },
     "hero": {
-      "emptyTitle": "Hayallerin için biriktir",
       "completedLabel": "Tamamlanan",
       "activeLabel": "Aktif hedef"
     },
@@ -1488,44 +1487,39 @@
   },
   "premium": {
     "title": "MoneyPad Premium",
-    "subhead": "Planlama, hızlı kayıt ve gelişmiş görünüm araçları. Reklamsız.",
     "seePlans": "Planları gör",
     "items": {
       "calendar": {
-        "title": "Finansal takvim",
-        "body": "Planlı ödemeler, abonelikler ve kart son ödemeleri tek takvimde"
+        "title": "Finansal takvim"
       },
       "summaries": {
-        "title": "Haftalık ve aylık özet",
-        "body": "Ne kadar harcadığını ve nereye gittiğini dönem dönem gör"
+        "title": "Haftalık ve aylık özet"
       },
       "reminders": {
-        "title": "Ödeme hatırlatıcıları",
-        "body": "Fatura, kart son ödeme ve özet bildirimleri"
+        "title": "Ödeme hatırlatıcıları"
       },
       "receipt": {
         "title": "Fişten ekle",
-        "body": "Fotoğraftan tutar ve tarih, cihazında okunur"
+        "body": "Cihazında okunur"
       },
       "voice": {
         "title": "Sesle ekle",
-        "body": "Söyle, form dolsun; ses cihazdan çıkmaz"
+        "body": "Ses cihazdan çıkmaz"
       },
       "import": {
         "title": "CSV/Excel içe aktar",
-        "body": "Banka dökümünü çift kayıt kontrolüyle aktar"
+        "body": "Çift kayıt kontrolüyle"
       },
       "netWorth": {
         "title": "Net varlık geçmişi",
-        "body": "Son 6 ayın gidişatı"
+        "body": "Son 6 ay"
       },
       "fx": {
         "title": "Kurla toplam",
-        "body": "Tüm para birimleri ECB kuruyla tek toplamda"
+        "body": "Tüm para birimleri, ECB kuruyla"
       },
       "widget": {
-        "title": "Ana ekran widget'ı",
-        "body": "Bugün harcayabileceğin tutar, tek bakışta"
+        "title": "Ana ekran widget'ı"
       }
     },
     "adFree": "Tüm reklamlar kalkar",

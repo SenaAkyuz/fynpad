@@ -27,7 +27,7 @@ export function SettingsHero({ name, email, onEditProfile, premiumActive, onOpen
   const trimmed = name.trim();
   const displayName = trimmed || email.split('@')[0] || t('settings.profile.noName');
   const initial = (trimmed[0] ?? email.trim()[0] ?? 'M').toUpperCase();
-  const premiumLine = premiumActive ? t('premium.active') : t('premium.subhead');
+  const premiumLine = premiumActive ? t('premium.active') : null;
 
   return (
     <View>
@@ -86,9 +86,9 @@ export function SettingsHero({ name, email, onEditProfile, premiumActive, onOpen
           <Text style={[styles.premiumTitle, { color: colors.onHero }]} numberOfLines={1}>
             {t('premium.title')}
           </Text>
-          <Text style={[styles.premiumLine, { color: premiumActive ? colors.accent : colors.onHeroVariant }]}>
-            {premiumLine}
-          </Text>
+          {premiumLine ? (
+            <Text style={[styles.premiumLine, { color: colors.accent }]}>{premiumLine}</Text>
+          ) : null}
         </View>
         <Icon name="chevron-right" size={20} color={colors.onHeroVariant} strokeWidth={2} />
       </Pressable>

@@ -152,7 +152,6 @@
       "completedTitle": "Completed"
     },
     "hero": {
-      "emptyTitle": "Save for what matters",
       "completedLabel": "Completed",
       "activeLabel": "Active goals"
     },
@@ -1488,44 +1487,39 @@
   },
   "premium": {
     "title": "MoneyPad Premium",
-    "subhead": "Planning, quick capture and deeper insight tools. No ads.",
     "seePlans": "See plans",
     "items": {
       "calendar": {
-        "title": "Money calendar",
-        "body": "Planned payments, subscriptions and card due dates in one calendar"
+        "title": "Money calendar"
       },
       "summaries": {
-        "title": "Weekly and monthly summaries",
-        "body": "See how much you spent and where, period by period"
+        "title": "Weekly and monthly summaries"
       },
       "reminders": {
-        "title": "Payment reminders",
-        "body": "Bill, card due date and summary notifications"
+        "title": "Payment reminders"
       },
       "receipt": {
         "title": "Add from a receipt",
-        "body": "Amount and date read from a photo, on your device"
+        "body": "Read on your device"
       },
       "voice": {
         "title": "Add by voice",
-        "body": "Say it and the form fills in; audio stays on your device"
+        "body": "Audio stays on your device"
       },
       "import": {
         "title": "CSV/Excel import",
-        "body": "Bring in bank statements with duplicate checks"
+        "body": "With duplicate checks"
       },
       "netWorth": {
         "title": "Net worth history",
-        "body": "Your trend over the last 6 months"
+        "body": "Last 6 months"
       },
       "fx": {
         "title": "Converted totals",
-        "body": "All currencies in one total at the ECB rate"
+        "body": "All currencies, at the ECB rate"
       },
       "widget": {
-        "title": "Home screen widget",
-        "body": "What you can spend today, at a glance"
+        "title": "Home screen widget"
       }
     },
     "adFree": "All ads removed",

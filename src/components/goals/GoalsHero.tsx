@@ -67,13 +67,7 @@ export function GoalsHero({ onAdd }: GoalsHeroProps) {
           <View style={styles.loading}>
             <Spinner color={colors.onHeroVariant} />
           </View>
-        ) : (
-          <View style={styles.emptyBlock}>
-            <Text style={[styles.emptyTitle, { color: colors.onHero }]}>
-              {t('goals.hero.emptyTitle', { defaultValue: 'Hayallerin için biriktir' })}
-            </Text>
-          </View>
-        )}
+        ) : null}
       </View>
     );
   }
@@ -202,14 +196,7 @@ const styles = StyleSheet.create({
   loading: { height: 150, alignItems: 'center', justifyContent: 'center' },
   label: { fontFamily: 'Geist_400Regular', fontWeight: '400', fontSize: 15, lineHeight: 20 },
   labelTop: { marginTop: 26 },
-  emptyBlock: { marginTop: 30, gap: 10, paddingBottom: 6 },
-  emptyTitle: {
-    fontFamily: 'Geist_600SemiBold',
-    fontWeight: '600',
-    fontSize: 34,
-    lineHeight: 40,
-    letterSpacing: -1.2,
-  },
+
   singleRow: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 8 },
   amountCol: { flex: 1, minWidth: 0, gap: 4 },
   ofTarget: { fontFamily: 'Geist_400Regular', fontWeight: '400', fontSize: 16, lineHeight: 22 },
