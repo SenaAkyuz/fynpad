@@ -70,7 +70,8 @@ export function SheetScreen({
               styles.footer,
               {
                 backgroundColor: colors.surfaceContainerLowest,
-                paddingBottom: Math.max(insets.bottom, spacing.xl),
+                // Alt buton sistem gezinme çubuğuna yapışmasın: inset varsa üstüne küçük boşluk.
+                paddingBottom: insets.bottom > 0 ? insets.bottom + spacing.md : spacing.xl,
               },
             ]}
           >
