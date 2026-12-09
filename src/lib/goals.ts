@@ -251,12 +251,12 @@ export async function contributeToGoal(input: {
 /**
  * Tarih aralığındaki (dahil) hedef katkıları, tüm hedefler. 'initial' kayıtları dahil değildir:
  * bunlar 0018 öncesi mevcut bakiyenin tek seferlik aktarımıdır, o ayın birikimi değildir.
- * 0018 yoksa boş liste.
+ * 0018 yoksa null: katkı geçmişi bilinmiyor (0 katkı gibi gösterilmemeli).
  */
 export async function listGoalContributionsBetween(
   fromISO: string,
   toISO: string
-): Promise<GoalContribution[]> {
+): Promise<GoalContribution[] | null> {
   const { data, error } = await supabase
     .from('goal_contributions')
     .select('*')
@@ -264,7 +264,7 @@ export async function listGoalContributionsBetween(
     .lte('contributed_on', toISO)
     .in('kind', ['manual', 'adjustment']);
   if (error) {
-    if (isMissingTable(error)) return [];
+    if (isMissingTable(error)) return null;
     throw error;
   }
   return (data as GoalContributionRow[]).map(rowToContribution);
