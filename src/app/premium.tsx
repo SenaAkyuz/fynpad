@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
+import { InfoTip } from '@/components/ui/InfoTip';
 import { Logo } from '@/components/ui/Logo';
 import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
@@ -25,17 +26,35 @@ import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { useRouter } from '@/lib/navigation';
 
-/** Premium'un içeriği: tek liste, her satır gerçek bir araç (başlık + kısa açıklama). */
-const FEATURES: { icon: IconName; key: string }[] = [
-  { icon: 'calendar', key: 'calendar' },
-  { icon: 'bar-chart', key: 'summaries' },
-  { icon: 'bell', key: 'reminders' },
-  { icon: 'scan-text', key: 'receipt' },
-  { icon: 'mic', key: 'voice' },
-  { icon: 'file-spreadsheet', key: 'import' },
-  { icon: 'trending-up', key: 'netWorth' },
-  { icon: 'globe', key: 'fx' },
-  { icon: 'smartphone', key: 'widget' },
+/**
+ * Premium'un içeriği, işlevine göre gruplu: her satır gerçek bir araç (entitlements.ts'teki
+ * PREMIUM_FEATURES ile birebir). Reklamsız kullanım ayrıca en üstte, ana fayda olarak durur.
+ */
+const GROUPS: { key: string; items: { icon: IconName; key: string }[] }[] = [
+  {
+    key: 'planning',
+    items: [
+      { icon: 'calendar', key: 'calendar' },
+      { icon: 'bar-chart', key: 'summaries' },
+      { icon: 'bell', key: 'reminders' },
+    ],
+  },
+  {
+    key: 'capture',
+    items: [
+      { icon: 'scan-text', key: 'receipt' },
+      { icon: 'mic', key: 'voice' },
+      { icon: 'file-spreadsheet', key: 'import' },
+      { icon: 'smartphone', key: 'widget' },
+    ],
+  },
+  {
+    key: 'money',
+    items: [
+      { icon: 'globe', key: 'fx' },
+      { icon: 'trending-up', key: 'netWorth' },
+    ],
+  },
 ];
 
 type LoadState = 'loading' | 'ready' | 'unavailable' | 'error';
@@ -148,15 +167,6 @@ export default function PremiumScreen() {
       : t('premium.disclosure', { price: perPeriod(plan) })
     : '';
 
-  const rows: { icon: IconName; title: string; body?: string }[] = [
-    ...FEATURES.map((f) => ({
-      icon: f.icon,
-      title: t(`premium.items.${f.key}.title`),
-      // Yalnız satın alma kararını etkileyen kısa not (gizlilik, kapsam); adından anlaşılanlarda yok.
-      body: t(`premium.items.${f.key}.body`, { defaultValue: '' }) || undefined,
-    })),
-    { icon: 'eye-off', title: t('premium.adFree') },
-  ];
 
   return (
     <View style={[styles.root, { backgroundColor: colors.hero }]}>
@@ -181,35 +191,75 @@ export default function PremiumScreen() {
             <IconButton icon="x" tone="hero" accessibilityLabel={t('common.close')} onPress={close} />
           </View>
 
-          <Text variant="bodyMd" style={[styles.intro, { color: colors.onHeroVariant }]}>
-            {feature ? t(`premium.features.${feature}.body`) : t('premium.freeStays')}
-          </Text>
+          {/* Kilitli bir araçtan gelindiyse hangi aracın açılacağı tek satırla söylenir. */}
+          {feature ? (
+            <Text variant="bodyMd" style={[styles.intro, { color: colors.onHeroVariant }]}>
+              {t(`premium.features.${feature}.body`)}
+            </Text>
+          ) : null}
 
-          <View style={styles.list}>
-            {rows.map((r, i) => (
-              <Fragment key={r.icon}>
-                {i > 0 ? <View style={[styles.divider, { backgroundColor: colors.heroContainer }]} /> : null}
-                <View style={styles.item}>
-                  <View style={styles.glyph}>
-                    {/* Lime yalnız marka ve seçimde; özellik glifleri ikincil, saçılmış vurgu yok. */}
-                    <Icon name={r.icon} size={20} color={colors.onHeroVariant} strokeWidth={1.9} />
-                  </View>
-                  <View style={styles.itemText}>
-                    <Text variant="titleSm" style={{ color: colors.onHero }}>
-                      {r.title}
-                    </Text>
-                    {r.body ? (
-                      <Text variant="caption" style={{ color: colors.onHeroVariant }}>
-                        {r.body}
-                      </Text>
-                    ) : null}
-                  </View>
-                </View>
-              </Fragment>
-            ))}
+          {/* Ana fayda: reklamsız kullanım. Büyük başlık + somut kapsam, liste değil. */}
+          <View style={[styles.lead, feature ? styles.leadAfterIntro : null]}>
+            <Text variant="headlineXlMobile" style={{ color: colors.onHero }} maxFontSizeMultiplier={1.3}>
+              {t('premium.adFreeTitle')}
+            </Text>
+            <Text variant="bodyMd" style={{ color: colors.onHeroVariant }}>
+              {t('premium.adFreeBody')}
+            </Text>
+          </View>
+
+          {GROUPS.map((g) => (
+            <View key={g.key} style={styles.group}>
+              <Text variant="labelMd" style={[styles.groupTitle, { color: colors.onHeroVariant }]} accessibilityRole="header">
+                {t(`premium.groups.${g.key}`)}
+              </Text>
+              <View style={[styles.panel, { backgroundColor: colors.heroContainer }]}>
+                {g.items.map((f, i) => {
+                  // Yalnız satın alma kararını etkileyen kısa not (gizlilik, kapsam); adından anlaşılanlarda yok.
+                  const body = t(`premium.items.${f.key}.body`, { defaultValue: '' });
+                  return (
+                    <Fragment key={f.key}>
+                      {i > 0 ? <View style={[styles.divider, { backgroundColor: colors.hero }]} /> : null}
+                      <View style={styles.item}>
+                        <Icon name={f.icon} size={20} color={colors.onHeroVariant} strokeWidth={1.9} />
+                        <View style={styles.itemText}>
+                          <Text variant="titleSm" style={{ color: colors.onHero }}>
+                            {t(`premium.items.${f.key}.title`)}
+                          </Text>
+                          {body ? (
+                            <Text variant="caption" style={{ color: colors.onHeroVariant }}>
+                              {body}
+                            </Text>
+                          ) : null}
+                        </View>
+                      </View>
+                    </Fragment>
+                  );
+                })}
+              </View>
+            </View>
+          ))}
+
+          {/* Satın alma kararı için: kayıtlar silinmez (görünür); ücretsiz kalanların listesi (i)'de. */}
+          <View style={styles.keep}>
+            <Text variant="caption" style={[styles.keepText, { color: colors.onHeroVariant }]}>
+              {t('premium.keepData')}
+            </Text>
+            <InfoTip
+              title={t('premium.freeTitle')}
+              body={t('premium.freeBody')}
+              color={colors.onHeroVariant}
+              size={14}
+            />
           </View>
         </View>
       </ScrollView>
+
+      {/* Kaydırılan içerik durum çubuğu yazılarının altına girmesin. */}
+      <View
+        pointerEvents="none"
+        style={[styles.statusMask, { height: topInset, backgroundColor: colors.hero }]}
+      />
 
       {/* Sabit alt alan: kaydırma içeriği bunun üstünde biter; alt güvenli alana uyar. */}
       <View
@@ -486,6 +536,7 @@ const MAX_WIDTH = 600;
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  statusMask: { position: 'absolute', top: 0, left: 0, right: 0 },
   flex: { flex: 1 },
   content: { paddingHorizontal: 20, paddingBottom: spacing.xl },
   inner: { width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center' },
@@ -510,16 +561,23 @@ const styles = StyleSheet.create({
     letterSpacing: -1,
   },
   intro: { marginTop: 20 },
-  list: { marginTop: 18 },
+  lead: { marginTop: 28, gap: 6 },
+  leadAfterIntro: { marginTop: 16 },
+  group: { marginTop: 24, gap: 8 },
+  groupTitle: { paddingHorizontal: 4 },
+  panel: { borderRadius: radii.xl - 6, overflow: 'hidden' },
   item: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     gap: 14,
+    minHeight: 52,
+    paddingHorizontal: spacing.lg,
     paddingVertical: 12,
   },
-  glyph: { width: 22, paddingTop: 1, alignItems: 'center' },
   itemText: { flex: 1, gap: 2 },
-  divider: { height: StyleSheet.hairlineWidth, marginLeft: 36 },
+  divider: { height: 1, marginLeft: spacing.lg + 20 + 14 },
+  keep: { marginTop: 16, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 4 },
+  keepText: { flexShrink: 1 },
   footer: {
     borderTopWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 20,

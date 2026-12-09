@@ -1532,6 +1532,16 @@
       }
     },
     "adFree": "All ads removed",
+    "adFreeTitle": "Ad-free",
+    "adFreeBody": "No full-screen, video or app-open ads; export opens without watching a video.",
+    "groups": {
+      "planning": "Planning",
+      "capture": "Quick entry",
+      "money": "Currencies and net worth"
+    },
+    "keepData": "Your records stay even if the subscription ends.",
+    "freeTitle": "Stays free",
+    "freeBody": "Accounts, transfers, cards, installments, debts, budgets, goals and typed entry stay free.",
     "freeStays": "Accounts, transfers, cards, installments, debts and typed entry stay free. If your subscription ends, your records are never deleted.",
     "monthly": "Monthly",
     "yearly": "Yearly",

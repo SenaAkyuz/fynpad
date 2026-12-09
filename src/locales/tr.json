@@ -1532,6 +1532,16 @@
       }
     },
     "adFree": "Tüm reklamlar kalkar",
+    "adFreeTitle": "Reklamsız",
+    "adFreeBody": "Tam ekran, video ve açılış reklamları gösterilmez; dışa aktarma video izlemeden açılır.",
+    "groups": {
+      "planning": "Planlama",
+      "capture": "Hızlı ekleme",
+      "money": "Para birimi ve varlık"
+    },
+    "keepData": "Abonelik bitse de kayıtların silinmez.",
+    "freeTitle": "Ücretsiz kalanlar",
+    "freeBody": "Hesaplar, transferler, kartlar, taksitler, borç/alacak, bütçeler, hedefler ve yazarak ekleme ücretsiz kalır.",
     "freeStays": "Hesaplar, transferler, kartlar, taksitler, borç/alacak ve yazarak ekleme ücretsiz kalır. Abonelik bitse de kayıtların silinmez.",
     "monthly": "Aylık",
     "yearly": "Yıllık",
