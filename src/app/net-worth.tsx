@@ -5,7 +5,8 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { NAV_ROW_INSET, NavRow } from '@/components/planning/NavRow';
 import { ValueRow } from '@/components/planning/ValueRow';
 import { AmountText } from '@/components/ui/AmountText';
-import { CurrencyScopeSelector } from '@/components/CurrencyScopeSelector';
+import { CombinedTotalUpsell, CurrencyTotalLines } from '@/components/CurrencyTotalLines';
+import { CurrencySelector } from '@/components/CurrencySelector';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { InfoButton } from '@/components/ui/InfoButton';
 import { ListGroup } from '@/components/ui/ListGroup';
@@ -14,9 +15,10 @@ import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
 import { useBottomInsetPadding } from '@/hooks/useBottomInsetPadding';
+import { useCurrencyOptions } from '@/hooks/useCurrencyOptions';
 import { useFxRates } from '@/hooks/useFxRates';
 import { useReportingCurrency, usePlanningData } from '@/hooks/usePlanning';
-import { formatAbsoluteDate, formatCurrency, fromISODate } from '@/lib/format';
+import { formatAbsoluteDate, formatCurrency, formatCurrencyWhole, fromISODate } from '@/lib/format';
 import { fromCents } from '@/lib/money';
 import {
   combineHistory,
@@ -57,6 +59,8 @@ export default function NetWorthScreen() {
   const lines = useMemo(() => computeNetWorth(input), [input]);
   const currencies = lines.map((l) => l.currency);
   const multi = currencies.length > 1;
+  // Seçici ortak kaynaktan (hesaplar, işlemler, kayıtlar); veri satırları computeNetWorth'ten.
+  const options = useCurrencyOptions(lines);
   // ALL: tüm para birimleri raporlama para biriminde, güncel ECB kuruyla yaklaşık toplam.
   // Ana sayfa, analiz ve aboneliklerle ortak görünüm para birimi: bir ekranda seçilen diğerlerinde de geçerli.
   const viewCurrency = useAppStore((s) => s.viewCurrency);
@@ -66,11 +70,13 @@ export default function NetWorthScreen() {
   const fxAllowed = useEntitlement('fx.convertedTotals');
   const historyAllowed = useEntitlement('finance.netWorthHistory');
   const requireFx = useRequirePremium('fx.convertedTotals');
+  // Tümü: Premium'da güncel kurla tek toplam (≈); ücretsizde para birimi başına ayrı netler.
   const all = picked === 'ALL' && multi && fxAllowed;
+  const split = picked === 'ALL' && multi && !fxAllowed;
   const fx = useFxRates(multi && fxAllowed);
   const currency: Currency = all
     ? reporting
-    : picked && picked !== 'ALL' && currencies.includes(picked)
+    : picked && picked !== 'ALL' && options.includes(picked)
       ? picked
       : currencies.includes(reporting)
         ? reporting
@@ -95,7 +101,8 @@ export default function NetWorthScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [all, fx.data, input, lines, currency]
   );
-  const money = (c: number) => formatCurrency(fromCents(c), currency, locale);
+  // Kurla çevrilmiş (≈) tutarlar kuruşsuz gösterilir; değerin kendisi yuvarlanmaz.
+  const money = (c: number) => (all ? formatCurrencyWhole : formatCurrency)(fromCents(c), currency, locale);
 
   const prev = history.length >= 2 ? history[history.length - 2].netCents : null;
   const change = line && prev != null ? line.netCents - prev : null;
@@ -108,20 +115,27 @@ export default function NetWorthScreen() {
       >
         <ScreenHeader title={t('netWorth.title')} />
         <View style={styles.content}>
-          {multi ? (
+          {options.length > 1 ? (
             // Diğer ekranlarla aynı para birimi seçicisi (segmentli, "Tümü" sonda, Premium kilidi aynı).
-            <CurrencyScopeSelector
-              currencies={currencies}
-              value={all ? 'ALL' : currency}
-              onChange={setPicked}
-              allLocked={!fxAllowed}
-              onLockedAll={() => void requireFx()}
-            />
+            <CurrencySelector options={options} value={all || split ? 'ALL' : currency} onChange={setPicked} />
           ) : null}
 
           {(isLoading && accounts.length === 0) || (all && !fx.data && fx.isLoading) ? (
             <View style={styles.loading}>
               <Spinner />
+            </View>
+          ) : split ? (
+            // Ücretsiz "Tümü": her para biriminin neti ayrı; ayrıntı için tek para birimi seçilir.
+            <View style={[styles.hero, { backgroundColor: colors.hero }]}>
+              <Text variant="labelMd" style={{ color: colors.onHeroVariant }}>
+                {t('netWorth.net')}
+              </Text>
+              <CurrencyTotalLines
+                lines={lines.map((l) => ({ currency: l.currency, amount: fromCents(l.netCents) }))}
+                locale={locale}
+                size={36}
+              />
+              <CombinedTotalUpsell onPress={() => void requireFx()} />
             </View>
           ) : !line ? (
             <EmptyState icon="trending-up" body={t(all ? 'netWorth.fxUnavailable' : 'netWorth.empty')} />
@@ -152,6 +166,7 @@ export default function NetWorthScreen() {
                   size={44}
                   color={colors.onHero}
                   dimColor={colors.onHeroVariant}
+                  hideDecimals={all}
                 />
                 {change != null ? (
                   <Text

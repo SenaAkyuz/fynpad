@@ -5,17 +5,18 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { NAV_ROW_INSET, NavRow } from '@/components/planning/NavRow';
 import { ValueRow } from '@/components/planning/ValueRow';
 import { PlannedItemRow } from '@/components/planning/PlannedItemRow';
+import { CurrencySelector } from '@/components/CurrencySelector';
 import { AmountText } from '@/components/ui/AmountText';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { InfoButton } from '@/components/ui/InfoButton';
 import { ListGroup } from '@/components/ui/ListGroup';
 import { Screen } from '@/components/ui/Screen';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
 import { useBottomInsetPadding } from '@/hooks/useBottomInsetPadding';
 import { useCategories } from '@/hooks/useCategories';
+import { useCurrencyOptions } from '@/hooks/useCurrencyOptions';
 import { usePlanningData, useReportingCurrency, useUpcoming } from '@/hooks/usePlanning';
 import { formatCurrency, toISODate } from '@/lib/format';
 import { fromCents } from '@/lib/money';
@@ -30,7 +31,6 @@ import {
 import { useAppStore } from '@/stores/useAppStore';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
-import type { Currency } from '@/types';
 import { useRouter } from '@/lib/navigation';
 
 const UPCOMING_DAYS = 14;
@@ -50,15 +50,13 @@ export default function PlanningScreen() {
   const { data: categories = [] } = useCategories();
   const upcoming = useUpcoming(UPCOMING_DAYS);
 
-  // Seçilebilir para birimleri: bu ay işlemi, bütçesi veya kuralı olanlar + raporlama birimi.
-  const currencies = useMemo(() => {
-    const ym = toISODate(new Date()).slice(0, 7);
-    const set = new Set<Currency>([reporting]);
-    for (const b of budgets) set.add(b.currency);
-    for (const r of rules) if (r.active) set.add(r.currency);
-    for (const tx of transactions) if (tx.date.startsWith(ym)) set.add(tx.currency);
-    return Array.from(set);
-  }, [budgets, rules, transactions, reporting]);
+  // Seçenekler ortak kaynaktan (diğer ekranlarla aynı liste ve sıra) + aktif kurallar ve
+  // raporlama birimi. Günlük pay tek para biriminde hesaplandığı için burada "Tümü" yok.
+  const extraCurrencies = useMemo(
+    () => [{ currency: reporting }, ...rules.filter((r) => r.active)],
+    [rules, reporting]
+  );
+  const currencies = useCurrencyOptions(extraCurrencies);
   // Ana sayfa, analiz ve aboneliklerle ortak görünüm para birimi: bir ekranda seçilen diğerlerinde de geçerli.
   const viewCurrency = useAppStore((s) => s.viewCurrency);
   const setPicked = useAppStore((s) => s.setViewCurrency);
@@ -95,11 +93,11 @@ export default function PlanningScreen() {
         <View style={styles.content}>
           {currencies.length > 1 ? (
             // Abonelikler ve diğer ekranlardaki para birimi seçicisiyle aynı kontrol.
-            <SegmentedControl
-              tone="filter"
-              options={currencies.map((c) => ({ value: c, label: c }))}
+            <CurrencySelector
+              options={currencies}
               value={currency}
-              onChange={(v) => setPicked(v as typeof currency)}
+              onChange={(v) => setPicked(v === 'ALL' ? null : v)}
+              allowAll={false}
             />
           ) : null}
 

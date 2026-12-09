@@ -20,6 +20,8 @@ export type HeroCurrencyPillsProps = {
    */
   allLocked?: boolean;
   onLockedAll?: () => void;
+  /** Sonda "Tümü" hapı (varsayılan açık). */
+  showAll?: boolean;
 };
 
 /**
@@ -33,13 +35,14 @@ export function HeroCurrencyPills({
   onChange,
   allLocked = false,
   onLockedAll,
+  showAll = true,
 }: HeroCurrencyPillsProps) {
   const { colors } = useTheme();
   const { t } = useTranslation();
   if (currencies.length < 2) {
     return null;
   }
-  const items: ViewCurrency[] = [...currencies, 'ALL'];
+  const items: ViewCurrency[] = showAll ? [...currencies, 'ALL'] : [...currencies];
 
   return (
     <View accessibilityRole="tablist" style={[styles.track, { backgroundColor: colors.heroContainer }]}>
@@ -52,7 +55,7 @@ export function HeroCurrencyPills({
             key={c}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
-            accessibilityLabel={isAll ? t('currencies.allConverted') : c}
+            accessibilityLabel={isAll ? t('currencies.all') : c}
             hitSlop={{ top: 8, bottom: 8 }}
             onPress={() => {
               if (isAll && allLocked) {

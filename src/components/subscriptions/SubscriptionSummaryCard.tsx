@@ -1,6 +1,8 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import { CurrencyTotalLines, type CurrencyLine } from '@/components/CurrencyTotalLines';
 import { ServiceIcon } from '@/components/subscriptions/ServiceIconPicker';
 import { AmountText } from '@/components/ui/AmountText';
 import { InfoButton } from '@/components/ui/InfoButton';
@@ -20,6 +22,10 @@ export type SubscriptionSummaryCardProps = {
   approxNote?: string;
   /** Kur bekleniyor: tutar ve değişim yerine aynı ölçüde iskelet (yanlış toplam gösterilmez). */
   pending?: boolean;
+  /** "Tümü" (ücretsiz): para birimi başına ayrı aylık toplamlar. */
+  lines?: CurrencyLine[];
+  /** Ayrı toplamların altındaki slot ("Tek toplamda gör · Premium"). */
+  footer?: ReactNode;
 };
 
 /**
@@ -34,6 +40,8 @@ export function SubscriptionSummaryCard({
   locale,
   approxNote,
   pending = false,
+  lines,
+  footer,
 }: SubscriptionSummaryCardProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -96,8 +104,14 @@ export function SubscriptionSummaryCard({
           <View style={[styles.skelAmount, { backgroundColor: colors.heroContainer }]} />
           <View style={[styles.skelTrend, { backgroundColor: colors.heroContainer }]} />
         </View>
+      ) : lines ? (
+        <View>
+          <CurrencyTotalLines lines={lines} locale={locale} size={36} />
+          {footer}
+        </View>
       ) : (
         <>
+          {/* Kurla çevrilmiş toplam yaklaşıktır: kuruş gösterilmez. */}
           <AmountText
             amount={totalMonthly}
             currency={currency}
@@ -105,6 +119,7 @@ export function SubscriptionSummaryCard({
             size={40}
             color={colors.onHero}
             dimColor={colors.onHeroVariant}
+            hideDecimals={!!approxNote}
           />
 
           <Text variant="bodyMd" style={[styles.trend, { color: trendColor }]}>

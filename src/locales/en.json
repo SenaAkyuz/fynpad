@@ -291,11 +291,11 @@
     "voiceFilled": "Form filled from what you said. Check it before saving.",
     "voiceNothing": "Couldn't find an amount, date or category in \"{{text}}\".",
     "voiceDownload": "Download voice pack",
-    "voice_noModel": "The on-device English voice pack isn't installed. Download the free pack, then try again.",
-    "voice_denied": "Microphone access is off. You can allow it in Settings.",
-    "voice_unsupported": "On-device speech recognition isn't available on this device. On Android it needs version 12 or later and an on-device speech service. To keep your data private, audio is never sent to the cloud. You can type instead.",
-    "voice_noSpeech": "No speech detected. Speak closer to the microphone and try again.",
-    "voice_failed": "Couldn't start speech recognition. Try again."
+    "voice_noModel": "The English voice pack isn't on this phone. Download it and try again.",
+    "voice_denied": "Microphone access is off. You can allow it for MoneyPad in your phone settings.",
+    "voice_unsupported": "This phone doesn't support adding by voice. You can type the transaction instead.",
+    "voice_noSpeech": "Didn't catch that. Move a little closer and try again.",
+    "voice_failed": "Couldn't start voice entry right now. Try again."
   },
   "recurringEdit": {
     "isSubscriptionBanner": "This is a subscription.",
@@ -517,7 +517,7 @@
       "overAmountShort": "over",
       "nearLimit": "Near limit",
       "overLimit": "Over limit",
-      "convertedNote": "Other currencies included at FX rate",
+      "convertedNote": "Spending in other currencies in this category is added to the budget in {{currency}} at the rate on each transaction date.",
       "otherCurrency_one": "{{count}} expense in another currency not included",
       "otherCurrency_other": "{{count}} expenses in other currencies not included"
     },
@@ -1491,7 +1491,8 @@
     "otherSpend": "Also spent in other currencies: {{list}}",
     "otherSpendTitle": "Other currencies",
     "otherSpendBody": "Totals include {{currency}} transactions only. Spending in other currencies this period:",
-    "convertedTitle": "Converted total"
+    "convertedTitle": "Converted total",
+    "combinedUpsell": "See as one total · Premium"
   },
   "widget": {
     "signedOutTitle": "MoneyPad",

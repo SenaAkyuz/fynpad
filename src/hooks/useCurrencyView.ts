@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
-import { useAccounts } from '@/hooks/useAccounts';
+import { useCurrencyOptions } from '@/hooks/useCurrencyOptions';
 import { useFxRates } from '@/hooks/useFxRates';
 import { useMainCurrency } from '@/hooks/useMainCurrency';
 import { distinctCurrencies, dominantCurrency, resolveView } from '@/lib/currencyScope';
@@ -35,6 +35,10 @@ export function useFxSeries(from: string, to: string, currencies: Currency[], en
 export type CurrencyView = {
   /** Seçili görünüm: tek para birimi ya da "ALL". */
   view: ViewCurrency;
+  /** Tümü + Premium: tutarlar ana para birimine kurla çevrilmiş tek toplam (≈, kuruşsuz). */
+  combined: boolean;
+  /** Tümü + ücretsiz: her para biriminin toplamı ayrı ayrı gösterilir (çeviri yok). */
+  split: boolean;
   /** Tutarların gösterildiği para birimi ("ALL" → ana para birimi). */
   currency: Currency;
   /** Seçicide listelenecek para birimleri (kayıtlarda geçenler). */
@@ -68,50 +72,44 @@ export function useCurrencyView(items: Transaction[], from: string, to: string):
   const stored = useAppStore((s) => s.viewCurrency);
   const setStored = useAppStore((s) => s.setViewCurrency);
 
-  // Seçenekler döneme bağlı DEĞİL: hesapların para birimleri + dönemdeki işlemler. Eskiden yalnız
-  // dönemin işlemlerinden çıkıyordu; Gün/Özel gibi kısa dönemlerde seçici kayboluyor, seçili para
-  // birimi kendiliğinden değişiyor ve ekran düzeni dönemden döneme farklılaşıyordu.
-  const { data: accounts } = useAccounts();
-  const options = useMemo(
-    () =>
-      distinctCurrencies([
-        ...items,
-        ...(accounts ?? []).filter((a) => !a.archivedAt).map((a) => ({ currency: a.currency })),
-      ]),
-    [items, accounts]
-  );
+  // Seçenekler döneme bağlı DEĞİL: ortak kaynak (hooks/useCurrencyOptions). Gün/Özel gibi kısa
+  // dönemlerde seçici kaybolmaz, seçili para birimi kendiliğinden değişmez.
+  const options = useCurrencyOptions(items);
   const dominant = useMemo(() => dominantCurrency(items), [items]);
   const view = resolveView({ view: stored, main, available: options, dominant, premium });
   const isAll = view === 'ALL';
+  const combined = isAll && premium;
   const fxCurrencies = useMemo(
     () => (options.includes(main) ? options : [...options, main]),
     [options, main]
   );
-  const series = useFxSeries(from, to, fxCurrencies, isAll);
+  const series = useFxSeries(from, to, fxCurrencies, combined);
 
   const scope = useMemo(() => {
-    if (!isAll) return (txs: Transaction[]) => txs;
+    if (!combined) return (txs: Transaction[]) => txs;
     return (txs: Transaction[]) => convertTransactions(txs, main, series.data).transactions;
-  }, [isAll, main, series.data]);
+  }, [combined, main, series.data]);
 
   const conversion = useMemo(
-    () => (isAll && series.data ? convertTransactions(items, main, series.data) : null),
-    [isAll, items, main, series.data]
+    () => (combined && series.data ? convertTransactions(items, main, series.data) : null),
+    [combined, items, main, series.data]
   );
   const rateDate = conversion?.rateDate ?? null;
   // Kur gelmeden ya da bazı işlemler çevrilemezken toplam eksik olur → gösterilmez.
-  const needsFx = isAll && items.some((tx) => tx.currency !== main);
+  const needsFx = combined && items.some((tx) => tx.currency !== main);
   const complete = !needsFx || (conversion != null && conversion.missing === 0);
 
   return {
     view,
+    combined,
+    split: isAll && !premium,
     currency: isAll ? main : view,
     options,
     premium,
     setView: (v) => setStored(v === main ? null : v),
     scope,
     fx: {
-      approx: isAll,
+      approx: combined,
       rateDate,
       loading: needsFx && !series.data && !series.isError,
       failed: needsFx && !complete && !(!series.data && !series.isError),

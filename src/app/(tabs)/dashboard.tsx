@@ -7,7 +7,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTabAdBand } from '@/components/ads/AdBanner';
 import { CategoryBreakdown } from '@/components/dashboard/CategoryBreakdown';
 import { DashboardHeader } from '@/components/dashboard/DashboardHeader';
-import { HeroCurrencyPills } from '@/components/dashboard/HeroCurrencyPills';
+import { CombinedTotalUpsell, linesFor } from '@/components/CurrencyTotalLines';
+import { CurrencySelector } from '@/components/CurrencySelector';
 import { IncomeExpenseCards } from '@/components/dashboard/IncomeExpenseCards';
 import { GoToCurrentLink, HeroPeriodNav, usePeriodControls } from '@/components/dashboard/PeriodControls';
 import { RecentTransactionsList } from '@/components/dashboard/RecentTransactionsList';
@@ -89,7 +90,21 @@ export default function DashboardScreen() {
   );
   const trendPercent = prevNet !== 0 ? ((totals.net - prevNet) / Math.abs(prevNet)) * 100 : null;
   const hasTransactions = transactions.length > 0;
-  const hasCurrencyTransactions = filterByCurrency(scoped, currency).length > 0;
+  const hasCurrencyTransactions =
+    cv.view === 'ALL' ? hasTransactions : filterByCurrency(scoped, currency).length > 0;
+  // "Tümü" (ücretsiz): toplamlar para birimi başına ayrı, çevrilmeden.
+  const netLines = useMemo(
+    () => (cv.split ? linesFor(transactions, currencies, currency, (xs, c) => getTotals(xs, c).net) : undefined),
+    [cv.split, transactions, currencies, currency]
+  );
+  const flowLines = useMemo(
+    () =>
+      netLines?.map((l) => {
+        const tot = getTotals(transactions, l.currency);
+        return { currency: l.currency, income: tot.income, expense: tot.expense };
+      }),
+    [netLines, transactions]
+  );
 
   const trendKey = filter.type === 'custom' ? 'custom' : filter.type;
 
@@ -138,16 +153,12 @@ export default function DashboardScreen() {
                 locale={locale}
                 trendPercent={trendPercent ?? 0}
                 trendLabel={t(`dashboard.trend.${trendKey}`)}
-                showTrend={hasCurrencyTransactions && trendPercent !== null}
+                showTrend={!cv.split && hasCurrencyTransactions && trendPercent !== null}
                 periodNav={<HeroPeriodNav controls={period} />}
+                lines={netLines}
+                footer={cv.split ? <CombinedTotalUpsell onPress={() => void requireFx()} /> : null}
                 accessory={
-                  <HeroCurrencyPills
-                    currencies={currencies}
-                    value={cv.view}
-                    onChange={cv.setView}
-                    allLocked={!cv.premium}
-                    onLockedAll={requireFx}
-                  />
+                  <CurrencySelector tone="hero" options={currencies} value={cv.view} onChange={cv.setView} />
                 }
               />
             </View>
@@ -199,6 +210,7 @@ export default function DashboardScreen() {
               currency={currency}
               locale={locale}
               unknown={!cv.fx.complete}
+              lines={flowLines}
             />
           </View>
           </Animated.View>
@@ -210,7 +222,7 @@ export default function DashboardScreen() {
 
           <View style={styles.sheetInner}>
             {/* Kur eksikken dağılım da eksik olur: toplam gibi gizlenir. */}
-            {cv.fx.complete ? (
+            {cv.fx.complete && !cv.split ? (
             <CategoryBreakdown
               segments={breakdown.segments}
               total={breakdown.total}

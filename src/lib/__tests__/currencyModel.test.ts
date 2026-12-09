@@ -83,8 +83,9 @@ describe('görünüm para birimi', () => {
     expect(resolveView({ ...base, view: null, available: [] })).toBe('TRY');
   });
 
-  it('"Tümü" yalnızca Premium ve en az iki para biriminde', () => {
-    expect(resolveView({ ...base, view: 'ALL', available: ['TRY', 'USD'] })).toBe('TRY');
+  it('"Tümü" en az iki para biriminde (ücretsiz ve Premium)', () => {
+    expect(resolveView({ ...base, view: 'ALL', available: ['TRY', 'USD'] })).toBe('ALL');
+    expect(resolveView({ ...base, view: 'ALL', available: ['TRY'] })).toBe('TRY');
     expect(resolveView({ ...base, premium: true, view: 'ALL', available: ['TRY', 'USD'] })).toBe('ALL');
     expect(resolveView({ ...base, premium: true, view: 'ALL', available: ['TRY'] })).toBe('TRY');
   });

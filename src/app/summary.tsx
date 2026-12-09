@@ -11,13 +11,14 @@ import { IconButton } from '@/components/ui/IconButton';
 import { ListGroup } from '@/components/ui/ListGroup';
 import { Screen } from '@/components/ui/Screen';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { CurrencySelector } from '@/components/CurrencySelector';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Text } from '@/components/ui/Text';
 import { useBottomInsetPadding } from '@/hooks/useBottomInsetPadding';
 import { useCategories } from '@/hooks/useCategories';
+import { useCurrencyOptions } from '@/hooks/useCurrencyOptions';
 import { usePlanningData, useReportingCurrency } from '@/hooks/usePlanning';
 import { categoryLabel } from '@/lib/categories';
-import { distinctCurrencies } from '@/lib/currencyScope';
 import { formatAbsoluteDate, formatCurrency, formatMonthYear, formatShortDate } from '@/lib/format';
 import { fromCents } from '@/lib/money';
 import {
@@ -91,14 +92,8 @@ function SummaryScreen() {
 
   // Seçenekler dönemden bağımsız: hesapların para birimleri + dönemdeki kayıtlar. Böylece haftalık
   // ve aylık görünümde aynı seçici durur; kaydı olmayan para biriminde de düzen değişmez (sıfırlar).
-  const currencies = useMemo(
-    () =>
-      distinctCurrencies([
-        ...current,
-        ...accounts.filter((a) => !a.archivedAt).map((a) => ({ currency: a.currency })),
-      ]),
-    [current, accounts]
-  );
+  // Ortak kaynak (diğer ekranlarla aynı liste ve sıra). Özet tek para biriminde: "Tümü" yok.
+  const currencies = useCurrencyOptions(current);
   const currency =
     picked && currencies.includes(picked)
       ? picked
@@ -156,15 +151,12 @@ function SummaryScreen() {
             />
           </View>
 
-          {currencies.length > 1 ? (
-            // Planlama ve Abonelikler'le aynı para birimi seçicisi.
-            <SegmentedControl
-              tone="filter"
-              options={currencies.map((c) => ({ value: c, label: c }))}
-              value={currency}
-              onChange={(v) => setPicked(v as typeof currency)}
-            />
-          ) : null}
+          <CurrencySelector
+            options={currencies}
+            value={currency}
+            onChange={(v) => setPicked(v === 'ALL' ? null : v)}
+            allowAll={false}
+          />
 
           {summary ? (
             <>

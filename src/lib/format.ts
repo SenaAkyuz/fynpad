@@ -33,6 +33,19 @@ export function roundToWholeUnits(amount: number, currency: Currency): number {
   return amount < 0 ? -abs : abs;
 }
 
+/**
+ * Kuruşsuz gösterim (yalnız görsel): kurla çevrilmiş yaklaşık (≈) toplamlar için. Tutar tek
+ * kuralla (roundToWholeUnits) yuvarlanır; hesaplanan/saklanan değere dokunulmaz.
+ */
+export function formatCurrencyWhole(amount: number, currency: Currency, locale: Locale = 'tr'): string {
+  return new Intl.NumberFormat(intlLocale(locale), {
+    style: 'currency',
+    currency,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(roundToWholeUnits(amount, currency));
+}
+
 /** Para birimi sembolü (compact gösterim + amount input prefix için). */
 export function currencySymbol(currency: Currency): string {
   return symbolOf(currency);

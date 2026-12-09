@@ -158,10 +158,20 @@ export function TransactionsSummaryCard({
             currency: s.currency,
           })}
         </Text>
-        {s.mode === 'converted' && s.rateDate ? (
+        {/* Kur ve kapsam açıklaması ekranda satır olarak durmaz; yalnız (i) içinde. */}
+        {(s.mode === 'converted' && s.rateDate) || skipped > 0 ? (
           <InfoButton
-            title={t('transactions.summary.netApprox', { currency: s.currency })}
-            body={t('currencies.approxNote', { date: formatAbsoluteDate(s.rateDate, locale) })}
+            title={t(approx ? 'transactions.summary.netApprox' : 'transactions.summary.net', {
+              currency: s.currency,
+            })}
+            body={[
+              s.mode === 'converted' && s.rateDate
+                ? t('currencies.approxNote', { date: formatAbsoluteDate(s.rateDate, locale) })
+                : null,
+              skipped > 0 ? t('transactions.summary.otherCurrencies', { count: skipped }) : null,
+            ]
+              .filter(Boolean)
+              .join('\n\n')}
             color={colors.onHeroVariant}
             size={14}
           />
@@ -175,6 +185,7 @@ export function TransactionsSummaryCard({
         signed={net !== 0}
         color={colors.onHero}
         dimColor={colors.onHeroVariant}
+        hideDecimals={approx}
       />
 
       {total > 0 ? (
@@ -189,15 +200,9 @@ export function TransactionsSummaryCard({
       ) : null}
 
       <View style={styles.stats}>
-        <Stat label={t('transactions.filters.income')} cents={s.incomeCents} color={green} sign={1} currency={s.currency} locale={locale} />
-        <Stat label={t('transactions.filters.expense')} cents={s.expenseCents} color={coral} sign={-1} currency={s.currency} locale={locale} />
+        <Stat label={t('transactions.filters.income')} cents={s.incomeCents} color={green} sign={1} currency={s.currency} locale={locale} approx={approx} />
+        <Stat label={t('transactions.filters.expense')} cents={s.expenseCents} color={coral} sign={-1} currency={s.currency} locale={locale} approx={approx} />
       </View>
-
-      {skipped > 0 ? (
-        <Text variant="labelSm" style={{ color: colors.onHeroVariant }}>
-          {t('transactions.summary.otherCurrencies', { count: skipped })}
-        </Text>
-      ) : null}
     </View>
   );
 }
@@ -209,6 +214,7 @@ function Stat({
   sign,
   currency,
   locale,
+  approx = false,
 }: {
   label: string;
   cents: number;
@@ -216,6 +222,7 @@ function Stat({
   sign: 1 | -1;
   currency: Currency;
   locale: Locale;
+  approx?: boolean;
 }) {
   const { colors } = useTheme();
   return (
@@ -235,6 +242,7 @@ function Stat({
         signed={cents !== 0}
         color={color}
         dimColor={color}
+        hideDecimals={approx}
         shrinkToFit
       />
     </View>

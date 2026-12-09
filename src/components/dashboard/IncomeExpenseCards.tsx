@@ -15,6 +15,8 @@ export type IncomeExpenseCardsProps = {
   locale: Locale;
   /** Toplam bilinmiyorsa (kur bekleniyor/alınamadı) tutar yerine yer tutucu. */
   unknown?: boolean;
+  /** "Tümü" (ücretsiz): her kutucukta para birimi başına ayrı tutarlar. */
+  lines?: { currency: Currency; income: number; expense: number }[];
 };
 
 /**
@@ -27,6 +29,7 @@ export function IncomeExpenseCards({
   currency,
   locale,
   unknown = false,
+  lines,
 }: IncomeExpenseCardsProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -53,6 +56,20 @@ export function IncomeExpenseCards({
           </View>
           {unknown ? (
             <Text style={[styles.unknown, { color: colors.onHeroVariant }]}>—</Text>
+          ) : lines ? (
+            lines.map((l) => (
+              <AmountText
+                key={l.currency}
+                amount={c.key === 'income' ? l.income : l.expense}
+                currency={l.currency}
+                locale={locale}
+                size={lines.length > 1 ? 16 : 19}
+                color={colors.onHero}
+                dimColor={colors.onHeroVariant}
+                hideDecimals
+                shrinkToFit
+              />
+            ))
           ) : (
           <AmountText
             amount={c.amount}

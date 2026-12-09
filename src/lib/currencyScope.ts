@@ -67,12 +67,15 @@ export function expenseByOtherCurrency(
     .sort((a, b) => b.amount - a.amount);
 }
 
-/** Özet görünümü: tek para birimi ya da (Premium) dönüştürülmüş "Tümü". */
+/**
+ * Özet görünümü: tek para birimi ya da "Tümü". Tümü'nde ücretsiz kullanıcı her para biriminin
+ * toplamını ayrı görür; Premium kullanıcı ana para birimine kurla çevrilmiş tek toplamı (≈).
+ */
 export type ViewCurrency = Currency | 'ALL';
 
 /**
  * Hangi toplam gösterilecek (saf, test edilebilir):
- *  - "Tümü" yalnızca Premium'da ve en az iki para birimi varken.
+ *  - "Tümü" en az iki para birimi varken (ücretsiz: ayrı toplamlar, Premium: birleşik ≈ toplam).
  *  - Seçili para biriminde kayıt yoksa ana para birimi; o da yoksa en çok kaydı olan para birimi
  *    (eskiden seçici boş, toplamlar 0 görünüyordu).
  */
@@ -81,11 +84,12 @@ export function resolveView(p: {
   main: Currency;
   available: Currency[];
   dominant: Currency | null;
-  premium: boolean;
+  /** Eski çağrılarla uyum için; artık "Tümü"yü kısıtlamaz. */
+  premium?: boolean;
 }): ViewCurrency {
   const fallback: Currency =
     p.available.length === 0 || p.available.includes(p.main) ? p.main : (p.dominant ?? p.main);
-  if (p.view === 'ALL') return p.premium && p.available.length >= 2 ? 'ALL' : fallback;
+  if (p.view === 'ALL') return p.available.length >= 2 ? 'ALL' : fallback;
   if (p.view && p.available.includes(p.view)) return p.view;
   return fallback;
 }

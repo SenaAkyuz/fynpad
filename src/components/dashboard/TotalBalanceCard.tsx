@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import { CurrencyTotalLines, type CurrencyLine } from '@/components/CurrencyTotalLines';
 import { AmountText } from '@/components/ui/AmountText';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
@@ -30,6 +31,10 @@ export type TotalBalanceCardProps = {
    * failed → kur alınamadı (eksik toplam gösterilmez, görünür uyarı). Varsayılan ready.
    */
   status?: 'ready' | 'loading' | 'failed';
+  /** "Tümü" (ücretsiz): tek rakam yerine para birimi başına ayrı toplamlar. */
+  lines?: CurrencyLine[];
+  /** Tutarın altındaki slot (ör. "Tek toplamda gör · Premium"). */
+  footer?: ReactNode;
 };
 
 /**
@@ -48,6 +53,8 @@ export function TotalBalanceCard({
   accessory,
   approx = false,
   status = 'ready',
+  lines,
+  footer,
 }: TotalBalanceCardProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -68,7 +75,12 @@ export function TotalBalanceCard({
         {periodNav}
       </View>
 
-      {status === 'ready' ? (
+      {lines ? (
+        <View style={styles.amount}>
+          <CurrencyTotalLines lines={lines} locale={locale} size={40} />
+        </View>
+      ) : status === 'ready' ? (
+        // Kurla çevrilmiş toplam yaklaşıktır: kuruş gösterilmez (değerin kendisi yuvarlanmaz).
         <AmountText
           amount={balance}
           currency={currency}
@@ -76,6 +88,7 @@ export function TotalBalanceCard({
           size={52}
           color={colors.onHero}
           dimColor={darkColors.outline}
+          hideDecimals={approx}
           style={styles.amount}
         />
       ) : status === 'loading' ? (
@@ -93,6 +106,8 @@ export function TotalBalanceCard({
           </Text>
         </View>
       )}
+
+      {footer}
 
       {showTrend || accessory ? (
         <View style={styles.trendRow}>

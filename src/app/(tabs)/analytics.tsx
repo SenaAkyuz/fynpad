@@ -11,7 +11,8 @@ import { HeroExpenseTypePills } from '@/components/analytics/HeroExpenseTypePill
 import { HeroStatTile, ON_INK_NEGATIVE, ON_INK_POSITIVE } from '@/components/analytics/HeroStatTile';
 import { NetSavingsCard } from '@/components/analytics/NetSavingsCard';
 import { TopCategoriesList } from '@/components/analytics/TopCategoriesList';
-import { HeroCurrencyPills } from '@/components/dashboard/HeroCurrencyPills';
+import { CombinedTotalUpsell, CurrencyTotalLines, linesFor } from '@/components/CurrencyTotalLines';
+import { CurrencySelector } from '@/components/CurrencySelector';
 import { GoToCurrentLink, HeroPeriodNav, usePeriodControls } from '@/components/dashboard/PeriodControls';
 import { InsightsList } from '@/components/insights/InsightsList';
 import { AmountText } from '@/components/ui/AmountText';
@@ -38,7 +39,7 @@ import {
 import { startOfMonthISO } from '@/lib/budgets';
 import { getPeriodRange, getTodayPeriod } from '@/lib/period';
 import { expenseByOtherCurrency, filterByCurrency } from '@/lib/currencyScope';
-import { formatCurrency } from '@/lib/format';
+import { formatCurrency, formatCurrencyWhole } from '@/lib/format';
 import { getTotals } from '@/lib/transactions';
 import { useAppStore } from '@/stores/useAppStore';
 import { usePeriodStore } from '@/stores/usePeriodStore';
@@ -140,7 +141,26 @@ export default function AnalyticsScreen() {
   const savingsRate =
     periodTotals.income > 0 && periodTotals.net > 0 ? periodTotals.net / periodTotals.income : null;
   const hasTransactions = transactions.length > 0;
-  const hasCurrencyTransactions = filterByCurrency(scoped, currency).length > 0;
+  const hasCurrencyTransactions =
+    cv.view === 'ALL' ? hasTransactions : filterByCurrency(scoped, currency).length > 0;
+  // "Tümü" (ücretsiz): toplamlar para birimi başına ayrı, çevrilmeden.
+  const expenseLines = useMemo(
+    () =>
+      cv.split
+        ? linesFor(transactions, currencies, currency, (xs, c) =>
+            getTotals(filterByExpenseType(xs, expenseType), c).expense
+          )
+        : undefined,
+    [cv.split, transactions, currencies, currency, expenseType]
+  );
+  const incomeLines = useMemo(
+    () => expenseLines?.map((l) => ({ currency: l.currency, amount: getTotals(transactions, l.currency).income })),
+    [expenseLines, transactions]
+  );
+  const netLines = useMemo(
+    () => expenseLines?.map((l) => ({ currency: l.currency, amount: getTotals(transactions, l.currency).net })),
+    [expenseLines, transactions]
+  );
 
   const trendKey = filter.type === 'custom' ? 'custom' : filter.type;
 
@@ -171,7 +191,7 @@ export default function AnalyticsScreen() {
   const netPositive = periodTotals.net >= 0;
   const netColor = netPositive ? ON_INK_POSITIVE : ON_INK_NEGATIVE;
   const netText = t('analytics.netChip', {
-    amount: `${netPositive ? '+' : '−'}${formatCurrency(Math.abs(periodTotals.net), currency, locale)}`,
+    amount: `${netPositive ? '+' : '−'}${(cv.combined ? formatCurrencyWhole : formatCurrency)(Math.abs(periodTotals.net), currency, locale)}`,
     defaultValue: '{{amount}} net',
   });
   const showChipRow = hasCurrencyTransactions || currencies.length > 1;
@@ -190,13 +210,20 @@ export default function AnalyticsScreen() {
           <View style={[styles.dot, { backgroundColor: colors.accent }]} />
           <Text variant="labelMd" numberOfLines={1} style={[styles.heroLabel, { color: colors.onHeroVariant }]}>
             {t('analytics.totalSpending', { defaultValue: 'Toplam harcama' })}
+            {cv.combined ? `, ≈ ${currency}` : ''}
           </Text>
           {fxInfo.tip ? <InfoButton {...fxInfo.tip} size={14} color={colors.onHeroVariant} /> : null}
         </View>
         <HeroPeriodNav controls={period} />
       </View>
 
-      {known ? (
+      {expenseLines ? (
+        <View style={styles.bigAmount}>
+          <CurrencyTotalLines lines={expenseLines} locale={locale} size={40} />
+          <CombinedTotalUpsell onPress={() => void requireFx()} />
+        </View>
+      ) : known ? (
+        // Kurla çevrilmiş toplam yaklaşıktır: kuruş gösterilmez (değerin kendisi yuvarlanmaz).
         <AmountText
           amount={totals.expense}
           currency={currency}
@@ -204,6 +231,7 @@ export default function AnalyticsScreen() {
           size={52}
           color={colors.onHero}
           dimColor={darkColors.outline}
+          hideDecimals={cv.combined}
           style={styles.bigAmount}
         />
       ) : cv.fx.loading ? (
@@ -223,7 +251,7 @@ export default function AnalyticsScreen() {
 
       {showChipRow ? (
         <View style={styles.chipRow}>
-          {hasCurrencyTransactions && known ? (
+          {hasCurrencyTransactions && known && !cv.split ? (
             <View
               style={[
                 styles.chip,
@@ -238,13 +266,7 @@ export default function AnalyticsScreen() {
           ) : (
             <View />
           )}
-          <HeroCurrencyPills
-            currencies={currencies}
-            value={cv.view}
-            onChange={cv.setView}
-            allLocked={!cv.premium}
-            onLockedAll={requireFx}
-          />
+          <CurrencySelector tone="hero" options={currencies} value={cv.view} onChange={cv.setView} />
         </View>
       ) : null}
 
@@ -254,7 +276,7 @@ export default function AnalyticsScreen() {
         </View>
       ) : null}
 
-      {known && cashFlow.buckets.length > 1 ? (
+      {known && !cv.split && cashFlow.buckets.length > 1 ? (
         <View style={styles.chart}>
           <CashFlowChart data={cashFlow.buckets} height={84} title={cashFlowTitle} />
         </View>
@@ -269,7 +291,16 @@ export default function AnalyticsScreen() {
         />
       </View>
 
-      {known ? (
+      {incomeLines && netLines ? (
+        <View style={styles.tiles}>
+          <HeroStatTile label={t('analytics.income')} dotColor={ON_INK_POSITIVE}>
+            <CurrencyTotalLines lines={incomeLines} locale={locale} size={17} />
+          </HeroStatTile>
+          <HeroStatTile label={t('summary.net')}>
+            <CurrencyTotalLines lines={netLines} locale={locale} size={17} signed />
+          </HeroStatTile>
+        </View>
+      ) : known ? (
       <View style={styles.tiles}>
         <HeroStatTile label={t('analytics.income')} dotColor={ON_INK_POSITIVE}>
           <AmountText
@@ -328,10 +359,16 @@ export default function AnalyticsScreen() {
         <View style={styles.loading}>
           <Spinner />
         </View>
-      ) : known ? (
+      ) : known && !cv.split ? (
         <Animated.View entering={reduceMotion ? undefined : FadeInDown.duration(220)} style={styles.section}>
           <SectionTitle title={t('analytics.topCategories')} />
-          <TopCategoriesList items={topCats} categories={categories} currency={currency} locale={locale} />
+          <TopCategoriesList
+            items={topCats}
+            categories={categories}
+            currency={currency}
+            locale={locale}
+            approx={cv.combined}
+          />
         </Animated.View>
       ) : null}
 

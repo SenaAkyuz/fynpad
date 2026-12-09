@@ -291,11 +291,11 @@
     "voiceFilled": "Söylediklerinden form dolduruldu. Kaydetmeden önce kontrol et.",
     "voiceNothing": "\"{{text}}\" içinde tutar, tarih veya kategori bulunamadı.",
     "voiceDownload": "Ses paketini indir",
-    "voice_noModel": "Cihaz içi Türkçe ses paketi yüklü değil. Ücretsiz paketi indirdikten sonra tekrar dene.",
-    "voice_denied": "Mikrofon izni verilmedi. Ayarlar'dan izin verebilirsin.",
-    "voice_unsupported": "Bu cihazda cihaz içi ses tanıma yok. Android'de 12 veya daha yeni sürüm ve cihaz içi konuşma tanıma hizmeti gerekir. Gizliliğin için ses buluta gönderilmez; yazarak ekleyebilirsin.",
-    "voice_noSpeech": "Ses algılanamadı. Mikrofona yakın konuşup tekrar dene.",
-    "voice_failed": "Ses tanıma başlatılamadı. Tekrar dene."
+    "voice_noModel": "Türkçe ses paketi telefonda yüklü değil. Paketi indirip tekrar dene.",
+    "voice_denied": "Mikrofon izni kapalı. Telefon ayarlarından MoneyPad'e mikrofon izni verebilirsin.",
+    "voice_unsupported": "Bu telefon sesle eklemeyi desteklemiyor. İşlemi yazarak ekleyebilirsin.",
+    "voice_noSpeech": "Seni duyamadım. Biraz daha yakından tekrar dene.",
+    "voice_failed": "Sesle ekleme şu an başlatılamadı. Tekrar dene."
   },
   "recurringEdit": {
     "isSubscriptionBanner": "Bu kayıt bir abonelik.",
@@ -517,9 +517,9 @@
       "overAmountShort": "fazla",
       "nearLimit": "Limite yakın",
       "overLimit": "Aşıldı",
-      "convertedNote": "Diğer para birimleri kurla dahil",
-      "otherCurrency_one": "Başka para biriminde {{count}} harcama dahil değil",
-      "otherCurrency_other": "Başka para biriminde {{count}} harcama dahil değil"
+      "convertedNote": "Bu kategorideki diğer para birimlerindeki harcamalar, işlem tarihindeki kurla {{currency}} olarak bütçeye eklendi.",
+      "otherCurrency_one": "Başka para birimindeki {{count}} harcama bu bütçeye eklenmedi.",
+      "otherCurrency_other": "Başka para birimindeki {{count}} harcama bu bütçeye eklenmedi."
     },
     "budgetEdit": {
       "createTitle": "Yeni bütçe",
@@ -1491,7 +1491,8 @@
     "otherSpend": "Ayrıca diğer para birimlerinde gider: {{list}}",
     "otherSpendTitle": "Diğer para birimleri",
     "otherSpendBody": "Toplamlar yalnızca {{currency}} işlemlerini içerir. Bu dönemde diğer para birimlerindeki giderler:",
-    "convertedTitle": "Kurla çevrilmiş toplam"
+    "convertedTitle": "Kurla çevrilmiş toplam",
+    "combinedUpsell": "Tek toplamda gör · Premium"
   },
   "widget": {
     "signedOutTitle": "MoneyPad",

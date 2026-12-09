@@ -12,6 +12,8 @@ export type CurrencyScopeSelectorProps = {
   /** "Tümü" kilitliyse (Premium değil) dokunuş bunu çağırır. */
   allLocked?: boolean;
   onLockedAll?: () => void;
+  /** Sonda "Tümü" seçeneği (varsayılan açık). */
+  showAll?: boolean;
 };
 
 /**
@@ -24,6 +26,7 @@ export function CurrencyScopeSelector({
   onChange,
   allLocked = false,
   onLockedAll,
+  showAll = true,
 }: CurrencyScopeSelectorProps) {
   const { t } = useTranslation();
   if (currencies.length < 2) {
@@ -32,7 +35,9 @@ export function CurrencyScopeSelector({
 
   const options: SegmentOption[] = [
     ...currencies.map((c) => ({ value: c, label: c })),
-    { value: 'ALL', label: allLocked ? `${t('currencies.all')} · Premium` : t('currencies.all') },
+    ...(showAll
+      ? [{ value: 'ALL', label: allLocked ? `${t('currencies.all')} · Premium` : t('currencies.all') }]
+      : []),
   ];
 
   return (

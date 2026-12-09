@@ -16,6 +16,8 @@ export type TopCategoriesListProps = {
   items: TopCategory[];
   categories: Category[];
   currency: Currency;
+  /** Tutarlar kurla çevrilmiş (≈): kuruş gösterilmez. */
+  approx?: boolean;
   locale: Locale;
 };
 
@@ -27,7 +29,7 @@ const barWidth = (percent: number) => `${Math.max(Math.min(percent, 100), 3)}%` 
  * lime pay çubuğu + yüzde; sırası kartın kendisinden belli, rozet yok); kalanlar beyaz grupta sıra numaralı satırlar
  * (numara · ikon · ad · tutar, altında mürekkep pay çubuğu + yüzde).
  */
-export function TopCategoriesList({ items, categories, currency, locale }: TopCategoriesListProps) {
+export function TopCategoriesList({ items, categories, currency, locale, approx = false }: TopCategoriesListProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const byId = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
@@ -67,6 +69,7 @@ export function TopCategoriesList({ items, categories, currency, locale }: TopCa
           size={36}
           color={colors.onHero}
           dimColor={colors.onHeroVariant}
+          hideDecimals={approx}
         />
 
         <View style={styles.barRow}>
@@ -100,6 +103,7 @@ export function TopCategoriesList({ items, categories, currency, locale }: TopCa
                         locale={locale}
                         size={15}
                         shrinkToFit
+                        hideDecimals={approx}
                         style={styles.amount}
                       />
                     </View>

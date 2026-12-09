@@ -6,7 +6,8 @@ import { AmountText } from '@/components/ui/AmountText';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { categoryLabel } from '@/lib/categories';
-import { formatCurrency } from '@/lib/format';
+import { InfoButton } from '@/components/ui/InfoButton';
+import { formatCurrency, formatCurrencyWhole } from '@/lib/format';
 import { categoryHue } from '@/theme/tones';
 import { useTheme } from '@/theme/useTheme';
 import type { BudgetStatus, Category, Locale } from '@/types';
@@ -85,7 +86,14 @@ export function BudgetTile({ status, category, locale, onPress }: BudgetTileProp
     ? t('analytics.budgetItem.overAmountShort', { defaultValue: 'fazla' })
     : t('analytics.budgetItem.leftShort', { defaultValue: 'kaldı' });
   const converted = !!status.converted;
-  const money = (v: number) => formatCurrency(v, budget.currency, locale);
+  // Kurla çevrilmiş harcama içeren özet yaklaşıktır (≈): kuruş gösterilmez, hesap değişmez.
+  const money = (v: number) => (converted ? formatCurrencyWhole : formatCurrency)(v, budget.currency, locale);
+  // Açıklama ekranda satır olarak durmaz; yalnız (i) içinde.
+  const info = converted
+    ? t('analytics.budgetItem.convertedNote', { currency: budget.currency })
+    : status.otherCurrencyCount
+      ? t('analytics.budgetItem.otherCurrency', { count: status.otherCurrencyCount })
+      : null;
   const spentOf =
     (converted ? '≈ ' : '') +
     t('analytics.budgetItem.spentOf', { spent: money(spent), total: money(budget.amount) });
@@ -125,6 +133,7 @@ export function BudgetTile({ status, category, locale, onPress }: BudgetTileProp
             color={isOver ? colors.tertiary : colors.onSurface}
             dimColor={isOver ? colors.tertiary : undefined}
             shrinkToFit
+            hideDecimals={converted}
             style={styles.amount}
           />
           <Text
@@ -134,30 +143,25 @@ export function BudgetTile({ status, category, locale, onPress }: BudgetTileProp
             {figureLabel}
           </Text>
         </View>
-        <Text
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.8}
-          style={[styles.sub, { color: colors.onSurfaceVariant }]}
-        >
-          {spentOf}
-        </Text>
-        {converted ? (
-          <Text numberOfLines={2} style={[styles.sub, { color: colors.onSurfaceVariant }]}>
-            {t('analytics.budgetItem.convertedNote')}
+        <View style={styles.subRow}>
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+            style={[styles.sub, styles.subText, { color: colors.onSurfaceVariant }]}
+          >
+            {spentOf}
           </Text>
-        ) : status.otherCurrencyCount ? (
-          // Ücretsiz: başka para birimindeki harcama bu bütçeye sayılmadı (sessizce yok sayılmaz).
-          <Text numberOfLines={2} style={[styles.sub, { color: colors.onSurfaceVariant }]}>
-            {t('analytics.budgetItem.otherCurrency', { count: status.otherCurrencyCount })}
-          </Text>
-        ) : null}
+          {info ? <InfoButton title={name} body={info} size={13} /> : null}
+        </View>
       </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+  subRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  subText: { flexShrink: 1 },
   amountRow: { flexDirection: 'row', alignItems: 'baseline', gap: 5 },
   amount: { flexShrink: 1 },
   amountLabel: { fontFamily: 'Geist_400Regular', fontWeight: '400', fontSize: 13 },
