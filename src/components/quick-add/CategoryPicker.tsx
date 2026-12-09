@@ -17,7 +17,8 @@ export type CategoryPickerProps = {
   kind: CategoryKind;
   value: string;
   onChange: (categoryId: string) => void;
-  onAddPress: () => void;
+  /** Verilirse ızgaranın sonunda "+ yeni kategori" hücresi çıkar; verilmezse hücre yok. */
+  onAddPress?: () => void;
   /**
    * Verilirse "Abonelikler" kategorisi normal seçim yerine bu callback'i tetikler (Quick Add'de
    * subscription-edit modal'ını açmak için) ve sağ üstte ↗ rozeti gösterilir. Verilmezse abonelik
@@ -111,20 +112,22 @@ export function CategoryPicker({
         );
       })}
 
-      {/* + yeni kategori */}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t('quickAdd.addCategory')}
-        style={({ pressed }) => [styles.cell, pressed && styles.pressed]}
-        onPress={onAddPress}
-      >
-        <View style={[styles.addBox, { borderColor: colors.outline }]}>
-          <Icon name="plus" size={22} color={colors.onSurfaceVariant} strokeWidth={1.9} />
-        </View>
-        <Text variant="labelSm" color="onSurfaceVariant" numberOfLines={1} style={styles.label}>
-          {t('quickAdd.addCategory')}
-        </Text>
-      </Pressable>
+      {/* + yeni kategori (yalnızca ekleme akışı bağlıysa; ölü buton gösterilmez) */}
+      {onAddPress ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('quickAdd.addCategory')}
+          style={({ pressed }) => [styles.cell, pressed && styles.pressed]}
+          onPress={onAddPress}
+        >
+          <View style={[styles.addBox, { borderColor: colors.outline }]}>
+            <Icon name="plus" size={22} color={colors.onSurfaceVariant} strokeWidth={1.9} />
+          </View>
+          <Text variant="labelSm" color="onSurfaceVariant" numberOfLines={1} style={styles.label}>
+            {t('quickAdd.addCategory')}
+          </Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }

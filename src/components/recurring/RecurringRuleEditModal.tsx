@@ -204,7 +204,6 @@ export function RecurringRuleEditModal({ rule, categories, locale, onClose }: Re
             kind={rule.kind}
             value={categoryId}
             onChange={setCategoryId}
-            onAddPress={() => undefined}
           />
         </View>
 

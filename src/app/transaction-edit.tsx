@@ -249,7 +249,6 @@ function TransactionEditFormView({ transaction }: { transaction: Transaction }) 
                 kind={kind}
                 value={value}
                 onChange={onChange}
-                onAddPress={() => undefined}
               />
             )}
           />
