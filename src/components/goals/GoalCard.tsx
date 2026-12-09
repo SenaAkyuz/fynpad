@@ -88,15 +88,22 @@ export function GoalCard({ progress, locale, onPress }: GoalCardProps) {
           <Text style={[styles.name, { color: colors.onSurface }]} numberOfLines={1}>
             {goal.name}
           </Text>
-          <AmountText
-            amount={isCompleted ? goal.targetAmount : remaining}
-            currency={goal.currency}
-            locale={locale}
-            size={16}
-            hideDecimals
-            shrinkToFit
-            style={styles.amount}
-          />
+          {/* Tutar ve ne olduğu yan yana: "₺15.700 kaldı" — etiket satırın dibinde kopuk kalmaz. */}
+          <View style={styles.amountWrap}>
+            <AmountText
+              amount={isCompleted ? goal.targetAmount : remaining}
+              currency={goal.currency}
+              locale={locale}
+              size={16}
+              hideDecimals
+              shrinkToFit
+            />
+            <Text style={[styles.meta, { color: colors.onSurfaceVariant }]} numberOfLines={1}>
+              {isCompleted
+                ? t('goals.card.targetShort', { defaultValue: 'hedef' })
+                : t('goals.card.remainingShort', { defaultValue: 'kaldı' })}
+            </Text>
+          </View>
         </View>
 
         <View style={[styles.track, { backgroundColor: colors.surfaceContainer }]}>
@@ -121,11 +128,6 @@ export function GoalCard({ progress, locale, onPress }: GoalCardProps) {
                 ) : null}
               </>
             )}
-          </Text>
-          <Text style={[styles.meta, { color: colors.onSurfaceVariant }]} numberOfLines={1}>
-            {isCompleted
-              ? t('goals.card.targetShort', { defaultValue: 'hedef' })
-              : t('goals.card.remainingShort', { defaultValue: 'kaldı' })}
           </Text>
         </View>
       </View>
@@ -152,7 +154,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 20,
   },
-  amount: { flexShrink: 0, maxWidth: '55%', textAlign: 'right' },
+  amountWrap: { flexShrink: 0, maxWidth: '60%', flexDirection: 'row', alignItems: 'baseline', gap: 5 },
   track: { height: 4, borderRadius: radii.full, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: radii.full },
   meta: { fontFamily: 'Geist_400Regular', fontWeight: '400', fontSize: 12, lineHeight: 16 },
