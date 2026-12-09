@@ -782,7 +782,6 @@
     "recurringCount_other": "{{count}} rules",
     "subscriptionsCount_one": "{{count}} subscription",
     "subscriptionsCount_other": "{{count}} subscriptions",
-    "exportFormats": "CSV · PDF",
     "biometricFallbackLabel": "Fingerprint / face",
     "biometricNeedsPinTitle": "{{name}} needs a PIN first",
     "biometricNeedsPinMessage": "If {{name}} doesn't work, the app asks for your PIN.",
@@ -790,8 +789,7 @@
     "changePin": "Change PIN",
     "accountPassword": "Account password",
     "planning": "Planning",
-    "importData": "Import data",
-    "importFormats": "CSV · Excel"
+    "importData": "Import data"
   },
   "profileEdit": {
     "title": "Edit profile",

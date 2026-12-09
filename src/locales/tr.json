@@ -782,7 +782,6 @@
     "recurringCount_other": "{{count}} kural",
     "subscriptionsCount_one": "{{count}} abonelik",
     "subscriptionsCount_other": "{{count}} abonelik",
-    "exportFormats": "CSV · PDF",
     "biometricFallbackLabel": "Parmak izi / yüz",
     "biometricNeedsPinTitle": "{{name}} için önce PIN gerekir",
     "biometricNeedsPinMessage": "{{name}} çalışmadığında uygulama PIN'ini sorar.",
@@ -790,8 +789,7 @@
     "changePin": "PIN'i değiştir",
     "accountPassword": "Hesap şifresi",
     "planning": "Planlama",
-    "importData": "İçe aktar",
-    "importFormats": "CSV · Excel"
+    "importData": "İçe aktar"
   },
   "profileEdit": {
     "title": "Profili düzenle",

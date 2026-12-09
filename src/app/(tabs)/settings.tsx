@@ -12,18 +12,14 @@ import { SettingsToggle } from '@/components/settings/SettingsToggle';
 import { useSecuritySettings } from '@/components/settings/useSecuritySettings';
 import { HeroScreen } from '@/components/ui/HeroScreen';
 import { SyncStatusIndicator } from '@/components/ui/SyncStatusIndicator';
-import { useAccounts } from '@/hooks/useAccounts';
-import { useCategories } from '@/hooks/useCategories';
 import { usePasswordStatus } from '@/hooks/useAuthCapabilities';
 import { useProfile } from '@/hooks/useProfile';
-import { useRecurringRules } from '@/hooks/useRecurringRules';
-import { useSubscriptions } from '@/hooks/useSubscriptions';
 import { getConsentReady, showAdPrivacyOptions } from '@/lib/adsConsent';
 import { signOut } from '@/lib/auth';
 import { useAppStore, type Locale, type ThemeMode } from '@/stores/useAppStore';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useTheme } from '@/theme/useTheme';
-import { isSubscription, type Currency } from '@/types';
+import type { Currency } from '@/types';
 import { CurrencyPicker } from '@/components/forms/CurrencyPicker';
 import { useMainCurrency, useSetMainCurrency } from '@/hooks/useMainCurrency';
 import { useIsPremium } from '@/stores/usePremiumStore';
@@ -51,10 +47,6 @@ export default function SettingsScreen() {
   const authEmail = useAuthStore((s) => s.user?.email ?? '');
 
   const { data: profile } = useProfile();
-  const { data: categories } = useCategories();
-  const { data: accounts } = useAccounts();
-  const { data: subscriptions } = useSubscriptions();
-  const { data: recurringRules } = useRecurringRules();
 
   const { data: hasPassword = false } = usePasswordStatus();
   // 'email' identity varsa hesabın zaten bir şifresi vardır → "Şifre Değiştir".
@@ -76,13 +68,6 @@ export default function SettingsScreen() {
   const themeLabel = mode === 'dark' ? t('settings.themeDark') : t('settings.themeLight');
   const statusOn = t('settings.statusOn', { defaultValue: 'Aktif' });
   const statusOff = t('settings.statusOff', { defaultValue: 'Kapalı' });
-
-  // Sayılar yalnızca veri zaten önbellekteyse gösterilir (yüklenirken boş kalır).
-  const count = (n: number | undefined) => (n === undefined ? undefined : String(n));
-  const accountsCount = count(accounts?.filter((a) => !a.archivedAt).length);
-  const subscriptionsCount = count(subscriptions?.length);
-  const recurringCount = count(recurringRules?.filter((r) => !isSubscription(r)).length);
-  const categoriesCount = count(categories?.length);
 
   // Diller kendi adlarıyla gösterilir: yanlış dili seçen kullanıcı da kendi dilini tanır.
   const languageOptions: PreferenceOption<Locale>[] = [
@@ -226,47 +211,25 @@ export default function SettingsScreen() {
       </SettingsSection>
 
       <SettingsSection variant="list" title={t('settings.sections.finance')}>
-        <SettingsRow
-          icon="wallet"
-          label={t('accounts.title')}
-          value={accountsCount}
-          onPress={() => router.push('/accounts')}
-        />
+        <SettingsRow icon="wallet" label={t('accounts.title')} onPress={() => router.push('/accounts')} />
         <SettingsRow icon="calendar" label={t('settings.planning')} onPress={() => router.push('/planning')} />
         <SettingsRow
           icon="credit-card"
           label={t('settings.subscriptions')}
-          value={subscriptionsCount}
           onPress={() => router.push('/subscriptions')}
         />
         <SettingsRow
           icon="repeat"
           label={t('settings.recurringTransactions')}
-          value={recurringCount}
           onPress={() => router.push('/recurring-rules')}
         />
         <SettingsRow icon="users" label={t('debts.title')} onPress={() => router.push('/debts')} />
-        <SettingsRow
-          icon="tag"
-          label={t('settings.categories')}
-          value={categoriesCount}
-          onPress={() => router.push('/categories')}
-        />
+        <SettingsRow icon="tag" label={t('settings.categories')} onPress={() => router.push('/categories')} />
       </SettingsSection>
 
       <SettingsSection variant="list" title={t('settings.sections.data')}>
-        <SettingsRow
-          icon="file-spreadsheet"
-          label={t('settings.importData')}
-          value={t('settings.importFormats')}
-          onPress={() => router.push('/import')}
-        />
-        <SettingsRow
-          icon="download"
-          label={t('settings.exportData')}
-          value={t('settings.exportFormats', { defaultValue: 'CSV · PDF' })}
-          onPress={() => router.push('/export')}
-        />
+        <SettingsRow icon="file-spreadsheet" label={t('settings.importData')} onPress={() => router.push('/import')} />
+        <SettingsRow icon="download" label={t('settings.exportData')} onPress={() => router.push('/export')} />
       </SettingsSection>
 
       {/* GÜVENLİK — bu telefondaki uygulama kilidi (yerel PIN + biyometri) ve hesabın giriş şifresi. */}
