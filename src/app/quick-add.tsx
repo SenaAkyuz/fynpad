@@ -368,6 +368,14 @@ export default function QuickAddScreen() {
   // "Abonelikler" önerilmez (Hızlı Ekle'de abonelik akışını açar).
   const { data: history } = useTransactions();
   const categoryModel = useMemo(() => buildCategoryModel(history ?? []), [history]);
+  // Kategori ızgarası sık kullanılanlarla başlar (son 200 işlem yeterli bir örnek).
+  const categoryUsage = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const tx of (history ?? []).slice(0, 200)) {
+      if (tx.categoryId) counts[tx.categoryId] = (counts[tx.categoryId] ?? 0) + 1;
+    }
+    return counts;
+  }, [history]);
   const suggestable = useMemo(
     () => (categories ?? []).filter((c) => c.name !== 'dashboard.categories.subscriptions'),
     [categories]
@@ -650,6 +658,8 @@ export default function QuickAddScreen() {
                   onChange={onChange}
                   onAddPress={() => setShowCategoryModal(true)}
                   onEditPress={setEditingCategory}
+                  limit={8}
+                  usage={categoryUsage}
                   onSubscriptionPress={() => {
                     // "Abonelikler" kategorisi → Quick Add'i kapat, subscription-edit'i aç.
                     router.switchTo('/subscription-edit');

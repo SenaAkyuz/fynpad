@@ -1,3 +1,4 @@
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -31,6 +32,13 @@ export type CategoryPickerProps = {
    * hiçbir zaman kategori silmez. Varsayılan kategorilerde uzun basış bir şey yapmaz.
    */
   onEditPress?: (category: Category) => void;
+  /**
+   * Verilirse ızgara kısa başlar: en sık kullanılan kategoriler (usage'a göre) bu kadar hücrede,
+   * son hücre "Tümü". Tümü aynı yerde genişler; ayrı panel açılmaz. Seçili kategori hep görünür.
+   */
+  limit?: number;
+  /** Kategori kimliği → kullanım sayısı (sıralama için). */
+  usage?: Record<string, number>;
 };
 
 /**
@@ -46,12 +54,29 @@ export function CategoryPicker({
   onAddPress,
   onSubscriptionPress,
   onEditPress,
+  limit,
+  usage,
 }: CategoryPickerProps) {
   const { t } = useTranslation();
   const { colors, resolved } = useTheme();
   const dark = resolved === 'dark';
+  const [expanded, setExpanded] = useState(false);
 
-  const items = categories.filter((c) => c.kind === kind);
+  const all = useMemo(() => categories.filter((c) => c.kind === kind), [categories, kind]);
+  // Kısa görünüm: sık kullanılanlar önce (eşitlikte mevcut sıra), seçili olan dışarıda kalmaz.
+  const collapsible = limit != null && all.length + (onAddPress ? 1 : 0) > limit;
+  const items = useMemo(() => {
+    if (!collapsible || expanded) return all;
+    const ranked = all
+      .map((c, i) => ({ c, i, n: usage?.[c.id] ?? 0 }))
+      .sort((a, b) => b.n - a.n || a.i - b.i)
+      .map((x) => x.c);
+    const room = limit! - 1;
+    const top = ranked.slice(0, room);
+    const sel = all.find((c) => c.id === value);
+    if (sel && !top.includes(sel)) top[room - 1] = sel;
+    return top;
+  }, [all, collapsible, expanded, usage, limit, value]);
 
   return (
     <View style={styles.grid}>
@@ -112,8 +137,32 @@ export function CategoryPicker({
         );
       })}
 
-      {/* + yeni kategori (yalnızca ekleme akışı bağlıysa; ölü buton gösterilmez) */}
-      {onAddPress ? (
+      {/* Kısa görünümde son hücre: tüm kategorileri aynı yerde aç / geri topla. */}
+      {collapsible ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded }}
+          accessibilityLabel={expanded ? t('quickAdd.fewerCategories') : t('quickAdd.allCategories')}
+          style={({ pressed }) => [styles.cell, pressed && styles.pressed]}
+          onPress={() => setExpanded((v) => !v)}
+        >
+          <View style={[styles.tile, { backgroundColor: colors.surfaceContainer }]}>
+            <Icon
+              name={expanded ? 'chevron-up' : 'chevron-down'}
+              size={20}
+              color={colors.onSurfaceVariant}
+              strokeWidth={1.9}
+            />
+          </View>
+          <Text variant="labelSm" color="onSurfaceVariant" numberOfLines={1} style={styles.label}>
+            {expanded ? t('quickAdd.fewerCategories') : t('quickAdd.allCategories')}
+          </Text>
+        </Pressable>
+      ) : null}
+
+      {/* + yeni kategori (yalnızca ekleme akışı bağlıysa; ölü buton gösterilmez). Kısa görünümde
+          "Tümü" içinde açılır. */}
+      {onAddPress && (!collapsible || expanded) ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('quickAdd.addCategory')}

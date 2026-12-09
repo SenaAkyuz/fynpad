@@ -254,6 +254,8 @@
     "amountPlaceholder": "0,00",
     "category": "Kategori",
     "addCategory": "Yeni kategori",
+    "allCategories": "Tümü",
+    "fewerCategories": "Daha az",
     "date": "Tarih",
     "currency": "Para birimi",
     "note": "Not (opsiyonel)",

@@ -254,6 +254,8 @@
     "amountPlaceholder": "0.00",
     "category": "Category",
     "addCategory": "New category",
+    "allCategories": "All",
+    "fewerCategories": "Fewer",
     "date": "Date",
     "currency": "Currency",
     "note": "Note (optional)",
