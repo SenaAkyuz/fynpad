@@ -248,6 +248,28 @@ export async function contributeToGoal(input: {
   return rowToGoal(await getGoalRow(input.goalId));
 }
 
+/**
+ * Tarih aralığındaki (dahil) hedef katkıları, tüm hedefler. 'initial' kayıtları dahil değildir:
+ * bunlar 0018 öncesi mevcut bakiyenin tek seferlik aktarımıdır, o ayın birikimi değildir.
+ * 0018 yoksa boş liste.
+ */
+export async function listGoalContributionsBetween(
+  fromISO: string,
+  toISO: string
+): Promise<GoalContribution[]> {
+  const { data, error } = await supabase
+    .from('goal_contributions')
+    .select('*')
+    .gte('contributed_on', fromISO)
+    .lte('contributed_on', toISO)
+    .in('kind', ['manual', 'adjustment']);
+  if (error) {
+    if (isMissingTable(error)) return [];
+    throw error;
+  }
+  return (data as GoalContributionRow[]).map(rowToContribution);
+}
+
 /** Hedefin katkı geçmişi, yeniden eskiye. 0018 yoksa boş liste. */
 export async function listGoalContributions(goalId: string): Promise<GoalContribution[]> {
   const { data, error } = await supabase

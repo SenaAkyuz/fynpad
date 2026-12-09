@@ -1,6 +1,6 @@
 import {
   compareMonthlySavings,
-  computeMonthlyNetSavings,
+  computeMonthlyGoalContributions,
   computeMonthlySavingsRequired,
 } from '@/lib/analytics';
 import { categoryLabel } from '@/lib/categories';
@@ -27,6 +27,11 @@ const MS_DAY = 86_400_000;
 export type GoalInsightContext = {
   transactions: Transaction[];
   goals: Goal[];
+  /**
+   * Bu ayın gerçek hedef katkıları. undefined/null (yüklenmedi ya da hata) → aylık birikim
+   * kontrolü üretilmez; gelir−gider farkı birikim gibi gösterilmez.
+   */
+  goalContributions?: ReadonlyArray<{ goalId: string; amount: number; kind: string; contributedOn: string }> | null;
   profile?: Profile | null;
   locale: Locale;
   today: Date;
@@ -263,7 +268,8 @@ function ruleMonthlySavingsCheck(ctx: GoalInsightContext): Insight[] {
   const required = computeMonthlySavingsRequired(ctx.goals, ctx.today);
   if (!required.hasAnyDeadline) return [];
 
-  const actual = computeMonthlyNetSavings(ctx.transactions, ctx.today);
+  if (!ctx.goalContributions) return [];
+  const actual = computeMonthlyGoalContributions(ctx.goalContributions, ctx.goals, ctx.today);
   const comparisons = compareMonthlySavings(required, actual);
 
   return comparisons.map((c): Insight => {
@@ -280,6 +286,8 @@ function ruleMonthlySavingsCheck(ctx: GoalInsightContext): Insight[] {
         actual: formatCurrency(c.actual, c.currency, ctx.locale),
         required: formatCurrency(c.required, c.currency, ctx.locale),
         diff: Math.abs(c.percent - 100).toFixed(1),
+        missing: formatCurrency(Math.max(0, c.required - c.actual), c.currency, ctx.locale),
+        met: c.actual >= c.required ? 1 : 0,
       },
       actionLabelKey: 'insights.viewGoals',
       actionTarget: '/(tabs)/goals',

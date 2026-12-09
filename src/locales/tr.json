@@ -80,22 +80,21 @@
     "completedCount": "{{completed}} / {{total}} tamamlandı",
     "monthlySavings": {
       "label": "Aylık birikim hedefi",
-      "thisMonth": "Bu ay: {{actual}}",
+      "thisMonth": "Bu ay eklenen: {{actual}}",
       "status": {
-        "over": "Hedefi aştı",
-        "on-track": "Hedefte",
-        "behind": "Geride"
+        "met": "Karşılandı",
+        "missing": "{{amount}} eksik"
       }
     },
     "savingsInsights": {
       "title": "Birikim önerileri",
       "byDate": "{{date}} tarihine kadar",
-      "onTrack": "Yolunda",
-      "behind": "Geride",
+      "met": "Karşılandı",
+      "missing": "{{amount}} eksik",
       "required": "Gereken {{amount}}",
       "monthlyNeeded": "aylık gereken",
       "progressShort": "birikti",
-      "savedThisMonth": "Bu ay biriken"
+      "savedThisMonth": "Bu ay hedeflere eklenen"
     },
     "targetDateShort": "Son tarih",
     "empty": "Henüz hedefin yok",
@@ -572,9 +571,9 @@
       "desc": "{{deadline}} tarihine yetişmek için ayda {{amount}} biriktir"
     },
     "monthlySavingsCheck": {
-      "titlePositive": "Aylık birikim hedefin iyi gidiyor",
-      "titleNegative": "Aylık birikim hedefinin gerisindesin",
-      "desc": "Bu ay {{actual}} net birikim · Gereken {{required}} · %{{diff}} fark"
+      "titlePositive": "Bu ay hedeflere eklenen tutar yeterli",
+      "titleNegative": "Bu ay hedeflere eklenen tutar eksik",
+      "desc": "Bu ay hedeflere {{actual}} eklendi · Gereken {{required}}"
     },
     "viewGoals": "Hedefleri gör",
     "short": {

@@ -2,6 +2,7 @@ import {
   avgDailySpend,
   cashFlowSeries,
   compareMonthlySavings,
+  computeMonthlyGoalContributions,
   computeMonthlyNetSavings,
   computeMonthlySavingsRequired,
   topCategories,
@@ -311,6 +312,43 @@ describe('computeMonthlyNetSavings — yalnızca içinde bulunulan takvim ayı',
       today
     );
     expect(byCurrency.get('TRY')).toBe(4000);
+  });
+});
+
+describe('computeMonthlyGoalContributions — gerçek birikim gelir−gider değil, hedef katkısıdır', () => {
+  const today = new Date(2026, 6, 20);
+  const goals = [
+    { id: 'g1', currency: 'TRY' as const },
+    { id: 'g2', currency: 'EUR' as const },
+  ];
+  const c = (goalId: string, amount: number, contributedOn: string, kind = 'manual') => ({
+    goalId,
+    amount,
+    contributedOn,
+    kind,
+  });
+
+  it('yalnızca bu ayın katkılarını hedefin para birimine göre toplar; initial ve başka ay sayılmaz', () => {
+    const { byCurrency } = computeMonthlyGoalContributions(
+      [
+        c('g1', 1000, '2026-07-01'),
+        c('g1', 250.1, '2026-07-31', 'adjustment'),
+        c('g1', -200, '2026-07-15'), // çekilen tutar düşülür
+        c('g1', 5000, '2026-07-02', 'initial'), // eski bakiye aktarımı
+        c('g1', 9999, '2026-08-01'), // gelecek ay
+        c('g2', 300, '2026-06-30'), // geçen ay
+        c('silinmis', 700, '2026-07-10'), // hedef yok
+      ],
+      goals,
+      today
+    );
+    expect(byCurrency.get('TRY')).toBe(1050.1);
+    expect(byCurrency.has('EUR')).toBe(false);
+  });
+
+  it('katkı yoksa gelir olsa bile birikim sıfırdır', () => {
+    const { byCurrency } = computeMonthlyGoalContributions([], goals, today);
+    expect(byCurrency.size).toBe(0);
   });
 });
 

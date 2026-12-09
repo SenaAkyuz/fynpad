@@ -232,6 +232,32 @@ export function computeMonthlyNetSavings(
   return { byCurrency };
 }
 
+/**
+ * Bu ay hedeflere gerçekten eklenen tutar (katkı geçmişinden), hedefin para birimi başına.
+ * Gelir−gider farkı DEĞİLDİR. 'initial' (eski bakiye aktarımı) sayılmaz; çekilen tutarlar
+ * (negatif katkı) düşülür. Silinmiş/bilinmeyen hedefin katkısı yok sayılır. Kur dönüşümü yok.
+ */
+export function computeMonthlyGoalContributions(
+  contributions: ReadonlyArray<{ goalId: string; amount: number; kind: string; contributedOn: string }>,
+  goals: ReadonlyArray<Pick<Goal, 'id' | 'currency'>>,
+  today: Date = new Date()
+): MonthlyNetSavings {
+  const startOfMonthISO = toISODate(new Date(today.getFullYear(), today.getMonth(), 1));
+  const endOfMonthISO = toISODate(new Date(today.getFullYear(), today.getMonth() + 1, 0));
+  const currencyOf = new Map(goals.map((g) => [g.id, g.currency] as const));
+  const byCurrency = new Map<Currency, number>();
+  for (const c of contributions) {
+    if (c.kind === 'initial') continue;
+    if (c.contributedOn < startOfMonthISO || c.contributedOn > endOfMonthISO) continue;
+    const currency = currencyOf.get(c.goalId);
+    if (!currency) continue;
+    // Kuruş hassasiyetinde topla (kayan nokta birikimi olmasın).
+    const cents = Math.round((byCurrency.get(currency) ?? 0) * 100) + Math.round(c.amount * 100);
+    byCurrency.set(currency, cents / 100);
+  }
+  return { byCurrency };
+}
+
 /** Gereken vs gerçek karşılaştırma (UI/insight için), yalnızca gereken birikimi olan para birimleri. */
 export type MonthlySavingsComparison = {
   currency: Currency;

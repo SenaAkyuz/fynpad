@@ -80,22 +80,21 @@
     "completedCount": "{{completed}} / {{total}} completed",
     "monthlySavings": {
       "label": "Monthly savings goal",
-      "thisMonth": "This month: {{actual}}",
+      "thisMonth": "Added this month: {{actual}}",
       "status": {
-        "over": "Exceeded",
-        "on-track": "On track",
-        "behind": "Behind"
+        "met": "Covered",
+        "missing": "{{amount}} short"
       }
     },
     "savingsInsights": {
       "title": "Savings insights",
       "byDate": "By {{date}}",
-      "onTrack": "On track",
-      "behind": "Behind",
+      "met": "Covered",
+      "missing": "{{amount}} short",
       "required": "{{amount}} needed",
       "monthlyNeeded": "needed monthly",
       "progressShort": "saved",
-      "savedThisMonth": "Saved this month"
+      "savedThisMonth": "Added to goals this month"
     },
     "targetDateShort": "Target date",
     "empty": "No goals yet",
@@ -572,9 +571,9 @@
       "desc": "Save {{amount}} per month to reach it by {{deadline}}"
     },
     "monthlySavingsCheck": {
-      "titlePositive": "Your monthly savings goal is on track",
-      "titleNegative": "You're behind your monthly savings goal",
-      "desc": "This month {{actual}} net savings · Required {{required}} · {{diff}}% off"
+      "titlePositive": "This month's goal contributions cover the need",
+      "titleNegative": "This month's goal contributions fall short",
+      "desc": "{{actual}} added to goals this month · {{required}} needed"
     },
     "viewGoals": "View goals",
     "short": {

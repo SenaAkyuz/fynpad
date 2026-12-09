@@ -5,11 +5,10 @@ import { formatPercent } from '@/components/goals/GoalCard';
 import { AmountText } from '@/components/ui/AmountText';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
-import { useGoals } from '@/hooks/useGoals';
-import { useTransactions } from '@/hooks/useTransactions';
+import { useGoals, useMonthGoalContributions } from '@/hooks/useGoals';
 import {
   compareMonthlySavings,
-  computeMonthlyNetSavings,
+  computeMonthlyGoalContributions,
   computeMonthlySavingsRequired,
   type MonthlySavingsComparison,
 } from '@/lib/analytics';
@@ -35,13 +34,20 @@ export type MonthlySavingsGoalCardProps = {
  * Aylık birikim karşılaştırmaları (para birimi başına). Son tarihli hedef yoksa boş dizi.
  * Hero, karonun görünüp görünmeyeceğine bununla karar verir.
  */
-export function useMonthlySavingsComparisons(): MonthlySavingsComparison[] {
+export type MonthlySavingsRow = MonthlySavingsComparison & {
+  /** false → bu ayın katkıları henüz yüklenmedi/alınamadı; durum ve "eklenen" tutar gösterilmez. */
+  known: boolean;
+};
+
+export function useMonthlySavingsComparisons(): MonthlySavingsRow[] {
   const { data: goals = [] } = useGoals();
-  const { data: transactions = [] } = useTransactions();
+  const { data: contributions } = useMonthGoalContributions();
   const required = computeMonthlySavingsRequired(goals);
   if (!required.hasAnyDeadline) return [];
-  const actual = computeMonthlyNetSavings(transactions);
-  return compareMonthlySavings(required, actual);
+  // Gerçek birikim = bu ay hedeflere eklenen tutar (gelir−gider farkı değil).
+  const known = !!contributions;
+  const actual = computeMonthlyGoalContributions(contributions ?? [], goals);
+  return compareMonthlySavings(required, actual).map((c) => ({ ...c, known }));
 }
 
 /**
@@ -61,8 +67,16 @@ export function MonthlySavingsGoalCard({ embedded = false, variant = 'card' }: M
   // Hero zemin her iki temada koyu → maketteki mürekkep üstü gelir/gider tonları (#5BD68B / #FF8A7E).
   const statusColor = (status: MonthlySavingsComparison['status']) =>
     status === 'behind' ? ON_INK_EXPENSE : ON_INK_INCOME;
+  // Somut durum: karşılandıysa "Karşılandı", değilse eksik tutar ("₺8.000 eksik").
+  const statusText = (c: MonthlySavingsRow) =>
+    c.actual >= c.required
+      ? t('goals.monthlySavings.status.met')
+      : t('goals.monthlySavings.status.missing', {
+          amount: formatCurrency(c.required - c.actual, c.currency, locale),
+        });
 
-  const statusPill = (c: MonthlySavingsComparison, showPercent: boolean, compact = false) => {
+  const statusPill = (c: MonthlySavingsRow, showPercent: boolean, compact = false) => {
+    if (!c.known) return null;
     const color = statusColor(c.status);
     return (
       <View style={[styles.pill, compact && styles.pillCompact, { backgroundColor: `${color}24` }]}>
@@ -77,7 +91,7 @@ export function MonthlySavingsGoalCard({ embedded = false, variant = 'card' }: M
           style={[styles.pillText, compact && styles.pillTextCompact, { color }]}
           numberOfLines={1}
         >
-          {showPercent ? formatPercent(c.percent, locale) : t(`goals.monthlySavings.status.${c.status}`)}
+          {showPercent ? formatPercent(c.percent, locale) : statusText(c)}
         </Text>
       </View>
     );
@@ -92,10 +106,10 @@ export function MonthlySavingsGoalCard({ embedded = false, variant = 'card' }: M
   if (variant === 'tile') {
     // Hero istatistik karosu: etiket + para birimi başına gereken aylık tutar. Durum yalnızca
     // geride kalınca kısa kırmızı kelimeyle yazılır (rozet, ikon ve yüzde yok).
-    const behindWord = (c: MonthlySavingsComparison) =>
-      c.status === 'behind' ? (
+    const behindWord = (c: MonthlySavingsRow) =>
+      c.known && c.status === 'behind' ? (
         <Text style={[styles.statusWord, { color: ON_INK_EXPENSE }]} numberOfLines={1}>
-          {t('goals.monthlySavings.status.behind')}
+          {statusText(c)}
         </Text>
       ) : null;
     return (
@@ -157,11 +171,13 @@ export function MonthlySavingsGoalCard({ embedded = false, variant = 'card' }: M
                 color={colors.onHero}
                 dimColor={colors.onHeroVariant}
               />
-              <Text variant="labelSm" style={{ color: colors.onHeroVariant }}>
-                {t('goals.monthlySavings.thisMonth', {
-                  actual: formatCurrency(c.actual, c.currency, locale),
-                })}
-              </Text>
+              {c.known ? (
+                <Text variant="labelSm" style={{ color: colors.onHeroVariant }}>
+                  {t('goals.monthlySavings.thisMonth', {
+                    actual: formatCurrency(c.actual, c.currency, locale),
+                  })}
+                </Text>
+              ) : null}
             </View>
             {statusPill(c, true)}
           </View>

@@ -2,7 +2,14 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Crypto from 'expo-crypto';
 
 import { ownedById, useOwnedMutation } from '@/hooks/useOwnedMutation';
-import { createGoal, listGoalContributions, listGoals, type GoalPatch } from '@/lib/goals';
+import { toISODate } from '@/lib/format';
+import {
+  createGoal,
+  listGoalContributions,
+  listGoalContributionsBetween,
+  listGoals,
+  type GoalPatch,
+} from '@/lib/goals';
 import {
   addToGoalOwned,
   createGoalOwned,
@@ -38,6 +45,23 @@ export function useGoalContributions(goalId: string | undefined) {
     queryKey: [...goalContributionsKey, userId, goalId],
     queryFn: () => listGoalContributions(goalId!),
     enabled: !!userId && !!goalId,
+  });
+}
+
+/**
+ * İçinde bulunulan takvim ayındaki gerçek hedef katkıları (tüm hedefler). Aylık birikim
+ * karşılaştırması gelir−gider farkını değil bunu kullanır. Anahtar goalContributionsKey önekli →
+ * katkı ekleme/çıkarma sonrası invalidation bunu da yeniler.
+ */
+export function useMonthGoalContributions() {
+  const userId = useAuthStore((s) => s.user?.id);
+  const now = new Date();
+  const from = toISODate(new Date(now.getFullYear(), now.getMonth(), 1));
+  const to = toISODate(new Date(now.getFullYear(), now.getMonth() + 1, 0));
+  return useQuery({
+    queryKey: [...goalContributionsKey, userId, 'month', from],
+    queryFn: () => listGoalContributionsBetween(from, to),
+    enabled: !!userId,
   });
 }
 

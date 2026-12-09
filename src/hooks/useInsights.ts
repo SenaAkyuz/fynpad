@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { useMainCurrency } from '@/hooks/useMainCurrency';
 import { useBudgets } from '@/hooks/useBudgets';
 import { useCategories } from '@/hooks/useCategories';
-import { useGoals } from '@/hooks/useGoals';
+import { useGoals, useMonthGoalContributions } from '@/hooks/useGoals';
 import { useProfile } from '@/hooks/useProfile';
 import { useSubscriptions } from '@/hooks/useSubscriptions';
 import { useTransactions } from '@/hooks/useTransactions';
@@ -70,10 +70,20 @@ export function useGoalInsights(): { insights: Insight[]; isLoading: boolean } {
   const { data: transactions = [], isLoading: lt } = useTransactions();
   const { data: goals = [], isLoading: lg } = useGoals();
   const { data: profile, isLoading: lp } = useProfile();
+  // Hata/yükleme → null: aylık birikim satırı hiç çıkmaz (yanlış rakam yerine boşluk).
+  const { data: contributions } = useMonthGoalContributions();
 
   const insights = useMemo(
-    () => generateGoalInsights({ transactions, goals, profile, locale, today: new Date() }),
-    [transactions, goals, profile, locale]
+    () =>
+      generateGoalInsights({
+        transactions,
+        goals,
+        profile,
+        locale,
+        today: new Date(),
+        goalContributions: contributions ?? null,
+      }),
+    [transactions, goals, profile, locale, contributions]
   );
 
   return { insights, isLoading: lt || lg || lp };

@@ -81,10 +81,11 @@ function useRowModel(insight: Insight, locale: Locale): RowModel {
         sub: t('goals.savingsInsights.required', { amount: dp.required, defaultValue: 'Gereken {{amount}}' }),
         figure: String(dp.actual ?? ''),
         figureTint: behind ? 'warning' : 'default',
-        caption: behind
-          ? t('goals.savingsInsights.behind', { defaultValue: 'Geride' })
-          : t('goals.savingsInsights.onTrack', { defaultValue: 'Yolunda' }),
-        captionTint: behind ? 'warning' : 'positive',
+        // Somut durum: karşılandıysa "Karşılandı", değilse eksik tutar.
+        caption: Number(dp.met) === 1
+          ? t('goals.savingsInsights.met')
+          : t('goals.savingsInsights.missing', { amount: dp.missing }),
+        captionTint: behind ? 'warning' : Number(dp.met) === 1 ? 'positive' : 'default',
       };
     }
     default:
