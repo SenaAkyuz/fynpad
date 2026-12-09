@@ -279,7 +279,8 @@ function SubscriptionEditForm({
         ? 'subscriptions.form.convertTitle'
         : 'subscriptions.addSubscription';
 
-  // Üstteki canlı özet kartı: "Premium, aylık ₺229,99".
+  // Üstteki canlı özet kartı: "Premium, aylık ₺229,99". Yalnız alanlarda olmayan bir şey
+  // gösterdiğinde (servis adı girilince) görünür; tutar 0 iken ücret alanını tekrar etmez.
   const serviceName = watch('serviceName');
   const planName = watch('planName');
   const iconKey = watch('iconKey');
@@ -288,10 +289,11 @@ function SubscriptionEditForm({
   const freqLabel = t(frequency === 'yearly' ? 'subscriptions.form.freqYearly' : 'subscriptions.form.freqMonthly');
   const summary = [
     planName?.trim() || null,
-    `${freqLabel.toLocaleLowerCase(intlLocale(locale))} ${formatCurrency(amount || 0, currency, locale)}`,
+    amount > 0 ? `${freqLabel.toLocaleLowerCase(intlLocale(locale))} ${formatCurrency(amount, currency, locale)}` : null,
   ]
     .filter(Boolean)
     .join(', ');
+  const showSummary = !!serviceName?.trim() || mode === 'convert';
   const saveHint = !serviceName?.trim()
     ? t('common.saveHint.name')
     : !(amount > 0)
@@ -323,28 +325,32 @@ function SubscriptionEditForm({
       }
     >
       {/* Canlı özet */}
-      <View style={[styles.summary, { backgroundColor: colors.background }]}>
-        <ServiceIcon iconKey={iconKey} size={56} surface="white" />
-        <View style={styles.summaryTexts}>
-          {/* Ad boşken yer tutucu burada tekrarlanmaz (aynı metin hemen alttaki alanda). */}
-          {serviceName.trim() ? (
-            <Text variant="bodyLg" numberOfLines={1} style={styles.semibold}>
-              {serviceName.trim()}
-            </Text>
+      {showSummary ? (
+        <View style={[styles.summary, { backgroundColor: colors.background }]}>
+          <ServiceIcon iconKey={iconKey} size={56} surface="white" />
+          <View style={styles.summaryTexts}>
+            {/* Ad boşken yer tutucu burada tekrarlanmaz (aynı metin hemen alttaki alanda). */}
+            {serviceName?.trim() ? (
+              <Text variant="bodyLg" numberOfLines={1} style={styles.semibold}>
+                {serviceName.trim()}
+              </Text>
+            ) : null}
+            {summary ? (
+              <Text variant="labelMd" color="onSurfaceVariant" numberOfLines={1} style={styles.regular}>
+                {summary}
+              </Text>
+            ) : null}
+          </View>
+          {/* Çevirme modu: alanların tekrarlayan kayıttan dolduğu bilgisi (i) içinde. */}
+          {mode === 'convert' ? (
+            <InfoButton
+              title={t('subscriptions.form.convertHintTitle')}
+              body={t('subscriptions.form.convertHint')}
+              size={16}
+            />
           ) : null}
-          <Text variant="labelMd" color="onSurfaceVariant" numberOfLines={1} style={styles.regular}>
-            {summary}
-          </Text>
         </View>
-        {/* Çevirme modu: alanların tekrarlayan kayıttan dolduğu bilgisi (i) içinde. */}
-        {mode === 'convert' ? (
-          <InfoButton
-            title={t('subscriptions.form.convertHintTitle')}
-            body={t('subscriptions.form.convertHint')}
-            size={16}
-          />
-        ) : null}
-      </View>
+      ) : null}
 
       {/* Servis adı */}
       <Controller
