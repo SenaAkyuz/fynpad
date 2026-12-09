@@ -16,7 +16,10 @@ export type HeroScreenProps = {
   children: ReactNode;
   /** Kaydırmanın dışında, sabit duran katman (ör. AdBanner). */
   overlay?: ReactNode;
-  /** Sayfa sonu boşluğu (tab bar + reklam için). Varsayılan: max(190, inset+170). */
+  /**
+   * Sayfa sonu boşluğu. Sekme ekranları `useTabAdBand().contentPaddingBottom` verir (menü +
+   * ölçülen reklam bandı). Varsayılan: max(190, inset+170).
+   */
   bottomPadding?: number;
   gap?: number;
   refreshControl?: ReactElement<RefreshControlProps>;

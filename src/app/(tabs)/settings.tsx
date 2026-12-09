@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
 
-import { AdBannerDock } from '@/components/ads/AdBanner';
+import { useTabAdBand } from '@/components/ads/AdBanner';
 import { ManageGrid, type ManageItem } from '@/components/settings/ManageGrid';
 import { PreferencePicker, type PreferenceOption } from '@/components/settings/PreferencePicker';
 import { SettingsHero, type HeroStatusTile } from '@/components/settings/SettingsHero';
@@ -47,6 +47,7 @@ export default function SettingsScreen() {
   const { mode, setMode, resolved } = useTheme();
   const router = useRouter();
   const premium = useIsPremium();
+  const ad = useTabAdBand();
   const dark = resolved === 'dark';
 
   const locale = useAppStore((s) => s.locale);
@@ -273,10 +274,11 @@ export default function SettingsScreen() {
           tiles={heroTiles}
         />
       }
+      bottomPadding={ad.contentPaddingBottom}
       overlay={
         <>
-          {/* Banner: tab bar'ın üstünde sabit (scroll dışında). */}
-          <AdBannerDock />
+          {/* Reklam bandı: alt menünün üstünde sabit (scroll dışında). */}
+          {ad.band}
           <PreferencePicker
             visible={picker === 'language'}
             title={t('settings.language')}

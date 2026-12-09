@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AdBanner } from '@/components/ads/AdBanner';
+import { useTabAdBand } from '@/components/ads/AdBanner';
 import { CategoryBreakdown } from '@/components/dashboard/CategoryBreakdown';
 import { DashboardHeader } from '@/components/dashboard/DashboardHeader';
 import { HeroCurrencyPills } from '@/components/dashboard/HeroCurrencyPills';
@@ -39,6 +39,7 @@ export default function DashboardScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const ad = useTabAdBand();
   const { colors } = useTheme();
   const locale = useAppStore((s) => s.locale);
   const filter = usePeriodStore((s) => s.filter);
@@ -108,7 +109,7 @@ export default function DashboardScreen() {
 
       <ScrollView
         style={styles.flex}
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: Math.max(190, insets.bottom + 170) }]}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: ad.contentPaddingBottom }]}
         showsVerticalScrollIndicator={false}
       >
         {/* HERO — koyu, durum çubuğunun altına uzanır. */}
@@ -246,10 +247,8 @@ export default function DashboardScreen() {
         style={[styles.statusStrip, { height: insets.top, backgroundColor: colors.hero }]}
       />
 
-      {/* Banner: tab bar'ın üstünde sabit (scroll dışında). */}
-      <View style={[styles.adBanner, { bottom: insets.bottom + 80 }]} pointerEvents="box-none">
-        <AdBanner />
-      </View>
+      {/* Reklam bandı: alt menünün üstünde sabit (scroll dışında). */}
+      {ad.band}
     </View>
   );
 }
@@ -355,12 +354,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingTop: 22,
     gap: 26,
-  },
-  adBanner: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    alignItems: 'center',
   },
   loading: {
     paddingVertical: spacing.stackLg,

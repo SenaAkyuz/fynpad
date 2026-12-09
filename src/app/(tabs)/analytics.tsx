@@ -2,9 +2,8 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AdBanner } from '@/components/ads/AdBanner';
+import { useTabAdBand } from '@/components/ads/AdBanner';
 import { AvgDailySpendCard } from '@/components/analytics/AvgDailySpendCard';
 import { BudgetList } from '@/components/analytics/BudgetList';
 import { CashFlowChart } from '@/components/analytics/CashFlowChart';
@@ -56,7 +55,7 @@ import { useRouter } from '@/lib/navigation';
 export default function AnalyticsScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const insets = useSafeAreaInsets();
+  const ad = useTabAdBand();
   const { colors } = useTheme();
   const reduceMotion = useReducedMotion();
   const locale = useAppStore((s) => s.locale);
@@ -260,12 +259,11 @@ export default function AnalyticsScreen() {
   return (
     <HeroScreen
       hero={hero}
+      bottomPadding={ad.contentPaddingBottom}
       overlay={
         <>
-          {/* Banner: tab bar'ın üstünde sabit (scroll dışında). */}
-          <View style={[styles.adBanner, { bottom: insets.bottom + 80 }]} pointerEvents="box-none">
-            <AdBanner />
-          </View>
+          {/* Reklam bandı: alt menünün üstünde sabit (scroll dışında). */}
+          {ad.band}
           {period.pickerModal}
         </>
       }
@@ -424,12 +422,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
-  },
-  adBanner: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    alignItems: 'center',
   },
   notes: {
     gap: spacing.sm,

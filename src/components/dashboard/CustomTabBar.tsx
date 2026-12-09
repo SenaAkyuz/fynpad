@@ -31,6 +31,15 @@ const GAP = 6;
 const PAD = 6;
 const slotX = (i: number) => PAD + i * (SLOT + GAP);
 
+/**
+ * Alt menünün ekranın altından kapladığı toplam yükseklik (hap + alt boşluk + güvenli alan).
+ * Hapın yüksekliği sabit (slot + iki pad; metin yok) olduğundan ölçmeye gerek yok; reklam bandı
+ * ve sekme ekranlarının alt boşluğu bunu kullanır (bkz. components/ads/AdBanner → useTabAdBand).
+ */
+export function tabBarHeight(bottomInset: number): number {
+  return bottomInset + spacing.md + SLOT + PAD * 2;
+}
+
 const SPRING = { damping: 20, stiffness: 240, mass: 0.8 };
 
 export function CustomTabBar({ state, navigation }: BottomTabBarProps) {

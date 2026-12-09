@@ -1,5 +1,5 @@
 
-import { AdBannerDock } from '@/components/ads/AdBanner';
+import { useTabAdBand } from '@/components/ads/AdBanner';
 import { GoalList } from '@/components/goals/GoalList';
 import { GoalsHero } from '@/components/goals/GoalsHero';
 import { SavingsInsightsSection } from '@/components/goals/SavingsInsightsSection';
@@ -15,6 +15,7 @@ import { useRouter } from '@/lib/navigation';
  */
 export default function GoalsScreen() {
   const router = useRouter();
+  const ad = useTabAdBand();
 
   const openCreate = () => router.push('/goal-edit');
   const openEdit = (goal: Goal) => router.push(`/goal-edit?id=${goal.id}`);
@@ -22,8 +23,9 @@ export default function GoalsScreen() {
   return (
     <HeroScreen
       hero={<GoalsHero onAdd={openCreate} />}
-      // Banner: tab bar'ın üstünde sabit (scroll dışında).
-      overlay={<AdBannerDock />}
+      bottomPadding={ad.contentPaddingBottom}
+      // Reklam bandı: alt menünün üstünde sabit (scroll dışında).
+      overlay={ad.band}
     >
       <GoalList onItemPress={openEdit} onAddPress={openCreate} />
       <SavingsInsightsSection />
