@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { SETTINGS_GLYPH_SIZE, useSettingsIconStyle } from '@/components/settings/SettingsSection';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
@@ -20,16 +21,18 @@ export type SettingsRowProps = {
   showChevron?: boolean;
   /** Sağ slot override (örn. özel rozet). value/chevron yerine geçer. */
   right?: ReactNode;
-  /** Tehlike rengi (Sign Out gibi). */
+  /** Tehlike rengi (Hesabı sil gibi). */
   danger?: boolean;
   disabled?: boolean;
+  /** İşlem sürüyor (ör. çıkış yapılıyor): ekran okuyucuya bildirilir, satır basılamaz. */
+  busy?: boolean;
   /** İkon karosunun tonu. Maket tek renkli: her satır nötr karo; danger satırı açık kırmızı karo. */
   tone?: ToneName;
 };
 
 /**
- * Tıklanır ayarlar satırı (maket): sol 36pt nötr ikon karosu + label, sağ değer/chevron veya özel slot.
- * Toggle satırları için SettingsToggle kullanılır.
+ * Tıklanır ayarlar satırı: solda ikon (bölüme göre 36pt nötr karo ya da karosuz ikincil mürekkep
+ * glif) + label, sağda değer/chevron veya özel slot. Toggle satırları için SettingsToggle kullanılır.
  */
 export function SettingsRow({
   icon,
@@ -41,33 +44,52 @@ export function SettingsRow({
   right,
   danger = false,
   disabled = false,
+  busy = false,
   tone,
 }: SettingsRowProps) {
   const { colors } = useTheme();
+  const iconStyle = useSettingsIconStyle();
   const tileTone: ToneName = tone ?? 'neutral';
   const labelColor = danger ? 'tertiary' : 'onSurface';
+  const inactive = disabled || busy;
+
+  const renderIcon = () => {
+    if (!icon) return null;
+    if (iconStyle === 'glyph') {
+      return (
+        <View style={styles.glyph}>
+          <Icon
+            name={icon}
+            size={20}
+            color={danger ? colors.tertiary : colors.onSurfaceVariant}
+            strokeWidth={1.9}
+          />
+        </View>
+      );
+    }
+    return danger ? (
+      <View style={[styles.tile, { backgroundColor: colors.tertiaryContainer }]}>
+        <Icon name={icon} size={17} color={colors.tertiary} strokeWidth={1.9} />
+      </View>
+    ) : (
+      <CategoryIcon icon={icon} tone={tileTone} size={36} shape="square" style={styles.tileRadius} />
+    );
+  };
 
   return (
     <Pressable
-      accessibilityRole="button"
-      disabled={disabled || !onPress}
+      accessibilityRole={onPress ? 'button' : 'text'}
+      accessibilityState={onPress ? { disabled: inactive, busy } : undefined}
+      disabled={inactive || !onPress}
       onPress={onPress}
       style={({ pressed }) => [
         styles.row,
         pressed && onPress ? { backgroundColor: colors.surfaceContainer } : null,
-        disabled && styles.disabled,
+        inactive && styles.disabled,
       ]}
     >
       <View style={styles.left}>
-        {icon ? (
-          danger ? (
-            <View style={[styles.tile, { backgroundColor: colors.tertiaryContainer }]}>
-              <Icon name={icon} size={17} color={colors.tertiary} strokeWidth={1.9} />
-            </View>
-          ) : (
-            <CategoryIcon icon={icon} tone={tileTone} size={36} shape="square" style={styles.tileRadius} />
-          )
-        ) : null}
+        {renderIcon()}
         <View style={styles.labelColumn}>
           <Text
             variant="bodyMd"
@@ -121,6 +143,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   tileRadius: { borderRadius: 10 },
+  glyph: {
+    width: SETTINGS_GLYPH_SIZE,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   disabled: {
     opacity: 0.5,
   },

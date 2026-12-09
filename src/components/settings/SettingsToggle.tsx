@@ -1,11 +1,13 @@
 import { StyleSheet, View } from 'react-native';
 
+import { SETTINGS_GLYPH_SIZE, useSettingsIconStyle } from '@/components/settings/SettingsSection';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
-import type { IconName } from '@/components/ui/Icon';
+import { Icon, type IconName } from '@/components/ui/Icon';
 import { Switch } from '@/components/ui/Switch';
 import { Text } from '@/components/ui/Text';
 import type { ToneName } from '@/theme/tones';
 import { spacing } from '@/theme/tokens';
+import { useTheme } from '@/theme/useTheme';
 
 export type SettingsToggleProps = {
   icon?: IconName;
@@ -20,9 +22,9 @@ export type SettingsToggleProps = {
 };
 
 /**
- * Toggle ayar satırı (maket): sol 36pt nötr ikon karosu + label (+ hint), sağ 50×30 anahtar.
- * Açık: mürekkep ray + lime top; kapalı: açık gri ray + beyaz top. Pasif satır soluklaştırılmaz
- * (maket): neden pasif olduğunu hint söyler. SettingsRow ile aynı ölçüler.
+ * Toggle ayar satırı: solda ikon (bölüme göre 36pt nötr karo ya da karosuz ikincil mürekkep glif)
+ * + label (+ hint), sağda 50×30 anahtar. Açık: mürekkep ray + lime top; kapalı: açık gri ray +
+ * beyaz top. Pasif satır soluklaştırılmaz: neden pasif olduğunu hint söyler. SettingsRow ile aynı ölçüler.
  */
 export function SettingsToggle({
   icon,
@@ -33,10 +35,20 @@ export function SettingsToggle({
   hint,
   tone = 'neutral',
 }: SettingsToggleProps) {
+  const { colors } = useTheme();
+  const iconStyle = useSettingsIconStyle();
   return (
     <View style={styles.row}>
       <View style={styles.left}>
-        {icon ? <CategoryIcon icon={icon} tone={tone} size={36} shape="square" style={styles.tile} /> : null}
+        {icon ? (
+          iconStyle === 'glyph' ? (
+            <View style={styles.glyph}>
+              <Icon name={icon} size={20} color={colors.onSurfaceVariant} strokeWidth={1.9} />
+            </View>
+          ) : (
+            <CategoryIcon icon={icon} tone={tone} size={36} shape="square" style={styles.tile} />
+          )
+        ) : null}
         <View style={styles.texts}>
           <Text variant="bodyMd" numberOfLines={1} style={styles.label}>
             {label}
@@ -71,6 +83,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   tile: { borderRadius: 10 },
+  glyph: { width: SETTINGS_GLYPH_SIZE, alignItems: 'center', justifyContent: 'center' },
   texts: {
     flex: 1,
     gap: 2,

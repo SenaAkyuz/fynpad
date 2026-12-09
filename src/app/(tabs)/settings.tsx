@@ -1,21 +1,17 @@
 import Constants from 'expo-constants';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Platform } from 'react-native';
 
 import { useTabAdBand } from '@/components/ads/AdBanner';
-import { ManageGrid, type ManageItem } from '@/components/settings/ManageGrid';
 import { PreferencePicker, type PreferenceOption } from '@/components/settings/PreferencePicker';
-import { SettingsHero, type HeroStatusTile } from '@/components/settings/SettingsHero';
+import { SettingsHero } from '@/components/settings/SettingsHero';
 import { SettingsRow } from '@/components/settings/SettingsRow';
 import { SettingsSection } from '@/components/settings/SettingsSection';
 import { SettingsToggle } from '@/components/settings/SettingsToggle';
 import { useSecuritySettings } from '@/components/settings/useSecuritySettings';
 import { HeroScreen } from '@/components/ui/HeroScreen';
-import { Icon } from '@/components/ui/Icon';
-import { SectionTitle } from '@/components/ui/ListGroup';
 import { SyncStatusIndicator } from '@/components/ui/SyncStatusIndicator';
-import { Text } from '@/components/ui/Text';
 import { useAccounts } from '@/hooks/useAccounts';
 import { useCategories } from '@/hooks/useCategories';
 import { usePasswordStatus } from '@/hooks/useAuthCapabilities';
@@ -26,8 +22,6 @@ import { getConsentReady, showAdPrivacyOptions } from '@/lib/adsConsent';
 import { signOut } from '@/lib/auth';
 import { useAppStore, type Locale, type ThemeMode } from '@/stores/useAppStore';
 import { useAuthStore } from '@/stores/useAuthStore';
-import { getTone } from '@/theme/tones';
-import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { isSubscription, type Currency } from '@/types';
 import { CurrencyPicker } from '@/components/forms/CurrencyPicker';
@@ -38,17 +32,16 @@ import { useRouter } from '@/lib/navigation';
 type PickerKind = 'language' | 'currency' | 'theme' | null;
 
 /**
- * Ayarlar ekranı (ana sayfa dili): koyu hero = profil + 2×2 hızlı durum karosu (para birimi,
- * tema, dil, kilit); kâğıt sayfa = "Yönet" ızgarası, Güvenlik (bu telefondaki uygulama kilidi),
- * Hesap (giriş şifresi), Tercihler, Hakkında, çıkış ve tehlikeli alan. Veri katmanı değişmez.
+ * Ayarlar ekranı: mürekkep hero = soldan hizalı başlık, kompakt profil satırı ve tek marka bloğu
+ * Premium satırı; kâğıt sayfa = gruplu listeler (Tercihler, Finans, Veri, Güvenlik, Hakkında),
+ * en sonda çıkış ve hesabı silme. Veri katmanı ve tüm eylemler değişmez.
  */
 export default function SettingsScreen() {
   const { t } = useTranslation();
-  const { mode, setMode, resolved } = useTheme();
+  const { mode, setMode } = useTheme();
   const router = useRouter();
   const premium = useIsPremium();
   const ad = useTabAdBand();
-  const dark = resolved === 'dark';
 
   const locale = useAppStore((s) => s.locale);
   const setLocale = useAppStore((s) => s.setLocale);
@@ -58,7 +51,7 @@ export default function SettingsScreen() {
   const authEmail = useAuthStore((s) => s.user?.email ?? '');
 
   const { data: profile } = useProfile();
-  const { data: categories = [] } = useCategories();
+  const { data: categories } = useCategories();
   const { data: accounts } = useAccounts();
   const { data: subscriptions } = useSubscriptions();
   const { data: recurringRules } = useRecurringRules();
@@ -83,6 +76,13 @@ export default function SettingsScreen() {
   const themeLabel = mode === 'dark' ? t('settings.themeDark') : t('settings.themeLight');
   const statusOn = t('settings.statusOn', { defaultValue: 'Aktif' });
   const statusOff = t('settings.statusOff', { defaultValue: 'Kapalı' });
+
+  // Sayılar yalnızca veri zaten önbellekteyse gösterilir (yüklenirken boş kalır).
+  const count = (n: number | undefined) => (n === undefined ? undefined : String(n));
+  const accountsCount = count(accounts?.filter((a) => !a.archivedAt).length);
+  const subscriptionsCount = count(subscriptions?.length);
+  const recurringCount = count(recurringRules?.filter((r) => !isSubscription(r)).length);
+  const categoriesCount = count(categories?.length);
 
   // Diller kendi adlarıyla gösterilir: yanlış dili seçen kullanıcı da kendi dilini tanır.
   const languageOptions: PreferenceOption<Locale>[] = [
@@ -153,111 +153,6 @@ export default function SettingsScreen() {
     ]);
   };
 
-  const heroTiles: HeroStatusTile[] = [
-    {
-      key: 'currency',
-      icon: 'dollar-sign',
-      label: t('settings.currencyShort', { defaultValue: 'Para birimi' }),
-      value: currency,
-      onPress: () => setPicker('currency'),
-    },
-    {
-      key: 'theme',
-      icon: mode === 'dark' ? 'moon' : 'sun',
-      label: t('settings.theme'),
-      value: themeLabel,
-      onPress: () => setPicker('theme'),
-    },
-    {
-      key: 'language',
-      icon: 'globe',
-      label: t('settings.language'),
-      value: languageLabel,
-      onPress: () => setPicker('language'),
-    },
-    {
-      key: 'reminders',
-      icon: 'bell',
-      label: t('reminders.title'),
-      value: remindersOn ? statusOn : statusOff,
-      active: remindersOn,
-      onPress: () => router.push('/reminders'),
-    },
-  ];
-
-  const manageItems: ManageItem[] = [
-    {
-      key: 'accounts',
-      icon: 'wallet',
-      label: t('accounts.title'),
-      value: accounts
-        ? t('accounts.count', {
-            count: accounts.filter((a) => !a.archivedAt).length,
-          })
-        : undefined,
-      onPress: () => router.push('/accounts'),
-    },
-    {
-      key: 'planning',
-      icon: 'calendar',
-      label: t('settings.planning'),
-      onPress: () => router.push('/planning'),
-    },
-    {
-      key: 'debts',
-      icon: 'users',
-      label: t('debts.title'),
-      onPress: () => router.push('/debts'),
-    },
-    {
-      key: 'categories',
-      icon: 'tag',
-      label: t('settings.categories'),
-      value: t('settings.categoriesCount', { count: categories.length, defaultValue: '{{count}} kategori' }),
-      onPress: () => router.push('/categories'),
-    },
-    {
-      key: 'recurring',
-      icon: 'repeat',
-      label: t('settings.recurringTransactions'),
-      value: recurringRules
-        ? t('settings.recurringCount', {
-            count: recurringRules.filter((r) => !isSubscription(r)).length,
-            defaultValue: '{{count}} kural',
-          })
-        : undefined,
-      onPress: () => router.push('/recurring-rules'),
-    },
-    {
-      key: 'subscriptions',
-      icon: 'credit-card',
-      label: t('settings.subscriptions'),
-      value: subscriptions
-        ? t('settings.subscriptionsCount', {
-            count: subscriptions.length,
-            defaultValue: '{{count}} abonelik',
-          })
-        : undefined,
-      onPress: () => router.push('/subscriptions'),
-    },
-    {
-      key: 'export',
-      icon: 'download',
-      label: t('settings.exportData'),
-      value: t('settings.exportFormats', { defaultValue: 'CSV · PDF' }),
-      onPress: () => router.push('/export'),
-    },
-    {
-      key: 'import',
-      icon: 'file-spreadsheet',
-      label: t('settings.importData'),
-      value: t('settings.importFormats'),
-      onPress: () => router.push('/import'),
-    },
-  ];
-
-  const coral = getTone('coral', dark);
-
   return (
     <HeroScreen
       hero={
@@ -265,9 +160,11 @@ export default function SettingsScreen() {
           name={profile?.fullName ?? ''}
           email={email}
           onEditProfile={() => router.push('/profile-edit')}
-          tiles={heroTiles}
+          premiumActive={premium}
+          onOpenPremium={() => router.push('/premium')}
         />
       }
+      gap={24}
       bottomPadding={ad.contentPaddingBottom}
       overlay={
         <>
@@ -299,15 +196,81 @@ export default function SettingsScreen() {
         </>
       }
     >
-      <View style={styles.section}>
-        <SectionTitle title={t('settings.sections.manage', { defaultValue: 'Yönet' })} />
-        <ManageGrid items={manageItems} />
-      </View>
-
       <SyncStatusIndicator />
 
-      {/* GÜVENLİK — bu telefondaki uygulama kilidi (yerel PIN + biyometri kısayolu). */}
-      <SettingsSection title={t('settings.sections.security')}>
+      <SettingsSection variant="list" title={t('settings.sections.preferences')}>
+        <SettingsRow
+          icon="dollar-sign"
+          label={t('settings.currency')}
+          value={currency}
+          onPress={() => setPicker('currency')}
+        />
+        <SettingsRow
+          icon={mode === 'dark' ? 'moon' : 'sun'}
+          label={t('settings.theme')}
+          value={themeLabel}
+          onPress={() => setPicker('theme')}
+        />
+        <SettingsRow
+          icon="globe"
+          label={t('settings.language')}
+          value={languageLabel}
+          onPress={() => setPicker('language')}
+        />
+        <SettingsRow
+          icon="bell"
+          label={t('reminders.title')}
+          value={remindersOn ? statusOn : statusOff}
+          onPress={() => router.push('/reminders')}
+        />
+      </SettingsSection>
+
+      <SettingsSection variant="list" title={t('settings.sections.finance')}>
+        <SettingsRow
+          icon="wallet"
+          label={t('accounts.title')}
+          value={accountsCount}
+          onPress={() => router.push('/accounts')}
+        />
+        <SettingsRow icon="calendar" label={t('settings.planning')} onPress={() => router.push('/planning')} />
+        <SettingsRow
+          icon="credit-card"
+          label={t('settings.subscriptions')}
+          value={subscriptionsCount}
+          onPress={() => router.push('/subscriptions')}
+        />
+        <SettingsRow
+          icon="repeat"
+          label={t('settings.recurringTransactions')}
+          value={recurringCount}
+          onPress={() => router.push('/recurring-rules')}
+        />
+        <SettingsRow icon="users" label={t('debts.title')} onPress={() => router.push('/debts')} />
+        <SettingsRow
+          icon="tag"
+          label={t('settings.categories')}
+          value={categoriesCount}
+          onPress={() => router.push('/categories')}
+        />
+      </SettingsSection>
+
+      <SettingsSection variant="list" title={t('settings.sections.data')}>
+        <SettingsRow
+          icon="file-spreadsheet"
+          label={t('settings.importData')}
+          value={t('settings.importFormats')}
+          onPress={() => router.push('/import')}
+        />
+        <SettingsRow
+          icon="download"
+          label={t('settings.exportData')}
+          value={t('settings.exportFormats', { defaultValue: 'CSV · PDF' })}
+          onPress={() => router.push('/export')}
+        />
+      </SettingsSection>
+
+      {/* GÜVENLİK — bu telefondaki uygulama kilidi (yerel PIN + biyometri) ve hesabın giriş şifresi. */}
+      <SettingsSection variant="list" title={t('settings.sections.security')}>
         <SettingsToggle
           icon="lock"
           label={t('settings.appLock')}
@@ -333,7 +296,6 @@ export default function SettingsScreen() {
         <SettingsRow
           icon="key"
           label={hasPassword ? t('settings.changePassword') : t('settings.setPassword')}
-          description={t('settings.accountPasswordHint', { defaultValue: 'Giriş yaparken kullanılır' })}
           onPress={() =>
             router.push({
               pathname: '/set-password',
@@ -343,18 +305,7 @@ export default function SettingsScreen() {
         />
       </SettingsSection>
 
-      {/* Tercihler (dil / para birimi / tema) hero'daki hızlı kutulardan açılır; burada tekrar edilmez. */}
-      <SettingsSection>
-        <SettingsRow
-          icon="award"
-          tone="lime"
-          label="MoneyPad Premium"
-          value={premium ? t('premium.active') : t('premium.seePlans')}
-          onPress={() => router.push('/premium')}
-        />
-      </SettingsSection>
-
-      <SettingsSection title={t('settings.sections.about')}>
+      <SettingsSection variant="list" title={t('settings.sections.about')}>
         <SettingsRow
           icon="shield"
           label={t('settings.privacyPolicy')}
@@ -371,56 +322,21 @@ export default function SettingsScreen() {
         <SettingsRow icon="info" label={t('settings.version')} value={version} showChevron={false} />
       </SettingsSection>
 
-      <View style={styles.section}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ disabled: signingOut, busy: signingOut }}
-          disabled={signingOut}
+      <SettingsSection variant="list">
+        <SettingsRow
+          icon="log-out"
+          label={signingOut ? t('common.loading') : t('settings.signOut')}
           onPress={onSignOut}
-          style={({ pressed }) => [
-            styles.signOut,
-            { backgroundColor: coral.bg },
-            pressed && styles.pressed,
-            signingOut && styles.busy,
-          ]}
-        >
-          <Icon name="log-out" size={18} color={coral.fg} strokeWidth={2} />
-          <Text style={[styles.signOutLabel, { color: coral.fg }]}>
-            {signingOut ? t('common.loading') : t('settings.signOut')}
-          </Text>
-        </Pressable>
-
-        <SettingsSection title={t('settings.dangerZone')}>
-          <SettingsRow
-            icon="trash-2"
-            label={t('settings.deleteAccount')}
-            danger
-            onPress={() => router.push('/delete-account')}
-          />
-        </SettingsSection>
-      </View>
+          busy={signingOut}
+          showChevron={false}
+        />
+        <SettingsRow
+          icon="trash-2"
+          label={t('settings.deleteAccount')}
+          danger
+          onPress={() => router.push('/delete-account')}
+        />
+      </SettingsSection>
     </HeroScreen>
   );
 }
-
-const styles = StyleSheet.create({
-  section: { gap: spacing.md },
-  signOut: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    minHeight: 56,
-    borderRadius: 9999,
-    paddingHorizontal: spacing.xl,
-    marginBottom: spacing.md,
-  },
-  signOutLabel: {
-    fontFamily: 'Geist_600SemiBold',
-    fontWeight: '600',
-    fontSize: 16,
-    lineHeight: 22,
-  },
-  pressed: { opacity: 0.8 },
-  busy: { opacity: 0.6 },
-});
