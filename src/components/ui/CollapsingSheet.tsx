@@ -111,7 +111,7 @@ export function SheetHandle({ onPress, expanded }: { onPress: () => void; expand
       hitSlop={{ top: 10, bottom: 10, left: 48, right: 48 }}
       style={({ pressed }) => [styles.hit, pressed && styles.pressed]}
     >
-      <View style={[styles.handle, { backgroundColor: colors.outlineVariant }]} />
+      <View style={[styles.handle, { backgroundColor: colors.outline }]} />
     </Pressable>
   );
 }
