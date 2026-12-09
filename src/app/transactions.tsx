@@ -125,11 +125,6 @@ export default function TransactionsScreen() {
         groups.set(tx.date, [tx]);
       }
     }
-    const monthCounts = new Map<string, number>();
-    for (const tx of filtered) {
-      const m = tx.date.slice(0, 7);
-      monthCounts.set(m, (monthCounts.get(m) ?? 0) + 1);
-    }
     let prevMonth = '';
     return Array.from(groups.entries()).map(([key, data], index) => {
       const month = key.slice(0, 7); // 'YYYY-MM'
@@ -139,7 +134,6 @@ export default function TransactionsScreen() {
         key,
         first: index === 0,
         monthTitle: newMonth ? formatMonthYear(month, locale) : undefined,
-        monthCount: newMonth ? monthCounts.get(month) ?? 0 : 0,
         data,
       };
     });
@@ -286,7 +280,7 @@ export default function TransactionsScreen() {
             >
               {section.monthTitle ? (
                 <View style={styles.monthTitle}>
-                  <SectionTitle title={section.monthTitle} meta={String(section.monthCount)} />
+                  <SectionTitle title={section.monthTitle} />
                 </View>
               ) : null}
               <View style={[styles.dayTop, { backgroundColor: colors.surfaceContainerLowest }]}>
@@ -319,7 +313,7 @@ export default function TransactionsScreen() {
         />
       ) : (
         <View style={styles.empty}>
-          {/* Maket "Boş durum": beyaz kart, 56'lık yuvarlak karo, kısa metin. */}
+          {/* Ortak boş durum: kısa ifade + tek eylem (filtreleri temizle). */}
           <EmptyState
             icon="file-text"
             body={t('transactions.empty')}
