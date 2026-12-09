@@ -528,6 +528,12 @@ export default function QuickAddScreen() {
         ),
       })
     : '';
+  // Kaydet devre dışıyken nedeni (yalnızca belirgin olanlar: tutar / kategori eksik).
+  const saveHint = !(installmentAmount > 0)
+    ? t('common.saveHint.amount')
+    : !categoryId
+      ? t('common.saveHint.category')
+      : undefined;
 
   return (
     <View style={styles.flex}>
@@ -546,6 +552,7 @@ export default function QuickAddScreen() {
                   createInstallmentPlan.isPending)
               }
               disabled={!isValid || submitting}
+              disabledHint={submitting ? undefined : saveHint}
               onPress={handleSubmit(onSubmit)}
             />
             {!isOnline ? (

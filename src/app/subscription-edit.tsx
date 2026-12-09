@@ -11,6 +11,7 @@ import { AccountRow } from '@/components/accounts/AccountRow';
 import { ServiceIcon, ServiceIconPicker } from '@/components/subscriptions/ServiceIconPicker';
 import { AmountInput } from '@/components/quick-add/AmountInput';
 import { NoteInput } from '@/components/quick-add/NoteInput';
+import { SubmitButton } from '@/components/quick-add/SubmitButton';
 import { Button } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
 import { Icon } from '@/components/ui/Icon';
@@ -293,16 +294,22 @@ function SubscriptionEditForm({
   ]
     .filter(Boolean)
     .join(', ');
+  const saveHint = !serviceName?.trim()
+    ? t('common.saveHint.name')
+    : !(amount > 0)
+      ? t('common.saveHint.amount')
+      : undefined;
 
   return (
     <SheetScreen
       title={t(titleKey)}
       footer={
         <>
-          <Button
+          <SubmitButton
             label={t(mode === 'edit' ? 'subscriptions.form.submitUpdate' : 'subscriptions.form.submitCreate')}
             loading={createSub.isPending || updateSub.isPending || updateRule.isPending}
             disabled={!isValid || busy}
+            disabledHint={busy ? undefined : saveHint}
             onPress={handleSubmit(onSubmit)}
           />
           {editing ? (

@@ -134,6 +134,12 @@ function DebtForm({
     toCents(amount) > 0 &&
     toCents(amount) >= paidCents &&
     (!hasDue || dueDate >= startDate);
+  // Kaydet pasifken belirgin neden: kişi adı ya da tutar eksik.
+  const saveHint = !person.trim()
+    ? t('common.saveHint.name')
+    : toCents(amount) <= 0
+      ? t('common.saveHint.amount')
+      : undefined;
 
   const onSave = async () => {
     if (!valid || busy) return;
@@ -200,6 +206,7 @@ function DebtForm({
             label={t('debts.save')}
             loading={busy}
             disabled={!valid || busy}
+            disabledHint={saveHint}
             onPress={() => void onSave()}
           />
           {editing ? (

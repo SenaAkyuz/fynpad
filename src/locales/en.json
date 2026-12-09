@@ -15,7 +15,13 @@
     "back": "Back",
     "close": "Close",
     "updateRequired": "This feature needs the latest version of the app.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "saveHint": {
+      "amount": "Enter an amount to save",
+      "name": "Enter a name to save",
+      "category": "Choose a category to save",
+      "accounts": "Choose two different accounts to save"
+    }
   },
   "period": {
     "goToCurrent": {

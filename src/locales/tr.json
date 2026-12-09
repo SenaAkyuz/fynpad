@@ -15,7 +15,13 @@
     "back": "Geri",
     "close": "Kapat",
     "updateRequired": "Bu özellik için uygulamanın son sürümü gerekiyor.",
-    "retry": "Tekrar dene"
+    "retry": "Tekrar dene",
+    "saveHint": {
+      "amount": "Kaydetmek için tutar gir",
+      "name": "Kaydetmek için ad gir",
+      "category": "Kaydetmek için kategori seç",
+      "accounts": "Kaydetmek için iki farklı hesap seç"
+    }
   },
   "period": {
     "goToCurrent": {

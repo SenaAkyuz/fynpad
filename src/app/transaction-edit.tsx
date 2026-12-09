@@ -12,6 +12,7 @@ import { CurrencyRow } from '@/components/quick-add/CurrencyRow';
 import { DateRow } from '@/components/quick-add/DateRow';
 import { KindToggle } from '@/components/quick-add/KindToggle';
 import { NoteInput } from '@/components/quick-add/NoteInput';
+import { SubmitButton } from '@/components/quick-add/SubmitButton';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { SheetScreen } from '@/components/ui/SheetScreen';
@@ -110,6 +111,13 @@ function TransactionEditFormView({ transaction }: { transaction: Transaction }) 
   });
 
   const kind = watch('kind');
+  const amountValue = watch('amount');
+  const categoryValue = watch('categoryId');
+  const saveHint = !(amountValue > 0)
+    ? t('common.saveHint.amount')
+    : !categoryValue
+      ? t('common.saveHint.category')
+      : undefined;
   // Maket: grup ve bilgi şeridi beyaz sheet üstünde kâğıt (#F2F3F5) yüzeyde.
   const groupBg = colors.background;
 
@@ -177,10 +185,11 @@ function TransactionEditFormView({ transaction }: { transaction: Transaction }) 
       onClose={() => router.back()}
       footer={
         <>
-          <Button
+          <SubmitButton
             label={t('common.save')}
             loading={isOnline && updateTransaction.isPending}
             disabled={!isValid || busy}
+            disabledHint={busy ? undefined : saveHint}
             onPress={handleSubmit(onSubmit)}
           />
           <Button

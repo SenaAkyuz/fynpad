@@ -155,6 +155,11 @@ function TransferForm({
   const toAmount = crossCurrency ? received : amount;
   const same = fromId === toId;
   const valid = !same && toCents(amount) > 0 && toCents(toAmount) > 0;
+  const saveHint = same
+    ? t('common.saveHint.accounts')
+    : toCents(amount) <= 0 || toCents(toAmount) <= 0
+      ? t('common.saveHint.amount')
+      : undefined;
 
   const rate =
     crossCurrency && amount > 0 && received > 0
@@ -245,6 +250,7 @@ function TransferForm({
             label={t('transfer.save')}
             loading={isOnline && (createTransfer.isPending || updateTransfer.isPending)}
             disabled={!valid || busy}
+            disabledHint={busy ? undefined : saveHint}
             onPress={() => void onSave()}
           />
           {editing ? (

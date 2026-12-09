@@ -97,6 +97,11 @@ function BudgetEditForm({ editing }: { editing: CategoryBudget | null }) {
   const amount = watch('amount');
   const currency = watch('currency');
   const busy = upsertBudget.isPending || deleteBudget.isPending;
+  const saveHint = !categoryId
+    ? t('common.saveHint.category')
+    : !(amount > 0)
+      ? t('common.saveHint.amount')
+      : undefined;
 
   // Hazır tutar: yalnızca form değerini günceller. AmountInput dış değer değişimini kendi
   // metnine yansıtır (yeniden mount YOK → tek tutar metni çizilir, klavye odağı korunur).
@@ -174,6 +179,7 @@ function BudgetEditForm({ editing }: { editing: CategoryBudget | null }) {
             label={t('analytics.budgetEdit.save')}
             loading={upsertBudget.isPending}
             disabled={!isValid || busy}
+            disabledHint={busy ? undefined : saveHint}
             onPress={handleSubmit(onSubmit)}
           />
           {editing ? (

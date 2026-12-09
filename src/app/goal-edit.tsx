@@ -83,7 +83,7 @@ function GoalEditForm({ editing }: { editing: Goal | null }) {
     handleSubmit,
     setValue,
     watch,
-    formState: { isValid, isDirty },
+    formState: { isValid },
   } = useForm<GoalForm>({
     resolver: zodResolver(schema),
     mode: 'onChange',
@@ -221,20 +221,11 @@ function GoalEditForm({ editing }: { editing: Goal | null }) {
       title={t(editing ? 'goals.form.editTitle' : 'goals.form.createTitle')}
       footer={
         <>
-          {invalidReason ? (
-            <Text
-              variant="labelSm"
-              color={isDirty ? 'error' : 'onSurfaceVariant'}
-              style={styles.invalidHint}
-              accessibilityLiveRegion="polite"
-            >
-              {t(invalidReason)}
-            </Text>
-          ) : null}
           <SubmitButton
             label={t('goals.form.save')}
             loading={createGoal.isPending || updateGoal.isPending}
             disabled={!isValid || busy}
+            disabledHint={invalidReason && !busy ? t(invalidReason) : undefined}
             onPress={handleSubmit(onSubmit)}
           />
           {editing ? (
@@ -568,7 +559,6 @@ function SheetDateRow({
 
 const styles = StyleSheet.create({
   flex1: { flex: 1 },
-  invalidHint: { textAlign: 'center' },
   iconSection: { gap: 10 },
   amountField: {
     flexDirection: 'row',
