@@ -451,7 +451,15 @@ export default function QuickAddScreen() {
       });
       applyParsed(parsed, parsed.note);
       if (!parsed.amount) Alert.alert(t('quickAdd.receiptTitle'), t('quickAdd.receipt_noAmount'));
-      else AccessibilityInfo.announceForAccessibility(t('quickAdd.receiptFilled'));
+      else if (parsed.amountUncertain) {
+        // Toplam doğrulanamadı: kesinmiş gibi gösterme; kullanıcı fişle karşılaştırsın.
+        Alert.alert(
+          t('quickAdd.receiptTitle'),
+          t('quickAdd.receipt_uncertain', {
+            amount: formatCurrency(parsed.amount, parsed.currency ?? currency, locale),
+          })
+        );
+      } else AccessibilityInfo.announceForAccessibility(t('quickAdd.receiptFilled'));
     } finally {
       setScanning(false);
     }

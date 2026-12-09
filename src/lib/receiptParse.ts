@@ -12,31 +12,40 @@ export type ReceiptContext = {
   today: string;
 };
 
-// Katlanmış (küçük harf, aksansız) anahtar sözcükler. Öncelik: genel toplam > toplam/tutar.
-const GRAND_TOTAL = ['genel toplam', 'grand total', 'amount due', 'balance due', 'total due'];
-const TOTAL = ['toplam', 'total', 'tutar', 'odenecek', 'amount', ' top '];
-// Toplam sanılmaması gerekenler.
-const EXCLUDE = [
-  'ara toplam',
-  'aratoplam',
-  'subtotal',
-  'sub total',
-  'kdv',
-  'topkdv',
-  'vat',
-  'tax',
-  'indirim',
-  'discount',
-  'para ustu',
-  'change',
-  'nakit',
-  'cash',
-  'kredi karti',
-  'card',
-  'puan',
-  'points',
-  'iade',
+/**
+ * Fiş satırı türleri. Sınıflandırma katlanmış (küçük harf, aksansız) metinle ve SIRAYLA yapılır:
+ * "ara toplam" / "toplam kdv" gibi satırlar "toplam" sanılmasın diye özel türler önce denenir.
+ */
+type LineKind =
+  | 'grand'
+  | 'total'
+  | 'subtotal'
+  | 'discount'
+  | 'tax'
+  | 'cash'
+  | 'card'
+  | 'change'
+  | 'ignore';
+
+const KIND_RULES: readonly [LineKind, RegExp][] = [
+  ['change', /para ?ustu|\bchange\b|\bustu\b/],
+  ['ignore', /\bpuan|\bpoints?\b|\biade\b|\brefund|\bbakiye|\bonceki|\bkalan\b/],
+  ['subtotal', /ara ?toplam|\bsub ?-?total|mal hizmet toplam|\bara top\b/],
+  ['discount', /indirim|iskonto|\bdiscount|kampanya|promosyon|\bkupon|\bcoupon|\bsavings?\b/],
+  // "Vergiler dahil toplam" bir genel toplamdır; vergi satırı sanılmasın.
+  ['grand', /genel toplam|grand total|amount due|balance due|total due|odenecek|vergiler dahil|\bnet total/],
+  ['tax', /\bkdv|topkdv|\bvat\b|\btax\b|\bgst\b|\botv\b|vergi/],
+  ['cash', /\bnakit|\bcash\b|tendered|\bpesin/],
+  ['card', /\bkart|\bcard\b|\bvisa\b|master ?card|\bamex|\bbanka\b|\bdebit|\bcredit|\bpos\b|temassiz|contactless/],
+  ['total', /toplam|\btotal\b|\btutar|\bamount\b|\btop\b/],
 ];
+
+function kindOf(line: string): LineKind | null {
+  const f = ` ${foldText(line)} `;
+  for (const [kind, re] of KIND_RULES) if (re.test(f)) return kind;
+  return null;
+}
+
 const MERCHANT_SKIP = [
   'fis',
   'fatura',
@@ -134,43 +143,136 @@ function merchantIn(lines: readonly string[], locale: 'tr' | 'en'): string {
     // Çoğunluğu rakam olan satırlar (adres, telefon, vergi no) işyeri adı değildir.
     if (letters.length < line.replace(/\s/g, '').length * 0.6) continue;
     const f = foldText(line);
-    if (hasAny(f, MERCHANT_SKIP) || hasAny(f, TOTAL) || hasAny(f, GRAND_TOTAL)) continue;
+    if (hasAny(f, MERCHANT_SKIP) || kindOf(line)) continue;
     return titleCase(line.replace(/\s+/g, ' '), locale).slice(0, 60);
   }
   return '';
 }
 
+/** Fiş sonucu: toplam yeterince doğrulanamadıysa `amountUncertain` (kullanıcı uyarılır). */
+export type ParsedReceipt = ParsedTransaction & { amountUncertain?: true };
+
+/** Satır yalnızca tutardan (ve para birimi/yıldız/eksi işaretinden) mı oluşuyor? */
+function isValueOnly(line: string): boolean {
+  if (!moneyIn(line).length) return false;
+  const rest = foldText(line.replace(MONEY_RE, ' ')).replace(/tl|try|eur|usd|gbp|[₺€$£*#:+\-x\s]/g, '');
+  return rest.length === 0;
+}
+
+const cents = (v: number) => Math.round(v * 100);
+
+/**
+ * Toplamı seçer. Kanıtlar puanlanır:
+ *  - Etiket ile tutar aynı satırda (en güçlü), ya da etiket sütunu ile tutar sütunu sırayla
+ *    eşlendi (OCR sütunları ayrı blok verir).
+ *  - Aritmetik: nakit − para üstü, ara toplam − indirim (+ vergi), kart ödemesi.
+ * En çok puanı alan tutar seçilir; tek ve zayıf kanıta dayanıyorsa ya da bir başka adayla
+ * çelişiyorsa "emin değil" işaretlenir.
+ */
+function pickAmount(lines: readonly string[]): { amount?: number; uncertain: boolean } {
+  type Labeled = { kind: LineKind; value: number; strength: number };
+  const labeled: Labeled[] = [];
+  const used = new Set<number>();
+
+  // 1) Aynı satırdaki etiket + tutar.
+  lines.forEach((line, i) => {
+    const kind = kindOf(line);
+    const vals = moneyIn(line);
+    if (kind && vals.length) {
+      labeled.push({ kind, value: vals[vals.length - 1], strength: 3 });
+      used.add(i);
+    }
+  });
+
+  // 2) Sütun eşleme: ardışık "yalnız etiket" satırları ile hemen önceki/sonraki ardışık
+  //    "yalnız tutar" satırları sırayla eşlenir. Sayılar tutmazsa eşleme zayıf sayılır.
+  const labelOnly = (i: number) => !used.has(i) && kindOf(lines[i]) !== null && !moneyIn(lines[i]).length;
+  const valueOnly = (i: number) => i >= 0 && i < lines.length && !used.has(i) && isValueOnly(lines[i]);
+  let i = 0;
+  while (i < lines.length) {
+    if (!labelOnly(i)) {
+      i++;
+      continue;
+    }
+    const start = i;
+    while (i < lines.length && labelOnly(i)) i++;
+    const labels = lines.slice(start, i).map((l) => kindOf(l)!);
+    let after = i;
+    while (valueOnly(after)) after++;
+    let before = start - 1;
+    while (valueOnly(before)) before--;
+    const nAfter = after - i;
+    const nBefore = start - 1 - before;
+    const useAfter = nAfter === labels.length || (nAfter > 0 && nBefore !== labels.length);
+    const vStart = useAfter ? i : before + 1;
+    const n = useAfter ? nAfter : nBefore;
+    if (!n) continue;
+    const exact = n === labels.length;
+    labels.forEach((kind, k) => {
+      if (k >= n) return;
+      const v = moneyIn(lines[vStart + k]);
+      labeled.push({ kind, value: v[v.length - 1], strength: exact ? 2 : 1 });
+      used.add(vStart + k);
+    });
+    if (useAfter) i = after;
+  }
+
+  const lastOf = (kind: LineKind) => {
+    const list = labeled.filter((l) => l.kind === kind);
+    return list.length ? list.reduce((a, b) => (b.strength >= a.strength ? b : a)) : undefined;
+  };
+  const score = new Map<number, { points: number; sources: number }>();
+  const add = (value: number | undefined, points: number) => {
+    if (value == null || !(value > 0)) return;
+    const c = cents(value);
+    const cur = score.get(c) ?? { points: 0, sources: 0 };
+    score.set(c, { points: cur.points + points, sources: cur.sources + 1 });
+  };
+
+  const grand = lastOf('grand');
+  const total = lastOf('total');
+  add(grand?.value, grand ? 2 + grand.strength : 0);
+  add(total?.value, total ? 1 + total.strength : 0);
+
+  const cash = lastOf('cash');
+  const change = lastOf('change');
+  if (cash && change && cash.value > change.value) add((cents(cash.value) - cents(change.value)) / 100, 4);
+  const card = lastOf('card');
+  if (card) add(card.value, 2);
+  const sub = lastOf('subtotal');
+  const disc = lastOf('discount');
+  const tax = lastOf('tax');
+  if (sub && disc && sub.value > disc.value) {
+    const net = cents(sub.value) - cents(disc.value);
+    add(net / 100, 3);
+    if (tax) add((net + cents(tax.value)) / 100, 2);
+  } else if (sub && tax) {
+    add((cents(sub.value) + cents(tax.value)) / 100, 2);
+  }
+
+  const ranked = [...score.entries()].sort((a, b) => b[1].points - a[1].points);
+  if (ranked.length) {
+    const [bestC, best] = ranked[0];
+    const runnerUp = ranked[1]?.[1].points ?? 0;
+    const confirmed = best.sources >= 2 || (best.points >= 5 && runnerUp === 0);
+    return { amount: bestC / 100, uncertain: !confirmed || runnerUp >= best.points - 1 };
+  }
+
+  // Yedek: türü belli satırlar dışındaki en büyük tutar. Kanıt yok → her zaman "emin değil".
+  const rest = lines.flatMap((l, k) => (used.has(k) || kindOf(l) ? [] : moneyIn(l)));
+  return rest.length ? { amount: Math.max(...rest), uncertain: true } : { uncertain: false };
+}
+
 export function parseReceiptText(
   blocks: readonly string[],
   ctx: ReceiptContext
-): ParsedTransaction {
+): ParsedReceipt {
   const lines = blocks
     .flatMap((b) => b.split(/\r?\n/))
     .map((l) => l.trim())
     .filter(Boolean);
 
-  // Tutar: önce "genel toplam", sonra "toplam/tutar" satırı (değer aynı satırda ya da hemen
-  // altındaki satırda). Birden çok aday varsa en sondaki (fişin altındaki) alınır.
-  const pick = (words: readonly string[]): number | undefined => {
-    let found: number | undefined;
-    lines.forEach((line, i) => {
-      const f = ` ${foldText(line)} `;
-      if (!hasAny(f, words) || hasAny(f, EXCLUDE)) return;
-      const here = moneyIn(line);
-      const next = here.length ? here : i + 1 < lines.length ? moneyIn(lines[i + 1]) : [];
-      if (next.length) found = next[next.length - 1];
-    });
-    return found;
-  };
-  let amount = pick(GRAND_TOTAL) ?? pick(TOTAL);
-  if (amount == null) {
-    // Yedek: hariç tutulan satırlar dışındaki en büyük ondalıklı tutar.
-    const all = lines
-      .filter((l) => !hasAny(` ${foldText(l)} `, EXCLUDE))
-      .flatMap((l) => moneyIn(l));
-    if (all.length) amount = Math.max(...all);
-  }
-
+  const { amount, uncertain } = pickAmount(lines);
   let date: string | undefined;
   for (const l of lines) {
     const d = dateIn(l, ctx.locale);
@@ -180,8 +282,9 @@ export function parseReceiptText(
     }
   }
 
-  const out: ParsedTransaction = { kind: 'expense', note: merchantIn(lines, ctx.locale) };
+  const out: ParsedReceipt = { kind: 'expense', note: merchantIn(lines, ctx.locale) };
   if (amount != null) out.amount = amount;
+  if (amount != null && uncertain) out.amountUncertain = true;
   if (date) out.date = date;
   const currency = currencyIn(lines.join(' '));
   if (currency) out.currency = currency;

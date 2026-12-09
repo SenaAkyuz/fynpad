@@ -64,6 +64,69 @@ describe('parseReceiptText', () => {
     expect(r.amount).toBe(85);
   });
 
+  it('uzun market fişi, sütunlar ayrı bloklarda: ara toplam değil nakit − para üstü ile doğrulanan toplam', () => {
+    const r = parseReceiptText(
+      [
+        'A101 YENİ MAĞAZACILIK A.Ş.',
+        'TARİH: 06.12.2026 SAAT: 18:05',
+        'DOMATES KG *48,90\nSÜT 1L *39,50\nDETERJAN *329,95\nPEYNİR *348,40',
+        'ARA TOPLAM\nİNDİRİM\nTOPKDV\nTOPLAM\nNAKİT\nPARA ÜSTÜ',
+        '*766,75\n-20,00\n*58,12\n*746,75\n*750,00\n*3,25',
+      ],
+      ctx
+    );
+    expect(r.amount).toBe(746.75);
+    expect(r.amountUncertain).toBeUndefined();
+  });
+
+  it('TOPLAM etiketi yanlış satırla eşlense bile aritmetik doğru toplamı seçer ve emin olmaz', () => {
+    const r = parseReceiptText(
+      ['MARKET', 'TOPLAM', '*766,75', 'İNDİRİM *20,00', 'NAKİT *750,00', 'PARA ÜSTÜ *3,25'],
+      ctx
+    );
+    expect(r.amount).toBe(746.75);
+    expect(r.amountUncertain).toBe(true);
+  });
+
+  it('kartla ödeme: TOPLAM ve kart tutarı aynı; KDV ve ürün fiyatları toplam sayılmaz', () => {
+    const r = parseReceiptText(
+      ['ŞOK MARKETLER', 'EKMEK *10,00', 'KDV %1 *0,10', 'TOPLAM *1.249,90', 'KREDİ KARTI *1.249,90'],
+      ctx
+    );
+    expect(r).toMatchObject({ amount: 1249.9 });
+    expect(r.amountUncertain).toBeUndefined();
+  });
+
+  it('e-arşiv: mal hizmet toplamı ve iskonto; ödenecek tutar', () => {
+    const r = parseReceiptText(
+      [
+        'Mal Hizmet Toplam Tutarı 500,00 TL',
+        'Toplam İskonto 50,00 TL',
+        'Hesaplanan KDV (%20) 90,00 TL',
+        'Vergiler Dahil Toplam Tutar 540,00 TL',
+        'Ödenecek Tutar 540,00 TL',
+      ],
+      ctx
+    );
+    expect(r.amount).toBe(540);
+    expect(r.amountUncertain).toBeUndefined();
+  });
+
+  it('EN: cash tendered and change due', () => {
+    const r = parseReceiptText(
+      ['CORNER DELI', 'Subtotal 18.50', 'Tax 1.48', 'Total 19.98', 'Cash 20.00', 'Change 0.02'],
+      { locale: 'en', today: '2026-12-08' }
+    );
+    expect(r.amount).toBe(19.98);
+    expect(r.amountUncertain).toBeUndefined();
+  });
+
+  it('kanıt yoksa en büyük tutar seçilir ama emin olunmaz', () => {
+    const r = parseReceiptText(['Büfe', 'Tost 60,00', 'Ayran 25,00'], ctx);
+    expect(r.amount).toBe(60);
+    expect(r.amountUncertain).toBe(true);
+  });
+
   it('boş metin', () => {
     expect(parseReceiptText([], ctx)).toEqual({ kind: 'expense', note: '' });
   });
