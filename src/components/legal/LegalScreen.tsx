@@ -4,6 +4,8 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { Screen } from '@/components/ui/Screen';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Text } from '@/components/ui/Text';
+import { formatAbsoluteDate } from '@/lib/format';
+import { useAppStore } from '@/stores/useAppStore';
 import { spacing } from '@/theme/tokens';
 
 /** Tüm yasal metinlerin yürürlük tarihi (kullanıcı revize edince güncellenmeli). */
@@ -23,6 +25,7 @@ export type LegalScreenProps = {
  */
 export function LegalScreen({ namespace, sectionKeys }: LegalScreenProps) {
   const { t } = useTranslation();
+  const locale = useAppStore((s) => s.locale);
 
   return (
     <Screen edges={['top', 'bottom']}>
@@ -31,7 +34,10 @@ export function LegalScreen({ namespace, sectionKeys }: LegalScreenProps) {
 
         <View style={styles.content}>
           <Text variant="bodyMd" color="onSurfaceVariant" style={styles.meta}>
-            {t(`${namespace}.effectiveDate`, { date: LEGAL_EFFECTIVE_DATE })}
+            {t(`${namespace}.effectiveDate`, {
+              // Ham ISO yerine yerel tarih: "9 Aralık 2026" / "December 9, 2026".
+              date: formatAbsoluteDate(LEGAL_EFFECTIVE_DATE, locale),
+            })}
           </Text>
 
           <Text variant="bodyMd" style={styles.body}>
@@ -74,10 +80,10 @@ const styles = StyleSheet.create({
   section: {
     gap: spacing.sm,
   },
+  // Opaklıkla soldurulmuş gövde metni kontrastı düşürüyordu; tam mürekkep, okuma metni.
   body: {
     fontSize: 15,
     lineHeight: 24,
-    opacity: 0.82,
   },
   contact: {
     fontSize: 14,
