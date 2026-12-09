@@ -119,7 +119,7 @@ function SummaryScreen() {
           <View style={styles.periodRow}>
             <IconButton
               icon="chevron-left"
-              size={36}
+              size={44}
               accessibilityLabel={t('summary.previous')}
               onPress={() => setOffset((o) => o - 1)}
             />
@@ -128,7 +128,7 @@ function SummaryScreen() {
             </Text>
             <IconButton
               icon="chevron-right"
-              size={36}
+              size={44}
               disabled={offset >= 0}
               accessibilityLabel={t('summary.next')}
               onPress={() => setOffset((o) => Math.min(0, o + 1))}
@@ -170,14 +170,14 @@ function SummaryScreen() {
                   <HeroStat
                     label={t('summary.income')}
                     cents={summary.incomeCents}
-                    change={prev ? percentChange(summary.incomeCents, prev.incomeCents) : null}
+                    change={comparableChange(summary.incomeCents, prev?.incomeCents)}
                     currency={currency}
                     locale={locale}
                   />
                   <HeroStat
                     label={t('summary.expense')}
                     cents={summary.expenseCents}
-                    change={prev ? percentChange(summary.expenseCents, prev.expenseCents) : null}
+                    change={comparableChange(summary.expenseCents, prev?.expenseCents)}
                     currency={currency}
                     locale={locale}
                   />
@@ -268,6 +268,16 @@ function AccountsBlock({
   );
 }
 
+/**
+ * Önceki döneme göre değişim. Taraflardan biri 0 ise oran anlamsız (±%100 / sonsuz), yuvarlanmış
+ * sonuç 0 ise "%0" gürültüdür → null döner, satır hiç çizilmez.
+ */
+function comparableChange(currentCents: number, previousCents: number | undefined): number | null {
+  if (!previousCents || !currentCents) return null;
+  const change = percentChange(currentCents, previousCents);
+  return change === 0 ? null : change;
+}
+
 function HeroStat({
   label,
   cents,
@@ -291,15 +301,15 @@ function HeroStat({
       <Text variant="labelMd" style={[styles.heroValue, { color: colors.onHero }]}>
         {formatCurrency(fromCents(cents), currency, locale)}
       </Text>
-      <Text variant="labelSm" style={{ color: colors.onHeroVariant }}>
-        {change === null
-          ? t('summary.noComparison')
-          : t('summary.change', {
-              // İşaret yüzde işaretinden önce gelir ("−%100" / "−100%"), "%-100" oluşmaz.
-              sign: change > 0 ? '+' : change < 0 ? '−' : '',
-              percent: Math.abs(change),
-            })}
-      </Text>
+      {change !== null ? (
+        <Text variant="labelSm" style={{ color: colors.onHeroVariant }}>
+          {t('summary.change', {
+            // İşaret yüzde işaretinden önce gelir (TR "−%7", EN "−7%"); "%-7" oluşmaz.
+            sign: change > 0 ? '+' : change < 0 ? '−' : '',
+            percent: Math.abs(change),
+          })}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -336,7 +346,7 @@ function Row({
 const styles = StyleSheet.create({
   scroll: { paddingBottom: spacing['2xl'] },
   content: { paddingHorizontal: spacing.lg, paddingTop: 2, gap: spacing.lg },
-  periodRow: { flexDirection: 'row', alignItems: 'center', marginTop: -spacing.sm },
+  periodRow: { flexDirection: 'row', alignItems: 'center', marginTop: -spacing.md },
   periodLabel: { flex: 1, textAlign: 'center', fontSize: 15 },
   chips: { flexDirection: 'row', gap: spacing.sm },
   hero: { borderRadius: radii.xl, padding: 20, gap: 4 },
@@ -355,12 +365,4 @@ const styles = StyleSheet.create({
   rowTitle: { fontSize: 15 },
   rowValue: { fontVariant: ['tabular-nums'] },
   footnote: { paddingHorizontal: 4, marginTop: -spacing.sm },
-  empty: {
-    alignItems: 'center',
-    gap: 12,
-    paddingVertical: 28,
-    paddingHorizontal: 20,
-    borderRadius: radii.xl - 4,
-  },
-  centered: { textAlign: 'center' },
 });
