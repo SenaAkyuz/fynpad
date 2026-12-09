@@ -24,6 +24,8 @@ interface PeriodStore {
   followsToday: boolean;
   setType: (type: Exclude<PeriodType, 'custom'>) => void;
   setCustomRange: (start: string, end: string) => void;
+  /** Hazır bir (gün/ay/yıl) dönemi seç; ör. Analiz'in yerel dönemi üzerinden gezinme. */
+  setFilter: (filter: PeriodFilter) => void;
   goPrevious: () => void;
   goNext: () => void;
   goToday: () => void;
@@ -40,6 +42,7 @@ export const usePeriodStore = create<PeriodStore>((set, get) => ({
   setType: (type) => set({ filter: getTodayPeriod(type), followsToday: true }),
   setCustomRange: (start, end) =>
     set({ filter: makeCustomPeriod(start, end), followsToday: false }),
+  setFilter: (filter) => set({ filter, followsToday: followsAfterNav(filter) }),
   goPrevious: () => {
     const filter = getPreviousPeriod(get().filter);
     set({ filter, followsToday: followsAfterNav(filter) });

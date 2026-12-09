@@ -593,4 +593,11 @@ describe('usePeriodStore.syncToToday — arka planda gün/ay dönünce', () => {
       end: '2026-07-10',
     });
   });
+
+  it('setFilter: geçmiş dönem bugünü izlemez, güncel dönem izler', () => {
+    usePeriodStore.getState().setFilter({ type: 'month', anchorDate: '2020-01-01' });
+    expect(usePeriodStore.getState().followsToday).toBe(false);
+    usePeriodStore.getState().setFilter(getTodayPeriod('month'));
+    expect(usePeriodStore.getState().followsToday).toBe(true);
+  });
 });

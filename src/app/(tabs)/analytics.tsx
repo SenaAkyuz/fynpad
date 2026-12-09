@@ -35,7 +35,7 @@ import {
   type ExpenseType,
 } from '@/lib/analytics';
 import { startOfMonthISO } from '@/lib/budgets';
-import { getPeriodRange } from '@/lib/period';
+import { getPeriodRange, getTodayPeriod } from '@/lib/period';
 import { expenseByOtherCurrency, filterByCurrency } from '@/lib/currencyScope';
 import { formatCurrency } from '@/lib/format';
 import { getTotals } from '@/lib/transactions';
@@ -44,6 +44,7 @@ import { usePeriodStore } from '@/stores/usePeriodStore';
 import { darkColors, radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { BudgetStatus, Currency } from '@/types';
+import type { PeriodFilter } from '@/types/period';
 import { useRouter } from '@/lib/navigation';
 
 /**
@@ -60,7 +61,20 @@ export default function AnalyticsScreen() {
   const reduceMotion = useReducedMotion();
   const locale = useAppStore((s) => s.locale);
 
-  const filter = usePeriodStore((s) => s.filter);
+  // Dönem ana sayfayla ortak (usePeriodStore). "Bütçeleri yönet" ise yalnızca bu ekranda bu aya
+  // geçer (yerel dönem): ana sayfanın dönemi değişmez. Yerel dönem, alındığı andaki ortak döneme
+  // bağlıdır; ortak dönem herhangi bir yerden (ana sayfa, gün dönümü) değişirse kendiliğinden düşer.
+  // Bu ekranda dönem değiştirilince yeni dönem yerel dönemden hesaplanıp ortak store'a yazılır.
+  const storeFilter = usePeriodStore((s) => s.filter);
+  const [localPeriod, setLocalPeriod] = useState<{ filter: PeriodFilter; base: PeriodFilter } | null>(
+    null
+  );
+  const period = usePeriodControls(
+    localPeriod && localPeriod.base === storeFilter
+      ? { filter: localPeriod.filter, clear: () => setLocalPeriod(null) }
+      : null
+  );
+  const filter = period.filter;
   const [expenseType, setExpenseType] = useState<ExpenseType>('all');
 
   const range = useMemo(() => getPeriodRange(filter), [filter]);
@@ -118,7 +132,6 @@ export default function AnalyticsScreen() {
 
   const trendKey = filter.type === 'custom' ? 'custom' : filter.type;
 
-  const period = usePeriodControls();
   // Aylık bütçeler içinde bulunulan aya göre hesaplanır: yalnızca güncel ay/gün görünümünde
   // gösterilir (geçmiş bir aya bakarken bu ayın bütçesi görünmesin).
   const showBudgets = period.isCurrent && (filter.type === 'month' || filter.type === 'day');
@@ -315,7 +328,7 @@ export default function AnalyticsScreen() {
         // Diğer dönemlerde bütçe kartları yok; bütçelerin yönetildiği güncel aya tek satırlık geçiş.
         <Pressable
           accessibilityRole="button"
-          onPress={() => period.onChangeType('month')}
+          onPress={() => setLocalPeriod({ filter: getTodayPeriod('month'), base: storeFilter })}
           hitSlop={8}
           style={({ pressed }) => [styles.budgetLink, pressed && styles.budgetLinkPressed]}
         >

@@ -7,11 +7,26 @@ import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import type { SegmentOption } from '@/components/ui/SegmentedControl';
 import { Text } from '@/components/ui/Text';
-import { formatPeriodLabel, getPeriodRange, isCurrentPeriod } from '@/lib/period';
+import {
+  formatPeriodLabel,
+  getNextPeriod,
+  getPeriodRange,
+  getPreviousPeriod,
+  getTodayPeriod,
+  isCurrentPeriod,
+} from '@/lib/period';
 import { useAppStore } from '@/stores/useAppStore';
 import { usePeriodStore } from '@/stores/usePeriodStore';
 import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+import type { PeriodFilter } from '@/types/period';
+
+/**
+ * Ekrana özel, ortak store'u değiştirmeden gösterilen geçici dönem (ör. Analiz'de "Bütçeleri
+ * yönet" → bu ay; ana sayfanın dönemi değişmez). Kullanıcı bu ekranda dönemi değiştirdiğinde
+ * yeni dönem (yerel dönemden hesaplanarak) ortak store'a yazılır ve `clear` çağrılır.
+ */
+export type LocalPeriod = { filter: PeriodFilter; clear: () => void };
 
 /**
  * Takvim-bazlı dönem seçicinin (PeriodSelector) mantığı, parçalara bölünmüş hâlde:
@@ -19,16 +34,37 @@ import { useTheme } from '@/theme/useTheme';
  * Özel → CustomRangePickerModal. Durum usePeriodStore'da; bu hook yalnızca görünümü ayırır
  * (dashboard'da parçalar hero'nun farklı yerlerinde duruyor).
  */
-export function usePeriodControls() {
+export function usePeriodControls(local?: LocalPeriod | null) {
   const { t } = useTranslation();
   const locale = useAppStore((s) => s.locale);
 
-  const filter = usePeriodStore((s) => s.filter);
-  const setType = usePeriodStore((s) => s.setType);
-  const setCustomRange = usePeriodStore((s) => s.setCustomRange);
-  const goPrevious = usePeriodStore((s) => s.goPrevious);
-  const goNext = usePeriodStore((s) => s.goNext);
-  const goToday = usePeriodStore((s) => s.goToday);
+  const storeFilter = usePeriodStore((s) => s.filter);
+  const storeSetType = usePeriodStore((s) => s.setType);
+  const storeSetCustomRange = usePeriodStore((s) => s.setCustomRange);
+  const setFilter = usePeriodStore((s) => s.setFilter);
+  const storeGoPrevious = usePeriodStore((s) => s.goPrevious);
+  const storeGoNext = usePeriodStore((s) => s.goNext);
+  const storeGoToday = usePeriodStore((s) => s.goToday);
+
+  const filter = local?.filter ?? storeFilter;
+  // Yerel dönem varken her değişiklik ondan hesaplanıp ortak store'a yazılır, yerel dönem biter.
+  const commit = (apply: () => void) => {
+    apply();
+    local?.clear();
+  };
+  const setType = (type: 'day' | 'month' | 'year') => commit(() => storeSetType(type));
+  const setCustomRange = (start: string, end: string) =>
+    commit(() => storeSetCustomRange(start, end));
+  const goPrevious = local
+    ? () => commit(() => setFilter(getPreviousPeriod(local.filter)))
+    : storeGoPrevious;
+  const goNext = local ? () => commit(() => setFilter(getNextPeriod(local.filter))) : storeGoNext;
+  const goToday = local
+    ? () =>
+        commit(() =>
+          setFilter(getTodayPeriod(local.filter.type === 'custom' ? 'month' : local.filter.type))
+        )
+    : storeGoToday;
 
   const [pickerOpen, setPickerOpen] = useState(false);
 
