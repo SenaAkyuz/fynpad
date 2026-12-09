@@ -260,6 +260,7 @@ function DashboardEmptyState({ onAdd }: { onAdd: () => void }) {
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityHint={t('quickAdd.title')}
       onPress={onAdd}
       style={({ pressed }) => [
         styles.empty,
@@ -271,9 +272,6 @@ function DashboardEmptyState({ onAdd }: { onAdd: () => void }) {
         <Icon name="plus" size={26} color={colors.onAccent} strokeWidth={2.5} />
       </View>
       <Text style={[styles.emptyTitle, { color: colors.onSurface }]}>{t('dashboard.emptyState.title')}</Text>
-      <Text variant="labelMd" color="onSurfaceVariant" style={styles.emptyBody}>
-        {t('dashboard.emptyState.subtitle')}
-      </Text>
     </Pressable>
   );
 }
@@ -378,11 +376,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     fontSize: 17,
     lineHeight: 22,
-    textAlign: 'center',
-  },
-  emptyBody: {
-    fontFamily: 'Geist_400Regular',
-    fontWeight: '400',
     textAlign: 'center',
   },
   pressed: {

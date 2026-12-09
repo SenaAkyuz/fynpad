@@ -30,6 +30,7 @@ export function NetSavingsCard({ value, locale, savingsRate, style }: NetSavings
   return (
     <HeroStatTile
       label={t('analytics.savingsRate', { defaultValue: 'Birikim oranı' })}
+      info={t('analytics.savingsRateInfo')}
       style={style}
       footer={
         <View style={[styles.track, { backgroundColor: colors.hero }]}>

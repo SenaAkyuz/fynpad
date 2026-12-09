@@ -142,12 +142,13 @@ export function useSecuritySettings() {
     })();
   };
 
+  // Yalnızca anahtar kullanılamıyorsa nedenini söyler; çalışır durumda açıklama yok (metin minimalizmi).
   const biometricHint = useMemo(() => {
     // Class 2 (weak) biyometri kabul edildiği için "yeterince güvenli değil" durumu YOK;
     // anahtar yalnızca cihazda gerçekten biyometri kurulu değilse pasif kalır.
     if (!bioAvailable) return t('settings.biometricUnavailable');
     if (!lockEnabled) return t('settings.biometricRequiresLock');
-    return t('settings.biometricHint', { defaultValue: 'PIN yerine hızlı açılış' });
+    return undefined;
   }, [bioAvailable, lockEnabled, t]);
 
   return {

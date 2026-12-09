@@ -136,9 +136,6 @@ function GoalsEmptyState({ onPress }: { onPress: () => void }) {
           </View>
         </View>
         <Text style={[styles.emptyTitle, { color: colors.onSurface }]}>{t('goals.empty')}</Text>
-        <Text variant="labelMd" color="onSurfaceVariant" style={styles.emptyBody}>
-          {t('goals.emptyHint')}
-        </Text>
         <View style={[styles.emptyCta, { backgroundColor: colors.accent }]}>
           <Icon name="plus" size={18} color={colors.onAccent} strokeWidth={2.6} />
           <Text style={[styles.emptyCtaText, { color: colors.onAccent }]} numberOfLines={1}>
@@ -190,11 +187,6 @@ const styles = StyleSheet.create({
     fontSize: 20,
     lineHeight: 26,
     letterSpacing: -0.4,
-    textAlign: 'center',
-  },
-  emptyBody: {
-    fontFamily: 'Geist_400Regular',
-    fontWeight: '400',
     textAlign: 'center',
   },
   emptyCta: {

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { InfoTip } from '@/components/ui/InfoTip';
 import { Text } from '@/components/ui/Text';
 import { useTheme } from '@/theme/useTheme';
 
@@ -15,6 +16,8 @@ export type HeroStatTileProps = {
   children: ReactNode;
   /** Değerin altındaki isteğe bağlı satır (ör. ince ilerleme çubuğu). */
   footer?: ReactNode;
+  /** Etiketin yanındaki kavram açıklaması (i); verilirse InfoTip çizilir. */
+  info?: string;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -22,7 +25,7 @@ export type HeroStatTileProps = {
  * Analiz hero'sundaki kompakt istatistik karosu (heroContainer zemin, r20). Satır içinde
  * `flexBasis` ile dizilir: dar ekranda (<~330pt içerik) 2 + 1 olarak sarılır, üçüncü karo tam genişlik.
  */
-export function HeroStatTile({ label, dotColor, children, footer, style }: HeroStatTileProps) {
+export function HeroStatTile({ label, dotColor, children, footer, info, style }: HeroStatTileProps) {
   const { colors } = useTheme();
   return (
     <View style={[styles.tile, { backgroundColor: colors.heroContainer }, style]}>
@@ -31,6 +34,10 @@ export function HeroStatTile({ label, dotColor, children, footer, style }: HeroS
         <Text style={[styles.label, { color: colors.onHeroVariant }]} numberOfLines={1}>
           {label}
         </Text>
+        {info ? (
+          // Negatif dikey boşluk: ikon kutusu etiket satırını uzatmaz, karolar hizalı kalır.
+          <InfoTip title={label} body={info} size={13} color={colors.onHeroVariant} style={styles.info} />
+        ) : null}
       </View>
       {children}
       {footer}
@@ -53,6 +60,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
   },
+  info: { marginVertical: -2.5, marginLeft: -2 },
   dot: {
     width: 8,
     height: 8,

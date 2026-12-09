@@ -72,9 +72,6 @@ export function GoalsHero({ onAdd }: GoalsHeroProps) {
             <Text style={[styles.emptyTitle, { color: colors.onHero }]}>
               {t('goals.hero.emptyTitle', { defaultValue: 'Hayallerin için biriktir' })}
             </Text>
-            <Text style={[styles.label, { color: colors.onHeroVariant }]} numberOfLines={2}>
-              {t('goals.hero.emptyLine', { defaultValue: 'Bir hedef koy, ilerlemeni adım adım izle.' })}
-            </Text>
           </View>
         )}
       </View>

@@ -274,7 +274,6 @@ export default function SettingsScreen() {
         <SettingsToggle
           icon="lock"
           label={t('settings.appLock')}
-          hint={t('settings.appLockHint', { defaultValue: 'Açılışta 6 haneli PIN sorar' })}
           value={security.lockEnabled}
           onValueChange={security.onToggleLock}
         />

@@ -96,7 +96,6 @@
     },
     "targetDateShort": "Son tarih",
     "empty": "Henüz hedefin yok",
-    "emptyHint": "İlk birikim hedefini oluşturmak için dokun",
     "completed": "Tamamlandı",
     "daysLeft_one": "{{count}} gün kaldı",
     "daysLeft_other": "{{count}} gün kaldı",
@@ -155,7 +154,6 @@
     },
     "hero": {
       "emptyTitle": "Hayallerin için biriktir",
-      "emptyLine": "Bir hedef koy, ilerlemeni adım adım izle.",
       "completedLabel": "Tamamlanan",
       "activeLabel": "Aktif hedef"
     },
@@ -206,8 +204,7 @@
       "other": "Diğer"
     },
     "emptyState": {
-      "title": "Henüz işlem yok",
-      "subtitle": "+ tuşuna basarak ilk işlemini ekle"
+      "title": "Henüz işlem yok"
     },
     "emptyChart": "Bu dönem için harcama yok",
     "viewAllShort": "Tümü",
@@ -550,7 +547,8 @@
     "netChip": "{{amount}} net",
     "savingsRate": "Birikim oranı",
     "avgDailyShort": "Günlük ort.",
-    "currencyNoteShort": "Yalnızca {{currency}} işlemleri"
+    "currencyNoteShort": "Yalnızca {{currency}} işlemleri",
+    "savingsRateInfo": "Bu dönemde gelirinin harcanmayan kısmı: (gelir − gider) ÷ gelir."
   },
   "insights": {
     "strategicInsights": "Akıllı uyarılar",
@@ -796,9 +794,7 @@
     "subscriptionsCount_other": "{{count}} abonelik",
     "exportFormats": "CSV · PDF",
     "securitySubtitle": "Bu telefonda, çevrimdışı çalışır",
-    "appLockHint": "Açılışta 6 haneli PIN sorar",
     "biometricFallbackLabel": "Parmak izi / yüz",
-    "biometricHint": "PIN yerine hızlı açılış",
     "biometricNeedsPinTitle": "{{name}} için önce PIN gerekir",
     "biometricNeedsPinMessage": "{{name}} çalışmadığında uygulama PIN'ini sorar.",
     "createPin": "PIN oluştur",

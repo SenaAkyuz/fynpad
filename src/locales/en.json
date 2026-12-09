@@ -96,7 +96,6 @@
     },
     "targetDateShort": "Target date",
     "empty": "No goals yet",
-    "emptyHint": "Tap to create your first savings goal",
     "completed": "Completed",
     "daysLeft_one": "{{count}} day left",
     "daysLeft_other": "{{count}} days left",
@@ -155,7 +154,6 @@
     },
     "hero": {
       "emptyTitle": "Save for what matters",
-      "emptyLine": "Set a goal and watch your progress grow.",
       "completedLabel": "Completed",
       "activeLabel": "Active goals"
     },
@@ -206,8 +204,7 @@
       "other": "Other"
     },
     "emptyState": {
-      "title": "No transactions yet",
-      "subtitle": "Tap + to add your first transaction"
+      "title": "No transactions yet"
     },
     "emptyChart": "No spending in this period",
     "viewAllShort": "All",
@@ -550,7 +547,8 @@
     "netChip": "{{amount}} net",
     "savingsRate": "Savings rate",
     "avgDailyShort": "Daily avg.",
-    "currencyNoteShort": "{{currency}} transactions only"
+    "currencyNoteShort": "{{currency}} transactions only",
+    "savingsRateInfo": "The share of this period's income you didn't spend: (income − expenses) ÷ income."
   },
   "insights": {
     "strategicInsights": "Strategic insights",
@@ -796,9 +794,7 @@
     "subscriptionsCount_other": "{{count}} subscriptions",
     "exportFormats": "CSV · PDF",
     "securitySubtitle": "On this phone, works offline",
-    "appLockHint": "Asks for a 6-digit PIN on open",
     "biometricFallbackLabel": "Fingerprint / face",
-    "biometricHint": "Quick unlock instead of PIN",
     "biometricNeedsPinTitle": "{{name}} needs a PIN first",
     "biometricNeedsPinMessage": "If {{name}} doesn't work, the app asks for your PIN.",
     "createPin": "Create PIN",
