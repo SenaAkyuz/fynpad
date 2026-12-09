@@ -1,14 +1,18 @@
 import { useTranslation } from 'react-i18next';
 import { useMemo, useState } from 'react';
-import { ScrollView, SectionList, StyleSheet, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
+import { SectionList, StyleSheet, View } from 'react-native';
 
 import { accountName } from '@/components/accounts/accountMeta';
 import { AdBannerInline } from '@/components/ads/AdBanner';
 import { DAY_CARD_RADIUS, DayHeader, RowDivider } from '@/components/dashboard/TransactionDayGroup';
 import { TransactionItem } from '@/components/dashboard/TransactionItem';
 import { TransactionsSummaryCard } from '@/components/dashboard/TransactionsSummaryCard';
-import { PreferencePicker } from '@/components/settings/PreferencePicker';
+import { BottomSheet } from '@/components/ui/BottomSheet';
+import { Button } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { Text } from '@/components/ui/Text';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { SectionTitle } from '@/components/ui/ListGroup';
 import { Screen } from '@/components/ui/Screen';
@@ -69,17 +73,16 @@ export default function TransactionsScreen() {
   const { data: categories = [] } = useCategories();
   const { data: accounts = [] } = useAccounts();
 
+  // Öneri kartı gibi bir yerden kategoriye süzülmüş açılabilir (?category=<id>).
+  const params = useLocalSearchParams<{ category?: string }>();
   const [kindFilter, setKindFilter] = useState<KindFilter>('all');
-  const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
+  const [categoryFilter, setCategoryFilter] = useState<string | null>(params.category ?? null);
   const [dateRange, setDateRange] = useState<DateRange>('all');
   const [currencyFilter, setCurrencyFilter] = useState<CurrencyFilter>('all');
-  const [kindPickerOpen, setKindPickerOpen] = useState(false);
-  const [categoryPickerOpen, setCategoryPickerOpen] = useState(false);
-  const [datePickerOpen, setDatePickerOpen] = useState(false);
-  const [currencyPickerOpen, setCurrencyPickerOpen] = useState(false);
   const [accountFilter, setAccountFilter] = useState<string | null>(null);
   const mainCurrency = useMainCurrency();
-  const [accountPickerOpen, setAccountPickerOpen] = useState(false);
+  // Tür satırda (3 seçenek, panel yok); tarih/kategori/hesap/para birimi tek filtre panelinde.
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const categoryById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
 
@@ -140,14 +143,17 @@ export default function TransactionsScreen() {
   }, [filtered, locale]);
 
   const kindOptions = [
-    { value: 'all', label: t('transactions.filters.allKinds') },
+    { value: 'all', label: t('transactions.filters.all') },
     { value: 'income', label: t('transactions.filters.income') },
     { value: 'expense', label: t('transactions.filters.expense') },
   ];
 
+  // Kategori seçenekleri seçili türe göre daralır (gelir seçiliyken gider kategorisi yok).
   const categoryOptions = [
     { value: ALL_CATEGORIES, label: t('transactions.filters.allCategories') },
-    ...categories.map((c) => ({ value: c.id, label: categoryLabel(c, t) })),
+    ...categories
+      .filter((c) => kindFilter === 'all' || c.kind === kindFilter)
+      .map((c) => ({ value: c.id, label: categoryLabel(c, t) })),
   ];
 
   const dateOptions: { value: DateRange; label: string }[] = [
@@ -166,17 +172,21 @@ export default function TransactionsScreen() {
     { value: ALL_ACCOUNTS, label: t('transactions.filters.allAccounts') },
     ...sortedAccounts.map((a) => ({ value: a.id, label: a.isDefault ? accountName(a, t) : `${accountName(a, t)}, ${a.currency}` })),
   ];
-  const accountChipLabel = filterAccount
-    ? accountName(filterAccount, t)
-    : t('transactions.filters.account');
+  // Filtre düğmesi etkin seçimleri kendi etiketinde söyler (rozet/sayaç yok).
+  const activeLabels = [
+    dateRange !== 'all' ? dateOptions.find((o) => o.value === dateRange)?.label : null,
+    categoryFilter ? categoryOptions.find((o) => o.value === categoryFilter)?.label : null,
+    filterAccount ? accountName(filterAccount, t) : null,
+    currencyFilter !== 'all' ? currencyFilter : null,
+  ].filter((l): l is string => !!l);
+  const filterLabel = activeLabels.length > 0 ? activeLabels.join(', ') : t('transactions.filters.more');
 
-  const categoryChipLabel = categoryFilter
-    ? t(categoryById.get(categoryFilter)?.name ?? 'transactions.filters.category')
-    : t('transactions.filters.allCategories');
-  const dateChipLabel =
-    dateOptions.find((o) => o.value === dateRange)?.label ?? t('transactions.filters.allDates');
-  const currencyChipLabel = currencyFilter === 'all' ? t('transactions.filters.currency') : currencyFilter;
-
+  const clearExtraFilters = () => {
+    setCategoryFilter(null);
+    setDateRange('all');
+    setCurrencyFilter('all');
+    setAccountFilter(null);
+  };
   const clearFilters = () => {
     setKindFilter('all');
     setCategoryFilter(null);
@@ -193,58 +203,29 @@ export default function TransactionsScreen() {
       />
 
       <View style={styles.filters}>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.chipRow}
-          style={styles.chipScroll}
-        >
-          {/* Tür de diğer filtreler gibi bir hap: ayrı segment seçici aynı satırı ikinci kez kuruyordu. */}
-          <Chip
-            kind="filter"
-            trailingIcon="chevron-down"
-            style={styles.chip}
-            label={kindOptions.find((o) => o.value === kindFilter)?.label ?? t('transactions.filters.all')}
-            selected={kindFilter !== 'all'}
-            onPress={() => setKindPickerOpen(true)}
+        <View style={styles.kind}>
+          <SegmentedControl
+            tone="filter"
+            options={kindOptions}
+            value={kindFilter}
+            onChange={(v) => {
+              setKindFilter(v as KindFilter);
+              // Seçili kategori yeni türe ait değilse filtre boşa düşmesin.
+              const cat = categoryFilter ? categoryById.get(categoryFilter) : null;
+              if (cat && v !== 'all' && cat.kind !== v) setCategoryFilter(null);
+            }}
           />
-          <Chip
-            kind="filter"
-            trailingIcon="chevron-down"
-            style={styles.chip}
-            label={categoryChipLabel}
-            selected={categoryFilter !== null}
-            onPress={() => setCategoryPickerOpen(true)}
-          />
-          <Chip
-            kind="filter"
-            trailingIcon="chevron-down"
-            style={styles.chip}
-            label={dateChipLabel}
-            selected={dateRange !== 'all'}
-            onPress={() => setDatePickerOpen(true)}
-          />
-          {showAccountFilter ? (
-            <Chip
-              kind="filter"
-              trailingIcon="chevron-down"
-              style={styles.chip}
-              label={accountChipLabel}
-              selected={filterAccount !== null}
-              onPress={() => setAccountPickerOpen(true)}
-            />
-          ) : null}
-          {showCurrencyFilter ? (
-            <Chip
-              kind="filter"
-              trailingIcon="chevron-down"
-              style={styles.chip}
-              label={currencyChipLabel}
-              selected={currencyFilter !== 'all'}
-              onPress={() => setCurrencyPickerOpen(true)}
-            />
-          ) : null}
-        </ScrollView>
+        </View>
+        <Chip
+          kind="filter"
+          icon="sliders-horizontal"
+          trailingIcon="chevron-down"
+          style={styles.filterChip}
+          label={filterLabel}
+          selected={activeLabels.length > 0}
+          accessibilityLabel={`${t('transactions.filters.more')}: ${activeLabels.join(', ') || t('transactions.filters.none')}`}
+          onPress={() => setFiltersOpen(true)}
+        />
       </View>
 
       {/* Yüklenirken "filtrelerle eşleşen işlem yok" gösterilmez (diğer ekranlarla aynı desen). */}
@@ -324,47 +305,78 @@ export default function TransactionsScreen() {
 
       <AdBannerInline />
 
-      <PreferencePicker
-        visible={kindPickerOpen}
-        title={t('transactions.filters.type')}
-        options={kindOptions}
-        selectedValue={kindFilter}
-        onSelect={(v) => setKindFilter(v as KindFilter)}
-        onClose={() => setKindPickerOpen(false)}
-      />
-      <PreferencePicker
-        visible={categoryPickerOpen}
-        title={t('transactions.filters.category')}
-        options={categoryOptions}
-        selectedValue={categoryFilter ?? ALL_CATEGORIES}
-        onSelect={(v) => setCategoryFilter(v === ALL_CATEGORIES ? null : v)}
-        onClose={() => setCategoryPickerOpen(false)}
-      />
-      <PreferencePicker
-        visible={datePickerOpen}
-        title={t('transactions.filters.dateRange')}
-        options={dateOptions}
-        selectedValue={dateRange}
-        onSelect={(v) => setDateRange(v)}
-        onClose={() => setDatePickerOpen(false)}
-      />
-      <PreferencePicker
-        visible={currencyPickerOpen}
-        title={t('transactions.filters.currency')}
-        options={currencyOptions}
-        selectedValue={currencyFilter}
-        onSelect={(v) => setCurrencyFilter(v as CurrencyFilter)}
-        onClose={() => setCurrencyPickerOpen(false)}
-      />
-      <PreferencePicker
-        visible={accountPickerOpen}
-        title={t('transactions.filters.account')}
-        options={accountOptions}
-        selectedValue={accountFilter ?? ALL_ACCOUNTS}
-        onSelect={(v) => setAccountFilter(v === ALL_ACCOUNTS ? null : v)}
-        onClose={() => setAccountPickerOpen(false)}
-      />
+      <BottomSheet
+        visible={filtersOpen}
+        onClose={() => setFiltersOpen(false)}
+        title={t('transactions.filters.more')}
+        footer={
+          activeLabels.length > 0 ? (
+            <Button label={t('transactions.clearFilters')} variant="ghost" onPress={clearExtraFilters} />
+          ) : undefined
+        }
+      >
+        <FilterGroup
+          title={t('transactions.filters.dateRange')}
+          options={dateOptions}
+          value={dateRange}
+          onChange={(v) => setDateRange(v as DateRange)}
+        />
+        {showAccountFilter ? (
+          <FilterGroup
+            title={t('transactions.filters.account')}
+            options={accountOptions}
+            value={accountFilter ?? ALL_ACCOUNTS}
+            onChange={(v) => setAccountFilter(v === ALL_ACCOUNTS ? null : v)}
+          />
+        ) : null}
+        {showCurrencyFilter ? (
+          <FilterGroup
+            title={t('transactions.filters.currency')}
+            options={currencyOptions}
+            value={currencyFilter}
+            onChange={(v) => setCurrencyFilter(v as CurrencyFilter)}
+          />
+        ) : null}
+        <FilterGroup
+          title={t('transactions.filters.category')}
+          options={categoryOptions}
+          value={categoryFilter ?? ALL_CATEGORIES}
+          onChange={(v) => setCategoryFilter(v === ALL_CATEGORIES ? null : v)}
+        />
+      </BottomSheet>
     </Screen>
+  );
+}
+
+/** Filtre panelindeki bir grup: başlık + sarılan seçim hapları (tek seçim). */
+function FilterGroup({
+  title,
+  options,
+  value,
+  onChange,
+}: {
+  title: string;
+  options: { value: string; label: string }[];
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  return (
+    <View style={styles.group}>
+      <Text variant="labelMd" color="onSurfaceVariant" accessibilityRole="header">
+        {title}
+      </Text>
+      <View style={styles.groupChips} accessibilityRole="radiogroup">
+        {options.map((o) => (
+          <Chip
+            key={o.value}
+            role="radio"
+            label={o.label}
+            selected={o.value === value}
+            onPress={() => onChange(o.value)}
+          />
+        ))}
+      </View>
+    </View>
   );
 }
 
@@ -379,21 +391,13 @@ const styles = StyleSheet.create({
   filters: {
     paddingHorizontal: PAGE_X,
     paddingTop: 2,
-    gap: 18,
+    gap: 12,
   },
-  chipScroll: {
-    marginHorizontal: -PAGE_X,
-    flexGrow: 0,
-  },
-  chipRow: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    paddingHorizontal: PAGE_X,
-  },
-  // Filtre hapı (ortak Chip, kind="filter"): seçim etiketin kendisinde yazar ("Tüm kategoriler" → "Market").
-  chip: {
-    maxWidth: 220,
-  },
+  kind: { flexGrow: 0 },
+  // Filtre düğmesi (ortak Chip, kind="filter"): etkin seçimler etiketin kendisinde yazar.
+  filterChip: { alignSelf: 'flex-start', maxWidth: '100%' },
+  group: { gap: 10, marginBottom: 20 },
+  groupChips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   listContent: {
     paddingHorizontal: PAGE_X,
     paddingBottom: spacing.xl,

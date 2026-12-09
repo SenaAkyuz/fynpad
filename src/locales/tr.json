@@ -228,6 +228,8 @@
       "allCurrencies": "Tüm para birimleri",
       "account": "Hesap",
       "allAccounts": "Tüm hesaplar",
+      "more": "Filtrele",
+      "none": "filtre yok",
       "allKinds": "Gelir ve gider",
       "type": "Tür"
     },
@@ -549,6 +551,7 @@
     "empty": "Şu an uyarı yok",
     "viewBudget": "Bütçeyi gör",
     "viewAnalytics": "Analizi gör",
+    "viewTransactions": "İşlemleri gör",
     "viewSubscription": "Aboneliği gör",
     "budgetExceeded": {
       "title": "{{category}} bütçen aşıldı",

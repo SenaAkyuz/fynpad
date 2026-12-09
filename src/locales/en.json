@@ -228,6 +228,8 @@
       "allCurrencies": "All currencies",
       "account": "Account",
       "allAccounts": "All accounts",
+      "more": "Filter",
+      "none": "no filters",
       "allKinds": "Income & expense",
       "type": "Type"
     },
@@ -548,6 +550,7 @@
     "strategicInsights": "Strategic insights",
     "empty": "No insights right now",
     "viewBudget": "View budget",
+    "viewTransactions": "View transactions",
     "viewAnalytics": "View analytics",
     "viewSubscription": "View subscription",
     "budgetExceeded": {

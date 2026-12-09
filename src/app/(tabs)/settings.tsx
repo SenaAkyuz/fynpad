@@ -1,16 +1,17 @@
 import Constants from 'expo-constants';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Platform } from 'react-native';
+import { Alert, Platform, StyleSheet, View } from 'react-native';
 
 import { useTabAdBand } from '@/components/ads/AdBanner';
-import { PreferencePicker, type PreferenceOption } from '@/components/settings/PreferencePicker';
+import type { PreferenceOption } from '@/components/settings/PreferencePicker';
 import { SettingsHero } from '@/components/settings/SettingsHero';
 import { SettingsRow } from '@/components/settings/SettingsRow';
 import { SettingsSection } from '@/components/settings/SettingsSection';
 import { SettingsToggle } from '@/components/settings/SettingsToggle';
 import { useSecuritySettings } from '@/components/settings/useSecuritySettings';
 import { HeroScreen } from '@/components/ui/HeroScreen';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { SyncStatusIndicator } from '@/components/ui/SyncStatusIndicator';
 import { usePasswordStatus } from '@/hooks/useAuthCapabilities';
 import { useProfile } from '@/hooks/useProfile';
@@ -25,7 +26,7 @@ import { useMainCurrency, useSetMainCurrency } from '@/hooks/useMainCurrency';
 import { useIsPremium } from '@/stores/usePremiumStore';
 import { useRouter } from '@/lib/navigation';
 
-type PickerKind = 'language' | 'currency' | 'theme' | null;
+type PickerKind = 'currency' | null;
 
 /**
  * Ayarlar ekranı: mürekkep hero = soldan hizalı başlık, kompakt profil satırı ve tek marka bloğu
@@ -64,8 +65,6 @@ export default function SettingsScreen() {
   const email = profile?.email || authEmail;
   const remindersOn = remindersEnabled && !!sessionUserId && remindersUserId === sessionUserId;
 
-  const languageLabel = locale === 'tr' ? t('settings.languageTr') : t('settings.languageEn');
-  const themeLabel = mode === 'dark' ? t('settings.themeDark') : t('settings.themeLight');
   const statusOn = t('settings.statusOn', { defaultValue: 'Aktif' });
   const statusOff = t('settings.statusOff', { defaultValue: 'Kapalı' });
 
@@ -155,27 +154,11 @@ export default function SettingsScreen() {
         <>
           {/* Reklam bandı: alt menünün üstünde sabit (scroll dışında). */}
           {ad.band}
-          <PreferencePicker
-            visible={picker === 'language'}
-            title={t('settings.language')}
-            options={languageOptions}
-            selectedValue={locale}
-            onSelect={(v) => setLocale(v)}
-            onClose={() => setPicker(null)}
-          />
           <CurrencyPicker
             visible={picker === 'currency'}
             title={t('settings.currency')}
             value={currency}
             onSelect={setMainCurrency}
-            onClose={() => setPicker(null)}
-          />
-          <PreferencePicker
-            visible={picker === 'theme'}
-            title={t('settings.theme')}
-            options={themeOptions}
-            selectedValue={mode}
-            onSelect={(v) => setMode(v)}
             onClose={() => setPicker(null)}
           />
         </>
@@ -190,17 +173,38 @@ export default function SettingsScreen() {
           value={currency}
           onPress={() => setPicker('currency')}
         />
+        {/* İki seçenekli tercihler satırın içinde seçilir: ayrı panel açılmaz. */}
         <SettingsRow
           icon={mode === 'dark' ? 'moon' : 'sun'}
           label={t('settings.theme')}
-          value={themeLabel}
-          onPress={() => setPicker('theme')}
+          showChevron={false}
+          right={
+            <View style={styles.inlineChoice}>
+              <SegmentedControl
+                tone="filter"
+                surface="sheet"
+                options={themeOptions}
+                value={mode}
+                onChange={(v) => setMode(v as ThemeMode)}
+              />
+            </View>
+          }
         />
         <SettingsRow
           icon="globe"
           label={t('settings.language')}
-          value={languageLabel}
-          onPress={() => setPicker('language')}
+          showChevron={false}
+          right={
+            <View style={styles.inlineChoice}>
+              <SegmentedControl
+                tone="filter"
+                surface="sheet"
+                options={languageOptions}
+                value={locale}
+                onChange={(v) => setLocale(v as Locale)}
+              />
+            </View>
+          }
         />
         <SettingsRow
           icon="bell"
@@ -302,3 +306,8 @@ export default function SettingsScreen() {
     </HeroScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  // Satır içi iki seçenekli seçici: etiketin yanında sabit genişlik, yazı büyüyünce sarılmaz.
+  inlineChoice: { width: 172 },
+});

@@ -120,8 +120,9 @@ function ruleBudgetExceeded(ctx: GenerateContext): Insight[] {
           amount: formatCurrency(s.overAmount, s.budget.currency, ctx.locale),
           pct: Math.round((s.spent / s.budget.amount - 1) * 100),
         },
+        // Öneriler Analiz'de listelenir: Analiz'e değil, aşan bütçenin kendisine götürür.
         actionLabelKey: 'insights.viewBudget',
-        actionTarget: '/(tabs)/analytics',
+        actionTarget: `/budget-edit?id=${s.budget.id}`,
         iconName: 'alert-triangle',
       };
     });
@@ -157,8 +158,9 @@ function ruleAboveAverageSpending(ctx: GenerateContext): Insight[] {
       titleParams: { category: categoryDisplay(cat) },
       descKey: 'insights.aboveAverage.desc',
       descParams: { pct: Math.round((ratio - 1) * 100) },
-      actionLabelKey: 'insights.viewAnalytics',
-      actionTarget: '/(tabs)/analytics',
+      // Analiz'in içinden Analiz'e değil: o kategorinin işlemlerine götürür.
+      actionLabelKey: 'insights.viewTransactions',
+      actionTarget: `/transactions?category=${cat.id}`,
       iconName: 'trending-up',
     });
   }
