@@ -130,6 +130,25 @@ export default function PlanningScreen() {
                   color={colors.onHero}
                   dimColor={colors.onHeroVariant}
                 />
+                {/* Ayın ne kadarının kullanıldığı: harcanan + yaklaşan / üst sınır. Lime dolgu (Hedefler
+                    hero'suyla aynı dil); aşımda kırmızı. Rakamlar aşağıdaki listede. */}
+                {safe.limitCents > 0 ? (
+                  <View
+                    style={[styles.heroTrack, { backgroundColor: colors.heroContainer }]}
+                    importantForAccessibility="no-hide-descendants"
+                    accessibilityElementsHidden
+                  >
+                    <View
+                      style={[
+                        styles.heroFill,
+                        {
+                          width: `${Math.min(100, Math.max(3, ((safe.limitCents - safe.monthLeftCents) / safe.limitCents) * 100))}%`,
+                          backgroundColor: safe.monthLeftCents < 0 ? colors.tertiary : colors.accent,
+                        },
+                      ]}
+                    />
+                  </View>
+                ) : null}
                 <Text variant="labelSm" style={{ color: colors.onHeroVariant }}>
                   {safe.monthLeftCents < 0
                     ? t('planning.overMonth', { amount: money(-safe.monthLeftCents) })
@@ -254,6 +273,8 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: spacing.lg, paddingTop: 2, gap: spacing.lg },
   loading: { paddingVertical: spacing.stackLg, alignItems: 'center' },
   hero: { borderRadius: radii.xl, padding: 20, gap: 4 },
+  heroTrack: { height: 6, borderRadius: 3, overflow: 'hidden', marginTop: 10, marginBottom: 6 },
+  heroFill: { height: '100%', borderRadius: 3 },
   heroLabel: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   heroInfo: { marginVertical: -4 },
   footnote: { marginTop: -spacing.sm, paddingHorizontal: 4 },

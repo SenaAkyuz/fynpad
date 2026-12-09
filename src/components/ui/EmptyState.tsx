@@ -22,8 +22,9 @@ export type EmptyStateProps = {
 };
 
 /**
- * Ortak boş durum kartı: beyaz yuvarlak kart (r20), karosuz 28pt ikincil mürekkep ikon,
- * isteğe bağlı 17/600 başlık, soluk kısa ifade ve tek ikincil eylem. Tüm listelerde aynı görünür.
+ * Ortak boş durum kartı: beyaz yuvarlak kart (r20), isteğe bağlı 17/600 başlık, soluk kısa ifade
+ * ve tek ikincil eylem. Eylem varsa ikon lime dairede (İçe aktarma ve Bütçe ekle karolarıyla aynı
+ * marka vurgusu: "buradan başla"); yalnız bilgi veren boş durumda karosuz ikincil mürekkep.
  */
 export function EmptyState({
   icon,
@@ -37,7 +38,13 @@ export function EmptyState({
   const { colors } = useTheme();
   const content = (
     <>
-      <Icon name={icon} size={28} color={colors.onSurfaceVariant} strokeWidth={1.7} />
+      {action || onPress ? (
+        <View style={[styles.badge, { backgroundColor: colors.accent }]}>
+          <Icon name={icon} size={24} color={colors.onAccent} strokeWidth={1.9} />
+        </View>
+      ) : (
+        <Icon name={icon} size={28} color={colors.onSurfaceVariant} strokeWidth={1.7} />
+      )}
       {title ? (
         <Text variant="titleSm" style={styles.title}>
           {title}
@@ -71,6 +78,7 @@ export function EmptyState({
 }
 
 const styles = StyleSheet.create({
+  badge: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   card: {
     alignItems: 'center',
     gap: spacing.md,
