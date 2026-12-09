@@ -78,9 +78,9 @@ export default function RemindersScreen() {
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <ScreenHeader title={t('reminders.title')} />
 
+        {/* Ayarlar listesiyle aynı dil: karosuz glifler, küçük grup başlığı. */}
         <View style={styles.content}>
-
-          <SettingsSection>
+          <SettingsSection variant="list">
             <SettingsToggle
               icon="bell"
               label={t('reminders.toggleLabel')}
@@ -91,6 +91,7 @@ export default function RemindersScreen() {
           </SettingsSection>
 
           <SettingsSection
+            variant="list"
             title={
               planningAllowed
                 ? t('reminders.planningTitle')

@@ -15,7 +15,7 @@ import { useRouter } from '@/lib/navigation';
 
 /**
  * Profil düzenleme modal'ı. full_name editable (dashboard greeting + ProfileCard kullanır).
- * Email read-only (brief: e-posta değişikliği yok), avatar initial read-only (upload yok).
+ * Önce düzenlenebilir ad, sonra salt okunur e-posta; avatar Ayarlar'daki gibi lime + mürekkep harf.
  */
 export default function ProfileEditScreen() {
   const { t } = useTranslation();
@@ -76,25 +76,16 @@ export default function ProfileEditScreen() {
     >
       <View style={styles.avatarWrap}>
         <View
-          style={[styles.avatar, { backgroundColor: colors.hero }]}
+          style={[styles.avatar, { backgroundColor: colors.accent }]}
           accessible
           accessibilityRole="image"
           accessibilityLabel={name.trim() || email}
         >
-          <RNText allowFontScaling={false} style={[styles.avatarText, { color: colors.accent }]}>
+          <RNText allowFontScaling={false} style={[styles.avatarText, { color: colors.onAccent }]}>
             {initial}
           </RNText>
         </View>
       </View>
-
-      {/* E-posta salt okunur metin, giriş alanı değil: Android'de devre dışı TextInput bile
-          seçilebilir kalıyor ve akıllı seçim "E-posta" eylemiyle mail uygulamasını açıyordu. */}
-      <ReadOnlyField
-        testID="profile-email"
-        label={t('profileEdit.emailLabel')}
-        value={email}
-        hint={t('profileEdit.emailHelper')}
-      />
 
       <TextInput
         label={t('profileEdit.nameLabel')}
@@ -105,6 +96,15 @@ export default function ProfileEditScreen() {
         autoCapitalize="words"
         returnKeyType="done"
         onSubmitEditing={onSave}
+      />
+
+      {/* E-posta salt okunur metin, giriş alanı değil: Android'de devre dışı TextInput bile
+          seçilebilir kalıyor ve akıllı seçim "E-posta" eylemiyle mail uygulamasını açıyordu. */}
+      <ReadOnlyField
+        testID="profile-email"
+        label={t('profileEdit.emailLabel')}
+        value={email}
+        hint={t('profileEdit.emailHelper')}
       />
 
       {error ? <ErrorText style={styles.error}>{error}</ErrorText> : null}

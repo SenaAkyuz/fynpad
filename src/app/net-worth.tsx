@@ -226,7 +226,6 @@ export default function NetWorthScreen() {
                   label={t('netWorth.totalLiabilities')}
                   value={money(line.liabilitiesCents)}
                   emphasis
-                  tone={line.liabilitiesCents > 0 ? 'coral' : undefined}
                 />
               </ListGroup>
 
