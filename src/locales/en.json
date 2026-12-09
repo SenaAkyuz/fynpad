@@ -888,13 +888,12 @@
     "title": "Delete account",
     "warningTitle": "You're about to delete your account",
     "warningPoints": [
-      "All your transactions will be permanently deleted",
-      "All your budgets will be deleted",
-      "All your subscriptions will be deleted",
+      "Your transactions, accounts, budgets and subscription records are permanently deleted",
       "This action cannot be undone",
+      "This doesn't cancel Premium; cancel it in the App Store or Google Play",
       "If you continue with the same Google account later, a new empty MoneyPad account will be created; deleted data cannot be restored"
     ],
-    "confirmPrompt": "Type {{keyword}} below to continue",
+    "confirmPrompt": "Type {{keyword}} to continue",
     "confirmKeyword": "DELETE",
     "confirmPlaceholder": "Confirmation word",
     "submit": "Permanently delete my account",

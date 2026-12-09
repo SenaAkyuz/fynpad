@@ -888,19 +888,18 @@
     "title": "Hesabı sil",
     "warningTitle": "Hesabını silmek üzeresin",
     "warningPoints": [
-      "Tüm işlemlerin kalıcı olarak silinecek",
-      "Tüm bütçelerin silinecek",
-      "Tüm aboneliklerin silinecek",
+      "İşlemlerin, hesapların, bütçelerin ve abonelik kayıtların kalıcı olarak silinir",
       "Bu işlem geri alınamaz",
+      "Premium aboneliğin bununla iptal olmaz; App Store ya da Google Play'den iptal et",
       "Aynı Google hesabıyla daha sonra devam edersen yeni ve boş bir MoneyPad hesabı oluşturulur; silinen veriler geri gelmez"
     ],
-    "confirmPrompt": "Devam etmek için aşağıya {{keyword}} yazın",
+    "confirmPrompt": "Devam etmek için {{keyword}} yaz",
     "confirmKeyword": "SİL",
     "confirmPlaceholder": "Onay kelimesi",
     "submit": "Hesabımı kalıcı olarak sil",
     "submitting": "Siliniyor...",
     "offlineHint": "Hesap silmek için internet bağlantısı gerekli",
-    "errorAuth": "Oturum süresi dolmuş, lütfen tekrar giriş yapın",
+    "errorAuth": "Oturumun sona erdi, tekrar giriş yap",
     "errorGeneric": "Hesap silinemedi"
   },
   "privacy": {
@@ -989,7 +988,7 @@
     "consentAnd": " ve ",
     "consentPrivacy": "Gizlilik politikası",
     "consentSuffix": "'nı kabul ediyorum.",
-    "consentRequired": "Devam etmek için kullanım koşullarını kabul edin.",
+    "consentRequired": "Devam etmek için kullanım koşullarını kabul et.",
     "googleContinueHint": "Google ile devam etmek mevcut hesabında oturum açabilir veya yeni bir hesap oluşturabilir."
   },
   "errors": {
