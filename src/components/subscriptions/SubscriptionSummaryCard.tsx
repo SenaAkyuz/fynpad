@@ -16,7 +16,6 @@ const ON_INK_INCOME = '#5BD68B';
 export type SubscriptionSummaryCardProps = {
   totalMonthly: number;
   momPct: number | null;
-  count: number;
   nextDue: { subscription: Subscription; date: string } | null;
   currency: Currency;
   locale: Locale;
@@ -24,12 +23,11 @@ export type SubscriptionSummaryCardProps = {
 
 /**
  * Üst özet (mürekkep kart, her iki temada koyu): aylık toplam + geçen aya göre değişim;
- * alt satır: aktif abonelik sayısı + sıradaki yenilenme (logo + kalan süre, lime).
+ * alt satır: sıradaki yenilenme (logo + ad + kalan süre).
  */
 export function SubscriptionSummaryCard({
   totalMonthly,
   momPct,
-  count,
   nextDue,
   currency,
   locale,
@@ -93,37 +91,22 @@ export function SubscriptionSummaryCard({
 
       <View style={[styles.divider, { backgroundColor: colors.heroContainer }]} />
 
-      <View style={styles.statsRow}>
-        <View style={styles.stat}>
-          <Text variant="bodyMd" style={[styles.statLabel, { color: colors.onHeroVariant }]}>
-            {t('subscriptions.activeSubs')}
+      {/* Sıradaki yenilenme: liste zaten adetleri gösterdiği için ayrı sayaç yok; lime yok. */}
+      <View
+        style={styles.next}
+        accessible
+        accessibilityLabel={`${t('subscriptions.nextDueLabel')}: ${nextDueValue}`}
+      >
+        {nextDue ? <ServiceIcon iconKey={nextDue.subscription.iconKey} size={36} /> : null}
+        <View style={styles.nextTexts}>
+          <Text variant="bodyMd" style={[styles.statLabel, { color: colors.onHeroVariant }]} numberOfLines={1}>
+            {t('subscriptions.nextDueLabel')}
           </Text>
-          <Text variant="bodyLg" style={[styles.statValue, { color: colors.onHero }]}>
-            {count}
+          <Text variant="bodyLg" numberOfLines={1} style={[styles.statValue, { color: colors.onHero }]}>
+            {nextDue
+              ? `${nextDue.subscription.serviceName} · ${formatRelativeFuture(nextDue.date, locale)}`
+              : t('subscriptions.noUpcoming')}
           </Text>
-        </View>
-        <View
-          style={[styles.stat, styles.nextStat]}
-          accessible
-          accessibilityLabel={`${t('subscriptions.nextDueLabel')}: ${nextDueValue}`}
-        >
-          {nextDue ? <ServiceIcon iconKey={nextDue.subscription.iconKey} size={36} /> : null}
-          <View style={styles.nextTexts}>
-            <Text
-              variant="bodyMd"
-              style={[styles.statLabel, { color: colors.onHeroVariant }]}
-              numberOfLines={1}
-            >
-              {t('subscriptions.nextDueLabel')}
-            </Text>
-            <Text
-              variant="bodyLg"
-              numberOfLines={1}
-              style={[styles.statValue, styles.nextValue, { color: nextDue ? colors.accent : colors.onHero }]}
-            >
-              {nextDue ? formatRelativeFuture(nextDue.date, locale) : t('subscriptions.noUpcoming')}
-            </Text>
-          </View>
         </View>
       </View>
     </View>
@@ -143,17 +126,10 @@ const styles = StyleSheet.create({
   divider: {
     height: 1,
   },
-  statsRow: {
-    flexDirection: 'row',
-  },
-  stat: {
-    flex: 1,
-    gap: 2,
-  },
-  nextStat: {
+  next: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 12,
   },
   nextTexts: {
     flex: 1,
@@ -169,8 +145,5 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     fontSize: 17,
     lineHeight: 22,
-  },
-  nextValue: {
-    fontSize: 16,
   },
 });

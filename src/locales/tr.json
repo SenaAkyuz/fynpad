@@ -378,7 +378,6 @@
   "subscriptions": {
     "title": "Abonelikler",
     "totalMonthly": "Aylık abonelik harcaması",
-    "activeSubs": "Aktif abonelik",
     "activeCount": "{{count}} aktif abonelik",
     "active": "Aktif abonelikler",
     "growth": "Abonelik büyümesi",

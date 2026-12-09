@@ -69,7 +69,7 @@ export default function SubscriptionsScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAll, subscriptions, main, fx.rateDate]);
 
-  const { monthly, momPct, growthHistory, nextDue, count } = useSubscriptionTotals(scoped, currency);
+  const { monthly, momPct, growthHistory, nextDue } = useSubscriptionTotals(scoped, currency);
   const hasSubs = subscriptions.length > 0;
   // Liste, özet kartındaki sayı/toplamla aynı kapsamda: tek para biriminde yalnızca o birim.
   const listItems = useMemo(
@@ -116,7 +116,6 @@ export default function SubscriptionsScreen() {
           <SubscriptionSummaryCard
             totalMonthly={monthly}
             momPct={momPct}
-            count={count}
             nextDue={nextDue}
             currency={currency}
             locale={locale}

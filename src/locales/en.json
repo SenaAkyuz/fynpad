@@ -378,7 +378,6 @@
   "subscriptions": {
     "title": "Subscriptions",
     "totalMonthly": "Monthly subscription spend",
-    "activeSubs": "Active subs",
     "activeCount": "{{count}} active subscriptions",
     "active": "Active subscriptions",
     "growth": "Subscription growth",
