@@ -29,7 +29,7 @@ describe('parseReceiptText', () => {
       kind: 'expense',
       amount: 243.4,
       date: '2026-12-05',
-      note: 'Migros Ticaret A.ş.',
+      note: 'Migros',
       currency: 'TRY',
     });
   });
