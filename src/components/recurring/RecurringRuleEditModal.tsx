@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { AccountRow } from '@/components/accounts/AccountRow';
 import { AmountInput } from '@/components/quick-add/AmountInput';
@@ -8,10 +8,10 @@ import { CategoryPicker } from '@/components/quick-add/CategoryPicker';
 import { CurrencyRow } from '@/components/quick-add/CurrencyRow';
 import { NoteInput } from '@/components/quick-add/NoteInput';
 import { RecurringConfig } from '@/components/quick-add/RecurringConfig';
-import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
 import { ErrorText } from '@/components/ui/ErrorText';
 import { Icon } from '@/components/ui/Icon';
+import { SheetScreen } from '@/components/ui/SheetScreen';
 import { Text } from '@/components/ui/Text';
 import { useAccounts } from '@/hooks/useAccounts';
 import { useDeleteRecurringRule, useUpdateRecurringRule } from '@/hooks/useRecurringRules';
@@ -42,7 +42,9 @@ function ruleToForm(rule: RecurringRule): RecurringRuleForm {
 }
 
 /**
- * Tekrarlayan kural düzenleme/silme sheet'i. RecurringConfig + tutar/kategori/para/not
+ * Tekrarlayan kural düzenleme/silme formu. Diğer düzenleme formlarıyla (bütçe, hedef, abonelik)
+ * aynı tam ekran iskelet (SheetScreen): para birimi/hesap/tarih seçicileri bunun üstünde tek
+ * kat açılır, alt panel içinde alt panel açılmaz. RecurringConfig + tutar/kategori/para/not
  * reuse eder. Brief 4.3: kaydet yalnızca ileri tarihli üretimi etkiler (geçmiş işlemler durur);
  * sil → FK ON DELETE SET NULL ile geçmiş işlemler korunur. kind sabittir (oluşturmada belirlenir).
  */
@@ -149,10 +151,17 @@ export function RecurringRuleEditModal({ rule, categories, locale, onClose }: Re
   const busy = updateRule.isPending || deleteRule.isPending;
 
   return (
-    <BottomSheet
+    <Modal
       visible
+      animationType="slide"
+      presentationStyle={Platform.OS === 'ios' ? 'pageSheet' : 'fullScreen'}
+      statusBarTranslucent
+      onRequestClose={onClose}
+    >
+    <SheetScreen
       title={t('recurring.editTitle')}
       onClose={onClose}
+      contentStyle={styles.body}
       footer={
         <>
           <Button label={t('categoryEdit.save')} loading={updateRule.isPending} onPress={onSave} />
@@ -166,12 +175,6 @@ export function RecurringRuleEditModal({ rule, categories, locale, onClose }: Re
         </>
       }
     >
-      <ScrollView
-        style={styles.scroll}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={styles.body}
-      >
         {/* Bu kural zaten abonelik → metadata (servis/ikon/plan) için abonelik editor'üne yönlendir. */}
         {rule.isSubscription ? (
           <View style={[styles.banner, { backgroundColor: colors.background }]}>
@@ -237,16 +240,13 @@ export function RecurringRuleEditModal({ rule, categories, locale, onClose }: Re
         ) : null}
 
         <ErrorText style={styles.error}>{error}</ErrorText>
-      </ScrollView>
-    </BottomSheet>
+    </SheetScreen>
+    </Modal>
   );
 }
 
 const styles = StyleSheet.create({
   accountGroup: { borderRadius: 18, overflow: 'hidden' },
-  scroll: {
-    flexShrink: 1,
-  },
   body: {
     paddingBottom: spacing.xl,
     gap: 22,
