@@ -237,7 +237,7 @@ export function upcomingRenewalDates(
  * ASLA tek toplama karışmaz. Toplam/geçmiş/değişim hesaplayan tüm fonksiyonlar aktif raporlama
  * para birimine filtreler; `currency` parametresi ZORUNLUDUR (opsiyonel olsaydı unutulan bir
  * çağrı sessizce eski yanlış davranışa — 500 TRY + 10 USD = "510" — düşerdi).
- * Abonelik LİSTESİ dokunulmadan tüm para birimlerini göstermeye devam eder.
+ * Abonelik LİSTESİ ve "sıradaki" yenilenme de seçili para birimiyle aynı kapsamdadır.
  */
 
 /** Aylık eşdeğer toplam (yalnızca `currency`): monthly→amount, yearly→amount/12. */
@@ -327,4 +327,17 @@ export function nextDueAcrossAll(
     }
   }
   return best;
+}
+
+/** Yalnızca `currency` cinsindeki abonelikler: liste, sayı ve toplam aynı kapsamı gösterir. */
+export function subscriptionsInCurrency(subs: Subscription[], currency: Currency): Subscription[] {
+  return subs.filter((s) => s.currency === currency);
+}
+
+/** `currency` cinsindeki abonelikler arasında en yakın yenilenme (özet kartıyla aynı kapsam). */
+export function nextDueInCurrency(
+  subs: Subscription[],
+  currency: Currency
+): { subscription: Subscription; date: string } | null {
+  return nextDueAcrossAll(subscriptionsInCurrency(subs, currency));
 }

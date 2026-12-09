@@ -16,7 +16,7 @@ import {
   listSubscriptions,
   monthlySpendHistory,
   monthOverMonthPct,
-  nextDueAcrossAll,
+  nextDueInCurrency,
   totalMonthlySpend,
   type SubscriptionPatch,
 } from '@/lib/subscriptions';
@@ -100,7 +100,7 @@ export function useDeleteSubscription() {
 /**
  * Özet kart + grafik için türetilmiş değerler. Toplam/geçmiş/değişim ve `count` YALNIZCA
  * `currency` cinsindendir (para birimi karışmasını önler, bkz. lib/subscriptions.ts). Sıradaki
- * yenilenme tek bir aboneliktir (toplama girmez) → tüm para birimleri arasında bırakılır.
+ * yenilenme de aynı kapsamdadır; aksi halde EUR özetinde ₺ abonelik "sıradaki" görünürdü.
  */
 export function useSubscriptionTotals(subs: Subscription[], currency: Currency) {
   return useMemo(
@@ -108,7 +108,7 @@ export function useSubscriptionTotals(subs: Subscription[], currency: Currency) 
       monthly: totalMonthlySpend(subs, currency),
       momPct: monthOverMonthPct(subs, currency),
       growthHistory: monthlySpendHistory(subs, currency, 7),
-      nextDue: nextDueAcrossAll(subs),
+      nextDue: nextDueInCurrency(subs, currency),
       count: subs.filter((s) => s.currency === currency).length,
     }),
     [subs, currency]

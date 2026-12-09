@@ -20,6 +20,7 @@ import { useMainCurrency } from '@/hooks/useMainCurrency';
 import { useEntitlement } from '@/lib/entitlements';
 import { formatAbsoluteDate } from '@/lib/format';
 import { useSubscriptions, useSubscriptionTotals } from '@/hooks/useSubscriptions';
+import { subscriptionsInCurrency } from '@/lib/subscriptions';
 import { distinctCurrencies } from '@/lib/currencyScope';
 import { radii, spacing } from '@/theme/tokens';
 import type { Currency, Subscription } from '@/types';
@@ -68,6 +69,11 @@ export default function SubscriptionsScreen() {
 
   const { monthly, momPct, growthHistory, nextDue, count } = useSubscriptionTotals(scoped, currency);
   const hasSubs = subscriptions.length > 0;
+  // Liste, özet kartındaki sayı/toplamla aynı kapsamda: tek para biriminde yalnızca o birim.
+  const listItems = useMemo(
+    () => (isAll ? subscriptions : subscriptionsInCurrency(subscriptions, currency)),
+    [isAll, subscriptions, currency]
+  );
 
   const openEdit = (sub: Subscription) => router.push(`/subscription-edit?id=${sub.id}`);
 
@@ -120,7 +126,7 @@ export default function SubscriptionsScreen() {
                 <Spinner />
               </View>
             ) : hasSubs ? (
-              <SubscriptionList items={subscriptions} locale={locale} onItemPress={openEdit} />
+              <SubscriptionList items={listItems} locale={locale} onItemPress={openEdit} />
             ) : (
               <EmptyState
                 icon="credit-card"

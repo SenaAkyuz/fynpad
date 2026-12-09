@@ -1,6 +1,8 @@
 import {
   monthlySpendHistory,
   monthOverMonthPct,
+  nextDueInCurrency,
+  subscriptionsInCurrency,
   totalMonthlySpend,
 } from '@/lib/subscriptions';
 import type { Currency, Subscription } from '@/types';
@@ -10,8 +12,8 @@ import type { Currency, Subscription } from '@/types';
  *
  * Kök sorun: abonelik özet fonksiyonları `currency`'yi yok sayıp ham `amount` topluyordu
  * (500 TRY + 10 USD → "510 TRY"). Bu testler farklı para birimlerinin BİR DAHA aynı
- * toplama karışmamasını garanti eder. Abonelik LİSTESİ ayrıca tüm para birimlerini
- * göstermeye devam eder (liste toplama yapmadığı için güvenli, ayrı test gerekmez).
+ * toplama karışmamasını garanti eder. Liste ve "sıradaki" yenilenme de seçili para birimiyle
+ * aynı kapsamdadır (EUR özetinde ₺ abonelik görünmez).
  */
 
 let seq = 0;
@@ -91,5 +93,24 @@ describe('monthlySpendHistory / monthOverMonthPct — para birimi izolasyonu', (
     const missing: Currency = 'EUR';
     // Hiç EUR aboneliği yok → geçen ay 0 → null (NaN değil).
     expect(monthOverMonthPct(subs, missing)).toBeNull();
+  });
+});
+
+describe('liste ve sıradaki yenilenme — seçili para birimi kapsamı', () => {
+  it('liste yalnızca seçili para birimindeki abonelikleri içerir', () => {
+    const eur = sub({ currency: 'EUR', serviceName: 'Spotify' });
+    const subs = [sub({ currency: 'TRY', serviceName: 'Apple' }), eur];
+    expect(subscriptionsInCurrency(subs, 'EUR')).toEqual([eur]);
+  });
+
+  it('daha yakın ₺ yenilenme olsa da EUR seçiliyken sıradaki EUR aboneliktir', () => {
+    const now = new Date();
+    const soonDay = ((now.getDate() + 1) % 28) + 1;
+    const laterDay = ((now.getDate() + 10) % 28) + 1;
+    const tryNear = sub({ currency: 'TRY', dayOfMonth: soonDay, serviceName: 'Apple' });
+    const eurLater = sub({ currency: 'EUR', dayOfMonth: laterDay, serviceName: 'Spotify' });
+    const next = nextDueInCurrency([tryNear, eurLater], 'EUR');
+    expect(next?.subscription.id).toBe(eurLater.id);
+    expect(nextDueInCurrency([tryNear], 'EUR')).toBeNull();
   });
 });
