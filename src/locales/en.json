@@ -588,7 +588,12 @@
       "forgotPassword": "Forgot password",
       "submit": "Sign in",
       "noAccount": "Don't have an account?",
-      "signUp": "Sign up"
+      "signUp": "Sign up",
+      "socialConsentPrefix": "By continuing, you agree to the ",
+      "socialConsentTerms": "Terms of Use",
+      "socialConsentAnd": " and ",
+      "socialConsentPrivacy": "Privacy Policy",
+      "socialConsentSuffix": "."
     },
     "register": {
       "title": "Create account",

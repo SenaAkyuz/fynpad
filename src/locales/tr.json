@@ -588,7 +588,12 @@
       "forgotPassword": "Şifremi unuttum",
       "submit": "Giriş yap",
       "noAccount": "Hesabın yok mu?",
-      "signUp": "Kayıt ol"
+      "signUp": "Kayıt ol",
+      "socialConsentPrefix": "Devam ederek ",
+      "socialConsentTerms": "Kullanım koşullarını",
+      "socialConsentAnd": " ve ",
+      "socialConsentPrivacy": "Gizlilik politikasını",
+      "socialConsentSuffix": " kabul etmiş olursun."
     },
     "register": {
       "title": "Hesap oluştur",

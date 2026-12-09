@@ -26,6 +26,7 @@ import {
 import { loginSchema, type LoginForm } from '@/lib/validation';
 import { useNetworkStore } from '@/stores/useNetworkStore';
 import { useRouter } from '@/lib/navigation';
+import { spacing } from '@/theme/tokens';
 
 export default function LoginScreen() {
   const { t } = useTranslation();
@@ -176,15 +177,45 @@ export default function LoginScreen() {
 
       <OrDivider label={t('auth.or')} />
 
-      <GoogleButton
-        label={t('auth.continueWithGoogle')}
-        href={Platform.OS === 'web' ? googleOAuthUrl : undefined}
-        loading={googleLoading}
-        disabled={!isOnline || loading}
-        onPress={onGoogleSignIn}
-      />
+      <View style={styles.socialGroup}>
+        <GoogleButton
+          label={t('auth.continueWithGoogle')}
+          href={Platform.OS === 'web' ? googleOAuthUrl : undefined}
+          loading={googleLoading}
+          disabled={!isOnline || loading}
+          onPress={onGoogleSignIn}
+        />
 
-      <AppleSignInButton disabled={!isOnline || loading || googleLoading} onPress={onAppleSignIn} />
+        <AppleSignInButton
+          disabled={!isOnline || loading || googleLoading}
+          onPress={onAppleSignIn}
+        />
+
+        {/* Google/Apple ile devam etmek yeni hesap da açabilir; kayıttaki onayın karşılığı. */}
+        <Text variant="labelSm" color="onSurfaceVariant" style={styles.consentText}>
+          {t('auth.login.socialConsentPrefix')}
+          <Text
+            variant="labelSm"
+            color="onSurface"
+            style={styles.link}
+            accessibilityRole="link"
+            onPress={() => router.push('/terms')}
+          >
+            {t('auth.login.socialConsentTerms')}
+          </Text>
+          {t('auth.login.socialConsentAnd')}
+          <Text
+            variant="labelSm"
+            color="onSurface"
+            style={styles.link}
+            accessibilityRole="link"
+            onPress={() => router.push('/privacy')}
+          >
+            {t('auth.login.socialConsentPrivacy')}
+          </Text>
+          {t('auth.login.socialConsentSuffix')}
+        </Text>
+      </View>
 
       <AuthFooter
         prompt={t('auth.login.noAccount')}
@@ -202,5 +233,15 @@ const styles = StyleSheet.create({
   },
   offlineHint: {
     textAlign: 'center',
+  },
+  socialGroup: {
+    gap: spacing.sm,
+  },
+  consentText: {
+    textAlign: 'center',
+  },
+  link: {
+    fontFamily: 'Geist_600SemiBold',
+    fontWeight: '600',
   },
 });
