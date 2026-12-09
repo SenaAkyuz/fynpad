@@ -44,7 +44,16 @@ export function AmountText({
 }: AmountTextProps) {
   const { colors } = useTheme();
   const main = color ?? colors.onSurface;
-  const dim = dimColor ?? colors.onSurfaceVariant;
+  // Anlam taşıyan renkte (kırmızı/yeşil) ondalık da aynı renkte kalır: "−₺1.250,00" yarısı kırmızı
+  // yarısı gri/siyah görünmez. Nötr renklerde (mürekkep, beyaz) ondalık soluk çizilir.
+  const neutral =
+    color == null ||
+    color === colors.onSurface ||
+    color === colors.onSurfaceVariant ||
+    color === colors.onHero ||
+    color === colors.onHeroVariant ||
+    color === colors.outline;
+  const dim = neutral ? (dimColor ?? colors.onSurfaceVariant) : color;
   // hideDecimals: ondalık KESİLMEZ, tek kurala göre yuvarlanır (roundToWholeUnits) — aynı tutar
   // compact gösterimle (formatCompactCurrency) her yerde aynı tam sayıya çıkar.
   const value = hideDecimals ? roundToWholeUnits(amount, currency) : amount;

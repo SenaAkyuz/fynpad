@@ -150,7 +150,7 @@ function SuggestionRow({ insight }: { insight: Insight }) {
           >
             {head}
             {tail ? (
-              <Text style={{ color: m.figureTint === 'warning' ? figureColor : colors.onSurfaceVariant }}>
+              <Text style={{ color: m.figureTint && m.figureTint !== 'default' ? figureColor : colors.onSurfaceVariant }}>
                 {tail}
               </Text>
             ) : null}
