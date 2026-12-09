@@ -90,42 +90,33 @@ export function MonthlySavingsGoalCard({ embedded = false, variant = 'card' }: M
   );
 
   if (variant === 'tile') {
-    // Hero istatistik karosu: etiket, gereken aylık tutar(lar), durum çipi (yeşil yolunda / coral geride).
+    // Hero istatistik karosu: etiket + para birimi başına gereken aylık tutar. Durum yalnızca
+    // geride kalınca kısa kırmızı kelimeyle yazılır (rozet, ikon ve yüzde yok).
+    const behindWord = (c: MonthlySavingsComparison) =>
+      c.status === 'behind' ? (
+        <Text style={[styles.statusWord, { color: ON_INK_EXPENSE }]} numberOfLines={1}>
+          {t('goals.monthlySavings.status.behind')}
+        </Text>
+      ) : null;
     return (
       <View style={[styles.tile, { backgroundColor: colors.heroContainer }]}>
         {label}
-        {comparisons.length === 1 ? (
-          <>
+        {comparisons.map((c) => (
+          <View key={c.currency} style={styles.tileRow}>
             <AmountText
-              amount={comparisons[0].required}
-              currency={comparisons[0].currency}
+              amount={c.required}
+              currency={c.currency}
               locale={locale}
-              size={19}
+              size={comparisons.length === 1 ? 19 : 16}
               color={colors.onHero}
               dimColor={colors.onHeroVariant}
               hideDecimals
               shrinkToFit
+              style={styles.shrink}
             />
-            <View style={styles.tilePill}>{statusPill(comparisons[0], false, true)}</View>
-          </>
-        ) : (
-          comparisons.map((c) => (
-            <View key={c.currency} style={styles.tileRow}>
-              <AmountText
-                amount={c.required}
-                currency={c.currency}
-                locale={locale}
-                size={16}
-                color={colors.onHero}
-                dimColor={colors.onHeroVariant}
-                hideDecimals
-                shrinkToFit
-                style={styles.shrink}
-              />
-              {statusPill(c, true, true)}
-            </View>
-          ))
-        )}
+            {behindWord(c)}
+          </View>
+        ))}
       </View>
     );
   }
@@ -225,6 +216,6 @@ const styles = StyleSheet.create({
   pillText: { fontSize: 13, lineHeight: 18 },
   pillTextCompact: { fontSize: 12, lineHeight: 15, flexShrink: 1 },
   tile: { flex: 1.5, minWidth: 0, padding: 14, borderRadius: 20, gap: 6 },
-  tilePill: { flexDirection: 'row', marginTop: 2 },
+  statusWord: { fontFamily: 'Geist_500Medium', fontWeight: '500', fontSize: 12, lineHeight: 16, flexShrink: 0 },
   tileRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
 });

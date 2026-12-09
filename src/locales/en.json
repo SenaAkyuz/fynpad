@@ -89,11 +89,13 @@
     },
     "savingsInsights": {
       "title": "Savings insights",
-      "perMonth": "/mo",
       "byDate": "By {{date}}",
-      "onTrack": "You're on track this month",
-      "behind": "A little behind this month",
-      "required": "{{amount}} needed"
+      "onTrack": "On track",
+      "behind": "Behind",
+      "required": "{{amount}} needed",
+      "monthlyNeeded": "needed monthly",
+      "progressShort": "saved",
+      "savedThisMonth": "Saved this month"
     },
     "targetDateShort": "Target date",
     "empty": "No goals yet",

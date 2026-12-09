@@ -84,16 +84,18 @@
       "status": {
         "over": "Hedefi aştı",
         "on-track": "Hedefte",
-        "behind": "Hedefin gerisinde"
+        "behind": "Geride"
       }
     },
     "savingsInsights": {
       "title": "Birikim önerileri",
-      "perMonth": "/ay",
       "byDate": "{{date}} tarihine kadar",
-      "onTrack": "Bu ay yolundasın",
-      "behind": "Bu ay biraz geridesin",
-      "required": "Gereken {{amount}}"
+      "onTrack": "Yolunda",
+      "behind": "Geride",
+      "required": "Gereken {{amount}}",
+      "monthlyNeeded": "aylık gereken",
+      "progressShort": "birikti",
+      "savedThisMonth": "Bu ay biriken"
     },
     "targetDateShort": "Son tarih",
     "empty": "Henüz hedefin yok",

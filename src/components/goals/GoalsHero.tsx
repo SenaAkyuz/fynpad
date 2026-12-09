@@ -125,7 +125,10 @@ export function GoalsHero({ onAdd }: GoalsHeroProps) {
                 style={[styles.fill, { width: `${Math.min(c.percent, 100)}%`, backgroundColor: colors.accent }]}
               />
             </View>
-            <Text style={[styles.barPercent, { color: colors.onHero }]}>{formatPercent(c.percent, locale)}</Text>
+            {/* %0 etiketi yok: boş çubuk zaten başlanmadığını gösterir. */}
+            {Math.round(c.percent) > 0 ? (
+              <Text style={[styles.barPercent, { color: colors.onHero }]}>{formatPercent(c.percent, locale)}</Text>
+            ) : null}
           </View>
         </View>
       ))}

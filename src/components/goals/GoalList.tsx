@@ -3,18 +3,17 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 
-import { GoalCard } from '@/components/goals/GoalCard';
+import { GOAL_ROW_INSET, GoalCard } from '@/components/goals/GoalCard';
 import { Icon } from '@/components/ui/Icon';
-import { SectionTitle } from '@/components/ui/ListGroup';
+import { ListGroup, SectionTitle } from '@/components/ui/ListGroup';
 import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
 import { useGoals } from '@/hooks/useGoals';
 import { computeGoalProgress } from '@/lib/goals';
 import { useAppStore } from '@/stores/useAppStore';
 import { radii, spacing } from '@/theme/tokens';
-import { getTone } from '@/theme/tones';
 import { useTheme } from '@/theme/useTheme';
-import type { Goal, GoalProgress } from '@/types';
+import type { Goal } from '@/types';
 
 export type GoalListProps = {
   onItemPress: (goal: Goal) => void;
@@ -22,9 +21,9 @@ export type GoalListProps = {
 };
 
 /**
- * useGoals → hedef bölümleri (tur 4). Aktif hedeflerden ilki (liste son tarihe göre sıralı → en
- * yakın hedef) mürekkep öne çıkan kart; kalanlar 2 sütunlu ızgara (tek kalan → tam genişlik satır).
- * Tamamlananlar ayrı bölümde yeşil tint kartlar. Boşken lime CTA'lı boş durum kartı.
+ * useGoals → hedef bölümleri. Aktif hedefler (son tarihe göre sıralı) ve tamamlananlar ayrı beyaz
+ * gruplarda, ince çizgili ilerleme satırları olarak. Siyah kimlik hero'da kalır; liste sakin.
+ * Bölüm başlıklarında sayı rozeti yok. Boşken kısa ifade + tek lime eylem.
  */
 export function GoalList({ onItemPress, onAddPress }: GoalListProps) {
   const { t } = useTranslation();
@@ -51,71 +50,31 @@ export function GoalList({ onItemPress, onAddPress }: GoalListProps) {
     return <GoalsEmptyState onPress={onAddPress} />;
   }
 
-  const [feature, ...rest] = active;
-
-  const renderCollection = (items: GoalProgress[]) => {
-    if (items.length === 1) {
-      const p = items[0];
-      return <GoalCard progress={p} locale={locale} onPress={() => onItemPress(p.goal)} />;
-    }
-    const rows: GoalProgress[][] = [];
-    for (let i = 0; i < items.length; i += 2) rows.push(items.slice(i, i + 2));
-    return (
-      <View style={styles.grid}>
-        {rows.map((pair) => (
-          <View key={pair[0].goal.id} style={styles.gridRow}>
-            {pair.map((p) => (
-              <GoalCard
-                key={p.goal.id}
-                variant="tile"
-                progress={p}
-                locale={locale}
-                onPress={() => onItemPress(p.goal)}
-              />
-            ))}
-            {pair.length === 1 ? <View style={styles.flex} /> : null}
-          </View>
-        ))}
-      </View>
-    );
-  };
-
   return (
     <Animated.View entering={reduceMotion ? undefined : FadeInDown.duration(220)} style={styles.sections}>
-      {feature ? (
-        <View style={styles.section}>
-          <SectionTitle
-            title={t('goals.list.activeTitle', { defaultValue: 'Hedeflerin' })}
-            meta={String(active.length)}
-          />
-          <GoalCard
-            variant="feature"
-            progress={feature}
-            locale={locale}
-            onPress={() => onItemPress(feature.goal)}
-          />
-          {rest.length > 0 ? renderCollection(rest) : null}
-        </View>
+      {active.length > 0 ? (
+        <ListGroup title={t('goals.list.activeTitle', { defaultValue: 'Hedeflerin' })} inset={GOAL_ROW_INSET}>
+          {active.map((p) => (
+            <GoalCard key={p.goal.id} progress={p} locale={locale} onPress={() => onItemPress(p.goal)} />
+          ))}
+        </ListGroup>
       ) : null}
 
       {completed.length > 0 ? (
-        <View style={styles.section}>
-          <SectionTitle
-            title={t('goals.list.completedTitle', { defaultValue: 'Tamamlananlar' })}
-            meta={String(completed.length)}
-          />
-          {renderCollection(completed)}
-        </View>
+        <ListGroup title={t('goals.list.completedTitle', { defaultValue: 'Tamamlananlar' })} inset={GOAL_ROW_INSET}>
+          {completed.map((p) => (
+            <GoalCard key={p.goal.id} progress={p} locale={locale} onPress={() => onItemPress(p.goal)} />
+          ))}
+        </ListGroup>
       ) : null}
     </Animated.View>
   );
 }
 
-/** Hiç hedef yokken: davetkâr kart, lime "+" karosu ve lime CTA hap. Tüm kart dokunulabilir. */
+/** Hiç hedef yokken: kısa ifade + lime CTA hap. Tüm kart dokunulabilir. */
 function GoalsEmptyState({ onPress }: { onPress: () => void }) {
   const { t } = useTranslation();
-  const { colors, resolved } = useTheme();
-  const halo = getTone('neutral', resolved === 'dark');
+  const { colors } = useTheme();
 
   return (
     <View style={styles.section}>
@@ -130,11 +89,6 @@ function GoalsEmptyState({ onPress }: { onPress: () => void }) {
           pressed && styles.pressed,
         ]}
       >
-        <View style={[styles.emptyHalo, { backgroundColor: halo.bg }]}>
-          <View style={[styles.emptyIcon, { backgroundColor: colors.accent }]}>
-            <Icon name="target" size={28} color={colors.onAccent} strokeWidth={2.2} />
-          </View>
-        </View>
         <Text style={[styles.emptyTitle, { color: colors.onSurface }]}>{t('goals.empty')}</Text>
         <View style={[styles.emptyCta, { backgroundColor: colors.accent }]}>
           <Icon name="plus" size={18} color={colors.onAccent} strokeWidth={2.6} />
@@ -148,38 +102,20 @@ function GoalsEmptyState({ onPress }: { onPress: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
   loading: {
     paddingVertical: spacing.stackLg,
     alignItems: 'center',
   },
   sections: { gap: 26 },
   section: { gap: spacing.md },
-  grid: { gap: 10 },
-  gridRow: { flexDirection: 'row', gap: 10 },
   pressed: { opacity: 0.85, transform: [{ scale: 0.985 }] },
   empty: {
     alignItems: 'center',
     gap: 10,
-    paddingTop: 30,
-    paddingBottom: 22,
+    paddingTop: 24,
+    paddingBottom: 20,
     paddingHorizontal: 22,
     borderRadius: 26,
-  },
-  emptyHalo: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 6,
-  },
-  emptyIcon: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   emptyTitle: {
     fontFamily: 'Geist_600SemiBold',
