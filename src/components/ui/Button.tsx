@@ -13,6 +13,7 @@ import { useTheme } from '@/theme/useTheme';
  * outline: şeffaf + ince kenar.
  * danger: gider kırmızısı dolgu.
  * ghost / ghostDanger: dolgusuz metin butonu (ör. "İşlemi sil").
+ * Devre dışı: `colors.disabled` zemin + `colors.onDisabled` metin (opaklık kullanılmaz).
  */
 export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'danger' | 'ghost' | 'ghostDanger';
 
@@ -50,15 +51,23 @@ export function Button({
     ghost: { bg: 'transparent', fg: colors.onSurface },
     ghostDanger: { bg: 'transparent', fg: colors.tertiary },
   };
-  const p = palette[variant];
   const isGhost = variant === 'ghost' || variant === 'ghostDanger';
+  // Devre dışı (yükleniyor hariç): opaklık yerine `disabled` token çifti; dark'ta zeytin tonu oluşmaz.
+  // Dolgusuz varyantlar dolgusuz kalır, yalnızca metin soluklaşır.
+  const p =
+    disabled && !loading
+      ? {
+          bg: isGhost || variant === 'outline' ? 'transparent' : colors.disabled,
+          fg: colors.onDisabled,
+          border: variant === 'outline' ? colors.outlineVariant : undefined,
+        }
+      : palette[variant];
 
   const buttonStyle = [
     styles.base,
     isGhost && styles.ghost,
     { backgroundColor: p.bg },
     p.border ? { borderWidth: 1, borderColor: p.border } : null,
-    isDisabled && styles.disabled,
     style,
   ];
 
@@ -129,8 +138,5 @@ const styles = StyleSheet.create({
   pressed: {
     opacity: 0.88,
     transform: [{ scale: 0.98 }],
-  },
-  disabled: {
-    opacity: 0.45,
   },
 });

@@ -85,6 +85,10 @@ export const lightColors = {
 
   // marka: karşılama zemini üstündeki kırık beyaz
   offWhite: '#f4f4f0',
+
+  // devre dışı kontroller (buton/hap): opaklık yerine sabit, okunur zemin + metin çifti
+  disabled: '#e3e4e8',
+  onDisabled: '#8a8d95',
 } as const;
 
 /** Renk değerleri string'e genişletilir ki dark paleti aynı şekle uysun. */
@@ -159,6 +163,9 @@ export const darkColors: ThemeColors = {
   navActiveIcon: '#17181b',
 
   offWhite: '#f4f4f0',
+
+  disabled: '#2c2e33',
+  onDisabled: '#7c7f87',
 };
 
 export const typography = {
