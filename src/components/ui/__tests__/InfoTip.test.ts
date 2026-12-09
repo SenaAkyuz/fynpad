@@ -8,6 +8,7 @@ type TestNode = { props: Record<string, unknown> };
 type TestInstance = TestNode & {
   findAllByType: (type: unknown) => TestNode[];
   find: (pred: (n: TestNode) => boolean) => TestNode;
+  findAll: (pred: (n: TestNode) => boolean) => TestNode[];
 };
 type ReactTestRenderer = { root: TestInstance };
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -75,5 +76,25 @@ describe('InfoTip', () => {
       (button(tree).props.onPress as () => void)();
     });
     expect(bodyText()).toHaveLength(1);
+  });
+
+  it('değer satırları (ör. diğer para birimlerindeki tutarlar) yalnız açılınca, etiketli görünür', () => {
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = create(
+        createElement(InfoTip, {
+          title: 'Diğer para birimleri',
+          body: 'Toplamlara dahil değil.',
+          rows: [{ label: 'USD', value: '$120,00' }],
+        })
+      );
+    });
+    const row = () => tree.root.findAll((n) => n.props.accessibilityLabel === 'USD: $120,00');
+    expect(row()).toHaveLength(0);
+    act(() => {
+      (button(tree).props.onPress as () => void)();
+    });
+    expect(row().length).toBeGreaterThan(0);
+    expect(button(tree).props.accessibilityState).toEqual({ expanded: true });
   });
 });
