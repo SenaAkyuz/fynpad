@@ -90,7 +90,7 @@ function Row({
     <View style={styles.row} accessible accessibilityLabel={`${label}, ${date}`}>
       <CategoryIcon
         icon={positive ? 'arrow-up' : 'arrow-down'}
-        tone={positive ? 'green' : 'neutral'}
+        tone="neutral"
         size={36}
       />
       <View style={styles.text}>

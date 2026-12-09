@@ -115,7 +115,7 @@ export function GoalList({ onItemPress, onAddPress }: GoalListProps) {
 function GoalsEmptyState({ onPress }: { onPress: () => void }) {
   const { t } = useTranslation();
   const { colors, resolved } = useTheme();
-  const sky = getTone('sky', resolved === 'dark');
+  const halo = getTone('neutral', resolved === 'dark');
 
   return (
     <View style={styles.section}>
@@ -130,7 +130,7 @@ function GoalsEmptyState({ onPress }: { onPress: () => void }) {
           pressed && styles.pressed,
         ]}
       >
-        <View style={[styles.emptyHalo, { backgroundColor: sky.bg }]}>
+        <View style={[styles.emptyHalo, { backgroundColor: halo.bg }]}>
           <View style={[styles.emptyIcon, { backgroundColor: colors.accent }]}>
             <Icon name="target" size={28} color={colors.onAccent} strokeWidth={2.2} />
           </View>

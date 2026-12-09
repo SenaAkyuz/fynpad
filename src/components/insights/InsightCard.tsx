@@ -23,7 +23,7 @@ export type InsightCardProps = {
 /** ListGroup içinde ayırıcının soldan girintisi (16 padding + 36 ikon + 14 boşluk). */
 export const INSIGHT_ROW_INSET = 66;
 
-/** Karo tonu: yeşil = olumlu, coral = uyarı/dikkat, sky (yumuşak lime) = öneri/ipucu. */
+/** Anlam tonu: yeşil = olumlu, coral = uyarı/dikkat, sky = öneri/ipucu (nötr görünür). */
 export function insightTone(insight: Insight): ToneName {
   switch (insight.kind) {
     case 'budget_exceeded':
@@ -81,21 +81,29 @@ export function InsightCard({ insight, variant = 'card' }: InsightCardProps) {
   };
 
   if (variant === 'tile') {
+    // Kart nötr (pastel tint yok); renk yalnızca anlam taşır: uyarı kırmızı, olumlu yeşil satır.
     const tone = getTone(insightTone(insight), resolved === 'dark');
+    const iconColor = tone.name === 'coral' ? tone.fg : colors.onSurface;
+    const positive = tone.name === 'green' && insight.kind === 'monthly_savings_check';
+    const lineColor = tone.name === 'coral' || positive ? tone.fg : colors.onSurfaceVariant;
     return (
       <Pressable
         accessibilityRole={hasAction ? 'button' : undefined}
         accessibilityHint={hasAction && insight.actionLabelKey ? t(insight.actionLabelKey) : undefined}
         disabled={!hasAction}
         onPress={onPress}
-        style={({ pressed }) => [styles.tileCard, { backgroundColor: tone.bg }, pressed && styles.tilePressed]}
+        style={({ pressed }) => [
+          styles.tileCard,
+          { backgroundColor: colors.surfaceContainerLowest },
+          pressed && styles.tilePressed,
+        ]}
       >
         <View style={styles.tileTop}>
-          <View style={[styles.tileIcon, { backgroundColor: colors.surfaceContainerLowest }]}>
-            <Icon name={(insight.iconName ?? 'activity') as IconName} size={18} color={tone.fg} strokeWidth={2} />
+          <View style={[styles.tileIcon, { backgroundColor: colors.surfaceContainer }]}>
+            <Icon name={(insight.iconName ?? 'activity') as IconName} size={18} color={iconColor} strokeWidth={2} />
           </View>
           {hasAction ? (
-            <View style={[styles.tileArrow, { backgroundColor: colors.surfaceContainerLowest }]}>
+            <View style={[styles.tileArrow, { backgroundColor: colors.surfaceContainer }]}>
               <Icon name="arrow-up-right" size={15} color={colors.onSurface} strokeWidth={2} />
             </View>
           ) : null}
@@ -104,7 +112,7 @@ export function InsightCard({ insight, variant = 'card' }: InsightCardProps) {
         <Text numberOfLines={2} style={[styles.tileTitle, { color: colors.onSurface }]}>
           {t(insight.titleKey, insight.titleParams)}
         </Text>
-        <Text numberOfLines={1} style={[styles.tileLine, { color: tone.fg }]}>
+        <Text numberOfLines={1} style={[styles.tileLine, { color: lineColor }]}>
           {shortLine(insight, t)}
         </Text>
       </Pressable>

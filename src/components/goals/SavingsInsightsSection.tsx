@@ -81,7 +81,7 @@ function useCardModel(insight: Insight, locale: Locale): CardModel {
   switch (insight.kind) {
     case 'required_monthly_savings':
       return {
-        tone: 'sky',
+        tone: 'neutral',
         icon: 'trending-up',
         figure: String(dp.amount ?? ''),
         unit: t('goals.savingsInsights.perMonth', { defaultValue: '/ay' }),
@@ -115,7 +115,7 @@ function useCardModel(insight: Insight, locale: Locale): CardModel {
     }
     default:
       return {
-        tone: insight.severity === 'warning' ? 'coral' : 'sky',
+        tone: insight.severity === 'warning' ? 'coral' : 'neutral',
         icon: (insight.iconName ?? 'activity') as IconName,
         headline: t(insight.titleKey, insight.titleParams),
         line: t(insight.descKey, insight.descParams),
@@ -131,7 +131,7 @@ function splitDecimals(text: string, locale: Locale): [string, string] {
   return [text.slice(0, idx), text.slice(idx)];
 }
 
-/** Tek öneri kartı: ton zemin, ikon karosu, büyük rakam, başlık + tek satır. actionTarget → dokunulur. */
+/** Tek öneri kartı: nötr zemin, ikon karosu, büyük rakam, başlık + tek satır. actionTarget → dokunulur. */
 function SuggestionCard({ insight, width }: { insight: Insight; width: number }) {
   const { colors, resolved } = useTheme();
   const router = useRouter();
@@ -148,8 +148,10 @@ function SuggestionCard({ insight, width }: { insight: Insight; width: number })
   };
 
   const [head, tail] = model.figure ? splitDecimals(model.figure, locale) : ['', ''];
-  // Kart zemini tonun yumuşak tint'i; karo zıt (beyaz / koyu yüzey) → ikon tonun koyu rengi.
-  const tileBg = colors.surfaceContainerLowest;
+  // Kart nötr yüzey, karo nötr; renk yalnızca anlam taşır (uyarı kırmızı, yolunda yeşil).
+  const tileBg = colors.surfaceContainer;
+  const accent = tone.name === 'neutral' ? colors.onSurfaceVariant : tone.fg;
+  const iconColor = tone.name === 'neutral' ? colors.onSurface : tone.fg;
 
   return (
     <Pressable
@@ -157,11 +159,15 @@ function SuggestionCard({ insight, width }: { insight: Insight; width: number })
       accessibilityLabel={[model.headline, model.figure, model.line].filter(Boolean).join(', ')}
       disabled={!hasAction}
       onPress={onPress}
-      style={({ pressed }) => [styles.card, { width, backgroundColor: tone.bg }, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.card,
+        { width, backgroundColor: colors.surfaceContainerLowest },
+        pressed && styles.pressed,
+      ]}
     >
       <View style={styles.cardTop}>
         <View style={[styles.iconTile, { backgroundColor: tileBg }]}>
-          <Icon name={model.icon} size={18} color={tone.fg} strokeWidth={2.2} />
+          <Icon name={model.icon} size={18} color={iconColor} strokeWidth={2.2} />
         </View>
         {hasAction ? (
           <View style={[styles.arrow, { backgroundColor: tileBg }]}>
@@ -179,8 +185,8 @@ function SuggestionCard({ insight, width }: { insight: Insight; width: number })
           maxFontSizeMultiplier={1.15}
         >
           {head}
-          {tail ? <Text style={[styles.figureTail, { color: tone.fg }]}>{tail}</Text> : null}
-          {model.unit ? <Text style={[styles.figureUnit, { color: tone.fg }]}>{` ${model.unit}`}</Text> : null}
+          {tail ? <Text style={[styles.figureTail, { color: accent }]}>{tail}</Text> : null}
+          {model.unit ? <Text style={[styles.figureUnit, { color: accent }]}>{` ${model.unit}`}</Text> : null}
         </Text>
       ) : null}
 

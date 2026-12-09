@@ -182,7 +182,7 @@ function TileGoalCard({ progress, locale, onPress }: InnerProps) {
       onPress={onPress}
       style={({ pressed }) => [
         styles.tile,
-        { backgroundColor: isCompleted ? green.bg : colors.surfaceContainerLowest },
+        { backgroundColor: colors.surfaceContainerLowest },
         pressed && styles.pressed,
       ]}
     >
@@ -274,7 +274,7 @@ function RowGoalCard({ progress, locale, onPress }: InnerProps) {
       onPress={onPress}
       style={({ pressed }) => [
         styles.row,
-        { backgroundColor: isCompleted ? green.bg : colors.surfaceContainerLowest },
+        { backgroundColor: colors.surfaceContainerLowest },
         pressed && styles.pressed,
       ]}
     >

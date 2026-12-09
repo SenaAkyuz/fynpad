@@ -37,8 +37,8 @@ export function InsightsList() {
       />
 
       {insights.length === 0 ? (
-        <View style={[styles.empty, { backgroundColor: green.bg }]}>
-          <View style={[styles.emptyIcon, { backgroundColor: colors.surfaceContainerLowest }]}>
+        <View style={[styles.empty, { backgroundColor: colors.surfaceContainerLowest }]}>
+          <View style={[styles.emptyIcon, { backgroundColor: colors.surfaceContainer }]}>
             <Icon name="check" size={18} color={green.fg} strokeWidth={2.2} />
           </View>
           <Text numberOfLines={1} style={[styles.emptyText, { color: colors.onSurface }]}>
