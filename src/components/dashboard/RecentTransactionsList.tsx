@@ -21,13 +21,20 @@ export type RecentTransactionsListProps = {
   items: Transaction[];
   categories: Category[];
   locale: Locale;
+  /** Boş durum metni (ör. seçili para biriminde işlem yok); verilmezse genel metin. */
+  emptyText?: string;
 };
 
 /**
  * Son işlemler: SectionTitle (adet + "Tümü" → /transactions) + tek beyaz kart; günler kart içinde
  * soluk başlıklarla ayrılır. Boşsa ortak boş durum.
  */
-export function RecentTransactionsList({ items, categories, locale }: RecentTransactionsListProps) {
+export function RecentTransactionsList({
+  items,
+  categories,
+  locale,
+  emptyText,
+}: RecentTransactionsListProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const router = useRouter();
@@ -49,7 +56,7 @@ export function RecentTransactionsList({ items, categories, locale }: RecentTran
         <View style={[styles.emptyCard, { backgroundColor: colors.surfaceContainerLowest }]}>
           <CategoryIcon icon="file-text" size={48} />
           <Text variant="bodyMd" color="onSurfaceVariant" style={styles.emptyText}>
-            {t('dashboard.noTransactions')}
+            {emptyText ?? t('dashboard.noTransactions')}
           </Text>
         </View>
       </View>

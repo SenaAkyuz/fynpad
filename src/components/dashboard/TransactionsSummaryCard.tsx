@@ -21,7 +21,8 @@ export type TransactionsSummary = {
 
 /**
  * Listelenen işlemlerin tek para birimindeki özeti. Para birimleri asla toplanmaz:
- * tercih sırası `preferred` (filtre / hesap), sonra ana para birimi, sonra en çok kayıtlı olan.
+ * tercih sırası `preferred` (filtre / hesap), sonra listede en çok kaydı olan (eşitlikte ana
+ * para birimi). Böylece ₺ ağırlıklı listenin üstünde € net görünmez; kalanlar notta sayılır.
  */
 export function summarizeTransactions(
   items: Transaction[],
@@ -30,11 +31,11 @@ export function summarizeTransactions(
 ): TransactionsSummary | null {
   if (items.length === 0) return null;
   const has = (c: Currency) => items.some((tx) => tx.currency === c);
+  const countOf = (c: Currency) => items.filter((tx) => tx.currency === c).length;
+  const dominant = dominantCurrency(items) ?? main;
   const currency =
     (preferred && has(preferred) ? preferred : null) ??
-    (has(main) ? main : null) ??
-    dominantCurrency(items) ??
-    main;
+    (countOf(main) === countOf(dominant) ? main : dominant);
   let incomeCents = 0;
   let expenseCents = 0;
   let otherCount = 0;

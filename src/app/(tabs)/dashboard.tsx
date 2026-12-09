@@ -68,7 +68,12 @@ export default function DashboardScreen() {
     () => (cv.view === 'ALL' ? [] : expenseByOtherCurrency(transactions, currency)),
     [cv.view, transactions, currency]
   );
-  const recent = useMemo(() => transactions.slice(0, 10), [transactions]);
+  // Son işlemler de seçili para birimi kapsamında; "Tümü"nde (kurla çevrili) hepsi, orijinal tutarla.
+  const recent = useMemo(
+    () =>
+      (cv.view === 'ALL' ? transactions : filterByCurrency(transactions, currency)).slice(0, 10),
+    [cv.view, transactions, currency]
+  );
 
   // Gerçek trend: bu dönemin neti, bir önceki eşit dönemin netine göre (% değişim). Önceki dönem
   // neti 0 ise (veri yok) yüzde anlamsızdır → çip gizlenir.
@@ -86,6 +91,13 @@ export default function DashboardScreen() {
   const trendKey = filter.type === 'custom' ? 'custom' : filter.type;
 
   const period = usePeriodControls();
+  // "Bugün harcanabilir" bu ayın bütçesiyle, tek para biriminde hesaplanır: yalnızca güncel
+  // gün/ay görünümünde ve tek para birimi seçiliyken anlamlıdır; diğer görünümlerde gizlenir.
+  const showSafe =
+    safe != null &&
+    cv.view !== 'ALL' &&
+    period.isCurrent &&
+    (filter.type === 'month' || filter.type === 'day');
 
   // Koyu hero durum çubuğunun altına uzanır → bu sekme odaktayken açık (light) durum çubuğu.
   // Sekmeler mount'ta kaldığı için yalnızca odaktayken render edilir; çıkınca kök ayarına döner.
@@ -130,7 +142,7 @@ export default function DashboardScreen() {
             </View>
 
             <View style={styles.heroLinks}>
-              {safe ? (
+              {showSafe && safe ? (
                 <Pressable
                   accessibilityRole="button"
                   onPress={() => router.push('/planning')}
@@ -202,20 +214,22 @@ export default function DashboardScreen() {
               }
             />
 
-            {hasTransactions && !hasCurrencyTransactions ? (
-              // Seçili para biriminde bu dönem veri yok. Para birimi seçici artık üstte görünür
-              // olduğu için "Ayarlar'dan değiştir" ipucu kaldırıldı — net boş durum metni yeterli.
-              <Text variant="bodyMd" color="onSurfaceVariant" style={styles.note}>
-                {t('dashboard.noCurrencyTransactions', { currency })}
-              </Text>
-            ) : null}
-
             {isLoading && !hasTransactions ? (
               <View style={styles.loading}>
                 <Spinner />
               </View>
             ) : hasTransactions ? (
-              <RecentTransactionsList items={recent} categories={categories} locale={locale} />
+              <RecentTransactionsList
+                items={recent}
+                categories={categories}
+                locale={locale}
+                // Seçili para biriminde işlem yoksa boş kart bunu söyler ("Tümü" bağlantısı kalır).
+                emptyText={
+                  hasCurrencyTransactions
+                    ? undefined
+                    : t('dashboard.noCurrencyTransactions', { currency })
+                }
+              />
             ) : (
               <DashboardEmptyState onAdd={() => router.push('/quick-add')} />
             )}
@@ -341,9 +355,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingTop: 22,
     gap: 26,
-  },
-  note: {
-    paddingHorizontal: spacing.xs,
   },
   adBanner: {
     position: 'absolute',
