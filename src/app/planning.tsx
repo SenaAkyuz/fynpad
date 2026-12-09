@@ -6,12 +6,12 @@ import { NAV_ROW_INSET, NavRow } from '@/components/planning/NavRow';
 import { ValueRow } from '@/components/planning/ValueRow';
 import { PlannedItemRow } from '@/components/planning/PlannedItemRow';
 import { AmountText } from '@/components/ui/AmountText';
-import { Chip } from '@/components/ui/Chip';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { InfoTip } from '@/components/ui/InfoTip';
 import { ListGroup } from '@/components/ui/ListGroup';
 import { Screen } from '@/components/ui/Screen';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
 import { useBottomInsetPadding } from '@/hooks/useBottomInsetPadding';
@@ -94,19 +94,13 @@ export default function PlanningScreen() {
 
         <View style={styles.content}>
           {currencies.length > 1 ? (
-            <View style={styles.chips} accessibilityRole="radiogroup">
-              {currencies.map((c) => (
-                <Chip
-                  key={c}
-                  tone="filled"
-                  kind="filter"
-                  role="radio"
-                  label={c}
-                  selected={c === currency}
-                  onPress={() => setPicked(c)}
-                />
-              ))}
-            </View>
+            // Abonelikler ve diğer ekranlardaki para birimi seçicisiyle aynı kontrol.
+            <SegmentedControl
+              tone="filter"
+              options={currencies.map((c) => ({ value: c, label: c }))}
+              value={currency}
+              onChange={(v) => setPicked(v as typeof currency)}
+            />
           ) : null}
 
           {isLoading && transactions.length === 0 ? (
@@ -258,7 +252,6 @@ const styles = StyleSheet.create({
   outsideValue: { marginLeft: 'auto', fontVariant: ['tabular-nums'] },
   scroll: { paddingBottom: spacing['2xl'] },
   content: { paddingHorizontal: spacing.lg, paddingTop: 2, gap: spacing.lg },
-  chips: { flexDirection: 'row', gap: spacing.sm },
   loading: { paddingVertical: spacing.stackLg, alignItems: 'center' },
   hero: { borderRadius: radii.xl, padding: 20, gap: 4 },
   heroLabel: { flexDirection: 'row', alignItems: 'center', gap: 2 },
