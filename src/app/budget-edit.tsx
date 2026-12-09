@@ -33,8 +33,6 @@ import { useMainCurrency } from '@/hooks/useMainCurrency';
 
 /** Hızlı limit önerileri (tutar alanıyla aynı setValue'yu çağırır). */
 const PRESETS = [1000, 2500, 5000, 10000];
-/** Mürekkep zemin üstünde gider tonu (maket #FF8A7E); önizleme kartı her iki temada koyu. */
-const ON_INK_EXPENSE = '#FF8A7E';
 
 export default function BudgetEditScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -287,7 +285,7 @@ function BudgetEditForm({ editing }: { editing: CategoryBudget | null }) {
               styles.fill,
               {
                 width: `${fillWidth}%`,
-                backgroundColor: status?.isOver ? ON_INK_EXPENSE : colors.accent,
+                backgroundColor: status?.isOver ? colors.onHeroNegative : colors.accent,
               },
             ]}
           />
@@ -299,7 +297,7 @@ function BudgetEditForm({ editing }: { editing: CategoryBudget | null }) {
           {status && amount > 0 ? (
             <Text
               variant="labelSm"
-              style={[styles.previewRemaining, { color: status.isOver ? ON_INK_EXPENSE : colors.accent }]}
+              style={[styles.previewRemaining, { color: status.isOver ? colors.onHeroNegative : colors.accent }]}
             >
               {status.isOver
                 ? t('analytics.budgetItem.overBy', { amount: formatCurrency(status.overAmount, currency, locale) })

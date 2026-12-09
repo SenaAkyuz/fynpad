@@ -33,10 +33,6 @@ const MONTHLY_FACTOR: Record<RecurringFrequency, number> = {
   yearly: 1 / 12,
 };
 
-/** Mürekkep zemin üstünde okunur gelir / gider tonları (maket). */
-const ON_INK_INCOME = '#5BD68B';
-const ON_INK_EXPENSE = '#FF8A7E';
-
 /** "Yaklaşan" şeridinde gösterilecek en fazla kart. */
 const UPCOMING_LIMIT = 8;
 /** i18n metnindeki tutar yer tutucusu (vurgulu parça ayrı renkte çizilir). */
@@ -122,8 +118,8 @@ export default function RecurringRulesScreen() {
           currency={overview.currency}
           locale={locale}
           size={14}
-          color={positive ? ON_INK_INCOME : ON_INK_EXPENSE}
-          dimColor={positive ? ON_INK_INCOME : ON_INK_EXPENSE}
+          color={positive ? colors.onHeroPositive : colors.onHeroNegative}
+          dimColor={positive ? colors.onHeroPositive : colors.onHeroNegative}
         />
         {after}
       </Text>
@@ -164,7 +160,7 @@ export default function RecurringRulesScreen() {
                   <View style={styles.heroRow}>
                     <View style={styles.heroStat}>
                       <View style={styles.heroLabel}>
-                        <Icon name="arrow-down" size={15} color={ON_INK_INCOME} strokeWidth={1.9} />
+                        <Icon name="arrow-down" size={15} color={colors.onHeroPositive} strokeWidth={1.9} />
                         <Text variant="bodyMd" style={[styles.small, { color: colors.onHeroVariant }]}>
                           {t('transactions.filters.income')}
                         </Text>
@@ -180,7 +176,7 @@ export default function RecurringRulesScreen() {
                     </View>
                     <View style={styles.heroStat}>
                       <View style={styles.heroLabel}>
-                        <Icon name="arrow-up" size={15} color={ON_INK_EXPENSE} strokeWidth={1.9} />
+                        <Icon name="arrow-up" size={15} color={colors.onHeroNegative} strokeWidth={1.9} />
                         <Text variant="bodyMd" style={[styles.small, { color: colors.onHeroVariant }]}>
                           {t('transactions.filters.expense')}
                         </Text>
@@ -202,7 +198,7 @@ export default function RecurringRulesScreen() {
                           style={{
                             flex: overview.income,
                             // Gelir yeşil (DESIGN: lime yalnız marka/seçim/ana eylem).
-                            backgroundColor: ON_INK_INCOME,
+                            backgroundColor: colors.onHeroPositive,
                           }}
                         />
                       ) : null}
@@ -210,7 +206,7 @@ export default function RecurringRulesScreen() {
                         <View
                           style={{
                             flex: overview.expense,
-                            backgroundColor: ON_INK_EXPENSE,
+                            backgroundColor: colors.onHeroNegative,
                           }}
                         />
                       ) : null}
@@ -241,7 +237,7 @@ export default function RecurringRulesScreen() {
                       // Diğer kartlarla aynı anlam: gider nötr, gelir gelir rengi (ilk kart mürekkep zeminde).
                       const amountColor = income
                         ? first
-                          ? ON_INK_INCOME
+                          ? colors.onHeroPositive
                           : colors.secondary
                         : fg;
                       const ruleTitle = recurringRuleTitle(rule, categoryById.get(rule.categoryId), t);

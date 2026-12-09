@@ -76,6 +76,9 @@ export const lightColors = {
   onHero: '#f2f3f5',
   onHeroVariant: '#8d9098',
   heroContainer: '#232428',
+  // hero üstü anlamsal tonlar (zemin iki temada koyu): olumlu fark/gelir, aşım/hata/gider
+  onHeroPositive: '#5bd68b',
+  onHeroNegative: '#ff8a7e',
 
   // alt menü (koyu hap)
   navBackground: '#17181b',
@@ -156,6 +159,8 @@ export const darkColors: ThemeColors = {
   onHero: '#f2f3f5',
   onHeroVariant: '#8d9098',
   heroContainer: '#1f2024',
+  onHeroPositive: '#5bd68b',
+  onHeroNegative: '#ff8a7e',
 
   navBackground: '#2a2c31',
   navIcon: '#8d9098',

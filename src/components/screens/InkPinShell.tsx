@@ -9,9 +9,6 @@ import { Text } from '@/components/ui/Text';
 import { radii } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
-/** Mürekkep zemin üstü hata/uyarı rengi (tasarım dili: on-ink negatif). */
-export const INK_ERROR = '#FF8A7E';
-
 /** Kısa ekran eşiği (iPhone SE / küçük Android): boşluklar ve başlık küçülür. */
 export function useInkCompact(): boolean {
   const { height } = useWindowDimensions();
@@ -121,7 +118,7 @@ export function InkHeadline({
           accessibilityLiveRegion={subtitleTone === 'error' ? 'polite' : undefined}
           style={[
             styles.subtitle,
-            { color: subtitleTone === 'error' ? INK_ERROR : colors.onHeroVariant },
+            { color: subtitleTone === 'error' ? colors.onHeroNegative : colors.onHeroVariant },
             centered && styles.centerText,
           ]}
         >

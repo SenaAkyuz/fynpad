@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { Alert, StyleSheet, View } from 'react-native';
 
 import {
-  INK_ERROR,
   InkHeadline,
   InkPinShell,
   InkTextButton,
@@ -305,7 +304,7 @@ export function LockScreen() {
           {error && !locked ? (
             <Text
               accessibilityLiveRegion="polite"
-              style={[styles.errorText, { color: INK_ERROR }]}
+              style={[styles.errorText, { color: colors.onHeroNegative }]}
             >
               {t('lock.wrongPin')}
             </Text>

@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { Alert, BackHandler, StyleSheet, View } from 'react-native';
 
 import {
-  INK_ERROR,
   InkButton,
   InkEmblem,
   InkFeatureRows,
@@ -40,6 +39,7 @@ type Stage = 'welcome' | 'create' | 'confirm' | 'biometric' | 'done';
 export default function PinSetupScreen() {
   useScreenStatusBar('light');
   const { t } = useTranslation();
+  const { colors } = useTheme();
   const compact = useInkCompact();
   const router = useRouter();
   const params = useLocalSearchParams<{ mode?: string; then?: string }>();
@@ -302,7 +302,7 @@ export default function PinSetupScreen() {
               {error ? (
                 <Text
                   accessibilityLiveRegion="polite"
-                  style={[styles.errorText, { color: INK_ERROR }]}
+                  style={[styles.errorText, { color: colors.onHeroNegative }]}
                 >
                   {t('pinSetup.pinMismatch')}
                 </Text>

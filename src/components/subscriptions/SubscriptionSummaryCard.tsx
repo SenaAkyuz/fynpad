@@ -9,10 +9,6 @@ import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Currency, Locale, Subscription } from '@/types';
 
-/** Mürekkep zemin üstünde okunur gider / gelir tonları (maket). */
-const ON_INK_EXPENSE = '#FF8A7E';
-const ON_INK_INCOME = '#5BD68B';
-
 export type SubscriptionSummaryCardProps = {
   totalMonthly: number;
   momPct: number | null;
@@ -54,13 +50,13 @@ export function SubscriptionSummaryCard({
       pct: fmtPct(momPct),
       vs: t('subscriptions.trend.vsLastMonth'),
     });
-    trendColor = ON_INK_EXPENSE;
+    trendColor = colors.onHeroNegative;
   } else {
     trendText = t('subscriptions.trend.down', {
       pct: fmtPct(momPct),
       vs: t('subscriptions.trend.vsLastMonth'),
     });
-    trendColor = ON_INK_INCOME;
+    trendColor = colors.onHeroPositive;
   }
 
   const nextDueValue = nextDue
