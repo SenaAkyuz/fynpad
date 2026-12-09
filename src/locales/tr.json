@@ -373,9 +373,7 @@
     "upcoming": "Yaklaşan",
     "groupIncome": "Gelirler",
     "groupExpense": "Giderler",
-    "subscriptionBadge": "Abonelik",
-    "subscriptionsLink_one": "Abonelikler · {{count}} abonelik",
-    "subscriptionsLink_other": "Abonelikler · {{count}} abonelik"
+    "subscriptionBadge": "Abonelik"
   },
   "subscriptions": {
     "title": "Abonelikler",

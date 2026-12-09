@@ -13,7 +13,7 @@ import { Screen } from '@/components/ui/Screen';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
-import { NavRow } from '@/components/planning/NavRow';
+import { NAV_ROW_INSET, NavRow } from '@/components/planning/NavRow';
 import { useBottomInsetPadding } from '@/hooks/useBottomInsetPadding';
 import { useAccountBalances } from '@/hooks/useAccounts';
 import { useInstallmentPlans } from '@/hooks/useInstallments';
@@ -95,7 +95,7 @@ export default function AccountsScreen() {
                       />
                       {tot.liabilitiesCents > 0 ? (
                         <Text variant="labelSm" style={{ color: colors.onHeroVariant }}>
-                          {`${t('accounts.assets')} ${formatCurrency(fromCents(tot.assetsCents), tot.currency, locale)}   ${t('accounts.cardDebt')} ${formatCurrency(fromCents(tot.liabilitiesCents), tot.currency, locale)}`}
+                          {`${t('accounts.assets')} ${formatCurrency(fromCents(tot.assetsCents), tot.currency, locale)} · ${t('accounts.cardDebt')} ${formatCurrency(fromCents(tot.liabilitiesCents), tot.currency, locale)}`}
                         </Text>
                       ) : null}
                     </View>
@@ -126,16 +126,14 @@ export default function AccountsScreen() {
               </ListGroup>
 
               {/* Net varlık: hesaplar + borç/alacak + taksitler; ayrıntı ayrı ekranda. */}
-              <ListGroup>
+              <ListGroup inset={NAV_ROW_INSET}>
                 <NavRow
                   icon="scale"
-                  tone="neutral"
                   label={t('netWorth.title')}
                   onPress={() => router.push('/net-worth')}
                 />
                 <NavRow
                   icon="users"
-                  tone="neutral"
                   label={t('debts.title')}
                   onPress={() => router.push('/debts')}
                 />
@@ -145,6 +143,7 @@ export default function AccountsScreen() {
                 <View style={styles.archived}>
                   <Pressable
                     accessibilityRole="button"
+                    accessibilityState={{ expanded: showArchived }}
                     onPress={() => setShowArchived((v) => !v)}
                     style={({ pressed }) => [styles.archivedToggle, pressed && styles.pressed]}
                   >
@@ -265,8 +264,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    minHeight: 44,
     paddingHorizontal: 4,
-    paddingVertical: 6,
     alignSelf: 'flex-start',
   },
   pressed: { opacity: 0.7 },

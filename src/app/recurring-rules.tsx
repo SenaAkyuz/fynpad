@@ -330,8 +330,7 @@ export default function RecurringRulesScreen() {
             <ListGroup>
               <NavRow
                 icon="credit-card"
-                tone="neutral"
-                label={t('recurring.subscriptionsLink', { count: subscriptionCount })}
+                label={t('settings.subscriptions')}
                 onPress={() => router.push('/subscriptions')}
               />
             </ListGroup>

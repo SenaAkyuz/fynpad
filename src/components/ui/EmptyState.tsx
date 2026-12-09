@@ -1,8 +1,7 @@
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
-import { CategoryIcon } from '@/components/ui/CategoryIcon';
-import type { IconName } from '@/components/ui/Icon';
+import { Icon, type IconName } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { spacing } from '@/theme/tokens';
 import type { ToneName } from '@/theme/tones';
@@ -10,7 +9,7 @@ import { useTheme } from '@/theme/useTheme';
 
 export type EmptyStateProps = {
   icon: IconName;
-  /** İkon karosunun tonu. Varsayılan 'sky' (yumuşak lime). */
+  /** @deprecated Boş durumda tonlu karo yok; ikon her zaman ikincil mürekkep. Yok sayılır. */
   tone?: ToneName;
   title?: string;
   body?: string;
@@ -23,12 +22,11 @@ export type EmptyStateProps = {
 };
 
 /**
- * Ortak boş durum kartı: beyaz yuvarlak kart (r20), 48'lik tonlu ikon karosu, isteğe bağlı
- * 17/600 başlık, soluk açıklama ve ikincil eylem. Tüm listelerde aynı görünür.
+ * Ortak boş durum kartı: beyaz yuvarlak kart (r20), karosuz 28pt ikincil mürekkep ikon,
+ * isteğe bağlı 17/600 başlık, soluk kısa ifade ve tek ikincil eylem. Tüm listelerde aynı görünür.
  */
 export function EmptyState({
   icon,
-  tone = 'sky',
   title,
   body,
   action,
@@ -39,7 +37,7 @@ export function EmptyState({
   const { colors } = useTheme();
   const content = (
     <>
-      <CategoryIcon icon={icon} tone={tone} size={48} />
+      <Icon name={icon} size={28} color={colors.onSurfaceVariant} strokeWidth={1.7} />
       {title ? (
         <Text variant="titleSm" style={styles.title}>
           {title}
@@ -76,7 +74,7 @@ const styles = StyleSheet.create({
   card: {
     alignItems: 'center',
     gap: spacing.md,
-    paddingVertical: 28,
+    paddingVertical: spacing.xl,
     paddingHorizontal: 20,
     borderRadius: 20,
   },

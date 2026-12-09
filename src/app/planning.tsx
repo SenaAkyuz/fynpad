@@ -2,13 +2,12 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { NavRow } from '@/components/planning/NavRow';
+import { NAV_ROW_INSET, NavRow } from '@/components/planning/NavRow';
 import { ValueRow } from '@/components/planning/ValueRow';
 import { PlannedItemRow } from '@/components/planning/PlannedItemRow';
 import { AmountText } from '@/components/ui/AmountText';
-import { Button } from '@/components/ui/Button';
-import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { Chip } from '@/components/ui/Chip';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { InfoTip } from '@/components/ui/InfoTip';
 import { ListGroup } from '@/components/ui/ListGroup';
 import { Screen } from '@/components/ui/Screen';
@@ -193,17 +192,11 @@ export default function PlanningScreen() {
               ) : null}
             </>
           ) : (
-            <View style={[styles.empty, { backgroundColor: colors.surfaceContainerLowest }]}>
-              <CategoryIcon icon="target" size={48} />
-              <Text variant="bodyMd" color="onSurfaceVariant" style={styles.centered}>
-                {t('planning.emptySafe', { currency })}
-              </Text>
-              <Button
-                label={t('planning.setBudget')}
-                variant="secondary"
-                onPress={() => router.push('/budget-edit')}
-              />
-            </View>
+            <EmptyState
+              icon="target"
+              body={t('planning.emptySafe', { currency })}
+              action={{ label: t('planning.setBudget'), onPress: () => router.push('/budget-edit') }}
+            />
           )}
 
           <ListGroup
@@ -230,17 +223,15 @@ export default function PlanningScreen() {
           <ListGroup
             title={t('planning.more')}
             titleVariant="small"
-            inset={spacing.lg + 40 + spacing.md}
+            inset={NAV_ROW_INSET}
           >
             <NavRow
               icon="calendar"
-              tone="neutral"
               label={t('planning.openCalendar')}
               onPress={() => router.push('/calendar')}
             />
             <NavRow
               icon="bar-chart"
-              tone="neutral"
               label={t('planning.openSummary')}
               onPress={() => router.push('/summary')}
             />
@@ -260,13 +251,5 @@ const styles = StyleSheet.create({
   heroLabel: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   heroInfo: { marginVertical: -4 },
   footnote: { marginTop: -spacing.sm, paddingHorizontal: 4 },
-  empty: {
-    alignItems: 'center',
-    gap: 12,
-    paddingVertical: 24,
-    paddingHorizontal: 20,
-    borderRadius: radii.xl - 4,
-  },
-  centered: { textAlign: 'center' },
   noneText: { paddingHorizontal: spacing.lg, paddingVertical: 16 },
 });

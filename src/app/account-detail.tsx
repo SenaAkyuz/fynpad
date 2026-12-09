@@ -3,7 +3,7 @@ import { Fragment, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { accountIcon, accountName, accountTone } from '@/components/accounts/accountMeta';
+import { accountIcon, accountName } from '@/components/accounts/accountMeta';
 import { CreditCardPanel } from '@/components/accounts/CreditCardPanel';
 import {
   formatDayLabel,
@@ -153,7 +153,7 @@ export default function AccountDetailScreen() {
               {t('accounts.history')}
             </Text>
             {days.length === 0 ? (
-              <EmptyState icon={accountIcon(account)} tone={accountTone(account)} body={t('accounts.noHistory')} />
+              <EmptyState icon={accountIcon(account)} body={t('accounts.noHistory')} />
             ) : (
               days.map(([date, entries]) => (
                 <View

@@ -373,9 +373,7 @@
     "upcoming": "Upcoming",
     "groupIncome": "Income",
     "groupExpense": "Expenses",
-    "subscriptionBadge": "Subscription",
-    "subscriptionsLink_one": "Subscriptions · {{count}} subscription",
-    "subscriptionsLink_other": "Subscriptions · {{count}} subscriptions"
+    "subscriptionBadge": "Subscription"
   },
   "subscriptions": {
     "title": "Subscriptions",

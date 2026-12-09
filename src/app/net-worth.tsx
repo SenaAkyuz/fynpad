@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { NavRow } from '@/components/planning/NavRow';
+import { NAV_ROW_INSET, NavRow } from '@/components/planning/NavRow';
 import { ValueRow } from '@/components/planning/ValueRow';
 import { AmountText } from '@/components/ui/AmountText';
 import { Chip } from '@/components/ui/Chip';
@@ -237,10 +237,9 @@ export default function NetWorthScreen() {
                 </Text>
               ) : null}
 
-              <ListGroup>
+              <ListGroup inset={NAV_ROW_INSET}>
                 <NavRow
                   icon="users"
-                  tone="neutral"
                   label={t('debts.title')}
                   onPress={() => router.push('/debts')}
                 />
