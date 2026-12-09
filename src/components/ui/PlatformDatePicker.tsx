@@ -1,12 +1,11 @@
 import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
 import { fromISODate, toISODate } from '@/lib/format';
-import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 export type PlatformDatePickerProps = {
@@ -26,7 +25,7 @@ export type PlatformDatePickerProps = {
 /**
  * Platformlar arası tarih seçici — iki platformda da aynı akış: dokun → takvim açılır → seç → kapanır.
  * - Android: sistemin takvim diyaloğu (onay = seçim, iptal = kapanış).
- * - iOS: ortak BottomSheet içinde satır içi takvim + "Vazgeç / Uygula"; arka plana dokunmak iptal eder.
+ * - iOS: ortak BottomSheet içinde satır içi takvim + "Uygula"; kapat, sürükleme ya da arka plan iptal eder.
  *   (Eski `compact` görünüm satırın yanına küçük bir düğme ekliyor, ikinci dokunuş istiyordu.)
  */
 export function PlatformDatePicker({
@@ -78,10 +77,7 @@ export function PlatformDatePicker({
       title={title ?? t('quickAdd.date')}
       onClose={onClose}
       footer={
-        <View style={styles.actions}>
-          <Button label={t('common.cancel')} variant="secondary" onPress={onClose} style={styles.flex} />
-          <Button label={t('common.apply')} onPress={confirm} style={styles.flex} />
-        </View>
+        <Button label={t('common.apply')} onPress={confirm} />
       }
     >
       <DateTimePicker
@@ -103,6 +99,4 @@ export function PlatformDatePicker({
 
 const styles = StyleSheet.create({
   picker: { alignSelf: 'center' },
-  actions: { flexDirection: 'row', gap: spacing.md },
-  flex: { flex: 1 },
 });

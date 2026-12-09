@@ -38,8 +38,6 @@ export function PreferencePicker<T extends string>({
   description,
 }: PreferencePickerProps<T>) {
   const { colors } = useTheme();
-  // Seçili satır: nötr zemin; seçimi lime onay işareti taşır (pastel lime tint kaldırıldı).
-  const selectedBg = colors.surfaceContainer;
 
   return (
     <BottomSheet visible={visible} title={title} subtitle={description} onClose={onClose}>
@@ -59,7 +57,7 @@ export function PreferencePicker<T extends string>({
                   }}
                   style={({ pressed }) => [
                     styles.option,
-                    active && { backgroundColor: selectedBg },
+                    // Seçimi yalnız lime onay işareti taşır; zemin yalnız basılıyken değişir.
                     pressed && { backgroundColor: colors.surfaceContainer },
                   ]}
                 >

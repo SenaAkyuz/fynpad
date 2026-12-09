@@ -5,12 +5,13 @@ import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Alert, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { GoalContributionHistory } from '@/components/goals/GoalContributionHistory';
 import { GoalIconPicker } from '@/components/goals/GoalIconPicker';
 import { AmountInput } from '@/components/quick-add/AmountInput';
 import { SubmitButton } from '@/components/quick-add/SubmitButton';
+import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
 import { ListGroup } from '@/components/ui/ListGroup';
 import { Screen } from '@/components/ui/Screen';
@@ -31,7 +32,7 @@ import { maybeShowInterstitial } from '@/lib/interstitialAd';
 import { makeGoalSchema, type GoalForm } from '@/lib/validation';
 import { useAppStore } from '@/stores/useAppStore';
 import { useNetworkStore } from '@/stores/useNetworkStore';
-import { SCRIM, radii, spacing } from '@/theme/tokens';
+import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Goal } from '@/types';
 import { useRouter } from '@/lib/navigation';
@@ -113,7 +114,7 @@ function GoalEditForm({ editing }: { editing: Goal | null }) {
   const validation = schema.safeParse(formValues);
   const invalidReason = validation.success ? null : validation.error.issues[0]?.message ?? null;
 
-  // +/- birikim dialog'u (Alert.prompt cross-platform değil → kendi modal'ımız).
+  // +/- birikim sheet'i (Alert.prompt cross-platform değil → ortak BottomSheet).
   const [adjust, setAdjust] = useState<{ mode: 'add' | 'subtract'; amount: number } | null>(null);
 
   const onSubmit = async (values: GoalForm) => {
@@ -366,47 +367,34 @@ function GoalEditForm({ editing }: { editing: Goal | null }) {
         <GoalContributionHistory goalId={editing.id} currency={editing.currency} locale={locale} />
       ) : null}
 
-      {/* +/- birikim dialog'u */}
-      <Modal visible={adjust != null} transparent animationType="fade" onRequestClose={() => setAdjust(null)}>
-        <Pressable style={styles.backdrop} onPress={() => setAdjust(null)}>
-          <Pressable
-            style={[styles.dialog, { backgroundColor: colors.surfaceContainerLowest }]}
-            onPress={(e) => e.stopPropagation()}
-          >
-            <Text variant="headlineSm" style={styles.dialogTitle}>
-              {t(adjust?.mode === 'subtract' ? 'goals.form.subtractProgress' : 'goals.form.addProgress')}
-            </Text>
-            <Text variant="labelSm" color="onSurfaceVariant" style={styles.dialogSub}>
-              {adjust?.mode === 'add' && remaining > 0 && editing
-                ? t('goals.addSavings.subtitle', {
-                    remaining: formatCurrency(remaining, editing.currency, locale),
-                  })
-                : t('goals.form.progressDialogTitle')}
-            </Text>
-            <AmountInput
-              value={adjust?.amount ?? 0}
-              onChange={(v) => setAdjust((prev) => (prev ? { ...prev, amount: v } : prev))}
-              currency={currency}
-              locale={locale}
-              size={40}
-            />
-            <View style={styles.dialogActions}>
-              <Button
-                label={t('goals.form.deleteCancel')}
-                variant="secondary"
-                onPress={() => setAdjust(null)}
-                style={styles.flex1}
-              />
-              <Button
-                label={t('goals.form.save')}
-                disabled={(adjust?.amount ?? 0) <= 0}
-                onPress={onConfirmAdjust}
-                style={styles.flex1}
-              />
-            </View>
-          </Pressable>
-        </Pressable>
-      </Modal>
+      {/* +/- birikim: ortak alt sheet (tutamak, sürükleyerek kapatma, klavye uyumu). */}
+      <BottomSheet
+        visible={adjust != null}
+        onClose={() => setAdjust(null)}
+        title={t(adjust?.mode === 'subtract' ? 'goals.form.subtractProgress' : 'goals.form.addProgress')}
+        subtitle={
+          adjust?.mode === 'add' && remaining > 0 && editing
+            ? t('goals.addSavings.subtitle', { remaining: formatCurrency(remaining, editing.currency, locale) })
+            : undefined
+        }
+        footer={
+          <Button
+            label={t('goals.form.save')}
+            disabled={(adjust?.amount ?? 0) <= 0}
+            onPress={onConfirmAdjust}
+          />
+        }
+      >
+        <View style={styles.adjustAmount}>
+          <AmountInput
+            value={adjust?.amount ?? 0}
+            onChange={(v) => setAdjust((prev) => (prev ? { ...prev, amount: v } : prev))}
+            currency={currency}
+            locale={locale}
+            size={40}
+          />
+        </View>
+      </BottomSheet>
     </SheetScreen>
   );
 }
@@ -448,7 +436,6 @@ function HeroPill({
 }
 
 const styles = StyleSheet.create({
-  flex1: { flex: 1 },
   iconSection: { gap: 10 },
   amountField: {
     flexDirection: 'row',
@@ -494,29 +481,5 @@ const styles = StyleSheet.create({
   },
   pressed: { opacity: 0.85 },
   disabled: { opacity: 0.45 },
-  backdrop: {
-    flex: 1,
-    backgroundColor: SCRIM,
-    justifyContent: 'center',
-    paddingHorizontal: spacing.xl,
-  },
-  dialog: {
-    width: '100%',
-    maxWidth: 480,
-    alignSelf: 'center',
-    borderRadius: radii.xl,
-    padding: spacing.xl - 4,
-  },
-  dialogTitle: {
-    textAlign: 'center',
-  },
-  dialogSub: {
-    textAlign: 'center',
-    marginTop: spacing.xs,
-  },
-  dialogActions: {
-    flexDirection: 'row',
-    gap: spacing.md,
-    marginTop: spacing.md,
-  },
+  adjustAmount: { paddingVertical: spacing.lg },
 });

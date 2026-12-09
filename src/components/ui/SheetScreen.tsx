@@ -46,7 +46,7 @@ export function SheetScreen({
   return (
     <View style={[styles.root, { backgroundColor: colors.surfaceContainerLowest, paddingTop: topPad }]}>
       {Platform.OS === 'ios' ? (
-        <View style={[styles.grabber, { backgroundColor: colors.surfaceContainerHighest }]} />
+        <View style={[styles.grabber, { backgroundColor: colors.outline }]} />
       ) : null}
       <SheetHeader title={title} subtitle={subtitle} onClose={onClose ?? (() => router.back())} />
       <OfflineBanner />

@@ -50,10 +50,7 @@ export function CustomRangePickerModal({
       title={t('period.customRange.title')}
       onClose={onClose}
       footer={
-        <View style={styles.actions}>
-          <Button label={t('common.cancel')} variant="secondary" onPress={onClose} style={styles.flex} />
-          <Button label={t('common.apply')} onPress={() => onConfirm(start, end)} style={styles.flex} />
-        </View>
+        <Button label={t('common.apply')} onPress={() => onConfirm(start, end)} />
       }
     >
       <View style={styles.rows}>
@@ -74,9 +71,4 @@ const styles = StyleSheet.create({
   rows: {
     gap: spacing.sm,
   },
-  actions: {
-    flexDirection: 'row',
-    gap: spacing.md,
-  },
-  flex: { flex: 1 },
 });

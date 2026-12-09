@@ -52,8 +52,6 @@ export function CurrencyPicker({
 }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  // Seçili satır: nötr zemin; seçimi lime onay işareti taşır (pastel lime tint kaldırıldı).
-  const selectedBg = colors.surfaceContainerLow;
   const main = useMainCurrency();
   const [query, setQuery] = useState('');
 
@@ -143,21 +141,12 @@ export function CurrencyPicker({
               }}
               style={({ pressed }) => [
                 styles.row,
-                active && { backgroundColor: selectedBg },
-                pressed && !active && { backgroundColor: colors.surfaceContainer },
+                // Seçimi yalnız sağdaki lime onay taşır; sembol karosu her satırda nötr.
+                pressed && { backgroundColor: colors.surfaceContainer },
               ]}
             >
-              <View
-                style={[
-                  styles.badge,
-                  { backgroundColor: active ? colors.accent : colors.surfaceContainer },
-                ]}
-              >
-                <Text
-                  variant="labelMd"
-                  style={{ color: active ? colors.onAccent : colors.onSurface }}
-                  numberOfLines={1}
-                >
+              <View style={[styles.badge, { backgroundColor: colors.surfaceContainer }]}>
+                <Text variant="labelMd" color="onSurface" numberOfLines={1}>
                   {symbolOf(item.code).trim()}
                 </Text>
               </View>
