@@ -1,16 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  Alert,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AccountRow } from '@/components/accounts/AccountRow';
 import { AmountInput } from '@/components/quick-add/AmountInput';
@@ -18,16 +8,16 @@ import { CategoryPicker } from '@/components/quick-add/CategoryPicker';
 import { CurrencyRow } from '@/components/quick-add/CurrencyRow';
 import { NoteInput } from '@/components/quick-add/NoteInput';
 import { RecurringConfig } from '@/components/quick-add/RecurringConfig';
+import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
 import { ErrorText } from '@/components/ui/ErrorText';
 import { Icon } from '@/components/ui/Icon';
-import { IconButton } from '@/components/ui/IconButton';
 import { Text } from '@/components/ui/Text';
 import { useAccounts } from '@/hooks/useAccounts';
 import { useDeleteRecurringRule, useUpdateRecurringRule } from '@/hooks/useRecurringRules';
 import { recurringRuleSchema, type RecurringRuleForm } from '@/lib/validation';
 import { useNetworkStore } from '@/stores/useNetworkStore';
-import { SCRIM, radii, spacing } from '@/theme/tokens';
+import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Category, Currency, Locale, RecurringRule } from '@/types';
 import { useRouter } from '@/lib/navigation';
@@ -63,7 +53,6 @@ export function RecurringRuleEditModal({ rule, categories, locale, onClose }: Re
   const updateRule = useUpdateRecurringRule();
   const deleteRule = useDeleteRecurringRule();
   const isOnline = useNetworkStore((s) => s.isOnline);
-  const insets = useSafeAreaInsets();
 
   const [amount, setAmount] = useState(rule.amount);
   const [categoryId, setCategoryId] = useState(rule.categoryId);
@@ -160,184 +149,106 @@ export function RecurringRuleEditModal({ rule, categories, locale, onClose }: Re
   const busy = updateRule.isPending || deleteRule.isPending;
 
   return (
-    <Modal visible transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <View style={styles.backdrop}>
-          <Pressable
-            style={StyleSheet.absoluteFill}
-            accessibilityRole="button"
-            accessibilityLabel={t('common.close', { defaultValue: 'Close' })}
-            onPress={onClose}
+    <BottomSheet
+      visible
+      title={t('recurring.editTitle')}
+      onClose={onClose}
+      footer={
+        <>
+          <Button label={t('categoryEdit.save')} loading={updateRule.isPending} onPress={onSave} />
+          <Button
+            label={t('recurring.deleteConfirmAction')}
+            variant="ghostDanger"
+            loading={deleteRule.isPending}
+            disabled={busy}
+            onPress={onDelete}
           />
-          <View
-            style={[
-              styles.sheet,
-              {
-                backgroundColor: colors.surfaceContainerLowest,
-                marginTop: insets.top + spacing.xl,
-              },
-            ]}
-          >
-            <View style={[styles.grabber, { backgroundColor: colors.surfaceContainerHighest }]} />
-            <View style={styles.header}>
-              <Text variant="headlineMd" accessibilityRole="header" numberOfLines={2} style={styles.title}>
-                {t('recurring.editTitle')}
+        </>
+      }
+    >
+      <ScrollView
+        style={styles.scroll}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.body}
+      >
+        {/* Bu kural zaten abonelik → metadata (servis/ikon/plan) için abonelik editor'üne yönlendir. */}
+        {rule.isSubscription ? (
+          <View style={[styles.banner, { backgroundColor: colors.background }]}>
+            <Icon name="credit-card" size={18} color={colors.onSurface} strokeWidth={2} />
+            <View style={styles.bannerText}>
+              <Text variant="bodyMd" color="onSurfaceVariant" style={styles.bannerHint}>
+                {t('recurringEdit.isSubscriptionBanner')}
               </Text>
-              <IconButton
-                icon="x"
-                size={40}
-                style={{ backgroundColor: colors.surfaceContainer }}
-                accessibilityLabel={t('common.close', {
-                  defaultValue: 'Close',
-                })}
-                onPress={onClose}
-              />
-            </View>
-
-            <ScrollView
-              style={styles.scroll}
-              showsVerticalScrollIndicator={false}
-              keyboardShouldPersistTaps="handled"
-              contentContainerStyle={styles.body}
-            >
-              {/* Bu kural zaten abonelik → metadata (servis/ikon/plan) için abonelik editor'üne yönlendir. */}
-              {rule.isSubscription ? (
-                <View style={[styles.banner, { backgroundColor: colors.background }]}>
-                  <Icon name="credit-card" size={18} color={colors.onSurface} strokeWidth={2} />
-                  <View style={styles.bannerText}>
-                    <Text variant="bodyMd" color="onSurfaceVariant" style={styles.bannerHint}>
-                      {t('recurringEdit.isSubscriptionBanner')}
-                    </Text>
-                    <Pressable
-                      accessibilityRole="button"
-                      hitSlop={6}
-                      onPress={() => openSubscriptionEditor({ id: rule.id })}
-                    >
-                      <Text variant="labelMd" color="onSurface" style={styles.link}>
-                        {t('recurringEdit.editAsSubscription')}
-                      </Text>
-                    </Pressable>
-                  </View>
-                </View>
-              ) : null}
-
-              <AmountInput value={amount} onChange={setAmount} currency={currency} locale={locale} />
-
-              <View style={styles.section}>
-                <Text variant="labelMd" color="onSurfaceVariant">
-                  {t('quickAdd.category')}
+              <Pressable
+                accessibilityRole="button"
+                hitSlop={6}
+                onPress={() => openSubscriptionEditor({ id: rule.id })}
+              >
+                <Text variant="labelMd" color="onSurface" style={styles.link}>
+                  {t('recurringEdit.editAsSubscription')}
                 </Text>
-                <CategoryPicker
-                  categories={categories}
-                  kind={rule.kind}
-                  value={categoryId}
-                  onChange={setCategoryId}
-                  onAddPress={() => undefined}
-                />
-              </View>
-
-              <CurrencyRow value={currency} onChange={setCurrency} />
-              {selectableAccounts.length > 1 ? (
-                <View style={[styles.accountGroup, { backgroundColor: colors.background }]}>
-                  <AccountRow
-                    accounts={selectableAccounts}
-                    value={effectiveAccountId}
-                    fallback={
-                      selectableAccounts.find((a) => a.isDefault && a.currency === currency) ?? null
-                    }
-                    onChange={(a) => {
-                      setAccountId(a.id);
-                      setCurrency(a.currency);
-                    }}
-                  />
-                </View>
-              ) : null}
-              <NoteInput value={note} onChange={setNote} />
-
-              <RecurringConfig value={config} onChange={setConfig} locale={locale} />
-
-              {/* Plain recurring (gider) → aboneliğe çevirme girişi (subscription-edit convert mode). */}
-              {rule.kind === 'expense' && !rule.isSubscription ? (
-                <Button
-                  label={t('recurringEdit.convertToSubscription')}
-                  variant="outline"
-                  onPress={() => openSubscriptionEditor({ fromRecurringId: rule.id })}
-                />
-              ) : null}
-
-              <ErrorText style={styles.error}>{error}</ErrorText>
-            </ScrollView>
-
-            <View
-              style={[
-                styles.footer,
-                { paddingBottom: Math.max(insets.bottom, spacing.xl) },
-              ]}
-            >
-              <Button label={t('categoryEdit.save')} loading={updateRule.isPending} onPress={onSave} />
-              <Button
-                label={t('recurring.deleteConfirmAction')}
-                variant="ghostDanger"
-                loading={deleteRule.isPending}
-                disabled={busy}
-                onPress={onDelete}
-              />
+              </Pressable>
             </View>
           </View>
+        ) : null}
+
+        <AmountInput value={amount} onChange={setAmount} currency={currency} locale={locale} />
+
+        <View style={styles.section}>
+          <Text variant="labelMd" color="onSurfaceVariant">
+            {t('quickAdd.category')}
+          </Text>
+          <CategoryPicker
+            categories={categories}
+            kind={rule.kind}
+            value={categoryId}
+            onChange={setCategoryId}
+            onAddPress={() => undefined}
+          />
         </View>
-      </KeyboardAvoidingView>
-    </Modal>
+
+        <CurrencyRow value={currency} onChange={setCurrency} />
+        {selectableAccounts.length > 1 ? (
+          <View style={[styles.accountGroup, { backgroundColor: colors.background }]}>
+            <AccountRow
+              accounts={selectableAccounts}
+              value={effectiveAccountId}
+              fallback={
+                selectableAccounts.find((a) => a.isDefault && a.currency === currency) ?? null
+              }
+              onChange={(a) => {
+                setAccountId(a.id);
+                setCurrency(a.currency);
+              }}
+            />
+          </View>
+        ) : null}
+        <NoteInput value={note} onChange={setNote} />
+
+        <RecurringConfig value={config} onChange={setConfig} locale={locale} />
+
+        {/* Plain recurring (gider) → aboneliğe çevirme girişi (subscription-edit convert mode). */}
+        {rule.kind === 'expense' && !rule.isSubscription ? (
+          <Button
+            label={t('recurringEdit.convertToSubscription')}
+            variant="outline"
+            onPress={() => openSubscriptionEditor({ fromRecurringId: rule.id })}
+          />
+        ) : null}
+
+        <ErrorText style={styles.error}>{error}</ErrorText>
+      </ScrollView>
+    </BottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
   accountGroup: { borderRadius: 18, overflow: 'hidden' },
-  flex: {
-    flex: 1,
-  },
-  backdrop: {
-    flex: 1,
-    backgroundColor: SCRIM,
-    justifyContent: 'flex-end',
-  },
-  sheet: {
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    paddingTop: spacing.sm,
-    maxHeight: '100%',
-    width: '100%',
-    maxWidth: 600,
-    alignSelf: 'center',
-    flexShrink: 1,
-  },
-  grabber: {
-    alignSelf: 'center',
-    width: 36,
-    height: 5,
-    borderRadius: 3,
-  },
-  // Maket sheet başlığı (SheetScreen ile aynı): 14/20/6 boşluk, 24/600 −0.7 başlık, 40pt #EDEEF0 kapat.
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-    paddingHorizontal: 20,
-    paddingTop: 14,
-    paddingBottom: 6,
-  },
-  title: {
-    flex: 1,
-    fontSize: 24,
-    lineHeight: 30,
-    letterSpacing: -0.7,
-  },
   scroll: {
     flexShrink: 1,
   },
   body: {
-    paddingHorizontal: 20,
-    paddingTop: spacing.sm,
     paddingBottom: spacing.xl,
     gap: 22,
   },
@@ -364,10 +275,5 @@ const styles = StyleSheet.create({
   },
   error: {
     textAlign: 'center',
-  },
-  footer: {
-    paddingHorizontal: 20,
-    paddingTop: spacing.md,
-    gap: 10,
   },
 });

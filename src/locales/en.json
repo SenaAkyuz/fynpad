@@ -21,7 +21,8 @@
       "name": "Enter a name to save",
       "category": "Choose a category to save",
       "accounts": "Choose two different accounts to save"
-    }
+    },
+    "clear": "Clear"
   },
   "period": {
     "goToCurrent": {

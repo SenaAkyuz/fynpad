@@ -21,7 +21,8 @@
       "name": "Kaydetmek için ad gir",
       "category": "Kaydetmek için kategori seç",
       "accounts": "Kaydetmek için iki farklı hesap seç"
-    }
+    },
+    "clear": "Temizle"
   },
   "period": {
     "goToCurrent": {

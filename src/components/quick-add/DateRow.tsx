@@ -65,6 +65,7 @@ export function DateRow({ value, onChange, locale, label, minimumDate, grouped =
 
       <PlatformDatePicker
         visible={show}
+        title={title}
         value={value}
         minimumDate={minimumDate}
         onChange={onChange}

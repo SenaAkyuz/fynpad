@@ -1,14 +1,13 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { SubmitButton } from '@/components/quick-add/SubmitButton';
+import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { ErrorText } from '@/components/ui/ErrorText';
 import { Icon, type IconName } from '@/components/ui/Icon';
-import { IconButton } from '@/components/ui/IconButton';
 import { Text } from '@/components/ui/Text';
 import { TextInput } from '@/components/ui/TextInput';
 import { useCreateCategory, useDeleteCategory, useUpdateCategory } from '@/hooks/useCategories';
@@ -16,7 +15,7 @@ import { categoryLabel } from '@/lib/categories';
 import { categoryEditSchema } from '@/lib/validation';
 import { useNetworkStore } from '@/stores/useNetworkStore';
 import { CATEGORY_HUES, CATEGORY_HUE_SWATCHES, TONE_SWATCHES, hueNameForColor } from '@/theme/tones';
-import { SCRIM, spacing } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Category, CategoryKind } from '@/types';
 
@@ -111,7 +110,6 @@ export function CategoryEditModal({
   const { t } = useTranslation();
   const { colors, resolved } = useTheme();
   const dark = resolved === 'dark';
-  const insets = useSafeAreaInsets();
   const createCategory = useCreateCategory();
   const updateCategory = useUpdateCategory();
   const deleteCategory = useDeleteCategory();
@@ -215,134 +213,107 @@ export function CategoryEditModal({
   const saving = createCategory.isPending || updateCategory.isPending;
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={close}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    <BottomSheet
+      visible={visible}
+      title={isEdit ? t('categoryEdit.editTitle') : t('categoryEdit.createTitle')}
+      onClose={close}
+      footer={
+        <>
+          {error ? <ErrorText style={styles.error}>{error}</ErrorText> : null}
+          <SubmitButton label={t('categoryEdit.save')} loading={saving} onPress={onSave} />
+          {isEdit ? (
+            <Button
+              label={t('categoryEdit.delete')}
+              variant="ghostDanger"
+              loading={deleteCategory.isPending}
+              onPress={onDelete}
+            />
+          ) : null}
+        </>
+      }
+    >
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.body}
       >
-        <Pressable style={styles.backdrop} onPress={close} accessibilityLabel={t('common.close')}>
-          <Pressable
-            style={[
-              styles.sheet,
-              {
-                backgroundColor: colors.surfaceContainerLowest,
-                paddingBottom: Math.max(insets.bottom, spacing.lg),
-              },
-            ]}
-            onPress={(e) => e.stopPropagation()}
-          >
-            <View style={[styles.grabber, { backgroundColor: colors.outlineVariant }]} />
-            <View style={styles.header}>
-              <Text variant="headlineMd" accessibilityRole="header" style={styles.title} numberOfLines={2}>
-                {isEdit ? t('categoryEdit.editTitle') : t('categoryEdit.createTitle')}
-              </Text>
-              <IconButton
-                icon="x"
-                size={40}
-                accessibilityLabel={t('common.close')}
-                onPress={close}
-                style={{ backgroundColor: colors.surfaceContainer }}
-              />
-            </View>
+        <View style={styles.nameRow}>
+          {/* Canlı önizleme: seçili ikon, kategori ve işlem listelerindeki ortak karo gibi. */}
+          <CategoryIcon
+            icon={icon}
+            color={color}
+            size={56}
+            style={styles.preview}
+          />
+          <View style={styles.flex}>
+            <TextInput
+              label={t('categoryEdit.nameLabel')}
+              placeholder={t('categoryEdit.namePlaceholder')}
+              value={name}
+              onChangeText={setName}
+              maxLength={40}
+              autoFocus={!isEdit}
+            />
+          </View>
+        </View>
 
-            <ScrollView
-              showsVerticalScrollIndicator={false}
-              keyboardShouldPersistTaps="handled"
-              contentContainerStyle={styles.body}
-            >
-              <View style={styles.nameRow}>
-                {/* Canlı önizleme: seçili ikon, kategori ve işlem listelerindeki ortak karo gibi. */}
-                <CategoryIcon
-                  icon={icon}
-                  color={color}
-                  size={56}
-                  style={styles.preview}
-                />
-                <View style={styles.flex}>
-                  <TextInput
-                    label={t('categoryEdit.nameLabel')}
-                    placeholder={t('categoryEdit.namePlaceholder')}
-                    value={name}
-                    onChangeText={setName}
-                    maxLength={40}
-                    autoFocus={!isEdit}
+        <View style={styles.section}>
+          <Text variant="labelMd">{t('categoryEdit.iconLabel')}</Text>
+          <View style={styles.iconGrid}>
+            {CATEGORY_ICON_OPTIONS.map((name) => {
+              const active = name === icon;
+              return (
+                <Pressable
+                  key={name}
+                  accessibilityRole="button"
+                  accessibilityLabel={name}
+                  accessibilityState={{ selected: active }}
+                  onPress={() => setIcon(name)}
+                  style={({ pressed }) => [
+                    styles.iconCell,
+                    { backgroundColor: active ? colors.accent : colors.surfaceContainer },
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Icon
+                    name={name}
+                    size={22}
+                    color={active ? colors.onAccent : colors.onSurface}
+                    strokeWidth={1.9}
                   />
-                </View>
-              </View>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
 
-              <View style={styles.section}>
-                <Text variant="labelMd">{t('categoryEdit.iconLabel')}</Text>
-                <View style={styles.iconGrid}>
-                  {CATEGORY_ICON_OPTIONS.map((name) => {
-                    const active = name === icon;
-                    return (
-                      <Pressable
-                        key={name}
-                        accessibilityRole="button"
-                        accessibilityLabel={name}
-                        accessibilityState={{ selected: active }}
-                        onPress={() => setIcon(name)}
-                        style={({ pressed }) => [
-                          styles.iconCell,
-                          { backgroundColor: active ? colors.accent : colors.surfaceContainer },
-                          pressed && styles.pressed,
-                        ]}
-                      >
-                        <Icon
-                          name={name}
-                          size={22}
-                          color={active ? colors.onAccent : colors.onSurface}
-                          strokeWidth={1.9}
-                        />
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
-
-              <View style={styles.section}>
-                <Text variant="labelMd">{t('categoryEdit.colorLabel')}</Text>
-                <View style={styles.swatchRow}>
-                  {CATEGORY_HUE_SWATCHES.map((swatch, i) => {
-                    const active = hueNameForColor(color) === swatch.name;
-                    const hue = CATEGORY_HUES[swatch.name];
-                    return (
-                      <Pressable
-                        key={swatch.name}
-                        accessibilityRole="button"
-                        accessibilityLabel={`${t('categoryEdit.colorLabel')} ${i + 1}`}
-                        accessibilityState={{ selected: active }}
-                        onPress={() => setColor(swatch.color)}
-                        style={({ pressed }) => [
-                          styles.swatchRing,
-                          { borderColor: active ? colors.onSurface : 'transparent' },
-                          pressed && styles.pressed,
-                        ]}
-                      >
-                        <View style={[styles.swatch, { backgroundColor: dark ? hue.dark : hue.light }]} />
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
-            </ScrollView>
-
-            <View style={styles.footer}>
-              {error ? <ErrorText style={styles.error}>{error}</ErrorText> : null}
-              <SubmitButton label={t('categoryEdit.save')} loading={saving} onPress={onSave} />
-              {isEdit ? (
-                <Button
-                  label={t('categoryEdit.delete')}
-                  variant="ghostDanger"
-                  loading={deleteCategory.isPending}
-                  onPress={onDelete}
-                />
-              ) : null}
-            </View>
-          </Pressable>
-        </Pressable>
-      </KeyboardAvoidingView>
-    </Modal>
+        <View style={styles.section}>
+          <Text variant="labelMd">{t('categoryEdit.colorLabel')}</Text>
+          <View style={styles.swatchRow}>
+            {CATEGORY_HUE_SWATCHES.map((swatch, i) => {
+              const active = hueNameForColor(color) === swatch.name;
+              const hue = CATEGORY_HUES[swatch.name];
+              return (
+                <Pressable
+                  key={swatch.name}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${t('categoryEdit.colorLabel')} ${i + 1}`}
+                  accessibilityState={{ selected: active }}
+                  onPress={() => setColor(swatch.color)}
+                  style={({ pressed }) => [
+                    styles.swatchRing,
+                    { borderColor: active ? colors.onSurface : 'transparent' },
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <View style={[styles.swatch, { backgroundColor: dark ? hue.dark : hue.light }]} />
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      </ScrollView>
+    </BottomSheet>
   );
 }
 
@@ -350,44 +321,7 @@ const styles = StyleSheet.create({
   flex: {
     flex: 1,
   },
-  backdrop: {
-    flex: 1,
-    backgroundColor: SCRIM,
-    justifyContent: 'flex-end',
-  },
-  sheet: {
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    paddingTop: spacing.sm,
-    maxHeight: '92%',
-    width: '100%',
-    maxWidth: 600,
-    alignSelf: 'center',
-  },
-  grabber: {
-    alignSelf: 'center',
-    width: 36,
-    height: 5,
-    borderRadius: 3,
-    marginBottom: spacing.md,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-    paddingTop: 4,
-    paddingHorizontal: 20,
-    paddingBottom: spacing.md + 2,
-  },
-  title: {
-    flex: 1,
-    fontSize: 22,
-    lineHeight: 28,
-    letterSpacing: -0.6,
-  },
   body: {
-    paddingHorizontal: 20,
     paddingBottom: spacing.lg,
     gap: 22,
   },
@@ -434,11 +368,6 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.7,
-  },
-  footer: {
-    paddingHorizontal: 20,
-    paddingTop: spacing.md,
-    gap: 10,
   },
   error: {
     textAlign: 'center',

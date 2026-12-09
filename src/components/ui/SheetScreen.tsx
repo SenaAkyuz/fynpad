@@ -1,11 +1,9 @@
 import type { ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { IconButton } from '@/components/ui/IconButton';
+import { SHEET_PADDING_X, SheetHeader } from '@/components/ui/BottomSheet';
 import { OfflineBanner } from '@/components/ui/OfflineBanner';
-import { Text } from '@/components/ui/Text';
 import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { useRouter } from '@/lib/navigation';
@@ -24,8 +22,10 @@ export type SheetScreenProps = {
 };
 
 /**
- * Modal ekran iskeleti (alttan kayan sayfa): tutamak, solda başlık, sağda yuvarlak kapat,
- * kaydırılabilir içerik, yapışkan alt buton alanı. Çentikli iPhone'larda üst/alt inset'e uyar.
+ * Modal ekran iskeleti (alttan kayan sayfa): ortak SheetHeader (solda başlık, sağda yuvarlak
+ * kapat), kaydırılabilir içerik, yapışkan alt buton alanı. Çentikli iPhone'larda üst/alt inset'e
+ * uyar. Tutamak yalnızca iOS'ta: orada modal aşağı kaydırılarak kapanır; Android'de tam ekran
+ * açıldığı için sürüklenemez, tutamak çizilmez.
  */
 export function SheetScreen({
   title,
@@ -38,7 +38,6 @@ export function SheetScreen({
 }: SheetScreenProps) {
   const { colors } = useTheme();
   const router = useRouter();
-  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   // iOS pageSheet modal zaten status bar'ın altından başlar; Android tam ekran → inset gerekir.
   const topPad = Platform.OS === 'ios' ? spacing.sm : insets.top + spacing.sm;
@@ -46,26 +45,10 @@ export function SheetScreen({
 
   return (
     <View style={[styles.root, { backgroundColor: colors.surfaceContainerLowest, paddingTop: topPad }]}>
-      <View style={[styles.grabber, { backgroundColor: colors.surfaceContainerHighest }]} />
-      <View style={styles.header}>
-        <View style={styles.titles}>
-          <Text variant="headlineMd" accessibilityRole="header" numberOfLines={2} style={styles.title}>
-            {title}
-          </Text>
-          {subtitle ? (
-            <Text variant="bodyMd" color="onSurfaceVariant">
-              {subtitle}
-            </Text>
-          ) : null}
-        </View>
-        <IconButton
-          icon="x"
-          size={40}
-          style={{ backgroundColor: colors.surfaceContainer }}
-          accessibilityLabel={t('common.close', { defaultValue: 'Close' })}
-          onPress={onClose ?? (() => router.back())}
-        />
-      </View>
+      {Platform.OS === 'ios' ? (
+        <View style={[styles.grabber, { backgroundColor: colors.surfaceContainerHighest }]} />
+      ) : null}
+      <SheetHeader title={title} subtitle={subtitle} onClose={onClose ?? (() => router.back())} />
       <OfflineBanner />
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {scroll ? (
@@ -103,21 +86,10 @@ export function SheetScreen({
 const styles = StyleSheet.create({
   root: { flex: 1 },
   flex: { flex: 1 },
-  // Mockup: tutamak 36×5 #D9DADD, başlık satırı 14/20/6, başlık 24/600 −0.7, kapat 40 #EDEEF0.
+  // iOS tutamağı 36×5; başlık satırı ortak SheetHeader (bkz. BottomSheet).
   grabber: { alignSelf: 'center', width: 36, height: 5, borderRadius: 3 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-    paddingHorizontal: 20,
-    paddingTop: 14,
-    paddingBottom: 6,
-  },
-  titles: { flex: 1, gap: 2 },
-  title: { fontSize: 24, lineHeight: 30, letterSpacing: -0.7 },
   content: {
-    paddingHorizontal: 20,
+    paddingHorizontal: SHEET_PADDING_X,
     paddingTop: spacing.sm,
     paddingBottom: spacing['2xl'],
     gap: 22,
@@ -126,7 +98,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   footer: {
-    paddingHorizontal: 20,
+    paddingHorizontal: SHEET_PADDING_X,
     paddingTop: spacing.md,
     gap: 10,
     width: '100%',

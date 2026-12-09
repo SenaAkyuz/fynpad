@@ -1,22 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  FlatList,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  StyleSheet,
-  TextInput,
-  View,
-} from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
+import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { useMainCurrency } from '@/hooks/useMainCurrency';
 import { SUPPORTED_CURRENCIES, suggestedCurrencies, symbolOf } from '@/lib/currencies';
-import { SCRIM, radii, spacing } from '@/theme/tokens';
+import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Currency } from '@/types';
 
@@ -63,7 +54,6 @@ export function CurrencyPicker({
   const { colors } = useTheme();
   // Seçili satır: nötr zemin; seçimi lime onay işareti taşır (pastel lime tint kaldırıldı).
   const selectedBg = colors.surfaceContainerLow;
-  const insets = useSafeAreaInsets();
   const main = useMainCurrency();
   const [query, setQuery] = useState('');
 
@@ -90,175 +80,115 @@ export function CurrencyPicker({
   };
 
   return (
-    <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={close}>
-      <KeyboardAvoidingView
-        style={styles.root}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <Pressable
-          style={[StyleSheet.absoluteFill, styles.backdrop]}
-          accessibilityRole="button"
-          accessibilityLabel={t('common.close')}
-          onPress={close}
+    <BottomSheet
+      visible={visible}
+      title={title ?? t('currencies.pickTitle')}
+      onClose={close}
+      height="82%"
+      bodyStyle={styles.body}
+    >
+      <View style={[styles.search, { backgroundColor: colors.surfaceContainer }]}>
+        <Icon name="search" size={18} color={colors.onSurfaceVariant} strokeWidth={2} />
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          placeholder={t('currencies.searchPlaceholder')}
+          placeholderTextColor={colors.onSurfaceVariant}
+          autoCorrect={false}
+          autoCapitalize="none"
+          returnKeyType="search"
+          accessibilityLabel={t('currencies.searchPlaceholder')}
+          style={[styles.input, { color: colors.onSurface }]}
         />
-        <View
-          style={[
-            styles.sheet,
-            { backgroundColor: colors.surfaceContainerLowest, paddingBottom: insets.bottom + spacing.md },
-          ]}
-        >
-          <View style={[styles.grabber, { backgroundColor: colors.surfaceContainerHighest }]} />
-          <View style={styles.header}>
-            <Text variant="headlineMd" accessibilityRole="header" style={styles.flex} numberOfLines={1}>
-              {title ?? t('currencies.pickTitle')}
-            </Text>
+        {query ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('common.clear')}
+            hitSlop={8}
+            onPress={() => setQuery('')}
+          >
+            <Icon name="x" size={16} color={colors.onSurfaceVariant} strokeWidth={2} />
+          </Pressable>
+        ) : null}
+      </View>
+
+      <FlatList
+        data={rows}
+        keyExtractor={(r) => r.key}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        style={styles.list}
+        ListEmptyComponent={
+          <Text variant="bodyMd" color="onSurfaceVariant" style={styles.empty}>
+            {t('currencies.noMatch')}
+          </Text>
+        }
+        renderItem={({ item }) => {
+          if (item.kind === 'header') {
+            return (
+              <Text variant="labelSm" color="onSurfaceVariant" style={styles.sectionLabel}>
+                {item.label}
+              </Text>
+            );
+          }
+          const active = item.code === value;
+          return (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={t('common.close')}
-              hitSlop={4}
-              onPress={close}
+              accessibilityState={{ selected: active }}
+              accessibilityLabel={`${item.code}, ${t(`currencies.${item.code}`)}`}
+              onPress={() => {
+                onSelect(item.code);
+                close();
+              }}
               style={({ pressed }) => [
-                styles.close,
-                { backgroundColor: colors.surfaceContainer },
-                pressed && styles.pressed,
+                styles.row,
+                active && { backgroundColor: selectedBg },
+                pressed && !active && { backgroundColor: colors.surfaceContainer },
               ]}
             >
-              <Icon name="x" size={20} color={colors.onSurface} strokeWidth={2} />
-            </Pressable>
-          </View>
-
-          <View style={[styles.search, { backgroundColor: colors.surfaceContainer }]}>
-            <Icon name="search" size={18} color={colors.onSurfaceVariant} strokeWidth={2} />
-            <TextInput
-              value={query}
-              onChangeText={setQuery}
-              placeholder={t('currencies.searchPlaceholder')}
-              placeholderTextColor={colors.onSurfaceVariant}
-              autoCorrect={false}
-              autoCapitalize="none"
-              returnKeyType="search"
-              accessibilityLabel={t('currencies.searchPlaceholder')}
-              style={[styles.input, { color: colors.onSurface }]}
-            />
-            {query ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('common.clear', { defaultValue: 'Temizle' })}
-                hitSlop={8}
-                onPress={() => setQuery('')}
+              <View
+                style={[
+                  styles.badge,
+                  { backgroundColor: active ? colors.accent : colors.surfaceContainer },
+                ]}
               >
-                <Icon name="x" size={16} color={colors.onSurfaceVariant} strokeWidth={2} />
-              </Pressable>
-            ) : null}
-          </View>
-
-          <FlatList
-            data={rows}
-            keyExtractor={(r) => r.key}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-            style={styles.list}
-            ListEmptyComponent={
-              <Text variant="bodyMd" color="onSurfaceVariant" style={styles.empty}>
-                {t('currencies.noMatch')}
-              </Text>
-            }
-            renderItem={({ item }) => {
-              if (item.kind === 'header') {
-                return (
-                  <Text variant="labelSm" color="onSurfaceVariant" style={styles.sectionLabel}>
-                    {item.label}
-                  </Text>
-                );
-              }
-              const active = item.code === value;
-              return (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: active }}
-                  accessibilityLabel={`${item.code}, ${t(`currencies.${item.code}`)}`}
-                  onPress={() => {
-                    onSelect(item.code);
-                    close();
-                  }}
-                  style={({ pressed }) => [
-                    styles.row,
-                    active && { backgroundColor: selectedBg },
-                    pressed && !active && { backgroundColor: colors.surfaceContainer },
-                  ]}
+                <Text
+                  variant="labelMd"
+                  style={{ color: active ? colors.onAccent : colors.onSurface }}
+                  numberOfLines={1}
                 >
-                  <View
-                    style={[
-                      styles.badge,
-                      { backgroundColor: active ? colors.accent : colors.surfaceContainer },
-                    ]}
-                  >
-                    <Text
-                      variant="labelMd"
-                      style={{ color: active ? colors.onAccent : colors.onSurface }}
-                      numberOfLines={1}
-                    >
-                      {symbolOf(item.code).trim()}
-                    </Text>
-                  </View>
-                  <View style={styles.flex}>
-                    <Text variant="titleSm">{item.code}</Text>
-                    <Text variant="caption" color="onSurfaceVariant" numberOfLines={1}>
-                      {t(`currencies.${item.code}`)}
-                    </Text>
-                  </View>
-                  {item.code === main ? (
-                    <Text variant="labelSm" color="onSurfaceVariant">
-                      {t('currencies.mainBadge')}
-                    </Text>
-                  ) : null}
-                  {active ? (
-                    <View style={[styles.check, { backgroundColor: colors.accent }]}>
-                      <Icon name="check" size={14} color={colors.onAccent} strokeWidth={3} />
-                    </View>
-                  ) : null}
-                </Pressable>
-              );
-            }}
-          />
-        </View>
-      </KeyboardAvoidingView>
-    </Modal>
+                  {symbolOf(item.code).trim()}
+                </Text>
+              </View>
+              <View style={styles.flex}>
+                <Text variant="titleSm">{item.code}</Text>
+                <Text variant="caption" color="onSurfaceVariant" numberOfLines={1}>
+                  {t(`currencies.${item.code}`)}
+                </Text>
+              </View>
+              {item.code === main ? (
+                <Text variant="labelSm" color="onSurfaceVariant">
+                  {t('currencies.mainBadge')}
+                </Text>
+              ) : null}
+              {active ? (
+                <View style={[styles.check, { backgroundColor: colors.accent }]}>
+                  <Icon name="check" size={14} color={colors.onAccent} strokeWidth={3} />
+                </View>
+              ) : null}
+            </Pressable>
+          );
+        }}
+      />
+    </BottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, justifyContent: 'flex-end' },
-  backdrop: { backgroundColor: SCRIM },
+  body: { gap: 12 },
   check: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   flex: { flex: 1 },
-  sheet: {
-    height: '82%',
-    width: '100%',
-    maxWidth: 600,
-    alignSelf: 'center',
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    paddingTop: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    gap: 12,
-  },
-  grabber: { width: 36, height: 5, borderRadius: 3, alignSelf: 'center' },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingTop: spacing.xs,
-    paddingHorizontal: spacing.xs,
-  },
-  close: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pressed: { opacity: 0.7 },
   search: {
     flexDirection: 'row',
     alignItems: 'center',
