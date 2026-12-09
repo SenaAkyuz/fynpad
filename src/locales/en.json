@@ -1542,6 +1542,8 @@
       }
     },
     "adFree": "All ads removed",
+    "leadTitle": "Every tool, no ads",
+    "plansFailedShort": "Plans can't load right now",
     "adFreeTitle": "Ad-free",
     "adFreeBody": "No full-screen, video or app-open ads; export opens without watching a video.",
     "groups": {

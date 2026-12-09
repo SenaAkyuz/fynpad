@@ -27,8 +27,8 @@ import { useTheme } from '@/theme/useTheme';
 import { useRouter } from '@/lib/navigation';
 
 /**
- * Premium'un içeriği, işlevine göre gruplu: her satır gerçek bir araç (entitlements.ts'teki
- * PREMIUM_FEATURES ile birebir). Reklamsız kullanım ayrıca en üstte, ana fayda olarak durur.
+ * Premium'un iÃ§eriÄŸi, iÅŸlevine gÃ¶re gruplu: her satÄ±r gerÃ§ek bir araÃ§ (entitlements.ts'teki
+ * PREMIUM_FEATURES ile birebir). ReklamsÄ±z kullanÄ±m ayrÄ±ca en Ã¼stte, ana fayda olarak durur.
  */
 const GROUPS: { key: string; items: { icon: IconName; key: string }[] }[] = [
   {
@@ -60,9 +60,9 @@ const GROUPS: { key: string; items: { icon: IconName; key: string }[] }[] = [
 type LoadState = 'loading' | 'ready' | 'unavailable' | 'error';
 
 /**
- * Premium (mürekkep ekran, her iki temada koyu): logo + lime "Premium", tek olgusal giriş satırı,
- * ikincil glifli tek özellik listesi. Altta sabit alan: plan seçimi (radyo satırları), lime CTA,
- * yenileme açıklaması ve geri yükle / koşullar / gizlilik. Abone için durum + aboneliği yönet.
+ * Premium (mÃ¼rekkep ekran, her iki temada koyu): logo + lime "Premium", tek olgusal giriÅŸ satÄ±rÄ±,
+ * ikincil glifli tek Ã¶zellik listesi. Altta sabit alan: plan seÃ§imi (radyo satÄ±rlarÄ±), lime CTA,
+ * yenileme aÃ§Ä±klamasÄ± ve geri yÃ¼kle / koÅŸullar / gizlilik. Abone iÃ§in durum + aboneliÄŸi yÃ¶net.
  */
 export default function PremiumScreen() {
   const { t } = useTranslation();
@@ -76,7 +76,7 @@ export default function PremiumScreen() {
       ? (params.feature as Feature)
       : null;
   useScreenStatusBar('light');
-  // Android modalında güvenli alan üst boşluğu 0 gelebilir: durum çubuğu yüksekliğine düş.
+  // Android modalÄ±nda gÃ¼venli alan Ã¼st boÅŸluÄŸu 0 gelebilir: durum Ã§ubuÄŸu yÃ¼ksekliÄŸine dÃ¼ÅŸ.
   const topInset =
     Platform.OS === 'android' ? Math.max(insets.top, StatusBar.currentHeight ?? 0) : insets.top;
 
@@ -123,7 +123,7 @@ export default function PremiumScreen() {
     const res = await purchasePlan(plan);
     setBusy(null);
     if (res === 'purchased') {
-      // Kullanıcı geldiği araca döner (kilit kalkmıştır); ikinci kez çarpıya basmaz.
+      // KullanÄ±cÄ± geldiÄŸi araca dÃ¶ner (kilit kalkmÄ±ÅŸtÄ±r); ikinci kez Ã§arpÄ±ya basmaz.
       close();
       Alert.alert(t('premium.thanksTitle'), t('premium.thanksBody'));
     } else if (res === 'pending') {
@@ -157,7 +157,7 @@ export default function PremiumScreen() {
       : t('premium.cta')
     : t('premium.cta');
 
-  // Satın almadan önce açıkça: deneme süresi, sonraki ücret, otomatik yenileme, iptal yolu.
+  // SatÄ±n almadan Ã¶nce aÃ§Ä±kÃ§a: deneme sÃ¼resi, sonraki Ã¼cret, otomatik yenileme, iptal yolu.
   const disclosure = plan
     ? plan.trialDays
       ? t('premium.disclosureTrial', {
@@ -191,21 +191,33 @@ export default function PremiumScreen() {
             <IconButton icon="x" tone="hero" accessibilityLabel={t('common.close')} onPress={close} />
           </View>
 
-          {/* Kilitli bir araçtan gelindiyse hangi aracın açılacağı tek satırla söylenir. */}
+          {/* Kilitli bir araÃ§tan gelindiyse hangi aracÄ±n aÃ§Ä±lacaÄŸÄ± tek satÄ±rla sÃ¶ylenir. */}
           {feature ? (
             <Text variant="bodyMd" style={[styles.intro, { color: colors.onHeroVariant }]}>
               {t(`premium.features.${feature}.body`)}
             </Text>
           ) : null}
 
-          {/* Ana fayda: reklamsız kullanım. Büyük başlık + somut kapsam, liste değil. */}
+          {/* BaÅŸlÄ±k bÃ¼tÃ¼n deÄŸeri sÃ¶yler: araÃ§lar + reklamsÄ±z. ReklamsÄ±z ilk fayda satÄ±rÄ±; kapsamÄ± (i)'de. */}
           <View style={[styles.lead, feature ? styles.leadAfterIntro : null]}>
             <Text variant="headlineXlMobile" style={{ color: colors.onHero }} maxFontSizeMultiplier={1.3}>
-              {t('premium.adFreeTitle')}
+              {t('premium.leadTitle')}
             </Text>
-            <Text variant="bodyMd" style={{ color: colors.onHeroVariant }}>
-              {t('premium.adFreeBody')}
-            </Text>
+          </View>
+
+          <View style={styles.item}>
+            <Icon name="eye-off" size={20} color={colors.accent} strokeWidth={1.9} />
+            <View style={[styles.itemText, styles.itemInline]}>
+              <Text variant="titleSm" style={{ color: colors.onHero }}>
+                {t('premium.adFreeTitle')}
+              </Text>
+              <InfoButton
+                title={t('premium.adFreeTitle')}
+                body={t('premium.adFreeBody')}
+                color={colors.onHeroVariant}
+                size={14}
+              />
+            </View>
           </View>
 
           {GROUPS.map((g) => (
@@ -213,15 +225,16 @@ export default function PremiumScreen() {
               <Text variant="labelMd" style={[styles.groupTitle, { color: colors.onHeroVariant }]} accessibilityRole="header">
                 {t(`premium.groups.${g.key}`)}
               </Text>
-              <View style={[styles.panel, { backgroundColor: colors.heroContainer }]}>
+              {/* Ayar listesi gÃ¶rÃ¼nÃ¼mÃ¼ yok: panel zemini kalktÄ±, satÄ±rlar ince Ã§izgiyle ayrÄ±lÄ±r. */}
+              <View>
                 {g.items.map((f, i) => {
-                  // Yalnız satın alma kararını etkileyen kısa not (gizlilik, kapsam); adından anlaşılanlarda yok.
+                  // YalnÄ±z satÄ±n alma kararÄ±nÄ± etkileyen kÄ±sa not (gizlilik, kapsam); adÄ±ndan anlaÅŸÄ±lanlarda yok.
                   const body = t(`premium.items.${f.key}.body`, { defaultValue: '' });
                   return (
                     <Fragment key={f.key}>
-                      {i > 0 ? <View style={[styles.divider, { backgroundColor: colors.hero }]} /> : null}
+                      {i > 0 ? <View style={[styles.divider, { backgroundColor: colors.heroContainer }]} /> : null}
                       <View style={styles.item}>
-                        <Icon name={f.icon} size={20} color={colors.onHeroVariant} strokeWidth={1.9} />
+                        <Icon name={f.icon} size={20} color={colors.accent} strokeWidth={1.9} />
                         <View style={styles.itemText}>
                           <Text variant="titleSm" style={{ color: colors.onHero }}>
                             {t(`premium.items.${f.key}.title`)}
@@ -240,7 +253,7 @@ export default function PremiumScreen() {
             </View>
           ))}
 
-          {/* Satın alma kararı için: kayıtlar silinmez (görünür); ücretsiz kalanların listesi (i)'de. */}
+          {/* SatÄ±n alma kararÄ± iÃ§in: kayÄ±tlar silinmez (gÃ¶rÃ¼nÃ¼r); Ã¼cretsiz kalanlarÄ±n listesi (i)'de. */}
           <View style={styles.keep}>
             <Text variant="caption" style={[styles.keepText, { color: colors.onHeroVariant }]}>
               {t('premium.keepData')}
@@ -255,13 +268,13 @@ export default function PremiumScreen() {
         </View>
       </ScrollView>
 
-      {/* Kaydırılan içerik durum çubuğu yazılarının altına girmesin. */}
+      {/* KaydÄ±rÄ±lan iÃ§erik durum Ã§ubuÄŸu yazÄ±larÄ±nÄ±n altÄ±na girmesin. */}
       <View
         pointerEvents="none"
         style={[styles.statusMask, { height: topInset, backgroundColor: colors.hero }]}
       />
 
-      {/* Sabit alt alan: kaydırma içeriği bunun üstünde biter; alt güvenli alana uyar. */}
+      {/* Sabit alt alan: kaydÄ±rma iÃ§eriÄŸi bunun Ã¼stÃ¼nde biter; alt gÃ¼venli alana uyar. */}
       <View
         style={[
           styles.footer,
@@ -289,11 +302,19 @@ export default function PremiumScreen() {
               <Spinner color={colors.onHeroVariant} />
             </View>
           ) : state !== 'ready' ? (
-            <View style={styles.center}>
-              <Text variant="bodyMd" style={[styles.textCenter, { color: colors.onHeroVariant }]}>
-                {t(state === 'unavailable' ? 'premium.unavailable' : 'premium.loadFailed')}
+            // Kompakt: tek satÄ±r durum + tekrar dene; uzun aÃ§Ä±klama (i)'de.
+            <View style={styles.failRow}>
+              <Text variant="labelMd" style={[styles.failText, { color: colors.onHeroVariant }]} numberOfLines={2}>
+                {t('premium.plansFailedShort')}
               </Text>
-              <DarkButton label={t('common.retry')} onPress={() => void load()} />
+              <InfoButton
+                title={t('premium.plansFailedShort')}
+                body={t(state === 'unavailable' ? 'premium.unavailable' : 'premium.loadFailed')}
+                color={colors.onHeroVariant}
+                size={14}
+              />
+              <View style={styles.flex} />
+              <DarkButton label={t('common.retry')} onPress={() => void load()} compact />
             </View>
           ) : (
             <>
@@ -388,7 +409,7 @@ function PlanRow({
                 {trial}
               </Text>
             ) : null}
-            {trial && equiv ? ' · ' : ''}
+            {trial && equiv ? ' Â· ' : ''}
             {equiv}
           </Text>
         ) : null}
@@ -434,7 +455,7 @@ function ActiveStatus({
   );
 }
 
-/** Ana eylem: lime dolgu, mürekkep metin (her iki temada aynı). */
+/** Ana eylem: lime dolgu, mÃ¼rekkep metin (her iki temada aynÄ±). */
 function LimeButton({
   label,
   onPress,
@@ -477,8 +498,17 @@ function LimeButton({
   );
 }
 
-/** İkincil eylem koyu zeminde: koyu dolgu, açık metin. */
-function DarkButton({ label, onPress }: { label: string; onPress: () => void }) {
+/** Ä°kincil eylem koyu zeminde: koyu dolgu, aÃ§Ä±k metin. */
+function DarkButton({
+  label,
+  onPress,
+  compact = false,
+}: {
+  label: string;
+  onPress: () => void;
+  /** SatÄ±r iÃ§i kÃ¼Ã§Ã¼k hap (plan yÃ¼kleme hatasÄ± satÄ±rÄ±). */
+  compact?: boolean;
+}) {
   const { colors } = useTheme();
   return (
     <Pressable
@@ -487,11 +517,12 @@ function DarkButton({ label, onPress }: { label: string; onPress: () => void }) 
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
+        compact && styles.buttonCompact,
         { backgroundColor: colors.heroContainer },
         pressed && styles.pressed,
       ]}
     >
-      <Text style={[styles.buttonLabel, { color: colors.onHero }]} numberOfLines={1}>
+      <Text style={[styles.buttonLabel, compact && styles.buttonLabelCompact, { color: colors.onHero }]} numberOfLines={1}>
         {label}
       </Text>
     </Pressable>
@@ -561,21 +592,23 @@ const styles = StyleSheet.create({
     letterSpacing: -1,
   },
   intro: { marginTop: 20 },
-  lead: { marginTop: 28, gap: 6 },
+  lead: { marginTop: 28, marginBottom: 8, gap: 6 },
   leadAfterIntro: { marginTop: 16 },
-  group: { marginTop: 24, gap: 8 },
+  group: { marginTop: 20, gap: 2 },
+  itemInline: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  failRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: 6 },
+  failText: { flexShrink: 1 },
   groupTitle: { paddingHorizontal: 4 },
-  panel: { borderRadius: radii.xl - 6, overflow: 'hidden' },
   item: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
     minHeight: 52,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: 4,
     paddingVertical: 12,
   },
   itemText: { flex: 1, gap: 2 },
-  divider: { height: 1, marginLeft: spacing.lg + 20 + 14 },
+  divider: { height: 1, marginLeft: 4 + 20 + 14 },
   keep: { marginTop: 16, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 4 },
   keepText: { flexShrink: 1 },
   footer: {
@@ -611,6 +644,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: spacing.xl,
   },
+  buttonCompact: { minHeight: 44, paddingHorizontal: 16, alignSelf: 'center' },
   buttonLabel: { fontFamily: 'Geist_600SemiBold', fontWeight: '600', fontSize: 16, lineHeight: 22 },
   disabled: { opacity: 0.5 },
   disclosure: { textAlign: 'center', paddingHorizontal: 6, fontFamily: 'Geist_400Regular', fontWeight: '400' },
@@ -623,6 +657,7 @@ const styles = StyleSheet.create({
     columnGap: 18,
     marginTop: -6,
   },
+  buttonLabelCompact: { fontSize: 14 },
   linkHit: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 2 },
   link: { textDecorationLine: 'underline' },
   active: { gap: 10 },

@@ -1543,6 +1543,8 @@
     },
     "adFree": "Tüm reklamlar kalkar",
     "adFreeTitle": "Reklamsız",
+    "leadTitle": "Tüm araçlar, reklamsız",
+    "plansFailedShort": "Planlar şu an yüklenemiyor",
     "adFreeBody": "Tam ekran, video ve açılış reklamları gösterilmez; dışa aktarma video izlemeden açılır.",
     "groups": {
       "planning": "Planlama",
