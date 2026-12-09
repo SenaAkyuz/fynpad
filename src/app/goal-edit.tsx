@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { OtherCurrencyPicker, currencyChoices } from '@/components/forms/OtherCurrencyPicker';
 import { PlatformDatePicker } from '@/components/ui/PlatformDatePicker';
 import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Alert, Modal, Pressable, StyleSheet, View } from 'react-native';
@@ -30,7 +30,7 @@ import {
 } from '@/hooks/useGoals';
 import { formatAbsoluteDate, formatCurrency, toISODate } from '@/lib/format';
 import { maybeShowInterstitial } from '@/lib/interstitialAd';
-import { goalSchema, type GoalForm } from '@/lib/validation';
+import { makeGoalSchema, type GoalForm } from '@/lib/validation';
 import { useAppStore } from '@/stores/useAppStore';
 import { useNetworkStore } from '@/stores/useNetworkStore';
 import { SCRIM, radii, spacing } from '@/theme/tokens';
@@ -73,14 +73,19 @@ function GoalEditForm({ editing }: { editing: Goal | null }) {
 
   const today = toISODate(new Date());
 
+  // Düzenlemede kayıtlı (geçmiş olabilir) son tarih değiştirilmeden kaydedilebilir;
+  // yeni seçilen tarih bugün veya sonrası olmalı (bkz. isGoalTargetDateAllowed).
+  const originalTargetDate = editing?.targetDate ?? null;
+  const schema = useMemo(() => makeGoalSchema({ originalTargetDate }), [originalTargetDate]);
+
   const {
     control,
     handleSubmit,
     setValue,
     watch,
-    formState: { isValid },
+    formState: { isValid, isDirty },
   } = useForm<GoalForm>({
-    resolver: zodResolver(goalSchema),
+    resolver: zodResolver(schema),
     mode: 'onChange',
     defaultValues: editing
       ? {
@@ -105,6 +110,11 @@ function GoalEditForm({ editing }: { editing: Goal | null }) {
 
   const currency = watch('currency');
   const targetDate = watch('targetDate');
+
+  // Kaydet pasifken nedenini göster (sessizce gri buton yerine): ilk doğrulama hatası.
+  const formValues = watch();
+  const validation = schema.safeParse(formValues);
+  const invalidReason = validation.success ? null : validation.error.issues[0]?.message ?? null;
 
   // +/- birikim dialog'u (Alert.prompt cross-platform değil → kendi modal'ımız).
   const [adjust, setAdjust] = useState<{ mode: 'add' | 'subtract'; amount: number } | null>(null);
@@ -211,6 +221,16 @@ function GoalEditForm({ editing }: { editing: Goal | null }) {
       title={t(editing ? 'goals.form.editTitle' : 'goals.form.createTitle')}
       footer={
         <>
+          {invalidReason ? (
+            <Text
+              variant="labelSm"
+              color={isDirty ? 'error' : 'onSurfaceVariant'}
+              style={styles.invalidHint}
+              accessibilityLiveRegion="polite"
+            >
+              {t(invalidReason)}
+            </Text>
+          ) : null}
           <SubmitButton
             label={t('goals.form.save')}
             loading={createGoal.isPending || updateGoal.isPending}
@@ -548,6 +568,7 @@ function SheetDateRow({
 
 const styles = StyleSheet.create({
   flex1: { flex: 1 },
+  invalidHint: { textAlign: 'center' },
   iconSection: { gap: 10 },
   amountField: {
     flexDirection: 'row',

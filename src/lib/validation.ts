@@ -235,23 +235,48 @@ export const subscriptionSchema = z
 
 export type SubscriptionForm = z.infer<typeof subscriptionSchema>;
 
-/** Finansal hedef formu (Part 14, brief #13). */
-export const goalSchema = z.object({
-  name: z.string().trim().min(1, 'goals.errors.nameRequired').max(100),
-  description: z.string().max(200, 'goals.errors.descriptionTooLong').nullable().optional(),
-  iconKey: z.string().min(1),
-  targetAmount: z
-    .number({ message: 'goals.errors.amountRequired' })
-    .positive('goals.errors.amountPositive'),
-  currency: z.enum(SUPPORTED_CURRENCIES),
-  // Hedef tarihi geçmişte olamaz: geçmiş bir tarih "gereken aylık birikim" hesabını
-  // anlamsız kılar (kalan ay sayısı ≤ 0). Bugün kabul edilir.
-  targetDate: isoDateSchema
-    .refine((v) => v >= todayISO(), 'goals.errors.targetDateInPast')
-    .nullable()
-    .optional(),
-  currentAmount: z.number().min(0).optional(),
-});
+/**
+ * Hedef son tarihi kuralı:
+ * - Tarihsiz (null) hedef her zaman geçerli.
+ * - Kullanıcının SEÇTİĞİ yeni tarih bugün veya sonrası olmalı (bugün kabul).
+ * - Düzenlemede, hedefin kayıtlı (DEĞİŞTİRİLMEMİŞ) tarihi geçmişte kalmış olsa da kabul
+ *   edilir. Aksi hâlde süresi geçmiş bir hedefin adı/tutarı/birikimi hiç kaydedilemiyordu.
+ */
+export function isGoalTargetDateAllowed(
+  date: string,
+  today: string,
+  originalTargetDate?: string | null
+): boolean {
+  if (date >= today) return true;
+  return originalTargetDate != null && date === originalTargetDate;
+}
+
+/**
+ * Finansal hedef formu (Part 14, brief #13).
+ * `originalTargetDate`: düzenlenen hedefin kayıtlı son tarihi (oluşturmada verilmez).
+ */
+export function makeGoalSchema(opts: { originalTargetDate?: string | null } = {}) {
+  return z.object({
+    name: z.string().trim().min(1, 'goals.errors.nameRequired').max(100),
+    description: z.string().max(200, 'goals.errors.descriptionTooLong').nullable().optional(),
+    iconKey: z.string().min(1),
+    targetAmount: z
+      .number({ message: 'goals.errors.amountRequired' })
+      .positive('goals.errors.amountPositive'),
+    currency: z.enum(SUPPORTED_CURRENCIES),
+    targetDate: isoDateSchema
+      .refine(
+        (v) => isGoalTargetDateAllowed(v, todayISO(), opts.originalTargetDate),
+        'goals.errors.targetDateInPast'
+      )
+      .nullable()
+      .optional(),
+    currentAmount: z.number().min(0).optional(),
+  });
+}
+
+/** Yeni hedef şeması (kayıtlı tarih yok → geçmiş tarih reddedilir). */
+export const goalSchema = makeGoalSchema();
 
 export type GoalForm = z.infer<typeof goalSchema>;
 

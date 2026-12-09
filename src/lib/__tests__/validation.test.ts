@@ -1,6 +1,8 @@
 import {
   goalSchema,
+  isGoalTargetDateAllowed,
   isoDateSchema,
+  makeGoalSchema,
   passwordFormSchema,
   quickAddSchema,
   recurringRuleSchema,
@@ -137,6 +139,78 @@ describe('goalSchema — hedef tarihi', () => {
 
   it('tarihsiz hedef geçer', () => {
     expect(goalSchema.safeParse({ ...base, targetDate: null }).success).toBe(true);
+  });
+
+  it('bugünü kabul eder', () => {
+    expect(goalSchema.safeParse({ ...base, targetDate: futureISO(0) }).success).toBe(true);
+  });
+});
+
+describe('makeGoalSchema — süresi geçmiş hedefi düzenleme', () => {
+  const past = '2026-01-15';
+  const editingBase = {
+    name: 'Tatil',
+    iconKey: 'plane',
+    targetAmount: 50000,
+    currency: 'TRY' as const,
+    currentAmount: 1200,
+  };
+  const editSchema = makeGoalSchema({ originalTargetDate: past });
+
+  it('kayıtlı geçmiş tarih değiştirilmeden kaydedilebilir (ad/tutar/birikim değişse de)', () => {
+    expect(
+      editSchema.safeParse({ ...editingBase, name: 'Yaz tatili', targetAmount: 60000, targetDate: past })
+        .success
+    ).toBe(true);
+    expect(editSchema.safeParse({ ...editingBase, currentAmount: 5000, targetDate: past }).success).toBe(
+      true
+    );
+  });
+
+  it('düzenlemede BAŞKA bir geçmiş tarih seçilemez', () => {
+    const res = editSchema.safeParse({ ...editingBase, targetDate: '2026-01-10' });
+    expect(res.success).toBe(false);
+    if (!res.success) {
+      expect(res.error.issues[0].message).toBe('goals.errors.targetDateInPast');
+      expect(res.error.issues[0].path).toEqual(['targetDate']);
+    }
+  });
+
+  it('düzenlemede yeni tarih bugün veya sonrası olabilir', () => {
+    expect(editSchema.safeParse({ ...editingBase, targetDate: futureISO(0) }).success).toBe(true);
+    expect(editSchema.safeParse({ ...editingBase, targetDate: futureISO(45) }).success).toBe(true);
+  });
+
+  it('düzenlemede tarih kaldırılabilir', () => {
+    expect(editSchema.safeParse({ ...editingBase, targetDate: null }).success).toBe(true);
+  });
+
+  it('oluşturmada (kayıtlı tarih yok) geçmiş tarih reddedilir', () => {
+    expect(makeGoalSchema().safeParse({ ...editingBase, targetDate: past }).success).toBe(false);
+    expect(makeGoalSchema({ originalTargetDate: null }).safeParse({ ...editingBase, targetDate: past }).success).toBe(false);
+  });
+
+  it('diğer alanların hataları yine yakalanır ve i18n anahtarı döner', () => {
+    const res = editSchema.safeParse({ ...editingBase, name: '  ', targetAmount: 0, targetDate: past });
+    expect(res.success).toBe(false);
+    if (!res.success) {
+      const messages = res.error.issues.map((i) => i.message);
+      expect(messages).toEqual(['goals.errors.nameRequired', 'goals.errors.amountPositive']);
+    }
+  });
+});
+
+describe('isGoalTargetDateAllowed', () => {
+  const today = '2026-12-09';
+  it('bugün ve sonrası her zaman geçerli', () => {
+    expect(isGoalTargetDateAllowed('2026-12-09', today)).toBe(true);
+    expect(isGoalTargetDateAllowed('2027-01-01', today)).toBe(true);
+  });
+  it('geçmiş tarih yalnızca kayıtlı tarihle aynıysa geçerli', () => {
+    expect(isGoalTargetDateAllowed('2026-12-08', today)).toBe(false);
+    expect(isGoalTargetDateAllowed('2026-12-08', today, null)).toBe(false);
+    expect(isGoalTargetDateAllowed('2026-06-30', today, '2026-06-30')).toBe(true);
+    expect(isGoalTargetDateAllowed('2026-06-29', today, '2026-06-30')).toBe(false);
   });
 });
 
