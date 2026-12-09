@@ -2,7 +2,7 @@ import { File, Paths } from 'expo-file-system';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 
-import { listCategories } from '@/lib/categories';
+import { categoryLabel, listCategories } from '@/lib/categories';
 import { formatAbsoluteDate, formatCurrency, toISODate } from '@/lib/format';
 import { getTotals, listTransactions } from '@/lib/transactions';
 import { distinctCurrencies } from '@/lib/currencyScope';
@@ -39,10 +39,10 @@ export class ExportError extends Error {
   }
 }
 
-/** Kategori adı: default'larda i18n anahtarı, custom'da düz metin → her ikisi de t() ile çözülür. */
+/** Kategori adı: default'larda i18n anahtarı çevrilir, kullanıcının adı olduğu gibi yazılır. */
 function categoryName(tx: Transaction, byId: Map<string, Category>, t: Translate): string {
   const cat = byId.get(tx.categoryId);
-  return cat ? t(cat.name) : t('dashboard.categories.other');
+  return cat ? categoryLabel(cat, t) : t('dashboard.categories.other');
 }
 
 /** RFC 4180: ayraç/çift tırnak/yeni satır içeren alanları tırnakla, iç tırnağı ikiye katla. */

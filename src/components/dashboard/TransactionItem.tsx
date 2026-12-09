@@ -6,6 +6,7 @@ import { AmountText } from '@/components/ui/AmountText';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
+import { categoryLabel } from '@/lib/categories';
 import { intlLocale, toISODate } from '@/lib/format';
 import { radii } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
@@ -54,7 +55,7 @@ function TransactionItemBase({ transaction, category, locale, onPress, variant =
   const { colors } = useTheme();
 
   const income = transaction.kind === 'income';
-  const categoryName = category ? t(category.name) : '';
+  const categoryName = category ? categoryLabel(category, t) : '';
   const title = transaction.note ?? categoryName;
   const time = formatEntryTime(transaction, locale);
   const recurring = Boolean(transaction.recurringRuleId);

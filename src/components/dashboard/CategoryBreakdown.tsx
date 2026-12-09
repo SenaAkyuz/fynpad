@@ -8,6 +8,7 @@ import { DonutChart } from '@/components/ui/DonutChart';
 import { Icon } from '@/components/ui/Icon';
 import { SectionTitle } from '@/components/ui/ListGroup';
 import { Text } from '@/components/ui/Text';
+import { categoryLabel } from '@/lib/categories';
 import { formatCompactCurrency } from '@/lib/format';
 import type { BreakdownSegment } from '@/lib/transactions';
 import { CHART_SEQUENCE, chartColor, getTone, toneNameForColor, type Tone, type ToneName } from '@/theme/tones';
@@ -75,7 +76,7 @@ export function CategoryBreakdown({
   const topLabel = top
     ? t('dashboard.topCategory', {
         defaultValue: 'En çok: {{name}} {{percent}}',
-        name: t(top.name),
+        name: categoryLabel(top, t),
         percent: formatPercent(top.percent, locale),
       })
     : '';
@@ -117,13 +118,13 @@ export function CategoryBreakdown({
                   key={s.categoryId}
                   style={styles.legendRow}
                   accessible
-                  accessibilityLabel={`${t(s.name)}, ${formatPercent(s.percent, locale)}`}
+                  accessibilityLabel={`${categoryLabel(s, t)}, ${formatPercent(s.percent, locale)}`}
                 >
                   <View
                     style={[styles.dot, { backgroundColor: sliceColors[i], borderColor: colors.outlineVariant }]}
                   />
                   <Text numberOfLines={1} style={[styles.legendName, { color: colors.onSurface }]}>
-                    {t(s.name)}
+                    {categoryLabel(s, t)}
                   </Text>
                   <AmountText
                     amount={s.total}

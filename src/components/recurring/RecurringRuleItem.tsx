@@ -5,6 +5,7 @@ import { ServiceIcon } from '@/components/subscriptions/ServiceIconPicker';
 import { AmountText } from '@/components/ui/AmountText';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { Text } from '@/components/ui/Text';
+import { categoryLabel } from '@/lib/categories';
 import { formatRelativeFuture } from '@/lib/format';
 import { nextOccurrenceDate } from '@/lib/recurring';
 import { describeRecurrence } from '@/lib/recurringFormat';
@@ -34,7 +35,7 @@ export function recurringRuleTitle(
 ): string {
   if (rule.isSubscription && rule.serviceName) return rule.serviceName;
   if (rule.note) return rule.note;
-  return category ? t(category.name) : t('dashboard.categories.other');
+  return category ? categoryLabel(category, t) : t('dashboard.categories.other');
 }
 
 /**

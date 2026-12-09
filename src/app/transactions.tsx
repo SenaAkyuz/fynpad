@@ -19,6 +19,7 @@ import { useCategories } from '@/hooks/useCategories';
 import { useMainCurrency } from '@/hooks/useMainCurrency';
 import { useTransactions } from '@/hooks/useTransactions';
 import { filterTransactionsByAccount, sortAccounts } from '@/lib/accounts';
+import { categoryLabel } from '@/lib/categories';
 import { distinctCurrencies } from '@/lib/currencyScope';
 import { formatMonthYear, toISODate } from '@/lib/format';
 import { useAppStore } from '@/stores/useAppStore';
@@ -152,7 +153,7 @@ export default function TransactionsScreen() {
 
   const categoryOptions = [
     { value: ALL_CATEGORIES, label: t('transactions.filters.allCategories') },
-    ...categories.map((c) => ({ value: c.id, label: t(c.name) })),
+    ...categories.map((c) => ({ value: c.id, label: categoryLabel(c, t) })),
   ];
 
   const dateOptions: { value: DateRange; label: string }[] = [

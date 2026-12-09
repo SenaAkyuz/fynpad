@@ -6,6 +6,7 @@ import { Text } from '@/components/ui/Text';
 import { useDeleteCategory } from '@/hooks/useCategories';
 import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+import { categoryLabel } from '@/lib/categories';
 import type { Category, CategoryKind } from '@/types';
 
 /** Seed'deki "Abonelikler" kategorisinin i18n-bağımsız sabit name key'i (bkz. 0002 migration). */
@@ -52,7 +53,7 @@ export function CategoryPicker({
     }
     Alert.alert(
       t('categoryEdit.deleteConfirmTitle'),
-      t('categoryEdit.deleteConfirmMessage', { name: t(category.name) }),
+      t('categoryEdit.deleteConfirmMessage', { name: categoryLabel(category, t) }),
       [
         { text: t('categoryEdit.deleteCancel'), style: 'cancel' },
         {
@@ -111,7 +112,7 @@ export function CategoryPicker({
               numberOfLines={1}
               style={[styles.label, active && styles.labelActive]}
             >
-              {t(category.name)}
+              {categoryLabel(category, t)}
             </Text>
           </Pressable>
         );

@@ -20,6 +20,7 @@ import { useBudgets, useDeleteBudget, useUpsertBudget } from '@/hooks/useBudgets
 import { useCategories } from '@/hooks/useCategories';
 import { useTransactions } from '@/hooks/useTransactions';
 import { computeBudgetStatus, startOfMonthISO } from '@/lib/budgets';
+import { categoryLabel } from '@/lib/categories';
 import { formatCurrency } from '@/lib/format';
 import { budgetSchema, type BudgetForm } from '@/lib/validation';
 import { useAppStore } from '@/stores/useAppStore';
@@ -200,7 +201,7 @@ function BudgetEditForm({ editing }: { editing: CategoryBudget | null }) {
               <CategoryTile
                 key={c.id}
                 category={c}
-                label={t(c.name)}
+                label={categoryLabel(c, t)}
                 active={c.id === categoryId}
                 locked={!!editing}
                 onPress={() => setValue('categoryId', c.id, { shouldValidate: true })}
@@ -274,7 +275,7 @@ function BudgetEditForm({ editing }: { editing: CategoryBudget | null }) {
           <Text variant="bodyMd" numberOfLines={1} style={[styles.previewTitle, { color: colors.onHero }]}>
             {selectedCategory
               ? t('analytics.budgetEdit.previewTitle', {
-                  category: t(selectedCategory.name),
+                  category: categoryLabel(selectedCategory, t),
                   defaultValue: '{{category}}, bu ay',
                 })
               : t('analytics.budgetEdit.categoryPlaceholder')}

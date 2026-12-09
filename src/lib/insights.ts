@@ -3,6 +3,7 @@ import {
   computeMonthlyNetSavings,
   computeMonthlySavingsRequired,
 } from '@/lib/analytics';
+import { categoryLabel } from '@/lib/categories';
 import { computeGoalProgress } from '@/lib/goals';
 import { formatAbsoluteDate, formatCurrency, fromISODate } from '@/lib/format';
 import i18n from '@/locales/i18n';
@@ -51,7 +52,7 @@ function severityOrder(s: InsightSeverity): number {
 /** Kategori görünen adı: default ise i18n key çevrilir, custom ise literal. */
 function categoryDisplay(cat: Category | undefined): string {
   if (!cat) return '';
-  return cat.isDefault ? i18n.t(cat.name) : cat.name;
+  return categoryLabel(cat, (k) => i18n.t(k));
 }
 
 /** 'YYYY-MM' anahtarı. */

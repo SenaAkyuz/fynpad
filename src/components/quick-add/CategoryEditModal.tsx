@@ -12,6 +12,7 @@ import { IconButton } from '@/components/ui/IconButton';
 import { Text } from '@/components/ui/Text';
 import { TextInput } from '@/components/ui/TextInput';
 import { useCreateCategory, useDeleteCategory, useUpdateCategory } from '@/hooks/useCategories';
+import { categoryLabel } from '@/lib/categories';
 import { categoryEditSchema } from '@/lib/validation';
 import { useNetworkStore } from '@/stores/useNetworkStore';
 import { TONE_SWATCHES } from '@/theme/tones';
@@ -187,7 +188,7 @@ export function CategoryEditModal({
     }
     Alert.alert(
       t('categoryEdit.deleteConfirmTitle'),
-      t('categoryEdit.deleteConfirmMessage', { name: t(category.name) }),
+      t('categoryEdit.deleteConfirmMessage', { name: categoryLabel(category, t) }),
       [
         { text: t('categoryEdit.deleteCancel'), style: 'cancel' },
         {

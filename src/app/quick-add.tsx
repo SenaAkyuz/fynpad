@@ -31,6 +31,7 @@ import { Text } from '@/components/ui/Text';
 import { InstallmentCountRow } from '@/components/quick-add/InstallmentCountRow';
 import { useAccounts } from '@/hooks/useAccounts';
 import { useCreateInstallmentPlan } from '@/hooks/useInstallments';
+import { categoryLabel } from '@/lib/categories';
 import { splitInstallments } from '@/lib/installments';
 import { useCategories } from '@/hooks/useCategories';
 import { useProfile } from '@/hooks/useProfile';
@@ -339,7 +340,7 @@ export default function QuickAddScreen() {
         amount: values.amount,
         currency: values.currency,
         kind: values.kind,
-        categoryName: category ? t(category.name) : null,
+        categoryName: category ? categoryLabel(category, t) : null,
       });
       AccessibilityInfo.announceForAccessibility(t('quickAdd.saved', { defaultValue: 'Kaydedildi' }));
       successTimer.current = setTimeout(finishSuccess, SUCCESS_HOLD_MS);
@@ -370,7 +371,7 @@ export default function QuickAddScreen() {
     [categories]
   );
   const suggestFor = (text: string, k: CategoryKind) =>
-    suggestCategory(categoryModel, text, k, suggestable, (c) => t(c.name));
+    suggestCategory(categoryModel, text, k, suggestable, (c) => categoryLabel(c, t));
   const note = watch('note');
   const categoryId = watch('categoryId');
   const suggestion = useMemo(
@@ -617,7 +618,7 @@ export default function QuickAddScreen() {
               <Chip
                 tone="filled"
                 icon="zap"
-                label={t('quickAdd.suggested', { name: t(suggestedCategory.name) })}
+                label={t('quickAdd.suggested', { name: categoryLabel(suggestedCategory, t) })}
                 onPress={() =>
                   setValue('categoryId', suggestedCategory.id, { shouldValidate: true })
                 }

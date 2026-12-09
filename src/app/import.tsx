@@ -21,6 +21,7 @@ import { useAccounts } from '@/hooks/useAccounts';
 import { useCategories } from '@/hooks/useCategories';
 import { useImportBatches, useImportTransactions, useUndoImport } from '@/hooks/useImports';
 import { useTransactions } from '@/hooks/useTransactions';
+import { categoryLabel } from '@/lib/categories';
 import { buildCategoryModel, suggestCategory } from '@/lib/categorySuggest';
 import { formatShortDate } from '@/lib/format';
 import {
@@ -234,7 +235,7 @@ function ImportScreen() {
         status: statuses[i],
         categoryId:
           (r.description
-            ? suggestCategory(model, r.description, r.kind, suggestable, (c) => t(c.name))
+            ? suggestCategory(model, r.description, r.kind, suggestable, (c) => categoryLabel(c, t))
                 ?.categoryId
             : undefined) ??
           fallbackCategory(r.kind)?.id ??
@@ -403,14 +404,14 @@ function ImportScreen() {
                 />
                 <View style={styles.rowText}>
                   <Text variant="labelMd" numberOfLines={1} style={styles.rowTitle}>
-                    {item.description || (cat ? t(cat.name) : t('import.noDescription'))}
+                    {item.description || (cat ? categoryLabel(cat, t) : t('import.noDescription'))}
                   </Text>
                   <Text
                     variant="labelSm"
                     numberOfLines={1}
                     style={{ color: flag ? colors.tertiary : colors.onSurfaceVariant }}
                   >
-                    {[formatShortDate(item.date, locale), cat ? t(cat.name) : null, flag]
+                    {[formatShortDate(item.date, locale), cat ? categoryLabel(cat, t) : null, flag]
                       .filter(Boolean)
                       .join(', ')}
                   </Text>

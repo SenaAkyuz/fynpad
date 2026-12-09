@@ -5,6 +5,7 @@ import { accountIcon, accountName } from '@/components/accounts/accountMeta';
 import { AmountText } from '@/components/ui/AmountText';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { Text } from '@/components/ui/Text';
+import { categoryLabel } from '@/lib/categories';
 import { formatRelativeFuture } from '@/lib/format';
 import { fromCents } from '@/lib/money';
 import type { PlannedItem } from '@/lib/planning';
@@ -26,7 +27,7 @@ export function plannedItemTitle(
     return t('planning.cardDue', { name: accountName(item.account, t) });
   }
   if (item.type === 'installment') {
-    return item.plan.note || (category ? t(category.name) : t('installments.title'));
+    return item.plan.note || (category ? categoryLabel(category, t) : t('installments.title'));
   }
   if (item.type === 'debt_due') {
     return t(item.debt.direction === 'lent' ? 'debts.dueLent' : 'debts.dueBorrowed', {
@@ -36,7 +37,7 @@ export function plannedItemTitle(
   const r = item.rule;
   if (r.isSubscription && r.serviceName) return r.serviceName;
   if (r.note) return r.note;
-  return category ? t(category.name) : t('planning.recurring');
+  return category ? categoryLabel(category, t) : t('planning.recurring');
 }
 
 /**

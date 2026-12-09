@@ -31,6 +31,7 @@ import { useSubscriptions } from '@/hooks/useSubscriptions';
 import { transactionsKey } from '@/hooks/useTransactions';
 import { AD_UNIT_IDS } from '@/lib/ads';
 import { getConsentReady } from '@/lib/adsConsent';
+import { categoryLabel } from '@/lib/categories';
 import { fontMap } from '@/lib/fonts';
 import { startNetworkMonitoring, stopNetworkMonitoring } from '@/lib/networkStatus';
 import { clearAppCache } from '@/lib/clearAppCache';
@@ -150,7 +151,9 @@ function PlanningRemindersBootstrap() {
     if (!userId || prefsUserId !== userId || isLoading || !premiumHydrated) return;
     // Kısa gecikme: art arda gelen veri değişikliklerinde (işlem ekleme, senkron) tek kurulum.
     const timer = setTimeout(() => {
-      const names = new Map((categories ?? []).map((c) => [c.id, i18n.t(c.name)]));
+      const names = new Map(
+        (categories ?? []).map((c) => [c.id, categoryLabel(c, (k) => i18n.t(k))])
+      );
       void syncPlanningReminders({
         userId,
         prefs: remindersAllowed ? prefs : { ...prefs, payments: false, cardDue: false, summaries: false },

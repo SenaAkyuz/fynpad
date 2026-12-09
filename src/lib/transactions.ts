@@ -179,7 +179,9 @@ export function getTotals(transactions: Transaction[], currency: Currency): Tota
 
 export type BreakdownSegment = {
   categoryId: string;
+  /** Varsayılan kategoride i18n anahtarı, kullanıcının kategorisinde düz ad (bkz. categoryLabel). */
   name: string;
+  isDefault: boolean;
   color: string;
   total: number;
   percent: number;
@@ -209,6 +211,8 @@ export function getBreakdown(
     return {
       categoryId: c.categoryId,
       name: cat?.name ?? 'dashboard.categories.other',
+      // Kategori bulunamazsa ad "Diğer" anahtarıdır → çevrilmeli.
+      isDefault: cat ? cat.isDefault : true,
       color: cat?.color ?? '#494454',
       total: c.total,
       percent: pct(c.total),
@@ -220,6 +224,7 @@ export function getBreakdown(
     top.push({
       categoryId: REST_BUCKET_ID,
       name: 'dashboard.categories.other',
+      isDefault: true,
       color: '#494454',
       total: restTotal,
       percent: pct(restTotal),

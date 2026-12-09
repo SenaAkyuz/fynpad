@@ -15,6 +15,7 @@ import { Text } from '@/components/ui/Text';
 import { useCategories } from '@/hooks/useCategories';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+import { categoryLabel } from '@/lib/categories';
 import type { Category, CategoryKind } from '@/types';
 
 /** Maket: 36pt yuvarlatılmış kare (r10), kategorinin kayıtlı renginde, 17pt beyaz ikon. */
@@ -180,7 +181,7 @@ function CategoryRow({ category, onPress }: { category: Category; onPress?: () =
           size={ICON_SIZE}
         />
         <Text variant="labelMd" numberOfLines={1} style={styles.rowName}>
-          {t(category.name)}
+          {categoryLabel(category, t)}
         </Text>
       </View>
 

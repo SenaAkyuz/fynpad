@@ -5,6 +5,7 @@ import Svg, { Circle } from 'react-native-svg';
 import { AmountText } from '@/components/ui/AmountText';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
+import { categoryLabel } from '@/lib/categories';
 import { formatCurrency } from '@/lib/format';
 import { radii } from '@/theme/tokens';
 import { getTone } from '@/theme/tones';
@@ -62,7 +63,7 @@ export function BudgetTile({ status, category, locale, onPress }: BudgetTileProp
   const { colors, resolved } = useTheme();
   const { budget, spent, remaining, percent, isOver, overAmount } = status;
 
-  const name = category ? t(category.name) : t('dashboard.categories.other');
+  const name = category ? categoryLabel(category, t) : t('dashboard.categories.other');
   const ringColor = isOver ? colors.tertiary : percent >= NEAR_LIMIT ? colors.onSurface : colors.secondary;
   const chipTone = getTone(isOver ? 'coral' : 'green', resolved === 'dark');
 

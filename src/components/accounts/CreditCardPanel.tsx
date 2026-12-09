@@ -8,6 +8,7 @@ import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { Icon } from '@/components/ui/Icon';
 import { ListGroup } from '@/components/ui/ListGroup';
 import { Text } from '@/components/ui/Text';
+import { categoryLabel } from '@/lib/categories';
 import type { CardStatement } from '@/lib/creditCards';
 import { formatCurrency, formatShortDate } from '@/lib/format';
 import { unpostedRemainingCents } from '@/lib/installments';
@@ -123,7 +124,7 @@ export function InstallmentRow({
   const { t } = useTranslation();
   const { colors } = useTheme();
   const router = useRouter();
-  const title = plan.note || (category ? t(category.name) : t('installments.title'));
+  const title = plan.note || (category ? categoryLabel(category, t) : t('installments.title'));
   const progress = t('installments.progress', {
     no: plan.generatedCount,
     count: plan.installmentCount,

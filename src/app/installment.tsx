@@ -17,6 +17,7 @@ import { useAccounts } from '@/hooks/useAccounts';
 import { useCategories } from '@/hooks/useCategories';
 import { useInstallmentPlanAction, useInstallmentPlans } from '@/hooks/useInstallments';
 import { useTransactions } from '@/hooks/useTransactions';
+import { categoryLabel } from '@/lib/categories';
 import { formatCurrency, formatShortDate } from '@/lib/format';
 import { unpostedRemainingCents, upcomingInstallments } from '@/lib/installments';
 import { fromCents, toCents } from '@/lib/money';
@@ -70,7 +71,7 @@ export default function InstallmentScreen() {
   const money = (c: number) => formatCurrency(fromCents(c), plan.currency, locale);
   const category = categories.find((c) => c.id === plan.categoryId);
   const card = accounts.find((a) => a.id === plan.accountId);
-  const title = plan.note || (category ? t(category.name) : t('installments.title'));
+  const title = plan.note || (category ? categoryLabel(category, t) : t('installments.title'));
   const left = unpostedRemainingCents(plan);
   const upcoming = upcomingInstallments(plan);
   const active = plan.status === 'active';

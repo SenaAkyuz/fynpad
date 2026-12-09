@@ -16,6 +16,7 @@ import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Text } from '@/components/ui/Text';
 import { useCategories } from '@/hooks/useCategories';
 import { usePlanningData, useReportingCurrency } from '@/hooks/usePlanning';
+import { categoryLabel } from '@/lib/categories';
 import { formatAbsoluteDate, formatCurrency, formatMonthYear } from '@/lib/format';
 import { fromCents } from '@/lib/money';
 import {
@@ -190,7 +191,7 @@ function SummaryScreen() {
                       <Row
                         key={c.categoryId}
                         icon={<CategoryIcon icon={cat?.icon} color={cat?.color} size={40} />}
-                        title={cat ? t(cat.name) : t('summary.otherCategory')}
+                        title={cat ? categoryLabel(cat, t) : t('summary.otherCategory')}
                         subtitle={t('summary.share', { percent: share })}
                         value={formatCurrency(fromCents(c.cents), currency, locale)}
                       />

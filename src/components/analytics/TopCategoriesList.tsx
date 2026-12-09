@@ -7,6 +7,7 @@ import { AmountText } from '@/components/ui/AmountText';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { Text } from '@/components/ui/Text';
 import type { TopCategory } from '@/lib/analytics';
+import { categoryLabel } from '@/lib/categories';
 import { radii } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Category, Currency, Locale } from '@/types';
@@ -45,7 +46,7 @@ export function TopCategoriesList({ items, categories, currency, locale }: TopCa
 
   const [first, ...rest] = sorted;
   const firstCat = byId.get(first.categoryId);
-  const nameOf = (cat?: Category) => (cat ? t(cat.name) : t('dashboard.categories.other'));
+  const nameOf = (cat?: Category) => (cat ? categoryLabel(cat, t) : t('dashboard.categories.other'));
 
   return (
     <View style={styles.wrap}>

@@ -9,7 +9,7 @@ export type Currency = SupportedCurrency;
  * Kategori — Part 5'te DB-driven. `name`:
  *   - default kategoriler için i18n anahtarı (örn. 'dashboard.categories.salary')
  *   - kullanıcı oluşturduğu kategoriler için direkt string
- * Render'da `t(name)` kullanılır; custom isimler key bulunamayınca aynen döner.
+ * Render'da `categoryLabel(category, t)` kullanılır (lib/categories): yalnız default'lar çevrilir.
  */
 export type Category = {
   id: string; // uuid
