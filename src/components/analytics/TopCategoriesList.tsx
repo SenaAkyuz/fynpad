@@ -44,12 +44,16 @@ export function TopCategoriesList({ items, categories, currency, locale }: TopCa
     );
   }
 
-  const [first, ...rest] = sorted;
+  // Tek kategori varken öne çıkan siyah kart ve %100 çubuğu anlamsız: düz tek satır çizilir.
+  const featured = sorted.length > 1;
+  const [first, ...others] = sorted;
+  const rest = featured ? others : sorted;
   const firstCat = byId.get(first.categoryId);
   const nameOf = (cat?: Category) => (cat ? categoryLabel(cat, t) : t('dashboard.categories.other'));
 
   return (
     <View style={styles.wrap}>
+      {featured ? (
       <View style={[styles.feature, { backgroundColor: colors.hero }]}>
         <View style={styles.featureTop}>
           <CategoryIcon icon={firstCat?.icon} size={44} selected />
@@ -76,6 +80,7 @@ export function TopCategoriesList({ items, categories, currency, locale }: TopCa
           </Text>
         </View>
       </View>
+      ) : null}
 
       {rest.length > 0 ? (
         <View style={[styles.list, { backgroundColor: colors.surfaceContainerLowest }]}>
@@ -85,7 +90,7 @@ export function TopCategoriesList({ items, categories, currency, locale }: TopCa
               <Fragment key={item.categoryId}>
                 {i > 0 ? <View style={[styles.divider, { backgroundColor: colors.surfaceContainerHigh }]} /> : null}
                 <View style={styles.row}>
-                  <Text style={[styles.rank, { color: colors.outline }]}>{i + 2}</Text>
+                  {featured ? <Text style={[styles.rank, { color: colors.outline }]}>{i + 2}</Text> : null}
                   <CategoryIcon category={cat} size={40} />
                   <View style={styles.rowBody}>
                     <View style={styles.rowTop}>
@@ -101,6 +106,7 @@ export function TopCategoriesList({ items, categories, currency, locale }: TopCa
                         style={styles.amount}
                       />
                     </View>
+                    {featured ? (
                     <View style={styles.barRow}>
                       <View style={[styles.track, { backgroundColor: colors.surfaceContainer }]}>
                         <View
@@ -111,6 +117,7 @@ export function TopCategoriesList({ items, categories, currency, locale }: TopCa
                         {formatPercent(item.percent, locale)}
                       </Text>
                     </View>
+                    ) : null}
                   </View>
                 </View>
               </Fragment>

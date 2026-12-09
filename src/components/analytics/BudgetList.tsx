@@ -4,7 +4,6 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { BudgetTile } from '@/components/analytics/BudgetTile';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { Icon } from '@/components/ui/Icon';
-import { IconButton } from '@/components/ui/IconButton';
 import { SectionTitle } from '@/components/ui/ListGroup';
 import { Text } from '@/components/ui/Text';
 import { spacing } from '@/theme/tokens';
@@ -42,7 +41,6 @@ export function BudgetList({ budgets, categories, locale, onAddPress, onItemPres
         <View style={styles.headerTitle}>
           <SectionTitle title={t('analytics.budgets')} />
         </View>
-        <IconButton icon="plus" size={36} accessibilityLabel={t('analytics.addBudget')} onPress={onAddPress} />
       </View>
 
       {budgets.length === 0 ? (
