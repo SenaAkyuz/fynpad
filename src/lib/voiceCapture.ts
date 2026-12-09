@@ -5,6 +5,7 @@
  * Mikrofon (iOS'ta ayrıca konuşma tanıma) izni yalnızca kullanıcı mikrofona dokunduğunda istenir.
  * Yerel modül tembel yüklenir: modül içermeyen eski geliştirme istemcisi çökmez.
  */
+import { withExternalActivity } from '@/lib/externalActivity';
 export type VoiceStatus =
   | 'ok'
   | 'cancelled'
@@ -54,7 +55,7 @@ export async function listenOnce(
   try {
     // Cihaz içi tanıma yoksa başlatma: ağ tabanlı tanımaya düşmesin.
     if (!M.supportsOnDeviceRecognition()) return { status: 'unsupported' };
-    const perm = await M.requestPermissionsAsync();
+    const perm = await withExternalActivity(() => M.requestPermissionsAsync());
     if (!perm.granted) return { status: 'denied' };
   } catch {
     return { status: 'updateRequired' };
@@ -127,9 +128,9 @@ export async function downloadVoiceModel(locale: 'tr' | 'en'): Promise<boolean> 
   const M = await load();
   if (!M) return false;
   try {
-    const r = await M.androidTriggerOfflineModelDownload({
-      locale: locale === 'tr' ? 'tr-TR' : 'en-US',
-    });
+    const r = await withExternalActivity(() =>
+      M.androidTriggerOfflineModelDownload({ locale: locale === 'tr' ? 'tr-TR' : 'en-US' })
+    );
     return r.status !== 'download_canceled';
   } catch {
     return false;

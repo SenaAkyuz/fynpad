@@ -53,6 +53,7 @@ import type { Category } from '@/types';
 import type { Account } from '@/types/account';
 import { PremiumGate } from '@/components/premium/PremiumGate';
 import { useRouter } from '@/lib/navigation';
+import { withExternalActivity } from '@/lib/externalActivity';
 
 type Loaded = { name: string; source: ImportSource; table: Table; headerRow: number };
 type ReviewRow = ImportRow & { hash: string; status: DuplicateStatus; categoryId: string };
@@ -136,11 +137,13 @@ function ImportScreen() {
       Alert.alert(t('import.fileErrorTitle'), t('common.updateRequired'));
       return;
     }
-    const res = await DocumentPicker.getDocumentAsync({
-      type: FILE_TYPES,
-      copyToCacheDirectory: true,
-      multiple: false,
-    });
+    const res = await withExternalActivity(() =>
+      DocumentPicker.getDocumentAsync({
+        type: FILE_TYPES,
+        copyToCacheDirectory: true,
+        multiple: false,
+      })
+    );
     if (res.canceled || !res.assets?.[0]) return;
     const asset = res.assets[0];
     setLoading(true);

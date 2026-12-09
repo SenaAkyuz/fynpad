@@ -7,6 +7,7 @@ import { formatAbsoluteDate, formatCurrency, toISODate } from '@/lib/format';
 import { getTotals, listTransactions } from '@/lib/transactions';
 import { distinctCurrencies } from '@/lib/currencyScope';
 import type { Category, Currency, Locale, Transaction } from '@/types';
+import { withExternalActivity } from '@/lib/externalActivity';
 
 /** Çağıran taraftan gelen çevirici (react-i18next `t`). */
 export type Translate = (key: string, options?: Record<string, unknown>) => string;
@@ -295,11 +296,13 @@ export async function exportTransactions(params: ExportParams): Promise<void> {
     // Excel'in TR karakterlerini UTF-8 okuması için BOM ekle.
     const csv = '﻿' + buildCsv(transactions, byId, t, locale);
     const uri = writeCacheFile(`${base}.csv`, csv);
-    await Sharing.shareAsync(uri, {
-      mimeType: 'text/csv',
-      UTI: 'public.comma-separated-values-text',
-      dialogTitle: t('export.title'),
-    });
+    await withExternalActivity(() =>
+      Sharing.shareAsync(uri, {
+        mimeType: 'text/csv',
+        UTI: 'public.comma-separated-values-text',
+        dialogTitle: t('export.title'),
+      })
+    );
     return;
   }
 
@@ -313,11 +316,13 @@ export async function exportTransactions(params: ExportParams): Promise<void> {
   }
   new File(printedUri).move(dest);
 
-  await Sharing.shareAsync(dest.uri, {
-    mimeType: 'application/pdf',
-    UTI: 'com.adobe.pdf',
-    dialogTitle: t('export.title'),
-  });
+  await withExternalActivity(() =>
+    Sharing.shareAsync(dest.uri, {
+      mimeType: 'application/pdf',
+      UTI: 'com.adobe.pdf',
+      dialogTitle: t('export.title'),
+    })
+  );
 }
 
 /** Hızlı seçim aralıkları için ISO tarih aralığı üretir. */

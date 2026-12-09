@@ -5,6 +5,7 @@
  * seçicisiyle yapılır (Android 13+/iOS 14+ izin gerektirmez).
  * Yerel modüller tembel yüklenir: modül içermeyen eski geliştirme istemcisi çökmez.
  */
+import { withExternalActivity } from '@/lib/externalActivity';
 export type ReceiptSource = 'camera' | 'library';
 
 export type ReceiptCaptureResult =
@@ -42,14 +43,15 @@ export async function captureReceipt(source: ReceiptSource): Promise<ReceiptCapt
   let uri: string;
   try {
     if (source === 'camera') {
-      const perm = await picker.requestCameraPermissionsAsync();
+      const perm = await withExternalActivity(() => picker.requestCameraPermissionsAsync());
       if (!perm.granted) return { status: 'denied' };
     }
     const options = { mediaTypes: ['images' as const], quality: 0.8, exif: false };
-    const res =
+    const res = await withExternalActivity(() =>
       source === 'camera'
-        ? await picker.launchCameraAsync(options)
-        : await picker.launchImageLibraryAsync(options);
+        ? picker.launchCameraAsync(options)
+        : picker.launchImageLibraryAsync(options)
+    );
     if (res.canceled || !res.assets?.[0]?.uri) return { status: 'cancelled' };
     uri = res.assets[0].uri;
   } catch {

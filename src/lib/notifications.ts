@@ -6,6 +6,7 @@ import { formatAbsoluteDate, formatCurrency, fromISODate } from '@/lib/format';
 import { upcomingRenewalDates } from '@/lib/subscriptions';
 import { useAppStore } from '@/stores/useAppStore';
 import type { Subscription } from '@/types';
+import { withExternalActivity } from '@/lib/externalActivity';
 
 const ID_PREFIX = 'fynpad.sub.';
 /**
@@ -73,7 +74,7 @@ export async function requestPermissions(): Promise<boolean> {
     // Yeni kanal uydurulmuyor — projedeki mevcut iki kanal (CHANNEL_ID, DAILY_CHANNEL_ID).
     await ensureAndroidChannel();
     await ensureDailyReminderChannel();
-    const requested = await Notifications.requestPermissionsAsync();
+    const requested = await withExternalActivity(() => Notifications.requestPermissionsAsync());
     if (__DEV__) {
       console.log('[FynPad/notifications] permission status after:', JSON.stringify(requested));
     }

@@ -9,6 +9,7 @@ import {
   type PlanOffer,
 } from '@/lib/premium';
 import { usePremiumStore } from '@/stores/usePremiumStore';
+import { withExternalActivity } from '@/lib/externalActivity';
 
 /**
  * RevenueCat entegrasyonu. appUserID = Supabase kullanıcı kimliği: abonelik hesaba bağlıdır,
@@ -154,7 +155,7 @@ export async function purchasePlan(plan: PlanChoice): Promise<PurchaseOutcome> {
   const P = await load();
   if (!P) return 'failed';
   try {
-    const { customerInfo } = await P.purchasePackage(plan.pkg);
+    const { customerInfo } = await withExternalActivity(() => P.purchasePackage(plan.pkg));
     onCustomerInfo(customerInfo);
     return 'purchased';
   } catch (e) {

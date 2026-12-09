@@ -1,6 +1,8 @@
 import { Platform } from 'react-native';
 import * as LocalAuthentication from 'expo-local-authentication';
 
+import { withExternalActivity } from '@/lib/externalActivity';
+
 /**
  * expo-local-authentication ince sarmalayıcısı.
  * Cihaz şifresine fallback KAPALI — bizim kendi PIN'imiz var (disableDeviceFallback).
@@ -166,17 +168,20 @@ export async function authenticate(
 ): Promise<BiometricResult> {
   try {
     await resetStalePrompt();
-    const result = await LocalAuthentication.authenticateAsync({
-      promptMessage,
-      cancelLabel: cancelLabel ?? 'Cancel',
-      disableDeviceFallback: true, // cihaz PIN'ine düşmesin — bizim PIN'imiz var
-      // biometricsSecurityLevel Android-only; iOS'ta Face ID'yi etkiler, geçilmemeli.
-      // 'weak' → Class 2 kabul; canUseBiometric'teki eşikle TUTARLI olmak zorunda.
-      // Tutarsız olursa toggle açılabilir ama prompt reddeder (veya tersi).
-      ...(Platform.OS === 'android' && {
-        biometricsSecurityLevel: 'weak' as const,
-      }),
-    });
+    // Sistem biyometrik penceresi (iOS'ta 'inactive') uygulamadan çıkış sayılmasın.
+    const result = await withExternalActivity(() =>
+      LocalAuthentication.authenticateAsync({
+        promptMessage,
+        cancelLabel: cancelLabel ?? 'Cancel',
+        disableDeviceFallback: true, // cihaz PIN'ine düşmesin — bizim PIN'imiz var
+        // biometricsSecurityLevel Android-only; iOS'ta Face ID'yi etkiler, geçilmemeli.
+        // 'weak' → Class 2 kabul; canUseBiometric'teki eşikle TUTARLI olmak zorunda.
+        // Tutarsız olursa toggle açılabilir ama prompt reddeder (veya tersi).
+        ...(Platform.OS === 'android' && {
+          biometricsSecurityLevel: 'weak' as const,
+        }),
+      })
+    );
     if (result.success) {
       return { success: true };
     }

@@ -2,6 +2,7 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import { Platform } from 'react-native';
 
 import { supabase } from '@/lib/supabase';
+import { withExternalActivity } from '@/lib/externalActivity';
 
 /** Kullanıcı Apple onay sayfasını kapattı: hesap silme durdurulur, hiçbir şey silinmez. */
 export class AppleRevokeCancelled extends Error {
@@ -22,7 +23,9 @@ export async function revokeAppleIfLinked(providers: readonly string[]): Promise
   try {
     const available = await AppleAuthentication.isAvailableAsync();
     if (!available) return;
-    const credential = await AppleAuthentication.signInAsync({ requestedScopes: [] });
+    const credential = await withExternalActivity(() =>
+      AppleAuthentication.signInAsync({ requestedScopes: [] })
+    );
     code = credential.authorizationCode;
   } catch (error) {
     if ((error as { code?: string } | null)?.code === 'ERR_REQUEST_CANCELED') {
