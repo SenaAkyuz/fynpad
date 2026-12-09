@@ -82,13 +82,15 @@ export default function AnalyticsScreen() {
   const requireFx = useRequirePremium('fx.convertedTotals');
   const scoped = useMemo(() => cv.scope(transactions), [cv, transactions]);
 
-  // Gider tipi filtresi gelir'i etkilemez (filterByExpenseType gelirleri korur):
-  // net = gelir − filtreli gider, böylece Sabit/Değişken seçiminde net birikim güncellenir.
+  // Gider tipi filtresi yalnızca gider metriklerini daraltır (toplam harcama, nakit akışı, günlük
+  // ortalama, kategoriler). Net ve birikim oranı her zaman gelir − TÜM giderlerdir: "Sabit"
+  // seçiliyken gelir − yalnızca sabit gider "net" diye gösterilmez.
   // Tüm metrikler varsayılan para birimine filtreli (bkz. lib/currencyScope.ts).
   const totals = useMemo(
     () => getTotals(filterByExpenseType(scoped, expenseType), currency),
     [scoped, expenseType, currency]
   );
+  const periodTotals = useMemo(() => getTotals(scoped, currency), [scoped, currency]);
   const cashFlow = useMemo(
     () => cashFlowSeries(scoped, filter, currency, locale, expenseType),
     [scoped, filter, currency, locale, expenseType]
@@ -110,13 +112,17 @@ export default function AnalyticsScreen() {
   // kurla bütçeye sayılır (hooks/useCurrencyView → useBudgetStatuses).
   const budgetStatuses = useBudgetStatuses(budgets, monthTransactions, monthFrom);
 
-  const savingsRate = totals.income > 0 && totals.net > 0 ? totals.net / totals.income : null;
+  const savingsRate =
+    periodTotals.income > 0 && periodTotals.net > 0 ? periodTotals.net / periodTotals.income : null;
   const hasTransactions = transactions.length > 0;
   const hasCurrencyTransactions = filterByCurrency(scoped, currency).length > 0;
 
   const trendKey = filter.type === 'custom' ? 'custom' : filter.type;
 
   const period = usePeriodControls();
+  // Aylık bütçeler içinde bulunulan aya göre hesaplanır: yalnızca güncel ay/gün görünümünde
+  // gösterilir (geçmiş bir aya bakarken bu ayın bütçesi görünmesin).
+  const showBudgets = period.isCurrent && (filter.type === 'month' || filter.type === 'day');
 
   const expenseTypeOptions: { value: ExpenseType; label: string }[] = [
     { value: 'all', label: t('analytics.expenseTypeFilter.all') },
@@ -137,10 +143,10 @@ export default function AnalyticsScreen() {
     router.push(`/budget-edit?id=${status.budget.id}`);
 
   // Hero çipi: dönemin net birikimi (işaretli), yeşil/kırmızı.
-  const netPositive = totals.net >= 0;
+  const netPositive = periodTotals.net >= 0;
   const netColor = netPositive ? ON_INK_POSITIVE : ON_INK_NEGATIVE;
   const netText = t('analytics.netChip', {
-    amount: `${netPositive ? '+' : '−'}${formatCurrency(Math.abs(totals.net), currency, locale)}`,
+    amount: `${netPositive ? '+' : '−'}${formatCurrency(Math.abs(periodTotals.net), currency, locale)}`,
     defaultValue: '{{amount}} net',
   });
   const showChipRow = hasCurrencyTransactions || currencies.length > 1;
@@ -235,7 +241,12 @@ export default function AnalyticsScreen() {
             shrinkToFit
           />
         </HeroStatTile>
-        <NetSavingsCard value={totals.net} currency={currency} locale={locale} savingsRate={savingsRate} />
+        <NetSavingsCard
+          value={periodTotals.net}
+          currency={currency}
+          locale={locale}
+          savingsRate={savingsRate}
+        />
         <AvgDailySpendCard
           value={avgDaily}
           currency={currency}
@@ -265,7 +276,8 @@ export default function AnalyticsScreen() {
           {note ? (
             <View style={styles.noteRow}>
               <Icon name="info" size={14} color={colors.onSurfaceVariant} />
-              <Text variant="labelSm" color="onSurfaceVariant" numberOfLines={1} style={styles.noteText}>
+              {/* Kesilmez: notta diğer para birimlerindeki tutarlar var (finansal veri). */}
+              <Text variant="labelSm" color="onSurfaceVariant" style={styles.noteText}>
                 {note}
               </Text>
             </View>
@@ -293,13 +305,15 @@ export default function AnalyticsScreen() {
         </Animated.View>
       )}
 
-      <BudgetList
-        budgets={budgetStatuses}
-        categories={categories}
-        locale={locale}
-        onAddPress={openAddBudget}
-        onItemPress={openEditBudget}
-      />
+      {showBudgets ? (
+        <BudgetList
+          budgets={budgetStatuses}
+          categories={categories}
+          locale={locale}
+          onAddPress={openAddBudget}
+          onItemPress={openEditBudget}
+        />
+      ) : null}
 
       {/* Akıllı uyarılar — analytics'in son bölümü (brief 5/3). */}
       <InsightsList />
