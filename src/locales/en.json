@@ -496,6 +496,7 @@
     "topCategories": "Top spending categories",
     "budgets": "Monthly budgets",
     "addBudget": "Add budget",
+    "manageBudgets": "Manage budgets",
     "budgetItem": {
       "spentOf": "{{spent}} / {{total}}",
       "overBy": "Over by {{amount}}",

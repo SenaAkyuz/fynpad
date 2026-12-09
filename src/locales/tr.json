@@ -496,6 +496,7 @@
     "topCategories": "En çok harcanan kategoriler",
     "budgets": "Aylık bütçeler",
     "addBudget": "Bütçe ekle",
+    "manageBudgets": "Bütçeleri yönet",
     "budgetItem": {
       "spentOf": "{{spent}} / {{total}}",
       "overBy": "{{amount}} aşıldı",

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -313,7 +313,20 @@ export default function AnalyticsScreen() {
           onAddPress={openAddBudget}
           onItemPress={openEditBudget}
         />
-      ) : null}
+      ) : (
+        // Diğer dönemlerde bütçe kartları yok; bütçelerin yönetildiği güncel aya tek satırlık geçiş.
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => period.onChangeType('month')}
+          hitSlop={8}
+          style={({ pressed }) => [styles.budgetLink, pressed && styles.budgetLinkPressed]}
+        >
+          <Text variant="labelMd" style={styles.budgetLinkText}>
+            {t('analytics.manageBudgets')}
+          </Text>
+          <Icon name="chevron-right" size={18} color={colors.outline} strokeWidth={1.9} />
+        </Pressable>
+      )}
 
       {/* Akıllı uyarılar — analytics'in son bölümü (brief 5/3). */}
       <InsightsList />
@@ -392,6 +405,14 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     marginTop: spacing.md,
   },
+  budgetLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    minHeight: 44,
+  },
+  budgetLinkText: { flex: 1, fontSize: 15 },
+  budgetLinkPressed: { opacity: 0.7 },
   chart: {
     marginTop: 24,
   },
