@@ -215,12 +215,13 @@ export const radii = {
 
 export const shadows = {
   // Yalnızca gerçekten yüzen öğeler (alt menü, toast) için.
+  // Yüzen alt menü ve toast: zeminden ayrılacak kadar, ağır değil.
   floating: {
     shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.18,
-    shadowRadius: 20,
-    elevation: 10,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 5,
   },
 } as const;
 

@@ -11,6 +11,13 @@ import { useIsPremium } from '@/stores/usePremiumStore';
 import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
+/**
+ * Alt banner reklamı kapalı (ürün kararı, 2026-12-09: banner istenmiyor). Geçiş (interstitial)
+ * ve ödüllü reklamlar etkilenmez; reklam birimi kimlikleri ve consent akışı yerinde durur.
+ * Yeniden açmak için true yapmak yeterli.
+ */
+const BANNER_ENABLED = false;
+
 /** Ardışık kaç hatadan sonra banner tamamen gizlenir. */
 const MAX_RETRIES = 3;
 /** İlk yeniden deneme gecikmesi; her denemede ikiye katlanır (4s → 8s → 16s). */
@@ -60,7 +67,7 @@ export function useTabAdBand(): { contentPaddingBottom: number; band: ReactNode 
   const navHeight = tabBarHeight(insets.bottom);
   const bandHeight = !premium && bannerHeight > 0 ? bannerHeight + BAND_PAD * 2 : 0;
 
-  const band = premium ? null : (
+  const band = premium || !BANNER_ENABLED ? null : (
     <View
       pointerEvents="box-none"
       style={[
@@ -91,7 +98,7 @@ export function AdBannerInline({ bottomInset = false }: { bottomInset?: boolean 
   const insets = useSafeAreaInsets();
   return (
     <View style={{ paddingBottom: bottomInset ? insets.bottom : 0 }}>
-      <AdBanner />
+      {BANNER_ENABLED ? <AdBanner /> : null}
     </View>
   );
 }
