@@ -91,11 +91,11 @@
       "title": "Savings insights",
       "byDate": "By {{date}}",
       "met": "Covered",
-      "missing": "{{amount}} short",
-      "required": "{{amount}} needed",
       "monthlyNeeded": "needed monthly",
       "progressShort": "saved",
-      "thisMonthIn": "{{currency}} goals, this month",
+      "thisMonthIn": "This month's {{currency}} savings",
+      "addedOfRequired": "{{actual}} added of {{required}}",
+      "shortLabel": "short",
       "savedThisMonth": "Added to goals this month"
     },
     "targetDateShort": "Target date",
@@ -1374,7 +1374,9 @@
   },
   "import": {
     "title": "Import",
-    "formats": "Supported: CSV, XLSX, XLS (up to 5 MB, 5,000 rows).",
+    "formatsShort": "CSV, XLSX, XLS",
+    "howTitle": "How it works",
+    "howBody": "Pick a file, match its columns, then review and add. Up to 5 MB and 5,000 rows.",
     "privacy": "The file is read on your device; only the transactions you choose are saved to your account.",
     "pickFile": "Choose file",
     "notReady": "Import will be available after a server update.",
@@ -1436,12 +1438,7 @@
     "undoTitle": "Undo this import?",
     "undoMessage_one": "The {{count}} transaction added by this import will be deleted.",
     "undoMessage_other": "The {{count}} transactions added by this import will be deleted.",
-    "undoFailed": "Couldn't undo the import.",
-    "steps": {
-      "pick": "Choose the statement",
-      "map": "Match the columns",
-      "review": "Review and add"
-    }
+    "undoFailed": "Couldn't undo the import."
   },
   "currencies": {
     "TRY": "Turkish lira",
@@ -1542,7 +1539,7 @@
       }
     },
     "adFree": "All ads removed",
-    "leadTitle": "Every tool, no ads",
+    "leadTitle": "Every tool unlocked",
     "plansFailedShort": "Plans can't load right now",
     "adFreeTitle": "Ad-free",
     "adFreeBody": "No full-screen, video or app-open ads; export opens without watching a video.",

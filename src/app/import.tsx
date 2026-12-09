@@ -12,6 +12,7 @@ import { AmountText } from '@/components/ui/AmountText';
 import { Button } from '@/components/ui/Button';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { Icon } from '@/components/ui/Icon';
+import { InfoButton } from '@/components/ui/InfoButton';
 import { ListGroup } from '@/components/ui/ListGroup';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { SheetScreen } from '@/components/ui/SheetScreen';
@@ -604,58 +605,38 @@ function ImportScreen() {
   return (
     <SheetScreen title={t('import.title')}>
       <View style={styles.gap}>
-        {/* Ana eylem: büyük dosya seçme alanı (Analiz'deki "Bütçe ekle" karosuyla aynı dil). Biçim ve
-            sınırlar alanın içinde görünür kalır. */}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${t('import.pickFile')}, ${t('import.formats')}`}
-          accessibilityState={{ disabled: loading || notReady || activeAccounts.length === 0, busy: loading }}
-          disabled={loading || notReady || activeAccounts.length === 0}
-          onPress={pickFile}
-          style={({ pressed }) => [
-            styles.dropZone,
-            { borderColor: colors.outline, backgroundColor: colors.surfaceContainerLowest },
-            pressed && styles.dropPressed,
-            (notReady || activeAccounts.length === 0) && styles.dropDisabled,
-          ]}
-        >
-          <View style={[styles.dropIcon, { backgroundColor: colors.accent }]}>
-            {loading ? (
-              <Spinner />
-            ) : (
-              <Icon name="file-spreadsheet" size={24} color={colors.onAccent} strokeWidth={1.9} />
-            )}
-          </View>
-          <Text variant="titleSm">{t('import.pickFile')}</Text>
-          <Text variant="labelSm" color="onSurfaceVariant" style={styles.centered}>
-            {t('import.formats')}
-          </Text>
-        </Pressable>
-
-        {/* Sonraki adımlar gerçekten sırayla yapılır: eşleştir → önizle ve ekle. */}
-        {/* Bilgi satırları dokunulmaz: karo yok, karosuz ikincil glif (sistem ikonu dili). */}
-        <ListGroup inset={STEP_INSET}>
-          {(
-            [
-              ['arrow-left-right', 'import.steps.map', null],
-              ['check', 'import.steps.review', null],
-            ] as const
-          ).map(([icon, title, hint]) => (
-            <View key={title} style={styles.sampleRow}>
-              <View style={styles.stepGlyph}>
-                <Icon name={icon} size={20} color={colors.onSurfaceVariant} strokeWidth={1.9} />
-              </View>
-              <View style={styles.flex}>
-                <Text variant="labelMd">{t(title)}</Text>
-                {hint ? (
-                  <Text variant="labelSm" color="onSurfaceVariant">
-                    {t(hint)}
-                  </Text>
-                ) : null}
-              </View>
+        {/* Ana eylem: büyük dosya seçme alanı (Analiz'deki "Bütçe ekle" karosuyla aynı dil). Alanda
+            yalnız biçimler yazar; adımlar ve boyut/satır sınırı (i) içinde. Sınır aşılırsa hata ayrıca
+            gösterilir. */}
+        <View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${t('import.pickFile')}, ${t('import.formatsShort')}`}
+            accessibilityState={{ disabled: loading || notReady || activeAccounts.length === 0, busy: loading }}
+            disabled={loading || notReady || activeAccounts.length === 0}
+            onPress={pickFile}
+            style={({ pressed }) => [
+              styles.dropZone,
+              { borderColor: colors.outline, backgroundColor: colors.surfaceContainerLowest },
+              pressed && styles.dropPressed,
+              (notReady || activeAccounts.length === 0) && styles.dropDisabled,
+            ]}
+          >
+            <View style={[styles.dropIcon, { backgroundColor: colors.accent }]}>
+              {loading ? (
+                <Spinner />
+              ) : (
+                <Icon name="file-spreadsheet" size={24} color={colors.onAccent} strokeWidth={1.9} />
+              )}
             </View>
-          ))}
-        </ListGroup>
+            <Text variant="titleSm">{t('import.pickFile')}</Text>
+            <Text variant="labelSm" color="onSurfaceVariant" style={styles.centered}>
+              {t('import.formatsShort')}
+            </Text>
+          </Pressable>
+          <InfoButton title={t('import.howTitle')} body={t('import.howBody')} style={styles.dropInfo} />
+        </View>
+
         <Text variant="labelSm" color="onSurfaceVariant" style={styles.centered}>
           {t('import.privacy')}
         </Text>
@@ -702,7 +683,6 @@ function ImportScreen() {
 }
 
 /** Adım satırlarında ayırıcı metin hizasından başlar: padding + glif + boşluk. */
-const STEP_INSET = spacing.lg + 22 + spacing.md;
 
 const styles = StyleSheet.create({
   gap: { gap: spacing.lg },
@@ -717,6 +697,7 @@ const styles = StyleSheet.create({
   },
   dropPressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
   dropDisabled: { opacity: 0.5 },
+  dropInfo: { position: 'absolute', top: 4, right: 4 },
   dropIcon: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
   flex: { flex: 1 },
   centered: { textAlign: 'center' },
@@ -733,7 +714,6 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.45 },
   rowText: { flex: 1, gap: 2 },
   rowTitle: { fontSize: 15 },
-  stepGlyph: { width: 22, alignItems: 'center' },
   sampleRow: {
     flexDirection: 'row',
     alignItems: 'center',

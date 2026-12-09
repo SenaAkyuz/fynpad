@@ -91,12 +91,12 @@
       "title": "Birikim önerileri",
       "byDate": "{{date}} tarihine kadar",
       "met": "Karşılandı",
-      "missing": "{{amount}} eksik",
-      "required": "Gereken {{amount}}",
       "monthlyNeeded": "aylık gereken",
       "progressShort": "birikti",
       "savedThisMonth": "Bu ay hedeflere eklenen",
-      "thisMonthIn": "{{currency}} hedefleri, bu ay"
+      "thisMonthIn": "Bu ayki {{currency}} birikimi",
+      "addedOfRequired": "{{actual}} eklendi, gereken {{required}}",
+      "shortLabel": "eksik"
     },
     "targetDateShort": "Son tarih",
     "empty": "Henüz hedefin yok",
@@ -1374,7 +1374,9 @@
   },
   "import": {
     "title": "İçe aktar",
-    "formats": "Desteklenen: CSV, XLSX, XLS (en fazla 5 MB, 5.000 satır).",
+    "formatsShort": "CSV, XLSX, XLS",
+    "howTitle": "Nasıl çalışır",
+    "howBody": "Dosyayı seç, sütunları eşleştir, önizleyip ekle. En fazla 5 MB ve 5.000 satır.",
     "privacy": "Dosya cihazında okunur; yalnızca seçtiğin işlemler hesabına kaydedilir.",
     "pickFile": "Dosya seç",
     "notReady": "İçe aktarma sunucu güncellemesinden sonra açılacak.",
@@ -1436,12 +1438,7 @@
     "undoTitle": "İçe aktarma geri alınsın mı?",
     "undoMessage_one": "Bu içe aktarmayla eklenen {{count}} işlem silinir.",
     "undoMessage_other": "Bu içe aktarmayla eklenen {{count}} işlem silinir.",
-    "undoFailed": "Geri alma tamamlanamadı.",
-    "steps": {
-      "pick": "Dökümü seç",
-      "map": "Sütunları eşleştir",
-      "review": "Önizle ve ekle"
-    }
+    "undoFailed": "Geri alma tamamlanamadı."
   },
   "currencies": {
     "TRY": "Türk lirası",
@@ -1543,7 +1540,7 @@
     },
     "adFree": "Tüm reklamlar kalkar",
     "adFreeTitle": "Reklamsız",
-    "leadTitle": "Tüm araçlar, reklamsız",
+    "leadTitle": "Tüm araçlar açık",
     "plansFailedShort": "Planlar şu an yüklenemiyor",
     "adFreeBody": "Tam ekran, video ve açılış reklamları gösterilmez; dışa aktarma video izlemeden açılır.",
     "groups": {
