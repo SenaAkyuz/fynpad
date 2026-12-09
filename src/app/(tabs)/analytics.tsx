@@ -239,7 +239,7 @@ export default function AnalyticsScreen() {
         </View>
       ) : null}
 
-      {!period.isCurrent ? (
+      {!period.isCurrent && !period.isCustom ? (
         <View style={styles.today}>
           <GoToCurrentLink controls={period} tone="hero" />
         </View>

@@ -197,7 +197,8 @@ export function GoToCurrentLink({
   tone?: 'default' | 'hero';
 }) {
   const { colors } = useTheme();
-  if (controls.isCurrent) return null;
+  // Özel aralıkta dönüş zaten dönem seçicisinde (Gün/Ay/Yıl); ayrı satır eklenip düzen kaymaz.
+  if (controls.isCurrent || controls.isCustom) return null;
   const color = tone === 'hero' ? colors.onHero : colors.onSurface;
   return (
     <Pressable

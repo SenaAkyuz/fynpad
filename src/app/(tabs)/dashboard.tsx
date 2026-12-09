@@ -152,7 +152,10 @@ export default function DashboardScreen() {
               />
             </View>
 
+            {/* Bağlantılar tek satırda: geçmiş dönemde "Bu aya dön" de buraya girer; ayrı satır açılıp
+                altındaki düzen aşağı kaymaz. */}
             <View style={styles.heroLinks}>
+              <GoToCurrentLink controls={period} tone="hero" />
               {showSafe && safe ? (
                 <Pressable
                   accessibilityRole="button"
@@ -180,12 +183,6 @@ export default function DashboardScreen() {
                 <Icon name="chevron-right" size={14} color={colors.onHeroVariant} strokeWidth={2} />
               </Pressable>
             </View>
-
-            {!period.isCurrent ? (
-              <View style={styles.today}>
-                <GoToCurrentLink controls={period} tone="hero" />
-              </View>
-            ) : null}
 
             <View style={styles.segment}>
               <SegmentedControl
@@ -333,10 +330,6 @@ const styles = StyleSheet.create({
   },
   balance: {
     marginTop: 30,
-  },
-  today: {
-    alignItems: 'flex-start',
-    marginTop: spacing.md,
   },
   segment: {
     marginTop: 22,
