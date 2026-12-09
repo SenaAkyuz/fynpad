@@ -43,6 +43,7 @@ import { parseReceiptText } from '@/lib/receiptParse';
 import {
   abortListening,
   downloadVoiceModel,
+  voiceSupported,
   listenOnce,
   stopListening,
 } from '@/lib/voiceCapture';
@@ -479,6 +480,17 @@ export default function QuickAddScreen() {
   const [listening, setListening] = useState(false);
   const [liveText, setLiveText] = useState<string | null>(null);
   useEffect(() => () => abortListening(), []);
+  // Destek ekran açılırken bir kez sorulur (izin istenmez): yoksa mikrofon baştan pasif görünür.
+  const [voiceUnavailable, setVoiceUnavailable] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void voiceSupported().then((ok) => {
+      if (alive) setVoiceUnavailable(ok === false);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
   const lang = locale === 'tr' ? 'tr' : 'en';
   const toggleVoice = async () => {
     if (listening) {
@@ -598,6 +610,7 @@ export default function QuickAddScreen() {
           onScan={scanReceipt}
           scanning={scanning}
           onVoice={() => void toggleVoice()}
+          voiceUnavailable={voiceUnavailable}
           listening={listening}
           liveText={liveText}
         />

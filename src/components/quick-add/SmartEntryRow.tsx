@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, TextInput as RNTextInput, StyleSheet, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/ui/Icon';
+import { InfoButton } from '@/components/ui/InfoButton';
 import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
 import { radii, spacing } from '@/theme/tokens';
@@ -19,6 +20,8 @@ export type SmartEntryRowProps = {
   listening?: boolean;
   /** Dinlerken tanınan metin (salt okunur gösterilir). */
   liveText?: string | null;
+  /** Cihaz içi tanıma yok: mikrofon soluk görünür, dokununca kısa bilgi balonu açılır. */
+  voiceUnavailable?: boolean;
 };
 
 /**
@@ -32,6 +35,7 @@ export function SmartEntryRow({
   onVoice,
   listening,
   liveText,
+  voiceUnavailable,
 }: SmartEntryRowProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -83,7 +87,16 @@ export function SmartEntryRow({
           </Pressable>
         ) : (
           <>
-            {onVoice ? (
+            {onVoice && voiceUnavailable ? (
+              <InfoButton
+                icon="mic"
+                size={18}
+                title={t('quickAdd.voice')}
+                body={t('quickAdd.voice_unsupported')}
+                color={colors.outline}
+                style={styles.apply}
+              />
+            ) : onVoice ? (
               <RoundAction
                 icon={listening ? 'square' : 'mic'}
                 label={t(listening ? 'quickAdd.voiceStop' : 'quickAdd.voice')}

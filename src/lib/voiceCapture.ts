@@ -35,6 +35,20 @@ export const voiceInternals = {
 };
 const load = () => voiceInternals.load();
 
+/**
+ * Cihazın gerçek çevrimdışı (cihaz içi) tanıma desteği; Android sürümüne bakılmaz.
+ * false: desteklenmiyor (mikrofon pasif). null: bilinmiyor (eski istemci) → dokununca denenir.
+ */
+export async function voiceSupported(): Promise<boolean | null> {
+  const M = await load();
+  if (!M) return null;
+  try {
+    return M.supportsOnDeviceRecognition();
+  } catch {
+    return null;
+  }
+}
+
 /** Dinlemeyi bitirir; o ana kadar tanınan metin sonuç olarak döner. */
 export function stopListening() {
   current?.stop();

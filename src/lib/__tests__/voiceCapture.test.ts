@@ -14,7 +14,7 @@ const mockMod = {
 function mockEmit(name: string, e: unknown) {
   [...(mockListeners[name] ?? [])].forEach((f) => f(e));
 }
-import { listenOnce, stopListening, voiceInternals } from '@/lib/voiceCapture';
+import { listenOnce, stopListening, voiceInternals, voiceSupported } from '@/lib/voiceCapture';
 
 voiceInternals.load = async () => mockMod as never;
 
@@ -56,5 +56,21 @@ describe('listenOnce', () => {
     await flush();
     mockEmit('error', { error: 'language-not-supported' });
     await expect(p).resolves.toEqual({ status: 'noModel' });
+  });
+});
+
+describe('voiceSupported', () => {
+  it('gerçek cihaz içi desteği döndürür, izin istemez', async () => {
+    mockMod.supportsOnDeviceRecognition.mockReturnValueOnce(false);
+    await expect(voiceSupported()).resolves.toBe(false);
+    await expect(voiceSupported()).resolves.toBe(true);
+    expect(mockMod.requestPermissionsAsync).not.toHaveBeenCalled();
+  });
+
+  it('modül yoksa bilinmiyor (null)', async () => {
+    const prev = voiceInternals.load;
+    voiceInternals.load = async () => null;
+    await expect(voiceSupported()).resolves.toBeNull();
+    voiceInternals.load = prev;
   });
 });

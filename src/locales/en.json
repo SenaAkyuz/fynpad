@@ -1524,7 +1524,7 @@
       },
       "voice": {
         "title": "Add by voice",
-        "body": "Audio stays on your device"
+        "body": "On compatible devices; audio stays on-device"
       },
       "import": {
         "title": "CSV/Excel import",

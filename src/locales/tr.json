@@ -1524,7 +1524,7 @@
       },
       "voice": {
         "title": "Sesle ekle",
-        "body": "Ses cihazdan çıkmaz"
+        "body": "Uyumlu cihazlarda; ses cihazdan çıkmaz"
       },
       "import": {
         "title": "CSV/Excel içe aktar",

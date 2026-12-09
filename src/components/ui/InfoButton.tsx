@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import Animated, { Easing, FadeIn, useReducedMotion } from 'react-native-reanimated';
 
-import { Icon } from '@/components/ui/Icon';
+import { Icon, type IconName } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
@@ -32,6 +32,11 @@ export type InfoButtonProps = {
   color?: string;
   /** İkon boyutu (varsayılan 15). Dokunma alanı her boyutta en az 44pt. */
   size?: number;
+  /**
+   * Varsayılan (i). Yalnız pasif bir kontrolün nedenini açıklarken o kontrolün kendi ikonu
+   * verilir (ör. desteklenmeyen cihazda soluk mikrofon); balon davranışı aynı kalır.
+   */
+  icon?: IconName;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -49,7 +54,7 @@ type Anchor = { x: number; y: number; w: number; h: number };
  * Balonun dışına dokunmak, balona dokunmak ve Android geri tuşu kapatır; ekran okuyucuda balon
  * modal odak alır ve "Kapat" eylemiyle kapanır.
  */
-export function InfoButton({ title, body, rows, color, size = 15, style }: InfoButtonProps) {
+export function InfoButton({ title, body, rows, color, size = 15, icon = 'info', style }: InfoButtonProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const reduceMotion = useReducedMotion();
@@ -92,7 +97,7 @@ export function InfoButton({ title, body, rows, color, size = 15, style }: InfoB
         onPress={show}
         style={({ pressed }) => [styles.btn, { width: box, height: box }, pressed && styles.pressed, style]}
       >
-        <Icon name="info" size={size} color={color ?? colors.onSurfaceVariant} strokeWidth={2} />
+        <Icon name={icon} size={size} color={color ?? colors.onSurfaceVariant} strokeWidth={2} />
       </Pressable>
       {open ? (
         <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={close}>
