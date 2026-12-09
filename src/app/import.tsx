@@ -341,25 +341,21 @@ function ImportScreen() {
           contentContainerStyle={styles.list}
           ListHeaderComponent={
             <View style={styles.reviewHead}>
+              {/* Kısa ve net: kaç yeni işlem nereye eklenecek; zaten kayıtlı olan varsa tek satır. */}
               <Text variant="bodyMd" color="onSurfaceVariant">
-                {t('import.summary', {
-                  total: review.length,
-                  fresh: counts.new + counts.possible,
-                  likely: counts.likely,
-                  imported: counts.imported,
+                {t('import.summaryNew', {
+                  count: counts.new + counts.possible,
+                  name: account ? accountName(account, t) : '',
                 })}
               </Text>
+              {counts.likely + counts.imported > 0 ? (
+                <Text variant="labelSm" color="onSurfaceVariant">
+                  {t('import.summaryDup', { count: counts.likely + counts.imported })}
+                </Text>
+              ) : null}
               {errorCount > 0 ? (
                 <Text variant="labelSm" color="onSurfaceVariant">
                   {t('import.unreadable', { count: errorCount })}
-                </Text>
-              ) : null}
-              {account ? (
-                <Text variant="labelSm" color="onSurfaceVariant">
-                  {t('import.intoAccount', {
-                    name: accountName(account, t),
-                    currency: account.currency,
-                  })}
                 </Text>
               ) : null}
             </View>

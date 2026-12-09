@@ -6,7 +6,7 @@ import { AmountText } from '@/components/ui/AmountText';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { categoryLabel } from '@/lib/categories';
-import { formatCurrency } from '@/lib/format';
+import { formatCurrency, roundToWholeUnits } from '@/lib/format';
 import { categoryHue } from '@/theme/tones';
 import { useTheme } from '@/theme/useTheme';
 import type { BudgetStatus, Category, Locale } from '@/types';
@@ -84,12 +84,15 @@ export function BudgetTile({ status, category, locale, onPress }: BudgetTileProp
   const figureLabel = isOver
     ? t('analytics.budgetItem.overAmountShort', { defaultValue: 'fazla' })
     : t('analytics.budgetItem.leftShort', { defaultValue: 'kaldı' });
+  // Kurla çevrilmiş harcama yaklaşık bir değerdir: kuruş gösterilmez, başında "≈" olur.
+  const converted = !!status.converted;
+  const money = (v: number) =>
+    converted
+      ? formatCurrency(roundToWholeUnits(v, budget.currency), budget.currency, locale).replace(/[.,]\d+(?=\D*$)/, '')
+      : formatCurrency(v, budget.currency, locale);
   const spentOf =
-    (status.converted ? '≈ ' : '') +
-    t('analytics.budgetItem.spentOf', {
-      spent: formatCurrency(spent, budget.currency, locale),
-      total: formatCurrency(budget.amount, budget.currency, locale),
-    });
+    (converted ? '≈ ' : '') +
+    t('analytics.budgetItem.spentOf', { spent: money(spent), total: money(budget.amount) });
 
   return (
     <Pressable
@@ -126,6 +129,7 @@ export function BudgetTile({ status, category, locale, onPress }: BudgetTileProp
             color={isOver ? colors.tertiary : colors.onSurface}
             dimColor={isOver ? colors.tertiary : undefined}
             shrinkToFit
+            hideDecimals={converted}
             style={styles.amount}
           />
           <Text
@@ -143,7 +147,11 @@ export function BudgetTile({ status, category, locale, onPress }: BudgetTileProp
         >
           {spentOf}
         </Text>
-        {status.otherCurrencyCount ? (
+        {converted ? (
+          <Text numberOfLines={2} style={[styles.sub, { color: colors.onSurfaceVariant }]}>
+            {t('analytics.budgetItem.convertedNote')}
+          </Text>
+        ) : status.otherCurrencyCount ? (
           // Ücretsiz: başka para birimindeki harcama bu bütçeye sayılmadı (sessizce yok sayılmaz).
           <Text numberOfLines={2} style={[styles.sub, { color: colors.onSurfaceVariant }]}>
             {t('analytics.budgetItem.otherCurrency', { count: status.otherCurrencyCount })}

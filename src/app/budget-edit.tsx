@@ -20,13 +20,14 @@ import { useCategories } from '@/hooks/useCategories';
 import { useTransactions } from '@/hooks/useTransactions';
 import { computeBudgetStatus, startOfMonthISO } from '@/lib/budgets';
 import { categoryLabel } from '@/lib/categories';
+import { SUPPORTED_CURRENCIES } from '@/lib/currencies';
 import { formatCurrency } from '@/lib/format';
 import { budgetSchema, type BudgetForm } from '@/lib/validation';
 import { useAppStore } from '@/stores/useAppStore';
 import { useNetworkStore } from '@/stores/useNetworkStore';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
-import type { Category, CategoryBudget } from '@/types';
+import type { Category, CategoryBudget, Currency } from '@/types';
 import { useRouter } from '@/lib/navigation';
 import { useMainCurrency } from '@/hooks/useMainCurrency';
 
@@ -58,6 +59,7 @@ function BudgetEditForm({ editing }: { editing: CategoryBudget | null }) {
   const isOnline = useNetworkStore((s) => s.isOnline);
 
   const mainCurrency = useMainCurrency();
+  const { currency: currencyParam } = useLocalSearchParams<{ currency?: string }>();
   const { data: categories = [] } = useCategories();
   const { data: budgets = [] } = useBudgets();
   // Tek canonical işlem listesinden `select` ile türetilir (analytics ile aynı cache) → ek istek yok.
@@ -86,7 +88,14 @@ function BudgetEditForm({ editing }: { editing: CategoryBudget | null }) {
     mode: 'onChange',
     defaultValues: editing
       ? { categoryId: editing.categoryId, amount: editing.amount, currency: editing.currency }
-      : { categoryId: '', amount: 0, currency: mainCurrency },
+      : {
+          categoryId: '',
+          amount: 0,
+          // Analizde seçili para biriminden açılırsa yeni bütçe o para biriminde başlar.
+          currency: (SUPPORTED_CURRENCIES as readonly string[]).includes(currencyParam ?? '')
+            ? (currencyParam as Currency)
+            : mainCurrency,
+        },
   });
 
   const categoryId = watch('categoryId');

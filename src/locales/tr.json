@@ -517,6 +517,7 @@
       "overAmountShort": "fazla",
       "nearLimit": "Limite yakın",
       "overLimit": "Aşıldı",
+      "convertedNote": "Diğer para birimleri kurla dahil",
       "otherCurrency_one": "Başka para biriminde {{count}} harcama dahil değil",
       "otherCurrency_other": "Başka para biriminde {{count}} harcama dahil değil"
     },
@@ -1415,10 +1416,12 @@
     "preview": "Önizle",
     "tooManyRows": "Tek seferde en fazla {{max}} satır içe aktarılabilir. Dosyayı bölerek dene.",
     "reviewTitle": "Önizleme",
-    "summary": "{{total}} işlem bulundu: {{fresh}} yeni, {{likely}} muhtemelen zaten kayıtlı, {{imported}} daha önce içe aktarılmış.",
+    "summaryNew_one": "{{count}} yeni işlem, {{name}} hesabına eklenecek.",
+    "summaryNew_other": "{{count}} yeni işlem, {{name}} hesabına eklenecek.",
+    "summaryDup_one": "{{count}} işlem zaten kayıtlı.",
+    "summaryDup_other": "{{count}} işlem zaten kayıtlı.",
     "unreadable_one": "{{count}} satır okunamadı ve atlandı.",
     "unreadable_other": "{{count}} satır okunamadı ve atlandı.",
-    "intoAccount": "İşlemler {{name}} hesabına {{currency}} olarak eklenir.",
     "status": {
       "imported": "Daha önce aktarıldı",
       "likely": "Aynısı zaten kayıtlı",

@@ -517,6 +517,7 @@
       "overAmountShort": "over",
       "nearLimit": "Near limit",
       "overLimit": "Over limit",
+      "convertedNote": "Other currencies included at FX rate",
       "otherCurrency_one": "{{count}} expense in another currency not included",
       "otherCurrency_other": "{{count}} expenses in other currencies not included"
     },
@@ -1415,10 +1416,12 @@
     "preview": "Preview",
     "tooManyRows": "You can import up to {{max}} rows at once. Try splitting the file.",
     "reviewTitle": "Preview",
-    "summary": "Found {{total}} transactions: {{fresh}} new, {{likely}} probably already saved, {{imported}} imported before.",
+    "summaryNew_one": "{{count}} new transaction, will be added to {{name}}.",
+    "summaryNew_other": "{{count}} new transactions, will be added to {{name}}.",
+    "summaryDup_one": "{{count}} transaction is already saved.",
+    "summaryDup_other": "{{count}} transactions are already saved.",
     "unreadable_one": "{{count}} row couldn't be read and was skipped.",
     "unreadable_other": "{{count}} rows couldn't be read and were skipped.",
-    "intoAccount": "Transactions are added to {{name}} in {{currency}}.",
     "status": {
       "imported": "Imported before",
       "likely": "Already saved",

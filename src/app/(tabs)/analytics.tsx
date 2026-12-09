@@ -127,7 +127,15 @@ export default function AnalyticsScreen() {
   const known = cv.fx.complete;
   // Bütçeler kendi para biriminde; Premium'da diğer para birimlerindeki harcama da işlem tarihindeki
   // kurla bütçeye sayılır (hooks/useCurrencyView → useBudgetStatuses).
-  const budgetStatuses = useBudgetStatuses(budgets, monthTransactions, monthFrom);
+  const allBudgetStatuses = useBudgetStatuses(budgets, monthTransactions, monthFrom);
+  // Ekranın geri kalanı gibi bütçeler de seçili para birimini izler; "Tümü" hepsini gösterir.
+  const budgetStatuses = useMemo(
+    () =>
+      cv.view === 'ALL'
+        ? allBudgetStatuses
+        : allBudgetStatuses.filter((s) => s.budget.currency === currency),
+    [allBudgetStatuses, cv.view, currency]
+  );
 
   const savingsRate =
     periodTotals.income > 0 && periodTotals.net > 0 ? periodTotals.net / periodTotals.income : null;
@@ -154,7 +162,8 @@ export default function AnalyticsScreen() {
         ? t('analytics.cashFlowVariable')
         : t('analytics.cashFlow');
 
-  const openAddBudget = () => router.push('/budget-edit');
+  const openAddBudget = () =>
+    router.push(cv.view === 'ALL' ? '/budget-edit' : `/budget-edit?currency=${currency}`);
   const openEditBudget = (status: BudgetStatus) =>
     router.push(`/budget-edit?id=${status.budget.id}`);
 
