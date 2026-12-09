@@ -351,7 +351,9 @@ export default function PinSetupScreen() {
             </View>
 
             {stage === 'welcome' ? (
-              <View style={{ marginTop: compact ? 16 : 28 }}>
+              // Üst kapsayıcı sola hizalı (flex-start): satırlar tam genişliğe yayılmazsa etiketler
+              // sıfır genişlikte kalıp görünmüyordu.
+              <View style={[styles.featureWrap, { marginTop: compact ? 16 : 28 }]}>
                 <InkFeatureRows rows={featureRows} />
               </View>
             ) : null}
@@ -422,6 +424,7 @@ const styles = StyleSheet.create({
   stageTop: {
     alignItems: 'flex-start',
   },
+  featureWrap: { alignSelf: 'stretch' },
   steps: {
     flexDirection: 'row',
     gap: 6,

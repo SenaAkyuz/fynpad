@@ -159,7 +159,7 @@ export function InkFeatureRows({ rows }: { rows: { icon: IconName; label: string
             },
           ]}
         >
-          <Icon name={row.icon} size={20} color={colors.accent} />
+          <Icon name={row.icon} size={20} color={colors.onHeroVariant} />
           <Text style={[styles.featureLabel, { color: colors.offWhite }]} numberOfLines={2}>
             {row.label}
           </Text>
