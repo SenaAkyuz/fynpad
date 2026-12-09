@@ -10,6 +10,7 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.ordino.fynpad",
+      "appleTeamId": "MQLH34AY3Z",
       "buildNumber": "1",
       "infoPlist": {
         "NSFaceIDUsageDescription": "MoneyPad'i Face ID ile açmak için kullanılır.",
