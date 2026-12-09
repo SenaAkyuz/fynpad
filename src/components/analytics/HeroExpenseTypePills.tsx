@@ -12,7 +12,11 @@ export type HeroExpenseTypePillsProps = {
   onChange: (value: ExpenseType) => void;
 };
 
-/** Gider tipi filtresi (Tümü / Sabit / Değişken) — koyu hero için küçük hap izi (HeroCurrencyPills dili). */
+/**
+ * Gider tipi filtresi (Tümü / Sabit / Değişken) — koyu hero için küçük hap izi. Seçili hap hero'daki
+ * tüm seçimlerle aynı: beyaz zemin + mürekkep yazı (HeroCurrencyPills, dönem segmenti); lime yalnız
+ * marka ve ana eylem için.
+ */
 export function HeroExpenseTypePills({ options, value, onChange }: HeroExpenseTypePillsProps) {
   const { colors } = useTheme();
   return (
@@ -29,9 +33,9 @@ export function HeroExpenseTypePills({ options, value, onChange }: HeroExpenseTy
               if (!active) void Haptics.selectionAsync();
               onChange(o.value);
             }}
-            style={[styles.pill, active && { backgroundColor: colors.accent }]}
+            style={[styles.pill, active && { backgroundColor: colors.onHero }]}
           >
-            <Text variant="labelSm" numberOfLines={1} style={{ color: active ? colors.onAccent : colors.onHeroVariant }}>
+            <Text variant="labelSm" numberOfLines={1} style={{ color: active ? colors.hero : colors.onHeroVariant }}>
               {o.label}
             </Text>
           </Pressable>

@@ -25,6 +25,7 @@ export type HeroCurrencyPillsProps = {
 /**
  * Koyu hero'ya uyan küçük para birimi hapları. Yalnızca kullanıcının birden fazla para biriminde
  * kaydı varsa görünür; her para biriminin toplamı ayrı seçilir, sonda "Tümü" (Premium) durur.
+ * Seçili hap hero'daki tüm seçimlerle aynı: beyaz zemin + mürekkep yazı; kilit ikonu Premium'u söyler.
  */
 export function HeroCurrencyPills({
   currencies,
@@ -45,14 +46,14 @@ export function HeroCurrencyPills({
       {items.map((c) => {
         const active = c === value;
         const isAll = c === 'ALL';
-        const fg = active ? colors.hero : isAll ? colors.accent : colors.onHeroVariant;
+        const fg = active ? colors.hero : colors.onHeroVariant;
         return (
           <Pressable
             key={c}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
             accessibilityLabel={isAll ? t('currencies.allConverted') : c}
-            hitSlop={{ top: 9, bottom: 9 }}
+            hitSlop={{ top: 8, bottom: 8 }}
             onPress={() => {
               if (isAll && allLocked) {
                 onLockedAll?.();
@@ -61,7 +62,7 @@ export function HeroCurrencyPills({
               if (!active) void Haptics.selectionAsync();
               onChange(c);
             }}
-            style={[styles.pill, active && { backgroundColor: isAll ? colors.accent : colors.onHero }]}
+            style={[styles.pill, active && { backgroundColor: colors.onHero }]}
           >
             {isAll && allLocked ? <Icon name="lock" size={11} color={fg} strokeWidth={2.2} /> : null}
             <Text variant="labelSm" style={{ color: fg }}>
@@ -85,7 +86,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 4,
     minWidth: 40,
-    height: 26,
+    height: 28,
     paddingHorizontal: 8,
     borderRadius: radii.full,
     alignItems: 'center',
