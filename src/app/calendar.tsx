@@ -20,7 +20,7 @@ import {
   type PlannedItem,
 } from '@/lib/planning';
 import { useAppStore } from '@/stores/useAppStore';
-import { radii, spacing } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 import { getTone } from '@/theme/tones';
 import { useTheme } from '@/theme/useTheme';
 import type { Locale, Transaction } from '@/types';
@@ -142,7 +142,7 @@ function CalendarScreen() {
             <View style={styles.monthRow}>
               <IconButton
                 icon="chevron-left"
-                size={36}
+                size={44}
                 accessibilityLabel={t('calendar.previousMonth')}
                 onPress={() => shiftMonth(-1)}
               />
@@ -151,7 +151,7 @@ function CalendarScreen() {
               </Text>
               <IconButton
                 icon="chevron-right"
-                size={36}
+                size={44}
                 accessibilityLabel={t('calendar.nextMonth')}
                 onPress={() => shiftMonth(1)}
               />
@@ -171,12 +171,18 @@ function CalendarScreen() {
                 const m = marks(iso);
                 const isSel = iso === selected;
                 const isToday = iso === todayISO;
+                // Noktalar yalnız görsel; ekran okuyucu aynı bilgiyi lejant adlarıyla duyar.
+                const a11yMarks = [
+                  m.actual && t('calendar.legendActual'),
+                  m.planned && t('calendar.legendPlanned'),
+                  m.income && t('calendar.legendIncome'),
+                ].filter(Boolean);
                 return (
                   <Pressable
                     key={iso}
                     accessibilityRole="button"
                     accessibilityState={{ selected: isSel }}
-                    accessibilityLabel={formatDayLabel(iso, locale)}
+                    accessibilityLabel={[formatDayLabel(iso, locale), ...a11yMarks].join(', ')}
                     onPress={() => setSelected(iso)}
                     style={styles.cell}
                   >
@@ -275,8 +281,8 @@ function Legend({ color, label }: { color: string; label: string }) {
 const styles = StyleSheet.create({
   scroll: { paddingBottom: spacing['2xl'] },
   content: { paddingHorizontal: spacing.lg, paddingTop: 2, gap: spacing.lg },
-  card: { borderRadius: radii.xl, padding: 12 },
-  monthRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
+  card: { borderRadius: 20, padding: 12 },
+  monthRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 4 },
   monthTitle: { flex: 1, textAlign: 'center', fontSize: 16 },
   week: { flexDirection: 'row' },
   weekday: { width: `${100 / 7}%`, textAlign: 'center', paddingVertical: 4 },
