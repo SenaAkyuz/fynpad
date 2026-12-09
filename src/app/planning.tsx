@@ -178,7 +178,7 @@ export default function PlanningScreen() {
             </>
           ) : (
             <View style={[styles.empty, { backgroundColor: colors.surfaceContainerLowest }]}>
-              <CategoryIcon icon="target" tone="lime" size={48} />
+              <CategoryIcon icon="target" size={48} />
               <Text variant="bodyMd" color="onSurfaceVariant" style={styles.centered}>
                 {t('planning.emptySafe', { currency })}
               </Text>
@@ -218,13 +218,13 @@ export default function PlanningScreen() {
           >
             <NavRow
               icon="calendar"
-              tone="amber"
+              tone="neutral"
               label={t('planning.openCalendar')}
               onPress={() => router.push('/calendar')}
             />
             <NavRow
               icon="bar-chart"
-              tone="sky"
+              tone="neutral"
               label={t('planning.openSummary')}
               onPress={() => router.push('/summary')}
             />

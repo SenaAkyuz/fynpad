@@ -195,14 +195,12 @@ export default function SettingsScreen() {
             count: accounts.filter((a) => !a.archivedAt).length,
           })
         : undefined,
-      tone: 'lime',
       onPress: () => router.push('/accounts'),
     },
     {
       key: 'planning',
       icon: 'calendar',
       label: t('settings.planning'),
-      tone: 'sky',
       onPress: () => router.push('/planning'),
     },
     {
@@ -216,7 +214,6 @@ export default function SettingsScreen() {
       icon: 'tag',
       label: t('settings.categories'),
       value: t('settings.categoriesCount', { count: categories.length, defaultValue: '{{count}} kategori' }),
-      tone: 'neutral',
       onPress: () => router.push('/categories'),
     },
     {
@@ -241,7 +238,6 @@ export default function SettingsScreen() {
             defaultValue: '{{count}} abonelik',
           })
         : undefined,
-      tone: 'sky',
       onPress: () => router.push('/subscriptions'),
     },
     {
@@ -249,7 +245,6 @@ export default function SettingsScreen() {
       icon: 'download',
       label: t('settings.exportData'),
       value: t('settings.exportFormats', { defaultValue: 'CSV · PDF' }),
-      tone: 'green',
       onPress: () => router.push('/export'),
     },
     {
@@ -257,7 +252,6 @@ export default function SettingsScreen() {
       icon: 'file-spreadsheet',
       label: t('settings.importData'),
       value: t('settings.importFormats'),
-      tone: 'green',
       onPress: () => router.push('/import'),
     },
   ];
@@ -316,7 +310,6 @@ export default function SettingsScreen() {
       <SettingsSection title={t('settings.sections.security')}>
         <SettingsToggle
           icon="lock"
-          tone={security.lockEnabled ? 'lime' : 'neutral'}
           label={t('settings.appLock')}
           hint={t('settings.appLockHint', { defaultValue: 'Açılışta 6 haneli PIN sorar' })}
           value={security.lockEnabled}
@@ -324,7 +317,6 @@ export default function SettingsScreen() {
         />
         <SettingsToggle
           icon="scan-face"
-          tone={security.biometricEnabled ? 'green' : 'neutral'}
           label={security.bioLabel}
           value={security.biometricEnabled}
           onValueChange={security.onToggleBiometric}

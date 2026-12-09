@@ -83,7 +83,6 @@ export default function RemindersScreen() {
           <SettingsSection>
             <SettingsToggle
               icon="bell"
-              tone={enabled ? 'lime' : 'neutral'}
               label={t('reminders.toggleLabel')}
               value={enabled}
               onValueChange={onToggle}
@@ -100,7 +99,6 @@ export default function RemindersScreen() {
           >
             <SettingsToggle
               icon="calendar"
-              tone={planningAllowed && planningPrefs.payments ? 'lime' : 'neutral'}
               label={t('reminders.payments')}
               value={planningAllowed && planningPrefs.payments}
               onValueChange={onPlanningToggle('payments')}
@@ -108,7 +106,6 @@ export default function RemindersScreen() {
             />
             <SettingsToggle
               icon="credit-card"
-              tone={planningAllowed && planningPrefs.cardDue ? 'lime' : 'neutral'}
               label={t('reminders.cardDue')}
               value={planningAllowed && planningPrefs.cardDue}
               onValueChange={onPlanningToggle('cardDue')}
@@ -116,7 +113,6 @@ export default function RemindersScreen() {
             />
             <SettingsToggle
               icon="bar-chart"
-              tone={planningAllowed && planningPrefs.summaries ? 'lime' : 'neutral'}
               label={t('reminders.summaries')}
               value={planningAllowed && planningPrefs.summaries}
               onValueChange={onPlanningToggle('summaries')}

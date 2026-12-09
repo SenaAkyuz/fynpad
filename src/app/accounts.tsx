@@ -125,13 +125,13 @@ export default function AccountsScreen() {
               <ListGroup>
                 <NavRow
                   icon="scale"
-                  tone="teal"
+                  tone="neutral"
                   label={t('netWorth.title')}
                   onPress={() => router.push('/net-worth')}
                 />
                 <NavRow
                   icon="users"
-                  tone="violet"
+                  tone="neutral"
                   label={t('debts.title')}
                   onPress={() => router.push('/debts')}
                 />

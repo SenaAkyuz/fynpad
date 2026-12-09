@@ -42,7 +42,7 @@ const GROUPS: {
 }[] = [
   {
     key: 'plan',
-    tone: 'sky',
+    tone: 'neutral',
     items: [
       { icon: 'calendar', key: 'calendar' },
       { icon: 'bar-chart', key: 'summaries' },
@@ -51,7 +51,7 @@ const GROUPS: {
   },
   {
     key: 'capture',
-    tone: 'green',
+    tone: 'neutral',
     items: [
       { icon: 'scan-text', key: 'receipt' },
       { icon: 'mic', key: 'voice' },
@@ -60,7 +60,7 @@ const GROUPS: {
   },
   {
     key: 'see',
-    tone: 'lime',
+    tone: 'neutral',
     items: [
       { icon: 'trending-up', key: 'netWorth' },
       { icon: 'globe', key: 'fx' },

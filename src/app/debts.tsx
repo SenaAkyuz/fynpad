@@ -80,7 +80,6 @@ export default function DebtsScreen() {
           ) : open.length === 0 && closed.length === 0 ? (
             <EmptyState
               icon="users"
-              tone={direction === 'lent' ? 'green' : 'coral'}
               body={t(direction === 'lent' ? 'debts.emptyLent' : 'debts.emptyBorrowed')}
               action={{
                 label: t('debts.add'),
@@ -91,7 +90,7 @@ export default function DebtsScreen() {
           ) : (
             <>
               {totals.length > 0 ? (
-                <View style={[styles.hero, { backgroundColor: dirTone.bg }]}>
+                <View style={[styles.hero, { backgroundColor: colors.surfaceContainerLowest }]}>
                   {totals.map((tot, i) => (
                     <View key={tot.currency} style={i > 0 && styles.heroGap}>
                       <Text variant="labelMd" style={{ color: dirTone.fg }}>
@@ -208,7 +207,7 @@ function DebtRow({
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
-      <CategoryIcon icon="user" tone={debt.direction === 'lent' ? 'green' : 'neutral'} size={40} />
+      <CategoryIcon icon="user" tone="neutral" size={40} />
       <View style={styles.rowText}>
         <Text variant="labelMd" numberOfLines={1} style={styles.rowTitle}>
           {debt.personName}

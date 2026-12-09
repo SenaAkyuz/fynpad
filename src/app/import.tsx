@@ -620,9 +620,9 @@ function ImportScreen() {
         <ListGroup>
           {(
             [
-              ['file-spreadsheet', 'green', 'import.steps.pick', 'import.formats'],
-              ['arrow-left-right', 'sky', 'import.steps.map', null],
-              ['check', 'lime', 'import.steps.review', null],
+              ['file-spreadsheet', 'neutral', 'import.steps.pick', 'import.formats'],
+              ['arrow-left-right', 'neutral', 'import.steps.map', null],
+              ['check', 'neutral', 'import.steps.review', null],
             ] as const
           ).map(([icon, tone, title, hint]) => (
             <View key={title} style={styles.sampleRow}>

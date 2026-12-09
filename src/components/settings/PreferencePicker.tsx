@@ -6,7 +6,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { SCRIM, spacing } from '@/theme/tokens';
-import { getTone } from '@/theme/tones';
 import { useTheme } from '@/theme/useTheme';
 
 export type PreferenceOption<T extends string> = {
@@ -41,9 +40,10 @@ export function PreferencePicker<T extends string>({
   description,
 }: PreferencePickerProps<T>) {
   const { t } = useTranslation();
-  const { colors, resolved } = useTheme();
+  const { colors } = useTheme();
   // Seçili satır: yumuşak lime zemin + lime onay rozeti (iki temada da okunur).
-  const selectedBg = getTone('sky', resolved === 'dark').bg;
+  // Seçili satır: nötr zemin; seçimi lime onay işareti taşır (pastel lime tint kaldırıldı).
+  const selectedBg = colors.surfaceContainer;
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
 

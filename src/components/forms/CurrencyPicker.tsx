@@ -17,7 +17,6 @@ import { Text } from '@/components/ui/Text';
 import { useMainCurrency } from '@/hooks/useMainCurrency';
 import { SUPPORTED_CURRENCIES, suggestedCurrencies, symbolOf } from '@/lib/currencies';
 import { SCRIM, radii, spacing } from '@/theme/tokens';
-import { getTone } from '@/theme/tones';
 import { useTheme } from '@/theme/useTheme';
 import type { Currency } from '@/types';
 
@@ -61,8 +60,9 @@ export function CurrencyPicker({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const { colors, resolved } = useTheme();
-  const selectedBg = getTone('sky', resolved === 'dark').bg;
+  const { colors } = useTheme();
+  // Seçili satır: nötr zemin; seçimi lime onay işareti taşır (pastel lime tint kaldırıldı).
+  const selectedBg = colors.surfaceContainerLow;
   const insets = useSafeAreaInsets();
   const main = useMainCurrency();
   const [query, setQuery] = useState('');
