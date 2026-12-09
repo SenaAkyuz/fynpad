@@ -11,6 +11,8 @@ export const ICON_PATHS = {
   'trending-up': '<path d="M16 7h6v6" /><path d="m22 7-8.5 8.5-5-5L2 17" />',
   'trending-down': '<path d="M16 17h6v-6" /><path d="m22 17-8.5-8.5-5 5L2 7" />',
   'arrow-down': '<path d="M17 7 7 17" /><path d="M17 17H7V7" />',
+  // Lucide arrow-down (dik): para akışının yönü (transfer).
+  'arrow-down-line': '<path d="M12 5v14" /><path d="m19 12-7 7-7-7" />',
   'arrow-up': '<path d="M7 7h10v10" /><path d="M7 17 17 7" />',
   'arrow-up-right': '<path d="M7 7h10v10" /><path d="M7 17 17 7" />',
   'briefcase': '<path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" /><rect width="20" height="14" x="2" y="6" rx="2" />',

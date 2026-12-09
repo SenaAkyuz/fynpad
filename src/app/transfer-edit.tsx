@@ -11,6 +11,7 @@ import { DateRow } from '@/components/quick-add/DateRow';
 import { NoteInput } from '@/components/quick-add/NoteInput';
 import { SubmitButton } from '@/components/quick-add/SubmitButton';
 import { Button } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
 import { InfoButton } from '@/components/ui/InfoButton';
 import { Screen } from '@/components/ui/Screen';
 import { SheetScreen } from '@/components/ui/SheetScreen';
@@ -26,15 +27,15 @@ import { toISODate } from '@/lib/format';
 import { toCents } from '@/lib/money';
 import { useAppStore } from '@/stores/useAppStore';
 import { useNetworkStore } from '@/stores/useNetworkStore';
-import { radii, spacing } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Account, Transfer } from '@/types/account';
 import { useRouter } from '@/lib/navigation';
 import { useMainCurrency } from '@/hooks/useMainCurrency';
 
 /**
- * Transfer oluştur / düzenle / sil. `?id=` ile düzenleme. Kart ödemesi için
- * `?toAccountId=&amount=` ile hedef hesap ve tutar önceden doldurulur.
+ * Transfer oluÅŸtur / dÃ¼zenle / sil. `?id=` ile dÃ¼zenleme. Kart Ã¶demesi iÃ§in
+ * `?toAccountId=&amount=` ile hedef hesap ve tutar Ã¶nceden doldurulur.
  */
 export default function TransferEditScreen() {
   const { id, toAccountId, amount } = useLocalSearchParams<{
@@ -64,7 +65,7 @@ export default function TransferEditScreen() {
     );
   }
 
-  // Düzenlemede arşivlenmiş uç hesaplar da seçenek listesinde kalır (geçmiş bozulmasın).
+  // DÃ¼zenlemede arÅŸivlenmiÅŸ uÃ§ hesaplar da seÃ§enek listesinde kalÄ±r (geÃ§miÅŸ bozulmasÄ±n).
   const selectable = accounts.filter(
     (a) => !a.archivedAt || a.id === editing?.fromAccountId || a.id === editing?.toAccountId
   );
@@ -122,7 +123,7 @@ function TransferForm({
   const initialFrom = useMemo(() => {
     if (editing) return editing.fromAccountId;
     if (prefillTo) {
-      // Kart ödemesi: aynı para biriminde kart olmayan (tercihen varsayılan) hesaptan.
+      // Kart Ã¶demesi: aynÄ± para biriminde kart olmayan (tercihen varsayÄ±lan) hesaptan.
       const candidates = accounts.filter(
         (a) => a.id !== prefillTo.id && a.currency === prefillTo.currency && a.type !== 'credit_card'
       );
@@ -147,7 +148,7 @@ function TransferForm({
   const [note, setNote] = useState(editing?.note ?? '');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  // Form ömrü boyunca sabit istemci kimliği → çift dokunma / çevrimdışı tekrar tek transfer.
+  // Form Ã¶mrÃ¼ boyunca sabit istemci kimliÄŸi â†’ Ã§ift dokunma / Ã§evrimdÄ±ÅŸÄ± tekrar tek transfer.
   const [newId] = useState(() => Crypto.randomUUID());
 
   const from = accounts.find((a) => a.id === fromId)!;
@@ -227,7 +228,7 @@ function TransferForm({
   };
 
   const pickFrom = (a: Account) => {
-    // Aynı hesabı iki uca koymak yerine uçları yer değiştir.
+    // AynÄ± hesabÄ± iki uca koymak yerine uÃ§larÄ± yer deÄŸiÅŸtir.
     if (a.id === toId) setToId(fromId);
     setFromId(a.id);
   };
@@ -271,49 +272,58 @@ function TransferForm({
         </>
       }
     >
-      <View style={styles.amountBlock}>
-        <AmountInput
-          value={amount}
-          onChange={setAmount}
-          currency={from.currency}
-          locale={locale}
-          size={56}
-        />
-        {/* "Gelir/gider sayılmaz" bilgisi (i) içinde; tutarın simetrisi bozulmasın diye kenarda. */}
-        <View style={styles.amountInfo} pointerEvents="box-none">
-          <InfoButton title={t('transfer.notCountedTitle')} body={t('transfer.notCounted')} size={16} />
-        </View>
-      </View>
-
-      <PaperGroup>
+      {/* Tek akÄ±ÅŸ: gÃ¶nderen hesap ve gÃ¶nderilen tutar â†’ yÃ¶n oku â†’ alan hesap ve alÄ±nan tutar. */}
+      <View style={[styles.flowGroup, { backgroundColor: colors.background }]}>
         <AccountRow
           accounts={accounts}
           value={fromId}
           onChange={pickFrom}
           label={t('transfer.from')}
         />
-        <AccountRow accounts={accounts} value={toId} onChange={pickTo} label={t('transfer.to')} />
-      </PaperGroup>
-
-      {crossCurrency ? (
-        <View style={[styles.received, { backgroundColor: colors.background }]}>
-          <Text variant="labelMd" color="onSurfaceVariant">
-            {t('transfer.receivedAmount', { currency: to.currency })}
-          </Text>
+        <View style={styles.amountBlock}>
           <AmountInput
-            value={received}
-            onChange={setReceived}
-            currency={to.currency}
+            value={amount}
+            onChange={setAmount}
+            currency={from.currency}
             locale={locale}
-            size={36}
+            size={48}
           />
-          {rate ? (
-            <Text variant="labelSm" color="onSurfaceVariant">
-              {t('transfer.rate', { from: from.currency, rate, to: to.currency })}
-            </Text>
-          ) : null}
+          {/* "Gelir/gider sayÄ±lmaz" bilgisi (i) iÃ§inde; tutarÄ±n simetrisi bozulmasÄ±n diye kenarda. */}
+          <View style={styles.amountInfo} pointerEvents="box-none">
+            <InfoButton title={t('transfer.notCountedTitle')} body={t('transfer.notCounted')} size={16} />
+          </View>
         </View>
-      ) : null}
+
+        <View style={styles.flow} accessible={false} importantForAccessibility="no-hide-descendants">
+          <View style={[styles.flowLine, { backgroundColor: colors.outlineVariant }]} />
+          <View
+            style={[
+              styles.flowArrow,
+              { backgroundColor: colors.surfaceContainerLowest, borderColor: colors.outlineVariant },
+            ]}
+          >
+            <Icon name="arrow-down-line" size={16} color={colors.onSurface} strokeWidth={2} />
+          </View>
+        </View>
+
+        <AccountRow accounts={accounts} value={toId} onChange={pickTo} label={t('transfer.to')} />
+        {crossCurrency ? (
+          <View style={styles.receivedBlock}>
+            <AmountInput
+              value={received}
+              onChange={setReceived}
+              currency={to.currency}
+              locale={locale}
+              size={36}
+            />
+            <Text variant="labelSm" color="onSurfaceVariant" style={styles.centered}>
+              {rate
+                ? `${t('transfer.receivedAmount', { currency: to.currency })} Â· ${t('transfer.rate', { from: from.currency, rate, to: to.currency })}`
+                : t('transfer.receivedAmount', { currency: to.currency })}
+            </Text>
+          </View>
+        ) : null}
+      </View>
 
       <PaperGroup>
         <DateRow grouped value={date} onChange={setDate} locale={locale} />
@@ -323,17 +333,23 @@ function TransferForm({
   );
 }
 
-/** Quick Add'deki kâğıt grup ile aynı: satırlar arası ince çizgi ikon hizasından. */
+/** Quick Add'deki kÃ¢ÄŸÄ±t grup ile aynÄ±: satÄ±rlar arasÄ± ince Ã§izgi ikon hizasÄ±ndan. */
 const styles = StyleSheet.create({
   centered: { textAlign: 'center' },
-  // Yatay boşluk (i) ile uzun tutarın çakışmasını önler; tutar zaten sığacak kadar küçülür.
-  amountBlock: { alignItems: 'center', paddingTop: 6, paddingHorizontal: 36 },
-  amountInfo: { position: 'absolute', top: 0, bottom: 0, right: 0, justifyContent: 'center' },
-  received: {
+  // Yatay boÅŸluk (i) ile uzun tutarÄ±n Ã§akÄ±ÅŸmasÄ±nÄ± Ã¶nler; tutar zaten sÄ±ÄŸacak kadar kÃ¼Ã§Ã¼lÃ¼r.
+  flowGroup: { borderRadius: 18, overflow: 'hidden' },
+  amountBlock: { alignItems: 'center', paddingBottom: spacing.sm, paddingHorizontal: 44 },
+  amountInfo: { position: 'absolute', top: 0, bottom: spacing.sm, right: spacing.sm, justifyContent: 'center' },
+  // GÃ¶nderen ile alan arasÄ±ndaki Ã§izgi ve ortadaki yÃ¶n oku.
+  flow: { height: 32, alignItems: 'center', justifyContent: 'center' },
+  flowLine: { position: 'absolute', left: 0, right: 0, top: 15.5, height: 1 },
+  flowArrow: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: 1,
     alignItems: 'center',
-    gap: 8,
-    paddingVertical: 16,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radii.xl,
+    justifyContent: 'center',
   },
+  receivedBlock: { alignItems: 'center', gap: 2, paddingBottom: spacing.lg, paddingHorizontal: spacing.lg },
 });
