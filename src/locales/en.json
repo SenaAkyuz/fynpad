@@ -1,5 +1,7 @@
 {
   "common": {
+    "expandSheet": "Expand page",
+    "collapseSheet": "Collapse page",
     "save": "Save",
     "cancel": "Cancel",
     "apply": "Apply",

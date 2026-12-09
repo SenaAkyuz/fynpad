@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTabAdBand } from '@/components/ads/AdBanner';
@@ -12,6 +13,7 @@ import { GoToCurrentLink, HeroPeriodNav, usePeriodControls } from '@/components/
 import { RecentTransactionsList } from '@/components/dashboard/RecentTransactionsList';
 import { TotalBalanceCard } from '@/components/dashboard/TotalBalanceCard';
 import { Icon } from '@/components/ui/Icon';
+import { SheetHandle, useCollapsingSheet } from '@/components/ui/CollapsingSheet';
 import { OfflineBanner } from '@/components/ui/OfflineBanner';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Spinner } from '@/components/ui/Spinner';
@@ -103,19 +105,26 @@ export default function DashboardScreen() {
   // Koyu hero durum çubuğunun altına uzanır → bu sekme odaktayken açık (light) durum çubuğu.
   // Sekmeler mount'ta kaldığı için yalnızca odaktayken render edilir; çıkınca kök ayarına döner.
   useScreenStatusBar('light');
+  // Kâğıt sayfa yukarı kaydırılınca hero'nun üstüne biner; tutamaç açar/kapatır.
+  const sheet = useCollapsingSheet({ topInset: insets.top, sheetRadius: SHEET_RADIUS });
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
 
-      <ScrollView
+      <Animated.ScrollView
+        {...sheet.scrollProps}
         style={styles.flex}
         contentContainerStyle={[styles.scrollContent, { paddingBottom: ad.contentPaddingBottom }]}
         showsVerticalScrollIndicator={false}
       >
         {/* HERO — koyu, durum çubuğunun altına uzanır. */}
-        <View style={[styles.hero, { backgroundColor: colors.hero, paddingTop: insets.top }]}>
+        <View
+          onLayout={sheet.onHeroLayout}
+          style={[styles.hero, { backgroundColor: colors.hero, paddingTop: insets.top }]}
+        >
           {/* iOS'ta yukarı çekince (bounce) üstte kâğıt rengi görünmesin. */}
           <View style={[styles.heroOverscroll, { backgroundColor: colors.hero }]} pointerEvents="none" />
+          <Animated.View style={sheet.heroContentStyle}>
           <OfflineBanner />
           <View style={styles.heroInner}>
             <DashboardHeader />
@@ -193,11 +202,12 @@ export default function DashboardScreen() {
               locale={locale}
             />
           </View>
+          </Animated.View>
         </View>
 
         {/* KÂĞIT SAYFA — hero'nun altına biner. */}
-        <View style={[styles.sheet, { backgroundColor: colors.background }]}>
-          <View style={[styles.grabber, { backgroundColor: colors.outlineVariant }]} />
+        <View style={[styles.sheet, sheet.sheetMinHeight, { backgroundColor: colors.background }]}>
+          <SheetHandle onPress={sheet.toggle} expanded={sheet.expanded} />
 
           <View style={styles.sheetInner}>
             <CategoryBreakdown
@@ -238,7 +248,7 @@ export default function DashboardScreen() {
         </View>
 
         {period.pickerModal}
-      </ScrollView>
+      </Animated.ScrollView>
 
       {/* Durum çubuğu şeridi: sayfa yukarı kaydırıldığında açık saat/pil ikonları kâğıt zeminde
           kaybolmasın diye durum çubuğunun arkası her zaman koyu kalır. */}
@@ -337,20 +347,14 @@ const styles = StyleSheet.create({
     marginTop: -SHEET_RADIUS,
     borderTopLeftRadius: SHEET_RADIUS,
     borderTopRightRadius: SHEET_RADIUS,
-    paddingTop: 10,
-  },
-  grabber: {
-    width: 36,
-    height: 5,
-    borderRadius: 3,
-    alignSelf: 'center',
+    paddingTop: 6,
   },
   sheetInner: {
     width: '100%',
     maxWidth: CONTENT_MAX_WIDTH,
     alignSelf: 'center',
     paddingHorizontal: spacing.lg,
-    paddingTop: 22,
+    paddingTop: 18,
     gap: 26,
   },
   loading: {

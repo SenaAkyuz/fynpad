@@ -1,5 +1,7 @@
 {
   "common": {
+    "expandSheet": "Sayfayı aç",
+    "collapseSheet": "Sayfayı kapat",
     "save": "Kaydet",
     "cancel": "Vazgeç",
     "apply": "Uygula",

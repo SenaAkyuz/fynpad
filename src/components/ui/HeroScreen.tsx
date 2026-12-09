@@ -1,7 +1,9 @@
 import type { ReactElement, ReactNode } from 'react';
-import { ScrollView, StyleSheet, View, type RefreshControlProps } from 'react-native';
+import { StyleSheet, View, type RefreshControlProps } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { SheetHandle, useCollapsingSheet } from '@/components/ui/CollapsingSheet';
 import { OfflineBanner } from '@/components/ui/OfflineBanner';
 import { useScreenStatusBar } from '@/hooks/useScreenStatusBar';
 import { useTheme } from '@/theme/useTheme';
@@ -27,6 +29,7 @@ export type HeroScreenProps = {
 
 /**
  * Sekme ekranı iskeleti (ana sayfa dili): koyu hero + üstü yuvarlak, tutamaklı kâğıt sayfa.
+ * Sayfa yukarı kaydırılınca hero'nun üstüne biner ve iki durağa oturur (bkz. CollapsingSheet).
  * Durum çubuğu odaktayken açık; arkasında her zaman koyu şerit durur. iOS bounce'ta üstte
  * kâğıt rengi görünmez.
  */
@@ -34,10 +37,12 @@ export function HeroScreen({ hero, children, overlay, bottomPadding, gap = 26, r
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   useScreenStatusBar('light');
+  const sheet = useCollapsingSheet({ topInset: insets.top, sheetRadius: HERO_SHEET_RADIUS });
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
-      <ScrollView
+      <Animated.ScrollView
+        {...sheet.scrollProps}
         style={styles.flex}
         contentContainerStyle={[
           styles.scrollContent,
@@ -46,17 +51,22 @@ export function HeroScreen({ hero, children, overlay, bottomPadding, gap = 26, r
         showsVerticalScrollIndicator={false}
         refreshControl={refreshControl}
       >
-        <View style={[styles.hero, { backgroundColor: colors.hero, paddingTop: insets.top }]}>
+        <View
+          onLayout={sheet.onHeroLayout}
+          style={[styles.hero, { backgroundColor: colors.hero, paddingTop: insets.top }]}
+        >
           <View style={[styles.overscroll, { backgroundColor: colors.hero }]} pointerEvents="none" />
-          <OfflineBanner />
-          <View style={styles.heroInner}>{hero}</View>
+          <Animated.View style={sheet.heroContentStyle}>
+            <OfflineBanner />
+            <View style={styles.heroInner}>{hero}</View>
+          </Animated.View>
         </View>
 
-        <View style={[styles.sheet, { backgroundColor: colors.background }]}>
-          <View style={[styles.grabber, { backgroundColor: colors.outlineVariant }]} />
+        <View style={[styles.sheet, sheet.sheetMinHeight, { backgroundColor: colors.background }]}>
+          <SheetHandle onPress={sheet.toggle} expanded={sheet.expanded} />
           <View style={[styles.sheetInner, { gap }]}>{children}</View>
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
 
       <View pointerEvents="none" style={[styles.statusStrip, { height: insets.top, backgroundColor: colors.hero }]} />
       {overlay}
@@ -77,8 +87,7 @@ const styles = StyleSheet.create({
     marginTop: -HERO_SHEET_RADIUS,
     borderTopLeftRadius: HERO_SHEET_RADIUS,
     borderTopRightRadius: HERO_SHEET_RADIUS,
-    paddingTop: 10,
+    paddingTop: 6,
   },
-  grabber: { width: 36, height: 5, borderRadius: 3, alignSelf: 'center' },
-  sheetInner: { width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 22 },
+  sheetInner: { width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 18 },
 });
