@@ -7,7 +7,7 @@ import { Text } from '@/components/ui/Text';
 import { spacing } from '@/theme/tokens';
 
 /** Tüm yasal metinlerin yürürlük tarihi (kullanıcı revize edince güncellenmeli). */
-export const LEGAL_EFFECTIVE_DATE = '2026-05-25';
+export const LEGAL_EFFECTIVE_DATE = '2026-12-09';
 
 export type LegalScreenProps = {
   /** i18n namespace: 'privacy' | 'terms'. */

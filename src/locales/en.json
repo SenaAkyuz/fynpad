@@ -904,27 +904,27 @@
     "sections": {
       "collected": {
         "title": "1. Data we collect",
-        "body": "Your email address, for account verification and sign-in. When you sign in with Google, we may receive your name, email address, profile photo and Google user ID from your Google account. The financial records you add (income, expense, category, date, amount, note). Your device language and theme preference. The budget limits and subscription details you define in the app. Your biometric data or PIN code is stored locally on your device — it is NOT sent to our servers. For in-app ads, Google AdMob may process your device advertising ID, approximate location and ad interaction data."
+        "body": "Account: your email address (for verification and sign-in). When you sign in with Google or Apple we may receive your name, email address (with Apple this may be a private relay address) and provider user ID. Financial records: the income, expenses, accounts, categories, budgets, goals, debts/receivables, recurring payments and subscriptions you add. Preferences: language, theme, currency and reminder settings. Premium subscription: subscription status, product, store and expiry date; we never see your payment details. Biometric data and your PIN stay on your device and are NOT sent to our servers. Receipt photos and voice entry are processed on your device; photos and audio are not uploaded. Imported files are read on your device and only the transactions you confirm are saved. For ads, Google AdMob may process your device's advertising ID, approximate location and ad interaction data, to the extent you allow."
       },
       "purpose": {
         "title": "2. How we use data",
-        "body": "To create your account, let you sign in with Google or email, manage your profile, store and display your financial records, and provide analytics and budget comparisons. To keep the app free, we show in-app ads via Google AdMob. We do NOT share your FINANCIAL records (income, expenses, transaction data) with third parties for marketing or advertising; ads operate through the device advertising ID and do not access your financial data."
+        "body": "To create your account and let you sign in, store and show your financial records, provide insights, budgets, plans and reminders, verify your Premium subscription, and keep the free version available through ads. Premium subscribers see no ads. We do NOT share your FINANCIAL records with third parties for marketing or advertising; ad networks have no access to your financial data. On iOS we ask for permission for personalized ads (App Tracking Transparency); in the European Economic Area and the UK, ad consent is collected through a separate consent screen and can be changed in Settings."
       },
       "thirdParty": {
         "title": "3. Third-party processors",
-        "body": "Database and authentication: Supabase Inc. (USA). Google sign-in: Google LLC. Email delivery: Resend via Supabase (sign-up confirmation, password reset). Advertising: Google AdMob (Google LLC) — serves in-app ads and may use your device advertising ID. These providers act as data processors, ad networks or identity providers and are subject to their own privacy policies."
+        "body": "Database and authentication: Supabase Inc. (USA). Sign-in: Google LLC and Apple Inc. Email delivery: Resend via Supabase. Subscriptions and payments: Apple App Store and Google Play process payments; RevenueCat Inc. (USA) manages subscription status and receives only your account ID and purchase information. Ads: Google AdMob (Google LLC). Exchange rates: Frankfurter (European Central Bank data); no personal data is sent with these requests. These providers are subject to their own privacy policies."
       },
       "rights": {
         "title": "4. Your rights",
-        "body": "You can delete your account and permanently remove all your data from within the app (Settings → Account → Delete Account). This action is irreversible. You can export your data as CSV or PDF (Settings → Export Data)."
+        "body": "You can permanently delete your account and all your data from within the app (Settings → Delete account). If you signed in with Apple, your Apple authorization is revoked during deletion. Deleting your account does not cancel your subscription; cancel it in your App Store or Google Play subscription settings. You can export your data as CSV or PDF (Settings → Export)."
       },
       "security": {
         "title": "5. Security",
-        "body": "All data transfer is encrypted over HTTPS. Your password is stored hashed. Your device lock (PIN) never leaves your device."
+        "body": "All data transfer is encrypted over HTTPS. Your password is stored hashed. Each user can access only their own records (row-level security). The server-side Premium record can be updated only by store notifications. Your device lock (PIN) never leaves your device."
       },
       "retention": {
         "title": "6. Data retention",
-        "body": "Your data is kept for as long as your account is active. When you delete your account, all your financial records are permanently and immediately deleted."
+        "body": "Your data is kept for as long as your account is active. When you delete your account, your financial records and subscription status record are permanently deleted immediately. Apple, Google and RevenueCat may keep purchase records as required by their legal obligations."
       },
       "changes": {
         "title": "7. Policy changes",
@@ -958,12 +958,20 @@
         "title": "5. Account closure",
         "body": "You can delete your account at any time from within the app. We may suspend or close accounts that violate these terms without notice."
       },
+      "subscriptions": {
+        "title": "6. Premium subscription",
+        "body": "Premium is an auto-renewing monthly or yearly subscription. The current price is shown in the store before you buy and is charged to your App Store or Google Play account. Eligible users may get a free trial on the yearly plan; if not cancelled before the trial ends, the paid period starts. The subscription renews for the same period and price unless cancelled at least 24 hours before the end of the current period. You can manage and cancel it in your store's subscription settings; cancellation takes effect at the end of the current period. Refunds follow Apple's or Google's refund policies. When the subscription ends your records are not deleted; free features keep working and only Premium tools are locked."
+      },
+      "ads": {
+        "title": "7. Ads",
+        "body": "The free version shows Google AdMob ads. Premium subscribers see no ads."
+      },
       "changes": {
-        "title": "6. Changes to terms",
+        "title": "8. Changes to terms",
         "body": "We may update these terms from time to time. We will inform you of significant changes."
       },
       "governing": {
-        "title": "7. Governing law",
+        "title": "9. Governing law",
         "body": "These terms are governed by the laws of the Republic of Türkiye. Disputes will be resolved in the Istanbul Courts."
       }
     },

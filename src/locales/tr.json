@@ -904,27 +904,27 @@
     "sections": {
       "collected": {
         "title": "1. Topladığımız veriler",
-        "body": "E-posta adresiniz, hesap doğrulama ve oturum açma için. Google ile giriş yaptığınızda Google hesabınızdan adınız, e-posta adresiniz, profil fotoğrafınız ve Google kullanıcı kimliğiniz alınabilir. Eklediğiniz finansal kayıtlar (gelir, gider, kategori, tarih, miktar, not). Cihaz dili ve tema tercihi. Uygulama içinde tanımladığınız bütçe limitleri ve abonelik bilgileri. Biyometrik veri veya PIN kodunuz cihazınızda yerel olarak saklanır — sunucularımıza GÖNDERİLMEZ. Uygulama içi reklamlar için Google AdMob, cihazınızın reklam kimliğini (advertising ID), yaklaşık konum ve reklam etkileşim verilerini işleyebilir."
+        "body": "Hesap: e-posta adresiniz (doğrulama ve oturum açma için). Google veya Apple ile giriş yaptığınızda adınız, e-posta adresiniz (Apple'da gizli aktarma adresi olabilir) ve sağlayıcı kullanıcı kimliğiniz alınabilir. Finansal kayıtlar: eklediğiniz gelir, gider, hesap, kategori, bütçe, hedef, borç/alacak, tekrarlayan ödeme ve abonelik bilgileri. Tercihler: dil, tema, para birimi ve hatırlatma ayarları. Premium abonelik: abonelik durumu, ürün, mağaza ve bitiş tarihi; ödeme bilgilerinizi biz görmeyiz. Biyometrik veriniz ve PIN kodunuz yalnızca cihazınızda saklanır, sunucuya GÖNDERİLMEZ. Fiş fotoğrafı ve sesli giriş cihazınızda işlenir; fotoğraf ve ses kaydı yüklenmez. İçe aktardığınız dosyalar cihazınızda okunur, yalnızca onayladığınız işlemler kaydedilir. Reklamlar için Google AdMob, izin verdiğiniz ölçüde cihaz reklam kimliğini, yaklaşık konumu ve reklam etkileşim verilerini işleyebilir."
       },
       "purpose": {
         "title": "2. Verilerin kullanım amacı",
-        "body": "Hesabınızı oluşturmak, Google veya e-posta ile oturum açmanızı sağlamak, profilinizi yönetmek, finansal kayıtlarınızı saklayıp size göstermek, analitik ve bütçe karşılaştırması sunmak için. Uygulamayı ücretsiz sunabilmek adına Google AdMob aracılığıyla uygulama içinde reklam gösteririz. FİNANSAL kayıtlarınızı (gelir, gider, işlem verileri) pazarlama veya reklam amacıyla üçüncü taraflarla PAYLAŞMAYIZ; reklamlar cihaz reklam kimliği üzerinden çalışır, finansal verilerinize erişmez."
+        "body": "Hesabınızı oluşturmak ve oturum açmanızı sağlamak, finansal kayıtlarınızı saklayıp göstermek, analiz, bütçe, plan ve hatırlatmaları sunmak, Premium aboneliğinizi doğrulamak ve uygulamayı ücretsiz sürümde reklamlarla sunabilmek için. Premium aboneler reklam görmez. FİNANSAL kayıtlarınızı pazarlama veya reklam amacıyla üçüncü taraflarla PAYLAŞMAYIZ; reklam ağları finansal verilerinize erişmez. iOS'ta kişiselleştirilmiş reklam için izin istenir (App Tracking Transparency); Avrupa Ekonomik Alanı ve Birleşik Krallık'ta reklam izni ayrı bir onay ekranıyla alınır ve Ayarlar'dan değiştirilebilir."
       },
       "thirdParty": {
         "title": "3. Üçüncü taraf işleyiciler",
-        "body": "Veri tabanı ve kimlik doğrulama: Supabase Inc. (ABD). Google ile giriş: Google LLC. E-posta gönderimi: Supabase üzerinden Resend (kayıt onayı, şifre sıfırlama). Reklam: Google AdMob (Google LLC) — uygulama içi reklamları sunar ve cihazınızın reklam kimliğini kullanabilir. Bu sağlayıcılar veri işleyici, reklam ağı veya kimlik sağlayıcı sıfatıyla kendi gizlilik politikalarına tabidir."
+        "body": "Veri tabanı ve kimlik doğrulama: Supabase Inc. (ABD). Giriş: Google LLC ve Apple Inc. E-posta gönderimi: Supabase üzerinden Resend. Abonelik ve ödeme: Apple App Store ve Google Play ödemeyi işler; RevenueCat Inc. (ABD) abonelik durumunu yönetir ve yalnızca hesap kimliğinizi ve satın alma bilgisini alır. Reklam: Google AdMob (Google LLC). Döviz kurları: Frankfurter (Avrupa Merkez Bankası verileri); bu isteklerde kişisel veri gönderilmez. Bu sağlayıcılar kendi gizlilik politikalarına tabidir."
       },
       "rights": {
         "title": "4. Haklarınız",
-        "body": "Uygulama içinden hesabınızı silebilir ve tüm verilerinizi kalıcı olarak kaldırabilirsiniz (Ayarlar → Hesap → Hesabı Sil). Bu işlem geri alınamaz. Verilerinizi CSV veya PDF olarak dışa aktarabilirsiniz (Ayarlar → Veriyi Dışa Aktar)."
+        "body": "Hesabınızı ve tüm verilerinizi uygulama içinden kalıcı olarak silebilirsiniz (Ayarlar → Hesabı sil). Apple ile giriş yaptıysanız silme sırasında Apple yetkisi de iptal edilir. Hesabı silmek aboneliği iptal etmez; aboneliği App Store veya Google Play abonelik ayarlarından iptal etmeniz gerekir. Verilerinizi CSV veya PDF olarak dışa aktarabilirsiniz (Ayarlar → Dışa aktar)."
       },
       "security": {
         "title": "5. Güvenlik",
-        "body": "Tüm veri iletişimi HTTPS üzerinden şifrelenir. Şifreniz hash'lenmiş olarak saklanır. Cihaz kilidiniz (PIN) cihazınızdan ayrılmaz."
+        "body": "Tüm veri iletişimi HTTPS ile şifrelenir. Şifreniz hash'lenmiş olarak saklanır. Her kullanıcı yalnızca kendi kayıtlarına erişebilir (satır düzeyi güvenlik). Sunucudaki Premium kaydını yalnızca mağaza bildirimleri güncelleyebilir. Cihaz kilidiniz (PIN) cihazınızdan ayrılmaz."
       },
       "retention": {
         "title": "6. Veri saklama süresi",
-        "body": "Verileriniz hesabınız aktif olduğu sürece saklanır. Hesabınızı silmenizle birlikte tüm finansal kayıtlarınız anında kalıcı olarak silinir."
+        "body": "Verileriniz hesabınız aktif olduğu sürece saklanır. Hesabınızı sildiğinizde finansal kayıtlarınız ve abonelik durumu kaydınız anında kalıcı olarak silinir. Apple, Google ve RevenueCat satın alma kayıtlarını kendi yasal yükümlülükleri gereği saklayabilir."
       },
       "changes": {
         "title": "7. Politika değişiklikleri",
@@ -958,12 +958,20 @@
         "title": "5. Hesap kapatma",
         "body": "Hesabınızı dilediğiniz zaman uygulama içinden silebilirsiniz. Koşulları ihlal eden hesapları bildirim yapmaksızın askıya alabilir veya kapatabiliriz."
       },
+      "subscriptions": {
+        "title": "6. Premium abonelik",
+        "body": "Premium aylık veya yıllık otomatik yenilenen bir aboneliktir. Güncel fiyat satın almadan önce mağazada gösterilir ve App Store veya Google Play hesabınızdan tahsil edilir. Uygun kullanıcılara yıllık pakette ücretsiz deneme sunulabilir; deneme bitmeden iptal edilmezse ücretli dönem başlar. Abonelik, dönem bitiminden en az 24 saat önce iptal edilmezse aynı süre ve fiyatla yenilenir. Aboneliği mağazanızın abonelik ayarlarından yönetebilir ve iptal edebilirsiniz; iptal, mevcut dönemin sonunda geçerli olur. İadeler Apple veya Google'ın iade politikalarına tabidir. Abonelik sona erdiğinde kayıtlarınız silinmez; ücretsiz özellikler kullanılmaya devam eder, yalnızca Premium araçlarına erişim kapanır."
+      },
+      "ads": {
+        "title": "7. Reklamlar",
+        "body": "Ücretsiz sürümde Google AdMob reklamları gösterilir. Premium aboneler reklam görmez."
+      },
       "changes": {
-        "title": "6. Koşul değişiklikleri",
+        "title": "8. Koşul değişiklikleri",
         "body": "Bu koşulları zaman zaman güncelleyebiliriz. Önemli değişikliklerde sizi bilgilendiririz."
       },
       "governing": {
-        "title": "7. Uygulanacak hukuk",
+        "title": "9. Uygulanacak hukuk",
         "body": "Bu koşullar Türkiye Cumhuriyeti yasalarına tabidir. Anlaşmazlıklar İstanbul Mahkemeleri'nde çözümlenir."
       }
     },
