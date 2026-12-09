@@ -70,7 +70,8 @@ export function DayHeader({
   const nets = dayNets(items);
   // Günün neti yalnızca tek para biriminde gösterilir. Farklı para birimlerindeki netleri alt alta
   // dizmek ("+₺ / −$ / −€") gelir ve gider satırları gibi okunuyor, kafa karıştırıyordu.
-  const net = nets.length === 1 && nets[0].net !== 0 ? nets[0] : null;
+  // Tek işlemli günde başlıktaki net, satırdaki tutarın aynısı olur; tekrar etmesin.
+  const net = items.length > 1 && nets.length === 1 && nets[0].net !== 0 ? nets[0] : null;
   return (
     <View style={styles.header}>
       <Text accessibilityRole="header" numberOfLines={1} style={[styles.dayLabel, { color: colors.onSurfaceVariant }]}>

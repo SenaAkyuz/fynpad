@@ -90,7 +90,8 @@ export function CategoryBreakdown({
       <SectionTitle title={t('dashboard.spendingBreakdown')} />
 
       <View style={[styles.card, { backgroundColor: colors.surfaceContainerLowest }]}>
-        {top ? (
+        {/* Tek kategoride "En çok" lejantın tek satırını tekrarlar. */}
+        {top && segments.length > 1 ? (
           <View
             style={[styles.highlight, { backgroundColor: highlight.bg }]}
             accessible
@@ -156,7 +157,7 @@ export function CategoryBreakdown({
       {note ? (
         <View style={styles.note} accessible accessibilityLabel={noteAccessibilityLabel ?? note}>
           <Icon name="info" size={13} color={colors.onSurfaceVariant} strokeWidth={2} />
-          <Text variant="labelSm" color="onSurfaceVariant" numberOfLines={1} style={styles.noteText}>
+          <Text variant="labelSm" color="onSurfaceVariant" numberOfLines={2} style={styles.noteText}>
             {note}
           </Text>
         </View>

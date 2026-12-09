@@ -144,7 +144,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 2,
   },
   pressed: {
-    opacity: 0.7,
+    opacity: 0.85,
+    transform: [{ scale: 0.96 }],
   },
   iconWrap: {
     width: ICON_SIZE,

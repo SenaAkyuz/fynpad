@@ -165,7 +165,7 @@ export function GoalsHero({ onAdd }: GoalsHeroProps) {
         ) : (
           <View style={[styles.tile, styles.tileWide, { backgroundColor: colors.heroContainer }]}>
             <View style={styles.tileHead}>
-              <Icon name="target" size={14} color={colors.accent} strokeWidth={2.2} />
+              <Icon name="target" size={14} color={colors.onHeroVariant} strokeWidth={2.2} />
               <Text style={[styles.tileLabel, { color: colors.onHeroVariant }]} numberOfLines={1}>
                 {t('goals.hero.activeLabel', { defaultValue: 'Aktif hedef' })}
               </Text>
@@ -214,7 +214,7 @@ const styles = StyleSheet.create({
   barRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   track: { flex: 1, height: 8, borderRadius: radii.full, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: radii.full },
-  barPercent: { fontFamily: 'Geist_600SemiBold', fontWeight: '600', fontSize: 14, fontVariant: ['tabular-nums'] },
+  barPercent: { fontFamily: 'Geist_600SemiBold', fontWeight: '600', fontSize: 14, fontVariant: ['tabular-nums'], minWidth: 44, textAlign: 'right' },
   tiles: { flexDirection: 'row', alignItems: 'stretch', gap: 10, marginTop: 22 },
   tile: { flex: 1, minWidth: 0, padding: 14, borderRadius: 20, gap: 6 },
   tileWide: { flex: 1.5 },

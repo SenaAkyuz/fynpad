@@ -156,7 +156,7 @@ export default function DashboardScreen() {
                 <Pressable
                   accessibilityRole="button"
                   onPress={() => router.push('/planning')}
-                  hitSlop={8}
+                  hitSlop={{ top: 14, bottom: 14, left: 8, right: 8 }}
                   style={({ pressed }) => [styles.accountsLink, pressed && styles.accountsLinkPressed]}
                 >
                   <Text variant="labelSm" style={{ color: colors.onHeroVariant }}>
@@ -170,7 +170,7 @@ export default function DashboardScreen() {
               <Pressable
                 accessibilityRole="button"
                 onPress={() => router.push('/accounts')}
-                hitSlop={8}
+                hitSlop={{ top: 14, bottom: 14, left: 8, right: 8 }}
                 style={({ pressed }) => [styles.accountsLink, pressed && styles.accountsLinkPressed]}
               >
                 <Text variant="labelSm" style={{ color: colors.onHeroVariant }}>
@@ -347,14 +347,14 @@ const styles = StyleSheet.create({
     marginTop: -SHEET_RADIUS,
     borderTopLeftRadius: SHEET_RADIUS,
     borderTopRightRadius: SHEET_RADIUS,
-    paddingTop: 6,
+    paddingTop: 0,
   },
   sheetInner: {
     width: '100%',
     maxWidth: CONTENT_MAX_WIDTH,
     alignSelf: 'center',
     paddingHorizontal: spacing.lg,
-    paddingTop: 18,
+    paddingTop: 12,
     gap: 26,
   },
   loading: {

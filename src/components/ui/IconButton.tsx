@@ -50,6 +50,6 @@ export function IconButton({
 
 const styles = StyleSheet.create({
   base: { alignItems: 'center', justifyContent: 'center' },
-  pressed: { opacity: 0.7 },
+  pressed: { opacity: 0.8, transform: [{ scale: 0.94 }] },
   disabled: { opacity: 0.35 },
 });

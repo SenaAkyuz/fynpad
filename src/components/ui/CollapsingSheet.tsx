@@ -98,7 +98,7 @@ export function useCollapsingSheet({ topInset, sheetRadius }: { topInset: number
   return { scrollProps, onHeroLayout, heroContentStyle, sheetMinHeight, toggle, expanded };
 }
 
-/** Kâğıt sayfanın tutamacı: dokunulabilir alan ≥44pt; sayfayı açar / kapatır. */
+/** Kâğıt sayfanın tutamacı: dokunulabilir alan ≥44pt (25 + hitSlop 20); sayfayı açar / kapatır. */
 export function SheetHandle({ onPress, expanded }: { onPress: () => void; expanded: boolean }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -106,8 +106,9 @@ export function SheetHandle({ onPress, expanded }: { onPress: () => void; expand
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={t(expanded ? 'common.collapseSheet' : 'common.expandSheet')}
+      accessibilityState={{ expanded }}
       onPress={onPress}
-      hitSlop={{ top: 14, bottom: 14, left: 48, right: 48 }}
+      hitSlop={{ top: 10, bottom: 10, left: 48, right: 48 }}
       style={({ pressed }) => [styles.hit, pressed && styles.pressed]}
     >
       <View style={[styles.handle, { backgroundColor: colors.outlineVariant }]} />
@@ -116,7 +117,7 @@ export function SheetHandle({ onPress, expanded }: { onPress: () => void; expand
 }
 
 const styles = StyleSheet.create({
-  hit: { alignSelf: 'center', paddingVertical: 4, paddingHorizontal: 24 },
+  hit: { alignSelf: 'center', paddingVertical: 10, paddingHorizontal: 24 },
   handle: { width: 36, height: 5, borderRadius: 3 },
   pressed: { opacity: 0.5 },
 });

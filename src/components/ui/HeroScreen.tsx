@@ -87,7 +87,7 @@ const styles = StyleSheet.create({
     marginTop: -HERO_SHEET_RADIUS,
     borderTopLeftRadius: HERO_SHEET_RADIUS,
     borderTopRightRadius: HERO_SHEET_RADIUS,
-    paddingTop: 6,
+    paddingTop: 0,
   },
-  sheetInner: { width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 18 },
+  sheetInner: { width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 12 },
 });
