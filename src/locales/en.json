@@ -353,7 +353,8 @@
     "overview": {
       "title": "Automatic every month",
       "remaining": "After fixed payments, {{amount}} is left each month",
-      "deficit": "Fixed payments exceed your income by {{amount}} a month"
+      "deficit": "Fixed payments exceed your income by {{amount}} a month",
+      "onlyCurrency": "Only {{currency}} rules are counted; other currencies aren't included here."
     },
     "upcoming": "Upcoming",
     "groupIncome": "Income",

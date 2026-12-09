@@ -353,7 +353,8 @@
     "overview": {
       "title": "Her ay otomatik",
       "remaining": "Sabit ödemelerden sonra ayda {{amount}} kalıyor",
-      "deficit": "Sabit ödemeler gelirini ayda {{amount}} aşıyor"
+      "deficit": "Sabit ödemeler gelirini ayda {{amount}} aşıyor",
+      "onlyCurrency": "Yalnızca {{currency}} kurallar sayılır; diğer para birimleri bu özete girmez."
     },
     "upcoming": "Yaklaşan",
     "groupIncome": "Gelirler",

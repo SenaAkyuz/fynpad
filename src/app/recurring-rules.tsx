@@ -75,13 +75,15 @@ export default function RecurringRulesScreen() {
     const currency = active.some((r) => r.currency === preferred) ? preferred : active[0].currency;
     let income = 0;
     let expense = 0;
+    // Diğer para birimindeki kurallar toplama girmez; bu durumda kapsam hero'da yazılır.
+    const hasOtherCurrencies = active.some((r) => r.currency !== currency);
     for (const r of active) {
       if (r.currency !== currency) continue;
       const monthly = r.amount * MONTHLY_FACTOR[r.frequency];
       if (r.kind === 'income') income += monthly;
       else expense += monthly;
     }
-    return { currency, income, expense, remaining: income - expense };
+    return { currency, income, expense, remaining: income - expense, hasOtherCurrencies };
   }, [rules, mainCurrency]);
 
   const upcoming = useMemo(() => {
@@ -149,9 +151,9 @@ export default function RecurringRulesScreen() {
               {overview ? (
                 <View style={[styles.hero, { backgroundColor: colors.hero }]}>
                   <Text variant="labelMd" style={{ color: colors.onHeroVariant }}>
-                    {t('recurring.overview.title', {
+                    {`${t('recurring.overview.title', {
                       defaultValue: 'Her ay otomatik',
-                    })}
+                    })} · ${overview.currency}`}
                   </Text>
                   <View style={styles.heroRow}>
                     <View style={styles.heroStat}>
@@ -208,6 +210,11 @@ export default function RecurringRulesScreen() {
                     </View>
                   ) : null}
                   {renderRemaining()}
+                  {overview.hasOtherCurrencies ? (
+                    <Text variant="labelSm" style={{ color: colors.onHeroVariant }}>
+                      {t('recurring.overview.onlyCurrency', { currency: overview.currency })}
+                    </Text>
+                  ) : null}
                 </View>
               ) : null}
 
@@ -230,11 +237,12 @@ export default function RecurringRulesScreen() {
                       const income = rule.kind === 'income';
                       const fg = first ? colors.onHero : colors.onSurface;
                       const muted = first ? colors.onHeroVariant : colors.onSurfaceVariant;
-                      const amountColor = first
-                        ? colors.accent
-                        : income
-                          ? colors.secondary
-                          : colors.onSurface;
+                      // Diğer kartlarla aynı anlam: gider nötr, gelir gelir rengi (ilk kart mürekkep zeminde).
+                      const amountColor = income
+                        ? first
+                          ? ON_INK_INCOME
+                          : colors.secondary
+                        : fg;
                       return (
                         <Pressable
                           key={rule.id}
@@ -271,7 +279,7 @@ export default function RecurringRulesScreen() {
                               size={14}
                               signed
                               color={amountColor}
-                              dimColor={first ? colors.accent : undefined}
+                              dimColor={first ? muted : undefined}
                             />
                           </View>
                         </Pressable>
