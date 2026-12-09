@@ -1,9 +1,8 @@
 import { useTranslation } from 'react-i18next';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
-import { useDeleteCategory } from '@/hooks/useCategories';
 import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { categoryLabel } from '@/lib/categories';
@@ -24,13 +23,18 @@ export type CategoryPickerProps = {
    * kategorisi diğerleri gibi normal seçilir (transaction-edit / recurring / filtre ekranları).
    */
   onSubscriptionPress?: () => void;
+  /**
+   * Verilirse kullanıcının oluşturduğu kategoriye uzun basmak bu callback'i çağırır (düzenleme
+   * sheet'ini açmak için). Silme yalnızca o sheet'te, açık onayla yapılır; ızgarada uzun basış
+   * hiçbir zaman kategori silmez. Varsayılan kategorilerde uzun basış bir şey yapmaz.
+   */
+  onEditPress?: (category: Category) => void;
 };
 
 /**
  * Kategori grid (QuickAdd maketi): 4 sütun, 52pt nötr daire (#EDEEF0 + 22pt mürekkep ikon) + 12pt
  * etiket. Seçili kategori lime zemin + kalın mürekkep etiket. Son slot kesik çizgili "+" (yeni
- * kategori). Custom kategoriler
- * long-press ile silinebilir → işlemleri "Diğer"e taşınır. Default'lar silinemez.
+ * kategori). Custom kategoriye uzun basış (onEditPress verilmişse) düzenleme sheet'ini açar.
  */
 export function CategoryPicker({
   categories,
@@ -39,40 +43,12 @@ export function CategoryPicker({
   onChange,
   onAddPress,
   onSubscriptionPress,
+  onEditPress,
 }: CategoryPickerProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const deleteCategory = useDeleteCategory();
 
   const items = categories.filter((c) => c.kind === kind);
-
-  const onLongPress = (category: Category) => {
-    if (category.isDefault) {
-      Alert.alert(t('categoryEdit.defaultCannotDelete'));
-      return;
-    }
-    Alert.alert(
-      t('categoryEdit.deleteConfirmTitle'),
-      t('categoryEdit.deleteConfirmMessage', { name: categoryLabel(category, t) }),
-      [
-        { text: t('categoryEdit.deleteCancel'), style: 'cancel' },
-        {
-          text: t('categoryEdit.delete'),
-          style: 'destructive',
-          onPress: () => {
-            deleteCategory.mutate(category.id, {
-              onSuccess: () => {
-                if (value === category.id) {
-                  onChange('');
-                }
-              },
-              onError: () => Alert.alert(t('errors.category.deleteFailed')),
-            });
-          },
-        },
-      ]
-    );
-  };
 
   return (
     <View style={styles.grid}>
@@ -80,14 +56,25 @@ export function CategoryPicker({
         // Abonelik kategorisi: callback verilmişse seçilmez, subscription-edit'i açan giriş noktasıdır.
         const isSubEntry = !!onSubscriptionPress && category.name === SUBSCRIPTIONS_CATEGORY_NAME;
         const active = !isSubEntry && category.id === value;
+        const editable = !!onEditPress && !category.isDefault;
         return (
           <Pressable
             key={category.id}
             accessibilityRole="button"
             accessibilityState={{ selected: active }}
+            accessibilityActions={
+              editable ? [{ name: 'longpress', label: t('categoryEdit.editTitle') }] : undefined
+            }
+            onAccessibilityAction={
+              editable
+                ? (e) => {
+                    if (e.nativeEvent.actionName === 'longpress') onEditPress?.(category);
+                  }
+                : undefined
+            }
             style={({ pressed }) => [styles.cell, pressed && styles.pressed]}
             onPress={() => (isSubEntry ? onSubscriptionPress!() : onChange(category.id))}
-            onLongPress={() => onLongPress(category)}
+            onLongPress={editable ? () => onEditPress?.(category) : undefined}
           >
             <View style={styles.iconWrap}>
               <View

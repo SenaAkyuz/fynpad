@@ -54,7 +54,7 @@ import { parseTransactionText, type ParsedTransaction } from '@/lib/textParse';
 import { quickAddSchema, type QuickAddForm } from '@/lib/validation';
 import { useAppStore } from '@/stores/useAppStore';
 import { useNetworkStore } from '@/stores/useNetworkStore';
-import type { CategoryKind, Currency, Locale } from '@/types';
+import type { Category, CategoryKind, Currency, Locale } from '@/types';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { useRequirePremium } from '@/components/premium/PremiumGate';
@@ -100,6 +100,8 @@ export default function QuickAddScreen() {
   const installmentRequestId = useRef<string | null>(null);
 
   const [showCategoryModal, setShowCategoryModal] = useState(false);
+  // Izgarada kullanıcı kategorisine uzun basınca açılan düzenleme sheet'i (silme yalnız orada, onaylı).
+  const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [showCurrencyPicker, setShowCurrencyPicker] = useState(false);
   const [formError, setFormError] = useState('');
   // Çevrimdışıyken mutation PAUSED kalır; `isPending` true olsa bile butonun `loading`
@@ -640,6 +642,7 @@ export default function QuickAddScreen() {
                   value={value}
                   onChange={onChange}
                   onAddPress={() => setShowCategoryModal(true)}
+                  onEditPress={setEditingCategory}
                   onSubscriptionPress={() => {
                     // "Abonelikler" kategorisi → Quick Add'i kapat, subscription-edit'i aç.
                     router.switchTo('/subscription-edit');
@@ -727,6 +730,22 @@ export default function QuickAddScreen() {
           setValue('categoryId', category.id, { shouldValidate: true });
         }}
       />
+
+      {editingCategory ? (
+        <CategoryEditModal
+          visible
+          kind={editingCategory.kind}
+          category={editingCategory}
+          onClose={() => setEditingCategory(null)}
+          onUpdated={() => setEditingCategory(null)}
+          onDeleted={() => {
+            if (getValues('categoryId') === editingCategory.id) {
+              setValue('categoryId', '', { shouldValidate: true });
+            }
+            setEditingCategory(null);
+          }}
+        />
+      ) : null}
 
       {/* Para birimi seçimi: uygulamanın ortak aranabilir seçicisi. */}
       <CurrencyPicker
