@@ -17,7 +17,7 @@ export type SubmitButtonProps = {
   style?: StyleProp<ViewStyle>;
   /**
    * Devre dışıyken butonun hemen üstünde gösterilen kısa neden (ör. "Kaydetmek için tutar gir").
-   * Yalnızca `disabled` ve yüklenmiyorken görünür.
+   * Görünür yazılmaz (pasif buton yeterince anlatır); yalnızca ekran okuyucuya ipucu olarak söylenir.
    */
   disabledHint?: string;
 };
@@ -25,7 +25,7 @@ export type SubmitButtonProps = {
 /**
  * Form sheet'lerinin ana "Kaydet" butonu (maket: 56pt mürekkep hap, beyaz 16/600 etiket).
  * Devre dışıyken `disabled` token çifti (gri zemin + soluk metin) kullanılır; isteğe bağlı
- * `disabledHint` nedeni butonun üstünde yazar. accessibilityState disabled/busy, loading'de Spinner.
+ * `disabledHint` nedeni yalnızca erişilebilirlik ipucu olarak verilir. accessibilityState disabled/busy, loading'de Spinner.
  */
 export function SubmitButton({
   label,
@@ -45,38 +45,31 @@ export function SubmitButton({
   const fg = showDisabled ? colors.onDisabled : dark ? colors.onAccent : colors.onPrimary;
 
   return (
-    <>
-      {showDisabled && disabledHint ? (
-        <Text variant="caption" color="onSurfaceVariant" style={styles.hint} accessibilityLiveRegion="polite">
-          {disabledHint}
-        </Text>
-      ) : null}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        accessibilityHint={showDisabled ? disabledHint : undefined}
-        accessibilityState={{ disabled: isDisabled, busy: loading }}
-        disabled={isDisabled}
-        onPress={onPress}
-        style={({ pressed }) => [
-          styles.base,
-          { backgroundColor: bg },
-          pressed && styles.pressed,
-          style,
-        ]}
-      >
-        {loading ? (
-          <Spinner color={fg} />
-        ) : (
-          <View style={styles.content}>
-            {icon ? <Icon name={icon} size={18} color={fg} strokeWidth={2.2} /> : null}
-            <Text variant="labelMd" numberOfLines={1} style={[styles.label, { color: fg }]}>
-              {label}
-            </Text>
-          </View>
-        )}
-      </Pressable>
-    </>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={showDisabled ? disabledHint : undefined}
+      accessibilityState={{ disabled: isDisabled, busy: loading }}
+      disabled={isDisabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.base,
+        { backgroundColor: bg },
+        pressed && styles.pressed,
+        style,
+      ]}
+    >
+      {loading ? (
+        <Spinner color={fg} />
+      ) : (
+        <View style={styles.content}>
+          {icon ? <Icon name={icon} size={18} color={fg} strokeWidth={2.2} /> : null}
+          <Text variant="labelMd" numberOfLines={1} style={[styles.label, { color: fg }]}>
+            {label}
+          </Text>
+        </View>
+      )}
+    </Pressable>
   );
 }
 
@@ -98,9 +91,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     fontSize: 16,
     lineHeight: 22,
-  },
-  hint: {
-    textAlign: 'center',
   },
   pressed: {
     opacity: 0.85,

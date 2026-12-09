@@ -847,11 +847,12 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
   },
+  // 60pt tutarın satır yüksekliği üstte ~13pt boşluk bırakır; -8 ile giriş satırı→tutar ve
+  // para birimi→"Kategori" aralıkları gözle eşitlenir (~28pt).
   amountBlock: {
     alignItems: 'center',
     gap: spacing.md,
-    paddingTop: 6,
-    paddingBottom: spacing.xs,
+    marginTop: -8,
   },
   section: {
     gap: spacing.md,
