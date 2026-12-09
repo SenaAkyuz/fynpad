@@ -353,7 +353,7 @@ function AccountEditForm({
               >
                 <CategoryIcon
                   icon={icon}
-                  tone={ACCOUNT_TYPE_META[type].tone}
+                  tone="neutral"
                   selected={selected}
                   size={44}
                 />

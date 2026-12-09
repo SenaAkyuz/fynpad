@@ -2,12 +2,12 @@ import type { IconName } from '@/components/ui/Icon';
 import type { ToneName } from '@/theme/tones';
 import { DEFAULT_ACCOUNT_NAME_KEY, type Account, type AccountType } from '@/types/account';
 
-/** Tür başına varsayılan ikon ve ton (kullanıcı ikon seçmediyse). */
+/** Tür başına varsayılan ikon (kullanıcı ikon seçmediyse) ve ton: hesap ikonları nötr karo + mürekkep. */
 export const ACCOUNT_TYPE_META: Record<AccountType, { icon: IconName; tone: ToneName }> = {
-  cash: { icon: 'wallet', tone: 'lime' },
-  bank: { icon: 'landmark', tone: 'sky' },
-  credit_card: { icon: 'credit-card', tone: 'violet' },
-  savings: { icon: 'piggy-bank', tone: 'green' },
+  cash: { icon: 'wallet', tone: 'neutral' },
+  bank: { icon: 'landmark', tone: 'neutral' },
+  credit_card: { icon: 'credit-card', tone: 'neutral' },
+  savings: { icon: 'piggy-bank', tone: 'neutral' },
 };
 
 /** Hesap düzenleme ekranında seçilebilen ikonlar. */
