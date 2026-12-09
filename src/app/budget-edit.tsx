@@ -213,8 +213,8 @@ function BudgetEditForm({ editing }: { editing: CategoryBudget | null }) {
         )}
       </View>
 
-      {/* Aylık limit + hazır tutarlar + para birimi */}
-      <View style={[styles.amountCard, { backgroundColor: colors.background }]}>
+      {/* Aylık limit + hazır tutarlar + para birimi: kartsız, Yeni işlem'deki tutar alanı gibi açık. */}
+      <View style={styles.amountCard}>
         <Text variant="labelMd" color="onSurfaceVariant" style={styles.regular}>
           {t('analytics.budgetEdit.amountLabel')}
         </Text>
@@ -250,12 +250,12 @@ function BudgetEditForm({ editing }: { editing: CategoryBudget | null }) {
         />
       </View>
 
-      {/* Mürekkep önizleme: "<Kategori>, bu ay" + bu ayki harcama / limit. Kategori seçilmeden
-          gösterecek bir şey yok → çizilmez. */}
+      {/* Önizleme: "<Kategori>, bu ay" + bu ayki harcama ve ince ilerleme çizgisi; ayrı kart yok.
+          Kategori seçilmeden gösterecek bir şey yok → çizilmez. */}
       {selectedCategory ? (
-        <View style={[styles.preview, { backgroundColor: colors.hero }]}>
+        <View style={[styles.preview, { borderTopColor: colors.outlineVariant }]}>
           <View style={styles.previewHead}>
-            <Text variant="bodyMd" numberOfLines={1} style={[styles.previewTitle, { color: colors.onHero }]}>
+            <Text variant="bodyMd" numberOfLines={1} style={[styles.previewTitle, { color: colors.onSurface }]}>
               {t('analytics.budgetEdit.previewTitle', {
                 category: categoryLabel(selectedCategory, t),
                 defaultValue: '{{category}}, bu ay',
@@ -266,17 +266,17 @@ function BudgetEditForm({ editing }: { editing: CategoryBudget | null }) {
               currency={currency}
               locale={locale}
               size={15}
-              color={colors.onHero}
-              dimColor={colors.onHeroVariant}
+              color={colors.onSurface}
+              dimColor={colors.onSurfaceVariant}
             />
           </View>
-          <View style={[styles.track, { backgroundColor: colors.heroContainer }]}>
+          <View style={[styles.track, { backgroundColor: colors.surfaceContainer }]}>
             <View
               style={[
                 styles.fill,
                 {
                   width: `${fillWidth}%`,
-                  backgroundColor: status?.isOver ? colors.onHeroNegative : colors.accent,
+                  backgroundColor: status?.isOver ? colors.error : colors.onSurface,
                 },
               ]}
             />
@@ -286,14 +286,14 @@ function BudgetEditForm({ editing }: { editing: CategoryBudget | null }) {
             <View style={styles.previewMeta}>
               {/* "%0 kullanıldı" gürültü: yüzde yalnız harcama varken. */}
               {percent > 0 ? (
-                <Text variant="labelSm" style={[styles.previewMetaText, { color: colors.onHeroVariant }]}>
+                <Text variant="labelSm" style={[styles.previewMetaText, { color: colors.onSurfaceVariant }]}>
                   {t('analytics.budgetEdit.previewUsed', { percent, defaultValue: '%{{percent}} kullanıldı' })}
                 </Text>
               ) : null}
               {status ? (
                 <Text
                   variant="labelSm"
-                  style={[styles.previewRemaining, { color: status.isOver ? colors.onHeroNegative : colors.accent }]}
+                  style={[styles.previewRemaining, { color: status.isOver ? colors.error : colors.onSurface }]}
                 >
                   {status.isOver
                     ? t('analytics.budgetItem.overBy', { amount: formatCurrency(status.overAmount, currency, locale) })
@@ -362,10 +362,7 @@ const styles = StyleSheet.create({
   amountCard: {
     alignItems: 'center',
     gap: 14,
-    paddingTop: 22,
-    paddingBottom: 18,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radii.xl,
+    paddingTop: spacing.sm,
   },
   presetRow: {
     flexDirection: 'row',
@@ -378,8 +375,8 @@ const styles = StyleSheet.create({
   },
   preview: {
     gap: spacing.md,
-    padding: 18,
-    borderRadius: radii.xl,
+    paddingTop: spacing.lg,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
   previewHead: {
     flexDirection: 'row',
