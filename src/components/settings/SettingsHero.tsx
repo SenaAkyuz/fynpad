@@ -73,7 +73,7 @@ export function SettingsHero({ name, email, onEditProfile, premiumActive, onOpen
 
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${t('premium.title')}, ${premiumLine}`}
+        accessibilityLabel={premiumLine ? `${t('premium.title')}, ${premiumLine}` : t('premium.title')}
         onPress={onOpenPremium}
         style={({ pressed }) => [
           styles.premium,
