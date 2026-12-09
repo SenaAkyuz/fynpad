@@ -11,7 +11,7 @@ import { SubmitButton } from '@/components/quick-add/SubmitButton';
 import { AmountText } from '@/components/ui/AmountText';
 import { Button } from '@/components/ui/Button';
 import { Checkbox } from '@/components/ui/Checkbox';
-import { CategoryIcon } from '@/components/ui/CategoryIcon';
+import { Icon } from '@/components/ui/Icon';
 import { ListGroup } from '@/components/ui/ListGroup';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { SheetScreen } from '@/components/ui/SheetScreen';
@@ -615,16 +615,19 @@ function ImportScreen() {
     >
       <View style={styles.gap}>
         {/* Üç adım gerçekten sırayla yapılır: seç → eşleştir → önizle ve ekle. */}
-        <ListGroup>
+        {/* Bilgi satırları dokunulmaz: karo yok, karosuz ikincil glif (sistem ikonu dili). */}
+        <ListGroup inset={STEP_INSET}>
           {(
             [
-              ['file-spreadsheet', 'neutral', 'import.steps.pick', 'import.formats'],
-              ['arrow-left-right', 'neutral', 'import.steps.map', null],
-              ['check', 'neutral', 'import.steps.review', null],
+              ['file-spreadsheet', 'import.steps.pick', 'import.formats'],
+              ['arrow-left-right', 'import.steps.map', null],
+              ['check', 'import.steps.review', null],
             ] as const
-          ).map(([icon, tone, title, hint]) => (
+          ).map(([icon, title, hint]) => (
             <View key={title} style={styles.sampleRow}>
-              <CategoryIcon icon={icon} tone={tone} size={40} />
+              <View style={styles.stepGlyph}>
+                <Icon name={icon} size={20} color={colors.onSurfaceVariant} strokeWidth={1.9} />
+              </View>
               <View style={styles.flex}>
                 <Text variant="labelMd">{t(title)}</Text>
                 {hint ? (
@@ -681,6 +684,9 @@ function ImportScreen() {
   );
 }
 
+/** Adım satırlarında ayırıcı metin hizasından başlar: padding + glif + boşluk. */
+const STEP_INSET = spacing.lg + 22 + spacing.md;
+
 const styles = StyleSheet.create({
   gap: { gap: spacing.lg },
   flex: { flex: 1 },
@@ -698,6 +704,7 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.45 },
   rowText: { flex: 1, gap: 2 },
   rowTitle: { fontSize: 15 },
+  stepGlyph: { width: 22, alignItems: 'center' },
   sampleRow: {
     flexDirection: 'row',
     alignItems: 'center',
