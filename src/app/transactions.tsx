@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useMemo, useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
-import { SectionList, StyleSheet, View } from 'react-native';
+import { ScrollView, SectionList, StyleSheet, View } from 'react-native';
 
 import { accountName } from '@/components/accounts/accountMeta';
 import { AdBannerInline } from '@/components/ads/AdBanner';
@@ -315,34 +315,38 @@ export default function TransactionsScreen() {
           ) : undefined
         }
       >
-        <FilterGroup
-          title={t('transactions.filters.dateRange')}
-          options={dateOptions}
-          value={dateRange}
-          onChange={(v) => setDateRange(v as DateRange)}
-        />
-        {showAccountFilter ? (
+        {/* Çok sayıda kategori/hesapta panel ekrana sığmaz: gruplar kendi içinde kayar, başlık ve
+            temizle düğmesi her zaman görünür kalır. */}
+        <ScrollView style={styles.filterScroll} showsVerticalScrollIndicator={false} bounces={false}>
           <FilterGroup
-            title={t('transactions.filters.account')}
-            options={accountOptions}
-            value={accountFilter ?? ALL_ACCOUNTS}
-            onChange={(v) => setAccountFilter(v === ALL_ACCOUNTS ? null : v)}
+            title={t('transactions.filters.dateRange')}
+            options={dateOptions}
+            value={dateRange}
+            onChange={(v) => setDateRange(v as DateRange)}
           />
-        ) : null}
-        {showCurrencyFilter ? (
+          {showAccountFilter ? (
+            <FilterGroup
+              title={t('transactions.filters.account')}
+              options={accountOptions}
+              value={accountFilter ?? ALL_ACCOUNTS}
+              onChange={(v) => setAccountFilter(v === ALL_ACCOUNTS ? null : v)}
+            />
+          ) : null}
+          {showCurrencyFilter ? (
+            <FilterGroup
+              title={t('transactions.filters.currency')}
+              options={currencyOptions}
+              value={currencyFilter}
+              onChange={(v) => setCurrencyFilter(v as CurrencyFilter)}
+            />
+          ) : null}
           <FilterGroup
-            title={t('transactions.filters.currency')}
-            options={currencyOptions}
-            value={currencyFilter}
-            onChange={(v) => setCurrencyFilter(v as CurrencyFilter)}
+            title={t('transactions.filters.category')}
+            options={categoryOptions}
+            value={categoryFilter ?? ALL_CATEGORIES}
+            onChange={(v) => setCategoryFilter(v === ALL_CATEGORIES ? null : v)}
           />
-        ) : null}
-        <FilterGroup
-          title={t('transactions.filters.category')}
-          options={categoryOptions}
-          value={categoryFilter ?? ALL_CATEGORIES}
-          onChange={(v) => setCategoryFilter(v === ALL_CATEGORIES ? null : v)}
-        />
+        </ScrollView>
       </BottomSheet>
     </Screen>
   );
@@ -373,6 +377,7 @@ function FilterGroup({
             label={o.label}
             selected={o.value === value}
             onPress={() => onChange(o.value)}
+            style={styles.groupChip}
           />
         ))}
       </View>
@@ -396,7 +401,10 @@ const styles = StyleSheet.create({
   kind: { flexGrow: 0 },
   // Filtre düğmesi (ortak Chip, kind="filter"): etkin seçimler etiketin kendisinde yazar.
   filterChip: { alignSelf: 'flex-start', maxWidth: '100%' },
+  filterScroll: { flexGrow: 0 },
   group: { gap: 10, marginBottom: 20 },
+  // Uzun hesap/kategori adı satırı taşırmaz; Chip etiketi tek satırda kısalır.
+  groupChip: { maxWidth: '100%' },
   groupChips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   listContent: {
     paddingHorizontal: PAGE_X,
