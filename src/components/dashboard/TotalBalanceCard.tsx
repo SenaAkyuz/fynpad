@@ -23,10 +23,12 @@ export type TotalBalanceCardProps = {
   showTrend?: boolean;
   /** Trend çipinin sağındaki slot (ör. para birimi seçici). */
   accessory?: ReactNode;
+  /** Tutar farklı para birimlerinden kurla çevrilmiş (yaklaşık) mı. */
+  approx?: boolean;
 };
 
 /**
- * Koyu hero içindeki toplam net değer bloğu: küçük etiket (+ dönem gezinmesi), büyük açık
+ * Koyu hero içindeki dönem neti (seçili dönemin gelir − gideri; net varlık DEĞİL) bloğu: küçük etiket (+ dönem gezinmesi), büyük açık
  * rakam (ondalıklar soluk) ve isteğe bağlı trend çipi. Hero her iki temada koyu olduğu için
  * gelir/gider vurguları koyu palet tonlarından gelir.
  */
@@ -39,6 +41,7 @@ export function TotalBalanceCard({
   periodNav,
   showTrend = true,
   accessory,
+  approx = false,
 }: TotalBalanceCardProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -53,7 +56,7 @@ export function TotalBalanceCard({
     <View>
       <View style={styles.labelRow}>
         <Text variant="labelMd" style={[styles.label, { color: colors.onHeroVariant }]} numberOfLines={1}>
-          {t('dashboard.totalBalance')}
+          {approx ? t('dashboard.periodNetApprox', { currency }) : t('dashboard.periodNet')}
         </Text>
         {periodNav}
       </View>

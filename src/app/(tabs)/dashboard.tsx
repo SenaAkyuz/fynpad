@@ -111,6 +111,7 @@ export default function DashboardScreen() {
               <TotalBalanceCard
                 balance={totals.net}
                 currency={currency}
+                approx={cv.fx.approx}
                 locale={locale}
                 trendPercent={trendPercent ?? 0}
                 trendLabel={t(`dashboard.trend.${trendKey}`)}

@@ -157,6 +157,8 @@
   },
   "dashboard": {
     "totalBalance": "Total net worth",
+    "periodNet": "Income − expenses",
+    "periodNetApprox": "Income − expenses · ≈ {{currency}}",
     "income": "Income",
     "expense": "Expense",
     "spendingBreakdown": "Spending breakdown",
@@ -259,6 +261,7 @@
     "receiptCamera": "Take photo",
     "receiptLibrary": "Choose from library",
     "receiptFilled": "Amount and date filled from the receipt. Check them before saving.",
+    "receipt_uncertain": "We couldn't confirm the total. We filled in {{amount}}; compare it with the receipt's total before saving.",
     "receipt_noAmount": "Couldn't find a total on the receipt. You can enter the amount yourself.",
     "receipt_denied": "Camera access is off. Allow it in Settings, or choose a photo from your library.",
     "receipt_unsupported": "This device can't read receipts.",
@@ -271,7 +274,7 @@
     "voiceDownload": "Download voice pack",
     "voice_noModel": "The on-device English voice pack isn't installed. Download the free pack, then try again.",
     "voice_denied": "Microphone access is off. You can allow it in Settings.",
-    "voice_unsupported": "This device doesn't support on-device speech recognition. To keep your data private, audio is never sent to the cloud. You can type instead.",
+    "voice_unsupported": "On-device speech recognition isn't available on this device. On Android it needs version 12 or later and an on-device speech service. To keep your data private, audio is never sent to the cloud. You can type instead.",
     "voice_noSpeech": "No speech detected. Speak closer to the microphone and try again.",
     "voice_failed": "Couldn't start speech recognition. Try again."
   },
@@ -1123,7 +1126,8 @@
       "invalidDay": "Day must be between 1 and 31."
     },
     "count_one": "{{count}} account",
-    "count_other": "{{count}} accounts"
+    "count_other": "{{count}} accounts",
+    "balance": "Balance"
   },
   "transfer": {
     "title": "Transfer",

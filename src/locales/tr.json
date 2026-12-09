@@ -157,6 +157,8 @@
   },
   "dashboard": {
     "totalBalance": "Toplam net değer",
+    "periodNet": "Gelir − gider",
+    "periodNetApprox": "Gelir − gider · ≈ {{currency}}",
     "income": "Gelir",
     "expense": "Gider",
     "spendingBreakdown": "Harcama dağılımı",
@@ -259,6 +261,7 @@
     "receiptCamera": "Fotoğraf çek",
     "receiptLibrary": "Galeriden seç",
     "receiptFilled": "Fişten tutar ve tarih dolduruldu. Kaydetmeden önce kontrol et.",
+    "receipt_uncertain": "Toplamdan emin olamadık. {{amount}} olarak doldurduk; kaydetmeden önce fişteki genel toplamla karşılaştır.",
     "receipt_noAmount": "Fişte toplam tutar bulunamadı. Tutarı elle girebilirsin.",
     "receipt_denied": "Kamera izni verilmedi. Ayarlar'dan izin verebilir ya da galeriden seçebilirsin.",
     "receipt_unsupported": "Bu cihaz fiş okumayı desteklemiyor.",
@@ -271,7 +274,7 @@
     "voiceDownload": "Ses paketini indir",
     "voice_noModel": "Cihaz içi Türkçe ses paketi yüklü değil. Ücretsiz paketi indirdikten sonra tekrar dene.",
     "voice_denied": "Mikrofon izni verilmedi. Ayarlar'dan izin verebilirsin.",
-    "voice_unsupported": "Bu cihaz cihaz içi ses tanımayı desteklemiyor. Gizliliğin için ses buluta gönderilmez; yazarak ekleyebilirsin.",
+    "voice_unsupported": "Bu cihazda cihaz içi ses tanıma yok. Android'de 12 veya daha yeni sürüm ve cihaz içi konuşma tanıma hizmeti gerekir. Gizliliğin için ses buluta gönderilmez; yazarak ekleyebilirsin.",
     "voice_noSpeech": "Ses algılanamadı. Mikrofona yakın konuşup tekrar dene.",
     "voice_failed": "Ses tanıma başlatılamadı. Tekrar dene."
   },
@@ -1123,7 +1126,8 @@
       "invalidDay": "Gün 1 ile 31 arasında olmalı."
     },
     "count_one": "{{count}} hesap",
-    "count_other": "{{count}} hesap"
+    "count_other": "{{count}} hesap",
+    "balance": "Bakiye"
   },
   "transfer": {
     "title": "Transfer",

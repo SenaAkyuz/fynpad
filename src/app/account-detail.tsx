@@ -233,7 +233,7 @@ function BalanceHero({
     ? card!.creditCents > 0
       ? t('accounts.overpaid')
       : t('accounts.debt')
-    : t('dashboard.totalBalance');
+    : t('accounts.balance');
   const shown = isCard ? (card!.creditCents > 0 ? card!.creditCents : card!.debtCents) : cents;
 
   return (
