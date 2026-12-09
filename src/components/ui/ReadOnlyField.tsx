@@ -56,11 +56,6 @@ export function ReadOnlyField({ label, value, hint, containerStyle, testID }: Re
           {value}
         </Text>
       </View>
-      {hint ? (
-        <Text variant="labelSm" color="onSurfaceVariant" style={styles.below}>
-          {hint}
-        </Text>
-      ) : null}
     </View>
   );
 }

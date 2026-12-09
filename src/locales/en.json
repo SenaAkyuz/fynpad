@@ -1174,6 +1174,7 @@
     "hintBudgeted": "Budgeted categories",
     "hintToMonthEnd": "Until month end",
     "outsideBudget": "Categories without a budget have {{spent}} spent this month; they aren't counted here.",
+    "outsideBudgetLabel": "Spent outside budgets",
     "basisIncome": "With no budget, this month's spending and upcoming payments to month end come off your income; the rest is split over the days left. Transfers don't count.",
     "emptySafe": "No {{currency}} budget or income this month.",
     "setBudget": "Set a budget",

@@ -184,11 +184,21 @@ export default function PlanningScreen() {
                   negative={safe.monthLeftCents < 0}
                 />
               </ListGroup>
-              {/* Doğruluk notu görünür kalır: hesaba girmeyen gerçek harcama tutarı. */}
+              {/* Hesaba girmeyen gerçek harcama tutarı görünür kalır; neden sayılmadığı (i)'de. */}
               {safe.outsideSpentCents > 0 ? (
-                <Text variant="labelSm" color="onSurfaceVariant" style={styles.footnote}>
-                  {t('planning.outsideBudget', { spent: money(safe.outsideSpentCents) })}
-                </Text>
+                <View style={styles.outsideRow}>
+                  <Text variant="labelMd" color="onSurfaceVariant" style={styles.outsideLabel} numberOfLines={1}>
+                    {t('planning.outsideBudgetLabel')}
+                  </Text>
+                  <InfoTip
+                    title={t('planning.outsideBudgetLabel')}
+                    body={t('planning.outsideBudget', { spent: money(safe.outsideSpentCents) })}
+                    size={14}
+                  />
+                  <Text variant="labelMd" color="onSurface" style={styles.outsideValue}>
+                    {money(safe.outsideSpentCents)}
+                  </Text>
+                </View>
               ) : null}
             </>
           ) : (
@@ -243,6 +253,9 @@ export default function PlanningScreen() {
 }
 
 const styles = StyleSheet.create({
+  outsideRow: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 4 },
+  outsideLabel: { flexShrink: 1 },
+  outsideValue: { marginLeft: 'auto', fontVariant: ['tabular-nums'] },
   scroll: { paddingBottom: spacing['2xl'] },
   content: { paddingHorizontal: spacing.lg, paddingTop: 2, gap: spacing.lg },
   chips: { flexDirection: 'row', gap: spacing.sm },

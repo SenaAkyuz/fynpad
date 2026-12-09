@@ -12,6 +12,7 @@ import { ListGroup } from '@/components/ui/ListGroup';
 import { Screen } from '@/components/ui/Screen';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Spinner } from '@/components/ui/Spinner';
+import { InfoTip } from '@/components/ui/InfoTip';
 import { Text } from '@/components/ui/Text';
 import { useMainCurrency } from '@/hooks/useMainCurrency';
 import { useCategories } from '@/hooks/useCategories';
@@ -145,11 +146,21 @@ export default function RecurringRulesScreen() {
             <>
               {overview ? (
                 <View style={[styles.hero, { backgroundColor: colors.hero }]}>
-                  <Text variant="labelMd" style={{ color: colors.onHeroVariant }}>
-                    {`${t('recurring.overview.title', {
-                      defaultValue: 'Her ay otomatik',
-                    })} · ${overview.currency}`}
-                  </Text>
+                  <View style={styles.heroTitleRow}>
+                    <Text variant="labelMd" style={{ color: colors.onHeroVariant }}>
+                      {`${t('recurring.overview.title', {
+                        defaultValue: 'Her ay otomatik',
+                      })} · ${overview.currency}`}
+                    </Text>
+                    {overview.hasOtherCurrencies ? (
+                      <InfoTip
+                        title={t('recurring.overview.title', { defaultValue: 'Her ay otomatik' })}
+                        body={t('recurring.overview.onlyCurrency', { currency: overview.currency })}
+                        color={colors.onHeroVariant}
+                        size={14}
+                      />
+                    ) : null}
+                  </View>
                   <View style={styles.heroRow}>
                     <View style={styles.heroStat}>
                       <View style={styles.heroLabel}>
@@ -206,11 +217,6 @@ export default function RecurringRulesScreen() {
                     </View>
                   ) : null}
                   {renderRemaining()}
-                  {overview.hasOtherCurrencies ? (
-                    <Text variant="labelSm" style={{ color: colors.onHeroVariant }}>
-                      {t('recurring.overview.onlyCurrency', { currency: overview.currency })}
-                    </Text>
-                  ) : null}
                 </View>
               ) : null}
 
@@ -353,6 +359,7 @@ export default function RecurringRulesScreen() {
 }
 
 const styles = StyleSheet.create({
+  heroTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   scroll: {
     paddingBottom: spacing.stackLg,
   },

@@ -9,6 +9,7 @@ import { Chip } from '@/components/ui/Chip';
 import { ErrorText } from '@/components/ui/ErrorText';
 import { Icon } from '@/components/ui/Icon';
 import { SheetScreen } from '@/components/ui/SheetScreen';
+import { InfoTip } from '@/components/ui/InfoTip';
 import { Text } from '@/components/ui/Text';
 import { useMainCurrency } from '@/hooks/useMainCurrency';
 import { dominantCurrency } from '@/hooks/useCurrencyView';
@@ -261,9 +262,19 @@ export default function ExportScreen() {
       {/* Mürekkep rapor önizlemesi */}
       <View style={[styles.preview, { backgroundColor: colors.hero }]}>
         <View style={styles.previewHead}>
-          <Text variant="labelMd" style={{ color: colors.onHeroVariant }}>
-            {t('export.previewTitle', { defaultValue: 'Rapor önizlemesi' })}
-          </Text>
+          <View style={styles.previewTitleRow}>
+            <Text variant="labelMd" style={{ color: colors.onHeroVariant }}>
+              {t('export.previewTitle', { defaultValue: 'Rapor önizlemesi' })}
+            </Text>
+            {totals && hasOtherCurrencies ? (
+              <InfoTip
+                title={t('export.previewTitle', { defaultValue: 'Rapor önizlemesi' })}
+                body={t('export.totalsOnlyCurrency', { currency: summaryCurrency })}
+                color={colors.onHeroVariant}
+                size={14}
+              />
+            ) : null}
+          </View>
           <View style={styles.previewRange}>
             <Icon name="calendar" size={15} color={colors.onHeroVariant} strokeWidth={1.9} />
             <Text variant="labelSm" style={[styles.rangeText, { color: colors.onHero }]} numberOfLines={1}>
@@ -330,11 +341,6 @@ export default function ExportScreen() {
               />
             </View>
           </View>
-        ) : null}
-        {totals && hasOtherCurrencies ? (
-          <Text variant="labelSm" style={{ color: colors.onHeroVariant }}>
-            {t('export.totalsOnlyCurrency', { currency: summaryCurrency })}
-          </Text>
         ) : null}
       </View>
 
@@ -485,6 +491,7 @@ function FormatTile({
 }
 
 const styles = StyleSheet.create({
+  previewTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 },
   section: { gap: spacing.md - 2 },
   center: { textAlign: 'center' },
   semibold: { fontFamily: 'Geist_600SemiBold', fontWeight: '600' },

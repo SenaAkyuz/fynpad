@@ -1174,6 +1174,7 @@
     "hintBudgeted": "Bütçeli kategoriler",
     "hintToMonthEnd": "Ay sonuna kadar",
     "outsideBudget": "Bütçesiz kategorilerde bu ay {{spent}} harcama var; burada sayılmaz.",
+    "outsideBudgetLabel": "Bütçe dışı harcama",
     "basisIncome": "Bütçen olmadığı için bu ayki gelirinden harcananlar ve ay sonuna kadar yaklaşan ödemeler düşülür, kalan tutar kalan günlere bölünür. Transferler sayılmaz.",
     "emptySafe": "{{currency}} için bütçe ya da bu ay gelir yok.",
     "setBudget": "Bütçe belirle",
