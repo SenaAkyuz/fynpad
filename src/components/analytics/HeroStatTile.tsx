@@ -18,6 +18,8 @@ export type HeroStatTileProps = {
   footer?: ReactNode;
   /** Etiketin yanındaki kavram açıklaması (i); verilirse InfoTip çizilir. */
   info?: string;
+  /** (i) sayfasının başlığı; dar karoda kısa etiket kullanıldığında tam kavram adı. */
+  infoTitle?: string;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -25,7 +27,7 @@ export type HeroStatTileProps = {
  * Analiz hero'sundaki kompakt istatistik karosu (heroContainer zemin, r20). Satır içinde
  * `flexBasis` ile dizilir: dar ekranda (<~330pt içerik) 2 + 1 olarak sarılır, üçüncü karo tam genişlik.
  */
-export function HeroStatTile({ label, dotColor, children, footer, info, style }: HeroStatTileProps) {
+export function HeroStatTile({ label, dotColor, children, footer, info, infoTitle, style }: HeroStatTileProps) {
   const { colors } = useTheme();
   return (
     <View style={[styles.tile, { backgroundColor: colors.heroContainer }, style]}>
@@ -36,7 +38,7 @@ export function HeroStatTile({ label, dotColor, children, footer, info, style }:
         </Text>
         {info ? (
           // Negatif dikey boşluk: ikon kutusu etiket satırını uzatmaz, karolar hizalı kalır.
-          <InfoTip title={label} body={info} size={13} color={colors.onHeroVariant} style={styles.info} />
+          <InfoTip title={infoTitle ?? label} body={info} size={13} color={colors.onHeroVariant} style={styles.info} />
         ) : null}
       </View>
       {children}

@@ -48,9 +48,10 @@ export function TotalBalanceCard({
   const up = trendPercent >= 0;
   const trendColor = up ? darkColors.secondary : darkColors.tertiary;
   const trendBg = up ? 'rgba(91, 214, 139, 0.14)' : 'rgba(255, 122, 110, 0.14)';
-  // Maket: "+12,3% bu ay" — ondalık ayıracı dile göre.
-  const pctNum = trendPercent.toFixed(1).replace('.', locale === 'tr' ? ',' : '.');
-  const pctText = `${up ? '+' : ''}${pctNum}%`;
+  // Ondalık ayıracı ve yüzde işaretinin yeri dile göre: TR "−%12,3", EN "−12.3%".
+  const pctNum = Math.abs(trendPercent).toFixed(1).replace('.', locale === 'tr' ? ',' : '.');
+  const sign = up ? '+' : '−';
+  const pctText = locale === 'tr' ? `${sign}%${pctNum}` : `${sign}${pctNum}%`;
 
   return (
     <View>
@@ -74,10 +75,15 @@ export function TotalBalanceCard({
       {showTrend || accessory ? (
         <View style={styles.trendRow}>
           {showTrend ? (
-            <View style={[styles.chip, { backgroundColor: trendBg }]}>
+            // Hap yalnız yüzdeyi gösterir (dar satırda kesilmesin); karşılaştırma ekran okuyucuya söylenir.
+            <View
+              accessible
+              accessibilityLabel={`${pctText} ${trendLabel}`}
+              style={[styles.chip, { backgroundColor: trendBg }]}
+            >
               <Icon name={up ? 'trending-up' : 'trending-down'} size={15} color={trendColor} />
               <Text style={[styles.chipText, { color: trendColor }]} numberOfLines={1}>
-                {`${pctText} ${trendLabel}`}
+                {pctText}
               </Text>
             </View>
           ) : (

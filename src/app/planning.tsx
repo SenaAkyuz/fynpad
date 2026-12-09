@@ -175,11 +175,7 @@ export default function PlanningScreen() {
                   label={t(
                     safe.basis === 'budget' ? 'planning.upcomingInBudget' : 'planning.upcomingInCalc'
                   )}
-                  hint={t(
-                    safe.basis === 'budget'
-                      ? 'planning.hintBudgeted'
-                      : 'planning.hintRecurringInstallments'
-                  )}
+                  hint={safe.basis === 'budget' ? undefined : t('planning.hintRecurringInstallments')}
                   value={money(safe.upcomingCents)}
                 />
                 <ValueRow

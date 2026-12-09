@@ -537,7 +537,8 @@
     "savingsRate": "Savings rate",
     "avgDailyShort": "Daily avg.",
     "currencyNoteShort": "{{currency}} transactions only",
-    "savingsRateInfo": "The share of this period's income you didn't spend: (income − expenses) ÷ income."
+    "savingsRateInfo": "The share of this period's income you didn't spend: (income − expenses) ÷ income.",
+    "savingsRateShort": "Savings"
   },
   "insights": {
     "strategicInsights": "Strategic insights",
@@ -1163,8 +1164,8 @@
     "spent": "Spent",
     "upcoming": "Upcoming payments",
     "upcomingAll": "Upcoming payments (all)",
-    "upcomingInBudget": "In budget calculation",
-    "upcomingInCalc": "In this calculation",
+    "upcomingInBudget": "Counted in budget",
+    "upcomingInCalc": "Counted here",
     "hintRecurringInstallments": "Recurring and installments",
     "monthLeft": "Left",
     "basisBudget": "This month's spending and upcoming payments to month end come off your budget; the rest is split over the days left. Only budgeted categories count, transfers don't.",

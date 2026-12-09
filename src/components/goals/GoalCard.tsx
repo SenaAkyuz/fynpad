@@ -18,7 +18,10 @@ const ON_INK_EXPENSE = '#FF8A7E';
 /** Yüzde etiketi: TR "%58", EN "58%". */
 export function formatPercent(percent: number, locale: Locale): string {
   const n = Math.round(percent);
-  return locale === 'tr' ? `%${n}` : `${n}%`;
+  // Eksi işareti yüzde işaretinden önce gelir: TR "−%7", EN "−7%".
+  const sign = n < 0 ? '−' : '';
+  const abs = Math.abs(n);
+  return locale === 'tr' ? `${sign}%${abs}` : `${sign}${abs}%`;
 }
 
 export type GoalCardProps = {

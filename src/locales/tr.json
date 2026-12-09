@@ -537,7 +537,8 @@
     "savingsRate": "Birikim oranı",
     "avgDailyShort": "Günlük ort.",
     "currencyNoteShort": "Yalnızca {{currency}} işlemleri",
-    "savingsRateInfo": "Bu dönemde gelirinin harcanmayan kısmı: (gelir − gider) ÷ gelir."
+    "savingsRateInfo": "Bu dönemde gelirinin harcanmayan kısmı: (gelir − gider) ÷ gelir.",
+    "savingsRateShort": "Birikim"
   },
   "insights": {
     "strategicInsights": "Akıllı uyarılar",
@@ -1163,8 +1164,8 @@
     "spent": "Harcanan",
     "upcoming": "Yaklaşan ödemeler",
     "upcomingAll": "Yaklaşan ödemeler (tümü)",
-    "upcomingInBudget": "Bütçe hesabında",
-    "upcomingInCalc": "Hesaba dahil",
+    "upcomingInBudget": "Bütçeye dahil olanlar",
+    "upcomingInCalc": "Hesaba dahil olanlar",
     "hintRecurringInstallments": "Tekrarlayanlar ve taksitler",
     "monthLeft": "Kalan",
     "basisBudget": "Bütçenden bu ay harcanan ve ay sonuna kadar yaklaşan ödemeler düşülür, kalan tutar kalan günlere bölünür. Yalnızca bütçeli kategoriler sayılır, transferler sayılmaz.",
