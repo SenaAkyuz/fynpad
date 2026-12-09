@@ -101,6 +101,8 @@ function currencyIn(text: string): Currency | undefined {
   if (/€|\beur\b/.test(f)) return 'EUR';
   if (/£|\bgbp\b/.test(f)) return 'GBP';
   if (/\$|\busd\b/.test(f)) return 'USD';
+  // Sembol yok: Türkçe fiş işaretleri varsa TL (ana para birimi EUR olan kullanıcıda bile).
+  if (TR_RECEIPT_RE.test(` ${f} `)) return 'TRY';
   return undefined;
 }
 
@@ -160,6 +162,52 @@ function isValueOnly(line: string): boolean {
 }
 
 const cents = (v: number) => Math.round(v * 100);
+
+/**
+ * Etiket–tutar eşlemesine güvenmeden toplamı aritmetikle doğrular. Yalnızca fişte ilgili
+ * etiketler (nakit + para üstü, ara toplam + indirim) geçiyorsa ve sonuç fişteki en büyük
+ * tutarlar arasındaysa sayılır; böylece ürün fiyatları arasındaki tesadüfler elenir.
+ * Dönen her öğe: [toplam adayı, puan].
+ */
+function arithmeticEvidence(lines: readonly string[]): [number, number][] {
+  const kinds = new Set(lines.map(kindOf));
+  const all = [...new Set(lines.flatMap(moneyIn).map(cents))].sort((a, b) => b - a);
+  if (all.length < 3) return [];
+  const present = new Set(all);
+  const top = new Set(all.slice(0, 3));
+  const out: [number, number][] = [];
+  const seen = new Set<string>();
+  const push = (c: number, points: number, tag: string) => {
+    if (seen.has(`${tag}:${c}`)) return;
+    seen.add(`${tag}:${c}`);
+    out.push([c / 100, points]);
+  };
+
+  if (kinds.has('cash') && kinds.has('change')) {
+    // nakit ≥ toplam, para üstü < toplam; toplam fişin en büyük üç tutarından biri.
+    for (const paid of all) {
+      for (const change of all) {
+        if (change >= paid) continue;
+        const total = paid - change;
+        if (total > change && top.has(total) && present.has(total)) push(total, 4, 'cash');
+      }
+    }
+  }
+  if (kinds.has('subtotal') && kinds.has('discount')) {
+    // ara toplam en büyük iki tutardan biri; indirim ara toplamın yarısından küçük.
+    for (const sub of all.slice(0, 2)) {
+      for (const disc of all) {
+        if (disc <= 0 || disc * 2 >= sub) continue;
+        const total = sub - disc;
+        if (top.has(total) && present.has(total)) push(total, 3, 'discount');
+      }
+    }
+  }
+  return out;
+}
+
+/** Türkçe fiş işaretleri: para birimi yazmasa da fiş TL'dir. */
+const TR_RECEIPT_RE = /\btopkdv\b|\bkdv\b|\bfis no\b|e-?arsiv|\bettn\b|\bvkn\b|\btckn\b|para ustu|\bara top|\bnakit\b|\btoplam\b/;
 
 /**
  * Toplamı seçer. Kanıtlar puanlanır:
@@ -249,6 +297,11 @@ function pickAmount(lines: readonly string[]): { amount?: number; uncertain: boo
   } else if (sub && tax) {
     add((cents(sub.value) + cents(tax.value)) / 100, 2);
   }
+
+  // 3) Sıradan bağımsız aritmetik: OCR blokları karışık sırada gelebilir (yan çekilmiş fiş,
+  //    ayrı etiket/tutar sütunları). Fişte ilgili etiketler varsa, tutarlar arasında
+  //    "nakit − para üstü = toplam" ve "ara toplam − indirim = toplam" ilişkisi aranır.
+  for (const [value, points] of arithmeticEvidence(lines)) add(value, points);
 
   const ranked = [...score.entries()].sort((a, b) => b[1].points - a[1].points);
   if (ranked.length) {

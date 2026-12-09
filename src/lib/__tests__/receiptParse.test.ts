@@ -30,6 +30,7 @@ describe('parseReceiptText', () => {
       amount: 243.4,
       date: '2026-12-05',
       note: 'Migros Ticaret A.ş.',
+      currency: 'TRY',
     });
   });
 
@@ -125,6 +126,33 @@ describe('parseReceiptText', () => {
     const r = parseReceiptText(['Büfe', 'Tost 60,00', 'Ayran 25,00'], ctx);
     expect(r.amount).toBe(60);
     expect(r.amountUncertain).toBe(true);
+  });
+
+  it('A101 bilgi fişi, bloklar karışık sırada: TOPLAM 746,75 (ara toplam ve indirimli), para birimi TL', () => {
+    const r = parseReceiptText(
+      [
+        'A101',
+        'YENİ MAĞAZACILIK A.Ş.',
+        'BİLGİ FİŞİ',
+        'PINAR SÜT 1L %01 *39,50\nDETERJAN %20 *329,95',
+        '*746,75\n*7,55\n*766,75',
+        'Ürün İndirimleri\nPINAR1L%1Y.SÜT (1)38567 *20,00-',
+        'TOPLAM\nTOPKDV\nARA TOP.',
+        'NAKİT *750,00',
+        'PARA ÜSTÜ',
+        '*3,25',
+      ],
+      ctx
+    );
+    expect(r.amount).toBe(746.75);
+    expect(r.currency).toBe('TRY');
+  });
+
+  it('para birimi yazmayan Türkçe fiş TL sayılır; EN fiş para birimi tahmin edilmez', () => {
+    expect(parseReceiptText(['BÜFE', 'TOPLAM *85,00', 'KDV *0,85'], ctx).currency).toBe('TRY');
+    expect(
+      parseReceiptText(['CORNER DELI', 'Total 19.98'], { locale: 'en', today: '2026-12-08' }).currency
+    ).toBeUndefined();
   });
 
   it('boş metin', () => {
