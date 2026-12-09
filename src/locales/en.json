@@ -22,7 +22,9 @@
       "category": "Choose a category to save",
       "accounts": "Choose two different accounts to save"
     },
-    "clear": "Clear"
+    "clear": "Clear",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password"
   },
   "period": {
     "goToCurrent": {
@@ -1624,5 +1626,52 @@
         }
       }
     }
+  },
+  "iconNames": {
+    "activity": "Activity",
+    "award": "Award",
+    "book": "Book",
+    "briefcase": "Briefcase",
+    "car": "Car",
+    "cloud": "Cloud",
+    "coffee": "Coffee",
+    "credit-card": "Credit card",
+    "dollar-sign": "Money",
+    "droplet": "Droplet",
+    "dumbbell": "Dumbbell",
+    "edit-3": "Pencil",
+    "file-text": "Document",
+    "film": "Film",
+    "gamepad": "Game controller",
+    "gift": "Gift",
+    "globe": "Globe",
+    "graduation-cap": "Graduation cap",
+    "heart": "Heart",
+    "home": "Home",
+    "key": "Key",
+    "landmark": "Bank",
+    "more-horizontal": "More",
+    "music": "Music",
+    "navigation": "Navigation arrow",
+    "newspaper": "Newspaper",
+    "piggy-bank": "Piggy bank",
+    "plane": "Plane",
+    "repeat": "Repeat",
+    "shield": "Shield",
+    "shopping-bag": "Shopping bag",
+    "shopping-basket": "Shopping basket",
+    "shopping-cart": "Shopping cart",
+    "smartphone": "Phone",
+    "star": "Star",
+    "sun": "Sun",
+    "tag": "Tag",
+    "target": "Target",
+    "trending-up": "Rising chart",
+    "truck": "Truck",
+    "tv": "TV",
+    "user": "Person",
+    "utensils": "Cutlery",
+    "wallet": "Wallet",
+    "zap": "Lightning"
   }
 }

@@ -103,7 +103,7 @@ export function GoalsHero({ onAdd }: GoalsHeroProps) {
         color={colors.accent}
         trackColor={colors.heroContainer}
       >
-        <Text style={[styles.ringPercent, { color: colors.onHero }]} allowFontScaling={false}>
+        <Text style={[styles.ringPercent, { color: colors.onHero }]} maxFontSizeMultiplier={1.2}>
           {formatPercent(c.percent, locale)}
         </Text>
       </ProgressRing>

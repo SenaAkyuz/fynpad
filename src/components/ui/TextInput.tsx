@@ -1,4 +1,5 @@
 import { forwardRef, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Pressable,
   StyleSheet,
@@ -54,6 +55,7 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(function TextIn
   ref
 ) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(!!secureTextEntry);
 
@@ -102,7 +104,7 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(function TextIn
         {secureTextEntry ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={hidden ? 'Show password' : 'Hide password'}
+            accessibilityLabel={hidden ? t('common.showPassword') : t('common.hidePassword')}
             hitSlop={10}
             onPress={() => setHidden((h) => !h)}
             style={styles.rightIcon}

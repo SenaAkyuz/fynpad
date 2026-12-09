@@ -257,7 +257,7 @@ export default function RecurringRulesScreen() {
                           ]}
                         >
                           <View style={styles.dateTop}>
-                            <Text style={[styles.dayNum, { color: fg }]} allowFontScaling={false}>
+                            <Text style={[styles.dayNum, { color: fg }]} maxFontSizeMultiplier={1.2}>
                               {d.getDate()}
                             </Text>
                             <Text

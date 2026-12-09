@@ -266,7 +266,7 @@ export function CategoryEditModal({
                 <Pressable
                   key={name}
                   accessibilityRole="button"
-                  accessibilityLabel={name}
+                  accessibilityLabel={t(`iconNames.${name}`, { defaultValue: name })}
                   accessibilityState={{ selected: active }}
                   onPress={() => setIcon(name)}
                   style={({ pressed }) => [

@@ -145,7 +145,7 @@ function FeatureGoalCard({ progress, locale, onPress }: InnerProps) {
           color={colors.accent}
           trackColor={colors.heroContainer}
         >
-          <Text style={[styles.ringPercentLg, { color: colors.onHero }]} allowFontScaling={false}>
+          <Text style={[styles.ringPercentLg, { color: colors.onHero }]} maxFontSizeMultiplier={1.2}>
             {formatPercent(percent, locale)}
           </Text>
         </ProgressRing>
@@ -202,7 +202,7 @@ function TileGoalCard({ progress, locale, onPress }: InnerProps) {
           />
         </ProgressRing>
         {!isCompleted ? (
-          <Text style={[styles.tilePercent, { color: colors.onSurface }]} allowFontScaling={false}>
+          <Text style={[styles.tilePercent, { color: colors.onSurface }]} maxFontSizeMultiplier={1.3}>
             {formatPercent(percent, locale)}
           </Text>
         ) : null}

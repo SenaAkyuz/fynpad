@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
@@ -52,6 +53,7 @@ export type GoalIconPickerProps = {
  */
 export function GoalIconPicker({ value, onChange }: GoalIconPickerProps) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   return (
     <View style={styles.grid}>
       {GOAL_ICONS.map((def) => {
@@ -60,6 +62,7 @@ export function GoalIconPicker({ value, onChange }: GoalIconPickerProps) {
           <Pressable
             key={def.key}
             accessibilityRole="button"
+            accessibilityLabel={t(`iconNames.${def.icon}`, { defaultValue: def.key })}
             accessibilityState={{ selected: active }}
             onPress={() => onChange(def.key)}
             style={({ pressed }) => [

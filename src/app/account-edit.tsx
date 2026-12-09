@@ -330,7 +330,7 @@ function AccountEditForm({
               <Pressable
                 key={icon}
                 accessibilityRole="radio"
-                accessibilityLabel={icon}
+                accessibilityLabel={t(`iconNames.${icon}`, { defaultValue: icon })}
                 accessibilityState={{ checked: selected }}
                 onPress={() => setIconKey(icon === ACCOUNT_TYPE_META[type].icon ? null : icon)}
                 style={({ pressed }) => [styles.iconCell, pressed && styles.pressed]}

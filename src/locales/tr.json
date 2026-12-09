@@ -22,7 +22,9 @@
       "category": "Kaydetmek için kategori seç",
       "accounts": "Kaydetmek için iki farklı hesap seç"
     },
-    "clear": "Temizle"
+    "clear": "Temizle",
+    "showPassword": "Şifreyi göster",
+    "hidePassword": "Şifreyi gizle"
   },
   "period": {
     "goToCurrent": {
@@ -1624,5 +1626,52 @@
         }
       }
     }
+  },
+  "iconNames": {
+    "activity": "Aktivite",
+    "award": "Ödül",
+    "book": "Kitap",
+    "briefcase": "Evrak çantası",
+    "car": "Araba",
+    "cloud": "Bulut",
+    "coffee": "Kahve",
+    "credit-card": "Kredi kartı",
+    "dollar-sign": "Para",
+    "droplet": "Su damlası",
+    "dumbbell": "Dambıl",
+    "edit-3": "Kalem",
+    "file-text": "Belge",
+    "film": "Film",
+    "gamepad": "Oyun kolu",
+    "gift": "Hediye",
+    "globe": "Dünya",
+    "graduation-cap": "Mezuniyet kepi",
+    "heart": "Kalp",
+    "home": "Ev",
+    "key": "Anahtar",
+    "landmark": "Banka",
+    "more-horizontal": "Diğer",
+    "music": "Müzik",
+    "navigation": "Yön oku",
+    "newspaper": "Gazete",
+    "piggy-bank": "Kumbara",
+    "plane": "Uçak",
+    "repeat": "Tekrar",
+    "shield": "Kalkan",
+    "shopping-bag": "Alışveriş çantası",
+    "shopping-basket": "Alışveriş sepeti",
+    "shopping-cart": "Alışveriş arabası",
+    "smartphone": "Telefon",
+    "star": "Yıldız",
+    "sun": "Güneş",
+    "tag": "Etiket",
+    "target": "Hedef",
+    "trending-up": "Yükselen grafik",
+    "truck": "Kamyon",
+    "tv": "Televizyon",
+    "user": "Kişi",
+    "utensils": "Çatal bıçak",
+    "wallet": "Cüzdan",
+    "zap": "Şimşek"
   }
 }
