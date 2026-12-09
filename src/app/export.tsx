@@ -275,12 +275,7 @@ export default function ExportScreen() {
               />
             ) : null}
           </View>
-          <View style={styles.previewRange}>
-            <Icon name="calendar" size={15} color={colors.onHeroVariant} strokeWidth={1.9} />
-            <Text variant="labelSm" style={[styles.rangeText, { color: colors.onHero }]} numberOfLines={1}>
-              {`${formatShortDate(from, locale)} – ${formatShortDate(to, locale)}`}
-            </Text>
-          </View>
+          {/* Tarih aralığı alttaki Başlangıç/Bitiş karolarında; burada tekrar edilmez. */}
         </View>
 
         {invalidRange || transactions.length === 0 ? (
@@ -358,7 +353,8 @@ export default function ExportScreen() {
             />
           ))}
         </View>
-        <View style={[styles.dateTrack, { backgroundColor: colors.background }]}>
+        {/* Tek katman: tarih karoları doğrudan sayfada (dış kutu yok). */}
+        <View style={styles.dateTrack}>
           <DateTile
             label={t('export.from')}
             value={formatShortDate(from, locale)}
@@ -430,7 +426,7 @@ function DateTile({
       style={({ pressed }) => [
         styles.dateTile,
         {
-          backgroundColor: colors.surfaceContainerLowest,
+          backgroundColor: colors.background,
           borderColor: active ? colors.onSurface : 'transparent',
         },
         pressed && styles.pressed,
@@ -506,14 +502,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.sm,
   },
-  rangeText: { fontFamily: 'Geist_400Regular', fontWeight: '400', fontSize: 13, lineHeight: 18 },
   unit: { fontSize: 16, lineHeight: 22 },
-  previewRange: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs + 2,
-    flexShrink: 1,
-  },
   countRow: {
     flexDirection: 'row',
     alignItems: 'baseline',
@@ -554,8 +543,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    padding: spacing.xs + 2,
-    borderRadius: radii.lg + 2,
   },
   dateTile: {
     flex: 1,

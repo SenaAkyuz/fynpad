@@ -602,24 +602,41 @@ function ImportScreen() {
   }
 
   return (
-    <SheetScreen
-      title={t('import.title')}
-      footer={
-        <SubmitButton
-          label={t('import.pickFile')}
-          loading={loading}
+    <SheetScreen title={t('import.title')}>
+      <View style={styles.gap}>
+        {/* Ana eylem: büyük dosya seçme alanı (Analiz'deki "Bütçe ekle" karosuyla aynı dil). Biçim ve
+            sınırlar alanın içinde görünür kalır. */}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${t('import.pickFile')}, ${t('import.formats')}`}
+          accessibilityState={{ disabled: loading || notReady || activeAccounts.length === 0, busy: loading }}
           disabled={loading || notReady || activeAccounts.length === 0}
           onPress={pickFile}
-        />
-      }
-    >
-      <View style={styles.gap}>
-        {/* Üç adım gerçekten sırayla yapılır: seç → eşleştir → önizle ve ekle. */}
+          style={({ pressed }) => [
+            styles.dropZone,
+            { borderColor: colors.outline, backgroundColor: colors.surfaceContainerLowest },
+            pressed && styles.dropPressed,
+            (notReady || activeAccounts.length === 0) && styles.dropDisabled,
+          ]}
+        >
+          <View style={[styles.dropIcon, { backgroundColor: colors.accent }]}>
+            {loading ? (
+              <Spinner />
+            ) : (
+              <Icon name="file-spreadsheet" size={24} color={colors.onAccent} strokeWidth={1.9} />
+            )}
+          </View>
+          <Text variant="titleSm">{t('import.pickFile')}</Text>
+          <Text variant="labelSm" color="onSurfaceVariant" style={styles.centered}>
+            {t('import.formats')}
+          </Text>
+        </Pressable>
+
+        {/* Sonraki adımlar gerçekten sırayla yapılır: eşleştir → önizle ve ekle. */}
         {/* Bilgi satırları dokunulmaz: karo yok, karosuz ikincil glif (sistem ikonu dili). */}
         <ListGroup inset={STEP_INSET}>
           {(
             [
-              ['file-spreadsheet', 'import.steps.pick', 'import.formats'],
               ['arrow-left-right', 'import.steps.map', null],
               ['check', 'import.steps.review', null],
             ] as const
@@ -689,6 +706,18 @@ const STEP_INSET = spacing.lg + 22 + spacing.md;
 
 const styles = StyleSheet.create({
   gap: { gap: spacing.lg },
+  dropZone: {
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: 28,
+    paddingHorizontal: spacing.lg,
+    borderRadius: 20,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+  },
+  dropPressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
+  dropDisabled: { opacity: 0.5 },
+  dropIcon: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
   flex: { flex: 1 },
   centered: { textAlign: 'center' },
   card: { borderRadius: radii.xl - 4, padding: spacing.lg, gap: spacing.sm },
