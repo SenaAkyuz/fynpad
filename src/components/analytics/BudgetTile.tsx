@@ -7,8 +7,7 @@ import { Icon, type IconName } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { categoryLabel } from '@/lib/categories';
 import { formatCurrency } from '@/lib/format';
-import { radii } from '@/theme/tokens';
-import { categoryHue, getTone } from '@/theme/tones';
+import { categoryHue } from '@/theme/tones';
 import { useTheme } from '@/theme/useTheme';
 import type { BudgetStatus, Category, Locale } from '@/types';
 
@@ -19,9 +18,9 @@ export type BudgetTileProps = {
   onPress: () => void;
 };
 
-const RING = 52;
-const STROKE = 6;
-/** Bu oranın üstünde halka mürekkebe döner (limite yakın, nötr uyarı). */
+const RING = 44;
+const STROKE = 4;
+/** Bu oranın üstünde "limite yakın" sayılır (halka mürekkep + kısa kelime). */
 const NEAR_LIMIT = 85;
 
 /** Bütçe halkası: iz surfaceContainer, dolgu kullanım oranı; ortada kategori hue'sunda ikon. */
@@ -57,31 +56,47 @@ function BudgetRing({ percent, color, category }: { percent: number; color: stri
           />
         ) : null}
       </Svg>
-      <Icon name={(icon || 'more-horizontal') as IconName} size={20} color={glyph} strokeWidth={2} />
+      <Icon name={(icon || 'more-horizontal') as IconName} size={18} color={glyph} strokeWidth={2} />
     </View>
   );
 }
 
 /**
- * Kompakt bütçe kartı (2 sütunlu ızgara): solda kullanım halkası (yeşil = sağlıklı, mürekkep = limite
- * yakın, kırmızı = aşıldı), sağda "kaldı"/"aşıldı" çipi; altında ad, büyük kalan (ya da aşılan) tutar
- * ve "harcanan / limit". Tap → düzenleme.
+ * Kompakt bütçe kartı (2 sütunlu ızgara). Tek birincil rakam: kalan (aşımda aşan) tutar ve hemen
+ * yanında etiketi. Tek sakin gösterge: kategori ikonunu saran ince halka (gri; limite yakında
+ * mürekkep, aşımda kırmızı). Durum kelimesi yalnızca limite yakın / aşıldığında sağ üstte; yüzde
+ * rozeti yok. Altta "harcanan / limit". Tap → düzenleme.
  */
 export function BudgetTile({ status, category, locale, onPress }: BudgetTileProps) {
   const { t } = useTranslation();
-  const { colors, resolved } = useTheme();
+  const { colors } = useTheme();
   const { budget, spent, remaining, percent, isOver, overAmount } = status;
 
   const name = category ? categoryLabel(category, t) : t('dashboard.categories.other');
-  const ringColor = isOver ? colors.tertiary : percent >= NEAR_LIMIT ? colors.onSurface : colors.secondary;
-  // Kullanım yüzdesi olumlu bir anlam taşımaz: çip nötr, yalnızca aşımda kırmızı.
-  const chipTone = isOver
-    ? getTone('coral', resolved === 'dark')
-    : { bg: colors.surfaceContainer, fg: colors.onSurfaceVariant };
+  const near = !isOver && percent >= NEAR_LIMIT;
+  const ringColor = isOver ? colors.tertiary : near ? colors.onSurface : colors.onSurfaceVariant;
+  const statusWord = isOver
+    ? t('analytics.budgetItem.overLimit', { defaultValue: 'Aşıldı' })
+    : near
+      ? t('analytics.budgetItem.nearLimit', { defaultValue: 'Limite yakın' })
+      : null;
+  const figure = isOver ? overAmount : Math.max(remaining, 0);
+  const figureLabel = isOver
+    ? t('analytics.budgetItem.overAmountShort', { defaultValue: 'fazla' })
+    : t('analytics.budgetItem.leftShort', { defaultValue: 'kaldı' });
+  const spentOf =
+    (status.converted ? '≈ ' : '') +
+    t('analytics.budgetItem.spentOf', {
+      spent: formatCurrency(spent, budget.currency, locale),
+      total: formatCurrency(budget.amount, budget.currency, locale),
+    });
 
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={[name, statusWord, `${formatCurrency(figure, budget.currency, locale)} ${figureLabel}`, spentOf]
+        .filter(Boolean)
+        .join(', ')}
       onPress={onPress}
       style={({ pressed }) => [
         styles.tile,
@@ -91,31 +106,33 @@ export function BudgetTile({ status, category, locale, onPress }: BudgetTileProp
     >
       <View style={styles.top}>
         <BudgetRing percent={percent} color={ringColor} category={category} />
-        <View style={[styles.chip, { backgroundColor: chipTone.bg }]}>
-          <Text style={[styles.chipText, { color: chipTone.fg }]} numberOfLines={1}>
-            {locale === 'tr' ? `%${Math.round(percent)}` : `${Math.round(percent)}%`}
+        {statusWord ? (
+          <Text numberOfLines={1} style={[styles.status, { color: isOver ? colors.tertiary : colors.onSurface }]}>
+            {statusWord}
           </Text>
-        </View>
+        ) : null}
       </View>
 
       <View style={styles.body}>
-        <Text numberOfLines={1} style={[styles.name, { color: colors.onSurface }]}>
+        <Text numberOfLines={1} style={[styles.name, { color: colors.onSurfaceVariant }]}>
           {name}
         </Text>
         <View style={styles.amountRow}>
           <AmountText
-            amount={isOver ? overAmount : Math.max(remaining, 0)}
+            amount={figure}
             currency={budget.currency}
             locale={locale}
-            size={22}
+            size={20}
             color={isOver ? colors.tertiary : colors.onSurface}
+            dimColor={isOver ? colors.tertiary : undefined}
             shrinkToFit
             style={styles.amount}
           />
-          <Text numberOfLines={1} style={[styles.amountLabel, { color: isOver ? colors.tertiary : colors.secondary }]}>
-            {isOver
-              ? t('analytics.budgetItem.overShort', { defaultValue: 'aşıldı' })
-              : t('analytics.budgetItem.leftShort', { defaultValue: 'kaldı' })}
+          <Text
+            numberOfLines={1}
+            style={[styles.amountLabel, { color: isOver ? colors.tertiary : colors.onSurfaceVariant }]}
+          >
+            {figureLabel}
           </Text>
         </View>
         <Text
@@ -124,11 +141,7 @@ export function BudgetTile({ status, category, locale, onPress }: BudgetTileProp
           minimumFontScale={0.8}
           style={[styles.sub, { color: colors.onSurfaceVariant }]}
         >
-          {(status.converted ? '≈ ' : '') +
-            t('analytics.budgetItem.spentOf', {
-              spent: formatCurrency(spent, budget.currency, locale),
-              total: formatCurrency(budget.amount, budget.currency, locale),
-            })}
+          {spentOf}
         </Text>
         {status.otherCurrencyCount ? (
           // Ücretsiz: başka para birimindeki harcama bu bütçeye sayılmadı (sessizce yok sayılmaz).
@@ -142,15 +155,15 @@ export function BudgetTile({ status, category, locale, onPress }: BudgetTileProp
 }
 
 const styles = StyleSheet.create({
-  amountRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
+  amountRow: { flexDirection: 'row', alignItems: 'baseline', gap: 5 },
   amount: { flexShrink: 1 },
-  amountLabel: { fontFamily: 'Geist_600SemiBold', fontWeight: '600', fontSize: 13 },
+  amountLabel: { fontFamily: 'Geist_400Regular', fontWeight: '400', fontSize: 13 },
   tile: {
     flex: 1,
     minWidth: 0,
     padding: 14,
-    borderRadius: 22,
-    gap: 14,
+    borderRadius: 20,
+    gap: 12,
   },
   pressed: {
     opacity: 0.85,
@@ -172,20 +185,16 @@ const styles = StyleSheet.create({
     position: 'absolute',
     transform: [{ rotate: '-90deg' }],
   },
-  chip: {
+  status: {
     flexShrink: 1,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: radii.full,
-  },
-  chipText: {
-    fontFamily: 'Geist_600SemiBold',
-    fontWeight: '600',
+    fontFamily: 'Geist_500Medium',
+    fontWeight: '500',
     fontSize: 12,
     lineHeight: 16,
+    textAlign: 'right',
   },
   body: {
-    gap: 4,
+    gap: 2,
   },
   name: {
     fontFamily: 'Geist_500Medium',

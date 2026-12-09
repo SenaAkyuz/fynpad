@@ -22,7 +22,7 @@ export type BudgetListProps = {
 type Cell = { kind: 'budget'; status: BudgetStatus } | { kind: 'add' };
 
 /**
- * Aylık bütçeler: bölüm başlığı (+ sayı) ve yuvarlak "+" (ekle). Bütçeler 2 sütunlu kompakt halka
+ * Aylık bütçeler: bölüm başlığı (sayı rozeti yok) ve yuvarlak "+" (ekle). Bütçeler 2 sütunlu kompakt halka
  * kartlarında; tek sayıda bütçe varsa son hücre "Bütçe ekle" karosu olur (ızgara boş kalmaz).
  * Boşken tek satırlık, dokunulabilir lime "+" kartı.
  */
@@ -40,10 +40,7 @@ export function BudgetList({ budgets, categories, locale, onAddPress, onItemPres
     <View style={styles.section}>
       <View style={styles.header}>
         <View style={styles.headerTitle}>
-          <SectionTitle
-            title={t('analytics.budgets')}
-            meta={budgets.length > 0 ? String(budgets.length) : undefined}
-          />
+          <SectionTitle title={t('analytics.budgets')} />
         </View>
         <IconButton icon="plus" size={36} accessibilityLabel={t('analytics.addBudget')} onPress={onAddPress} />
       </View>
@@ -128,7 +125,7 @@ const styles = StyleSheet.create({
   addTile: {
     flex: 1,
     minWidth: 0,
-    borderRadius: 22,
+    borderRadius: 20,
     borderWidth: 1.5,
     borderStyle: 'dashed',
     alignItems: 'center',

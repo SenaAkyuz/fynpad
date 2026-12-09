@@ -511,6 +511,9 @@
       "noSpend": "No spending yet",
       "leftShort": "left",
       "overShort": "over",
+      "overAmountShort": "over",
+      "nearLimit": "Near limit",
+      "overLimit": "Over limit",
       "otherCurrency_one": "{{count}} expense in another currency not included",
       "otherCurrency_other": "{{count}} expenses in other currencies not included"
     },

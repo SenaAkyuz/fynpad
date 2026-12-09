@@ -511,6 +511,9 @@
       "noSpend": "Henüz harcama yok",
       "leftShort": "kaldı",
       "overShort": "aşıldı",
+      "overAmountShort": "fazla",
+      "nearLimit": "Limite yakın",
+      "overLimit": "Aşıldı",
       "otherCurrency_one": "Başka para biriminde {{count}} harcama dahil değil",
       "otherCurrency_other": "Başka para biriminde {{count}} harcama dahil değil"
     },
