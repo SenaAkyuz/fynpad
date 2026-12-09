@@ -13,6 +13,7 @@ import { Icon } from '@/components/ui/Icon';
 import { SectionTitle } from '@/components/ui/ListGroup';
 import { Screen } from '@/components/ui/Screen';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
 import { useAccounts } from '@/hooks/useAccounts';
 import { useCategories } from '@/hooks/useCategories';
@@ -65,7 +66,7 @@ export default function TransactionsScreen() {
   const { colors } = useTheme();
   const locale = useAppStore((s) => s.locale);
 
-  const { data: transactions = [] } = useTransactions();
+  const { data: transactions = [], isLoading } = useTransactions();
   const { data: categories = [] } = useCategories();
   const { data: accounts = [] } = useAccounts();
 
@@ -238,7 +239,12 @@ export default function TransactionsScreen() {
         </ScrollView>
       </View>
 
-      {filtered.length > 0 ? (
+      {/* Yüklenirken "filtrelerle eşleşen işlem yok" gösterilmez (diğer ekranlarla aynı desen). */}
+      {isLoading && transactions.length === 0 ? (
+        <View style={styles.loading}>
+          <Spinner />
+        </View>
+      ) : filtered.length > 0 ? (
         <SectionList
           sections={sections}
           keyExtractor={(item) => item.id}
@@ -450,6 +456,11 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: PAGE_X,
     paddingTop: 18,
+  },
+  loading: {
+    flex: 1,
+    paddingVertical: spacing.stackLg,
+    alignItems: 'center',
   },
   emptyCard: {
     alignItems: 'center',
