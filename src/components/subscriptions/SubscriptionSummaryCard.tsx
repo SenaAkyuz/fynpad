@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { ServiceIcon } from '@/components/subscriptions/ServiceIconPicker';
 import { AmountText } from '@/components/ui/AmountText';
+import { InfoTip } from '@/components/ui/InfoTip';
 import { Text } from '@/components/ui/Text';
 import { formatRelativeFuture } from '@/lib/format';
 import { radii, spacing } from '@/theme/tokens';
@@ -15,6 +16,10 @@ export type SubscriptionSummaryCardProps = {
   nextDue: { subscription: Subscription; date: string } | null;
   currency: Currency;
   locale: Locale;
+  /** Kurla çevrilmiş toplam: etikette "≈" görünür, kur açıklaması (i)'de. */
+  approxNote?: string;
+  /** Kur bekleniyor: tutar ve değişim yerine aynı ölçüde iskelet (yanlış toplam gösterilmez). */
+  pending?: boolean;
 };
 
 /**
@@ -27,6 +32,8 @@ export function SubscriptionSummaryCard({
   nextDue,
   currency,
   locale,
+  approxNote,
+  pending = false,
 }: SubscriptionSummaryCardProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -68,22 +75,43 @@ export function SubscriptionSummaryCard({
 
   return (
     <View style={[styles.card, { backgroundColor: colors.hero }]}>
-      <Text variant="labelMd" style={{ color: colors.onHeroVariant }}>
-        {t('subscriptions.totalMonthly')}
-      </Text>
+      <View style={styles.labelRow}>
+        <Text variant="labelMd" style={{ color: colors.onHeroVariant }}>
+          {approxNote || pending
+            ? `${t('subscriptions.totalMonthly')}, ≈ ${currency}`
+            : t('subscriptions.totalMonthly')}
+        </Text>
+        {approxNote && !pending ? (
+          <InfoTip
+            title={t('subscriptions.totalMonthly')}
+            body={approxNote}
+            color={colors.onHeroVariant}
+            size={14}
+          />
+        ) : null}
+      </View>
 
-      <AmountText
-        amount={totalMonthly}
-        currency={currency}
-        locale={locale}
-        size={40}
-        color={colors.onHero}
-        dimColor={colors.onHeroVariant}
-      />
+      {pending ? (
+        <View accessible accessibilityLabel={t('currencies.fxLoading')} accessibilityState={{ busy: true }}>
+          <View style={[styles.skelAmount, { backgroundColor: colors.heroContainer }]} />
+          <View style={[styles.skelTrend, { backgroundColor: colors.heroContainer }]} />
+        </View>
+      ) : (
+        <>
+          <AmountText
+            amount={totalMonthly}
+            currency={currency}
+            locale={locale}
+            size={40}
+            color={colors.onHero}
+            dimColor={colors.onHeroVariant}
+          />
 
-      <Text variant="bodyMd" style={[styles.trend, { color: trendColor }]}>
-        {trendText}
-      </Text>
+          <Text variant="bodyMd" style={[styles.trend, { color: trendColor }]}>
+            {trendText}
+          </Text>
+        </>
+      )}
 
       <View style={[styles.divider, { backgroundColor: colors.heroContainer }]} />
 
@@ -119,6 +147,10 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
   },
+  labelRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  // İskelet: 40pt tutar + 18pt değişim satırıyla aynı yükseklik → kur gelince kayma olmaz.
+  skelAmount: { height: 46, width: '52%', borderRadius: 10 },
+  skelTrend: { height: 14, width: '34%', borderRadius: 5, marginTop: spacing.md + 2 },
   divider: {
     height: 1,
   },

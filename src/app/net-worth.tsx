@@ -149,7 +149,11 @@ export default function NetWorthScreen() {
                   </Text>
                   <InfoTip
                     title={t('netWorth.net')}
-                    body={t('netWorth.info')}
+                    body={
+                      all && fx.data
+                        ? `${t('netWorth.info')}\n\n${t('netWorth.fxNote', { date: formatAbsoluteDate(fx.data.date, locale) })}. ${t('netWorth.fxHistoryNote')}`
+                        : t('netWorth.info')
+                    }
                     color={colors.onHeroVariant}
                     style={styles.heroInfo}
                   />
@@ -170,11 +174,6 @@ export default function NetWorthScreen() {
                     {t(change >= 0 ? 'netWorth.changeUp' : 'netWorth.changeDown', {
                       amount: money(Math.abs(change)),
                     })}
-                  </Text>
-                ) : null}
-                {all && fx.data ? (
-                  <Text variant="labelSm" style={{ color: colors.onHeroVariant }}>
-                    {t('netWorth.fxNote', { date: formatAbsoluteDate(fx.data.date, locale) })}
                   </Text>
                 ) : null}
               </View>
@@ -229,10 +228,10 @@ export default function NetWorthScreen() {
                 />
               </ListGroup>
 
-              {/* Doğruluk notu görünür kalır: kurla geçmiş ya da (çok para biriminde) ayrı hesap. */}
-              {all || multi ? (
+              {/* Çok para biriminde ayrı hesap notu görünür kalır; kur açıklaması hero'daki (i)'de. */}
+              {multi && !all ? (
                 <Text variant="labelSm" color="onSurfaceVariant" style={styles.footnote}>
-                  {t(all ? 'netWorth.fxHistoryNote' : 'netWorth.perCurrency')}
+                  {t('netWorth.perCurrency')}
                 </Text>
               ) : null}
 

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { AmountText } from '@/components/ui/AmountText';
+import { InfoTip } from '@/components/ui/InfoTip';
 import { Text } from '@/components/ui/Text';
 import { useFxSeries } from '@/hooks/useCurrencyView';
 import { distinctCurrencies } from '@/lib/currencyScope';
@@ -66,10 +67,38 @@ export function TransactionsSummaryCard({
   );
   if (!s) return null;
 
+  // Kur bekleniyor: dönüştürülmüş kartın aynı yerleşimi, rakam yerine iskelet. Para birimi
+  // satırlarından tek toplama "atlama" olmaz ve geçici/yanlış bir toplam asla gösterilmez.
+  if (needsFx && !series.data && !series.isError) {
+    return (
+      <View
+        style={[styles.card, { backgroundColor: colors.hero }]}
+        accessible
+        accessibilityLabel={t('currencies.fxLoading')}
+        accessibilityState={{ busy: true }}
+      >
+        <Text variant="labelMd" style={{ color: colors.onHeroVariant }}>
+          {t('transactions.summary.netApprox', { currency: main })}
+        </Text>
+        <View style={[styles.skelAmount, { backgroundColor: colors.heroContainer }]} />
+        <View style={[styles.bar, { backgroundColor: colors.heroContainer }]} />
+        <View style={styles.stats}>
+          {(['income', 'expense'] as const).map((k) => (
+            <View key={k} style={styles.stat}>
+              <Text variant="labelSm" style={{ color: colors.onHeroVariant }}>
+                {t(`transactions.filters.${k}`)}
+              </Text>
+              <View style={[styles.skelStat, { backgroundColor: colors.heroContainer }]} />
+            </View>
+          ))}
+        </View>
+      </View>
+    );
+  }
+
   if (s.mode === 'perCurrency') {
-    const note = needsFx
-      ? t(series.isError ? 'currencies.fxFailed' : 'currencies.fxLoading')
-      : undefined;
+    // Kur alınamadı (Premium) → toplam uydurulmaz; para birimi başına doğru tutarlar + uyarı.
+    const note = needsFx && series.isError ? t('currencies.fxFailed') : undefined;
     return (
       <View style={[styles.card, { backgroundColor: colors.hero }]}>
         <Text variant="labelMd" style={{ color: colors.onHeroVariant }}>
@@ -123,11 +152,21 @@ export function TransactionsSummaryCard({
 
   return (
     <View style={[styles.card, { backgroundColor: colors.hero }]}>
-      <Text variant="labelMd" style={{ color: colors.onHeroVariant }}>
-        {t(approx ? 'transactions.summary.netApprox' : 'transactions.summary.net', {
-          currency: s.currency,
-        })}
-      </Text>
+      <View style={styles.labelRow}>
+        <Text variant="labelMd" style={{ color: colors.onHeroVariant }}>
+          {t(approx ? 'transactions.summary.netApprox' : 'transactions.summary.net', {
+            currency: s.currency,
+          })}
+        </Text>
+        {s.mode === 'converted' && s.rateDate ? (
+          <InfoTip
+            title={t('transactions.summary.netApprox', { currency: s.currency })}
+            body={t('currencies.approxNote', { date: formatAbsoluteDate(s.rateDate, locale) })}
+            color={colors.onHeroVariant}
+            size={14}
+          />
+        ) : null}
+      </View>
       <AmountText
         amount={fromCents(net)}
         currency={s.currency}
@@ -154,11 +193,6 @@ export function TransactionsSummaryCard({
         <Stat label={t('transactions.filters.expense')} cents={s.expenseCents} color={coral} sign={-1} currency={s.currency} locale={locale} />
       </View>
 
-      {s.mode === 'converted' && s.rateDate ? (
-        <Text variant="labelSm" style={{ color: colors.onHeroVariant }}>
-          {t('currencies.approxNote', { date: formatAbsoluteDate(s.rateDate, locale) })}
-        </Text>
-      ) : null}
       {skipped > 0 ? (
         <Text variant="labelSm" style={{ color: colors.onHeroVariant }}>
           {t('transactions.summary.otherCurrencies', { count: skipped })}
@@ -209,6 +243,10 @@ function Stat({
 
 const styles = StyleSheet.create({
   card: { borderRadius: radii.xl, padding: 20, gap: 6 },
+  labelRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  // İskelet ölçüleri dönüştürülmüş kartla aynı (34pt tutar, 16pt istatistik) → yükleme sonrası kayma yok.
+  skelAmount: { height: 40, width: '58%', borderRadius: 10, marginVertical: 1 },
+  skelStat: { height: 20, width: '70%', borderRadius: 6, marginTop: 2 },
   bar: { flexDirection: 'row', height: 6, borderRadius: 3, overflow: 'hidden', gap: 2, marginTop: 8 },
   barPart: { height: 6, borderRadius: 3 },
   stats: { flexDirection: 'row', gap: 16, marginTop: 8 },

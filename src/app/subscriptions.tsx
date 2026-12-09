@@ -57,17 +57,23 @@ export default function SubscriptionsScreen() {
   const fx = useLatestConverter(isAll);
   const currency: Currency = isAll ? main : view;
   const requireFx = useRequirePremium('fx.convertedTotals');
-  const scoped = useMemo(() => {
-    if (!isAll) return subscriptions;
+  const { scoped, missing } = useMemo(() => {
+    if (!isAll) return { scoped: subscriptions, missing: [] as Currency[] };
     const out: Subscription[] = [];
+    const miss = new Set<Currency>();
     for (const s of subscriptions) {
       const amount = fx.convert(s.amount, s.currency);
       if (amount != null) out.push({ ...s, amount, currency: main });
+      else miss.add(s.currency);
     }
-    return out;
+    return { scoped: out, missing: [...miss] };
     // fx.convert kur verisine bağlıdır; rateDate değişince yeniden hesaplanır.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAll, subscriptions, main, fx.rateDate]);
+  // "Tümü"de kur yokken toplam yalnızca ana para birimini kapsar → yanlış toplam. Yüklenirken
+  // iskelet, alınamazsa kart yerine uyarı gösterilir.
+  const fxPending = isAll && !fx.rateDate && fx.loading;
+  const fxFailed = isAll && !fx.rateDate && !fx.loading;
 
   const { monthly, momPct, growthHistory, nextDue } = useSubscriptionTotals(scoped, currency);
   const hasSubs = subscriptions.length > 0;
@@ -105,21 +111,31 @@ export default function SubscriptionsScreen() {
             allLocked={!premium}
             onLockedAll={requireFx}
           />
-          {isAll ? (
-            <Text variant="labelSm" color="onSurfaceVariant">
-              {fx.rateDate
-                ? t('currencies.approxNoteLatest', { date: formatAbsoluteDate(fx.rateDate, locale) })
-                : t(fx.loading ? 'currencies.fxLoading' : 'currencies.fxFailed')}
+
+          {fxFailed ? (
+            <Text variant="labelMd" color="error">
+              {t('currencies.fxFailed')}
+            </Text>
+          ) : (
+            <SubscriptionSummaryCard
+              totalMonthly={monthly}
+              momPct={momPct}
+              nextDue={nextDue}
+              currency={currency}
+              locale={locale}
+              pending={fxPending}
+              approxNote={
+                isAll && fx.rateDate
+                  ? t('currencies.approxNoteLatest', { date: formatAbsoluteDate(fx.rateDate, locale) })
+                  : undefined
+              }
+            />
+          )}
+          {isAll && fx.rateDate && missing.length > 0 ? (
+            <Text variant="labelSm" color="error">
+              {t('netWorth.fxMissing', { list: missing.join(', ') })}
             </Text>
           ) : null}
-
-          <SubscriptionSummaryCard
-            totalMonthly={monthly}
-            momPct={momPct}
-            nextDue={nextDue}
-            currency={currency}
-            locale={locale}
-          />
 
           <View style={styles.section}>
             {/* Ekleme: başlıktaki "+" (diğer liste ekranlarıyla aynı) veya hızlı eklemedeki Abonelikler. */}
