@@ -225,6 +225,8 @@
     "count": "{{count}} işlem",
     "summary": {
       "net": "Net, {{currency}}",
+      "netApprox": "Net, ≈ {{currency}}",
+      "netByCurrency": "Net, para birimine göre",
       "otherCurrencies_one": "{{count}} işlem başka para biriminde; özete eklenmedi",
       "otherCurrencies_other": "{{count}} işlem başka para biriminde; özete eklenmedi"
     }

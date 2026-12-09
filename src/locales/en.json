@@ -225,6 +225,8 @@
     "count": "{{count}} transactions",
     "summary": {
       "net": "Net, {{currency}}",
+      "netApprox": "Net, ≈ {{currency}}",
+      "netByCurrency": "Net by currency",
       "otherCurrencies_one": "{{count}} transaction is in another currency and isn't included",
       "otherCurrencies_other": "{{count}} transactions are in other currencies and aren't included"
     }

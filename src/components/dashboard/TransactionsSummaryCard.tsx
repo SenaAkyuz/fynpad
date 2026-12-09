@@ -4,56 +4,23 @@ import { StyleSheet, View } from 'react-native';
 
 import { AmountText } from '@/components/ui/AmountText';
 import { Text } from '@/components/ui/Text';
-import { dominantCurrency } from '@/lib/currencyScope';
-import { fromCents, toCents } from '@/lib/money';
+import { useFxSeries } from '@/hooks/useCurrencyView';
+import { distinctCurrencies } from '@/lib/currencyScope';
+import { useEntitlement } from '@/lib/entitlements';
+import { formatAbsoluteDate, formatCurrency } from '@/lib/format';
+import { convertTransactions } from '@/lib/fxHistory';
+import { fromCents } from '@/lib/money';
+import { summarizeTransactions } from '@/lib/transactionsSummary';
 import { radii } from '@/theme/tokens';
 import { getTone } from '@/theme/tones';
 import { useTheme } from '@/theme/useTheme';
 import type { Currency, Locale, Transaction } from '@/types';
 
-export type TransactionsSummary = {
-  currency: Currency;
-  incomeCents: number;
-  expenseCents: number;
-  /** Özete girmeyen, başka para birimindeki işlem sayısı. */
-  otherCount: number;
-};
-
-/**
- * Listelenen işlemlerin tek para birimindeki özeti. Para birimleri asla toplanmaz:
- * tercih sırası `preferred` (filtre / hesap), sonra listede en çok kaydı olan (eşitlikte ana
- * para birimi). Böylece ₺ ağırlıklı listenin üstünde € net görünmez; kalanlar notta sayılır.
- */
-export function summarizeTransactions(
-  items: Transaction[],
-  main: Currency,
-  preferred?: Currency | null
-): TransactionsSummary | null {
-  if (items.length === 0) return null;
-  const has = (c: Currency) => items.some((tx) => tx.currency === c);
-  const countOf = (c: Currency) => items.filter((tx) => tx.currency === c).length;
-  const dominant = dominantCurrency(items) ?? main;
-  const currency =
-    (preferred && has(preferred) ? preferred : null) ??
-    (countOf(main) === countOf(dominant) ? main : dominant);
-  let incomeCents = 0;
-  let expenseCents = 0;
-  let otherCount = 0;
-  for (const tx of items) {
-    if (tx.currency !== currency) {
-      otherCount += 1;
-    } else if (tx.kind === 'income') {
-      incomeCents += toCents(tx.amount);
-    } else {
-      expenseCents += toCents(tx.amount);
-    }
-  }
-  return { currency, incomeCents, expenseCents, otherCount };
-}
-
 /**
  * İşlemler ekranının üst özeti: mürekkep kart, net tutar, yeşil gelir / coral gider ve
- * ikisinin oranını gösteren ince çubuk. Filtreler değiştikçe güncellenir.
+ * ikisinin oranını gösteren ince çubuk. Filtreler değiştikçe güncellenir. Para birimi kuralı
+ * ana sayfa/analizle aynı: seçili para birimi → onun toplamı; "Tümü" → ücretsizde para birimi
+ * başına ayrı satırlar, Premium'da işlem tarihindeki ECB kuruyla ana para biriminde "≈" toplam.
  */
 export function TransactionsSummaryCard({
   items,
@@ -68,8 +35,82 @@ export function TransactionsSummaryCard({
 }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const s = useMemo(() => summarizeTransactions(items, main, preferred), [items, main, preferred]);
+  const premium = useEntitlement('fx.convertedTotals');
+
+  // Kur serisi yalnızca Premium "Tümü"de ve liste gerçekten karışıkken istenir.
+  const currencies = useMemo(() => distinctCurrencies(items), [items]);
+  const needsFx =
+    premium && currencies.length >= 2 && !(preferred && currencies.includes(preferred));
+  const range = useMemo(() => {
+    let from = '';
+    let to = '';
+    for (const tx of items) {
+      if (!from || tx.date < from) from = tx.date;
+      if (!to || tx.date > to) to = tx.date;
+    }
+    return { from, to };
+  }, [items]);
+  const fxCurrencies = useMemo(
+    () => (currencies.includes(main) ? currencies : [...currencies, main]),
+    [currencies, main]
+  );
+  const series = useFxSeries(range.from, range.to, fxCurrencies, needsFx);
+  const converted = useMemo(
+    () => (needsFx && series.data ? convertTransactions(items, main, series.data) : null),
+    [needsFx, series.data, items, main]
+  );
+
+  const s = useMemo(
+    () => summarizeTransactions({ items, main, preferred, converted }),
+    [items, main, preferred, converted]
+  );
   if (!s) return null;
+
+  if (s.mode === 'perCurrency') {
+    const note = needsFx
+      ? t(series.isError ? 'currencies.fxFailed' : 'currencies.fxLoading')
+      : undefined;
+    return (
+      <View style={[styles.card, { backgroundColor: colors.hero }]}>
+        <Text variant="labelMd" style={{ color: colors.onHeroVariant }}>
+          {t('transactions.summary.netByCurrency')}
+        </Text>
+        {s.rows.map((row) => {
+          const net = row.incomeCents - row.expenseCents;
+          return (
+            <View
+              key={row.currency}
+              style={styles.currencyRow}
+              accessible
+              accessibilityLabel={`${row.currency}, ${formatCurrency(fromCents(net), row.currency, locale)}`}
+            >
+              <Text variant="labelMd" style={[styles.currencyCode, { color: colors.onHeroVariant }]}>
+                {row.currency}
+              </Text>
+              <Text variant="labelSm" style={[styles.flex, { color: colors.onHeroVariant }]} numberOfLines={1}>
+                {`+${formatCurrency(fromCents(row.incomeCents), row.currency, locale)} · −${formatCurrency(fromCents(row.expenseCents), row.currency, locale)}`}
+              </Text>
+              <AmountText
+                amount={fromCents(net)}
+                currency={row.currency}
+                locale={locale}
+                size={18}
+                weight="600"
+                signed={net !== 0}
+                color={colors.onHero}
+                dimColor={colors.onHeroVariant}
+              />
+            </View>
+          );
+        })}
+        {note ? (
+          <Text variant="labelSm" style={{ color: colors.onHeroVariant }}>
+            {note}
+          </Text>
+        ) : null}
+      </View>
+    );
+  }
 
   // Kart her iki temada da koyu (hero) olduğu için koyu tema tonları kullanılır.
   const green = getTone('green', true).fg;
@@ -77,11 +118,15 @@ export function TransactionsSummaryCard({
   const net = s.incomeCents - s.expenseCents;
   const total = s.incomeCents + s.expenseCents;
   const incomeShare = total > 0 ? s.incomeCents / total : 0;
+  const approx = s.mode === 'converted';
+  const skipped = s.mode === 'single' ? s.otherCount : s.missing;
 
   return (
     <View style={[styles.card, { backgroundColor: colors.hero }]}>
       <Text variant="labelMd" style={{ color: colors.onHeroVariant }}>
-        {t('transactions.summary.net', { currency: s.currency })}
+        {t(approx ? 'transactions.summary.netApprox' : 'transactions.summary.net', {
+          currency: s.currency,
+        })}
       </Text>
       <AmountText
         amount={fromCents(net)}
@@ -109,9 +154,14 @@ export function TransactionsSummaryCard({
         <Stat label={t('transactions.filters.expense')} cents={s.expenseCents} color={coral} sign={-1} currency={s.currency} locale={locale} />
       </View>
 
-      {s.otherCount > 0 ? (
+      {s.mode === 'converted' && s.rateDate ? (
         <Text variant="labelSm" style={{ color: colors.onHeroVariant }}>
-          {t('transactions.summary.otherCurrencies', { count: s.otherCount })}
+          {t('currencies.approxNote', { date: formatAbsoluteDate(s.rateDate, locale) })}
+        </Text>
+      ) : null}
+      {skipped > 0 ? (
+        <Text variant="labelSm" style={{ color: colors.onHeroVariant }}>
+          {t('transactions.summary.otherCurrencies', { count: skipped })}
         </Text>
       ) : null}
     </View>
@@ -165,4 +215,7 @@ const styles = StyleSheet.create({
   stat: { flex: 1, gap: 2 },
   statHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   dot: { width: 8, height: 8, borderRadius: 4 },
+  currencyRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 32 },
+  currencyCode: { minWidth: 36 },
+  flex: { flex: 1 },
 });
