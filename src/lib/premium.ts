@@ -131,3 +131,26 @@ export function trialDaysOf(p: {
   if (unit === 'YEAR') return n * 365;
   return null;
 }
+
+/**
+ * Sunucudaki yetki kaydı (public.user_entitlements, RevenueCat webhook'u yazar). Yalnızca ek
+ * güvencedir: SDK'nın Premium kararını asla kapatmaz, yalnızca SDK'nın göremediği durumda
+ * (ör. mağaza modülü yok, geçici SDK hatası) aktif aboneliği tanır.
+ */
+export type ServerEntitlement = {
+  userId: string;
+  active: boolean;
+  /** ms; ömür boyu/bilinmiyorsa null. */
+  expiresAt: number | null;
+};
+
+/** Sunucu kaydına göre Premium açık mı? (has_premium() SQL fonksiyonuyla aynı kural.) */
+export function isServerPremiumActive(
+  e: ServerEntitlement | null | undefined,
+  userId: string | null | undefined,
+  now: number,
+): boolean {
+  if (!e || !userId || e.userId !== userId || !e.active) return false;
+  return e.expiresAt == null || e.expiresAt > now;
+}
+

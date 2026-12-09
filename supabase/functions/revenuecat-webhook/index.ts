@@ -21,12 +21,17 @@ const ACTIVE_TYPES = new Set([
   'TEMPORARY_ENTITLEMENT_GRANT',
   'CANCELLATION',
   'BILLING_ISSUE',
+  'SUBSCRIPTION_PAUSED',
 ]);
 
 type RcEvent = {
   id?: string;
   type?: string;
   app_user_id?: string;
+  original_app_user_id?: string | null;
+  aliases?: string[] | null;
+  cancel_reason?: string | null;
+  transferred_to?: string[] | null;
   entitlement_ids?: string[] | null;
   product_id?: string | null;
   store?: string | null;
@@ -48,6 +53,21 @@ function safeEqual(a: string, b: string): boolean {
 
 const iso = (ms?: number | null) => (ms ? new Date(ms).toISOString() : null);
 
+/**
+ * Supabase kullanıcı kimliği: appUserID uygulamada Supabase kimliğidir. Olay anonim bir RevenueCat
+ * kimliğiyle gelirse (ör. giriş öncesi satın alma sonra logIn ile birleşti) takma adlarda aranır.
+ * Bilinmeyen kimlikleri SQL fonksiyonu zaten yok sayar.
+ */
+function resolveUser(e: RcEvent): string | null {
+  const candidates = [e.app_user_id, e.original_app_user_id, ...(e.aliases ?? [])];
+  return candidates.find((c): c is string => typeof c === 'string' && UUID.test(c)) ?? null;
+}
+
+/** İade: RevenueCat CANCELLATION + cancel_reason CUSTOMER_SUPPORT gönderir; yetki hemen kapanır. */
+const isRefund = (e: RcEvent) => e.type === 'CANCELLATION' && e.cancel_reason === 'CUSTOMER_SUPPORT';
+
+const MAX_BODY_BYTES = 64 * 1024;
+
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return new Response('method not allowed', { status: 405 });
   const secret = Deno.env.get('REVENUECAT_WEBHOOK_AUTH');
@@ -58,7 +78,9 @@ Deno.serve(async (req) => {
 
   let event: RcEvent;
   try {
-    event = ((await req.json()) as { event?: RcEvent }).event ?? {};
+    const text = await req.text();
+    if (text.length > MAX_BODY_BYTES) return new Response('payload too large', { status: 413 });
+    event = (JSON.parse(text) as { event?: RcEvent }).event ?? {};
   } catch {
     return new Response('bad request', { status: 400 });
   }
@@ -85,18 +107,27 @@ Deno.serve(async (req) => {
       p_event_at: iso(event.event_timestamp_ms),
     });
 
+  // Tekrar gönderilen olay aynı sonucu yazar (idempotent); daha eski tarihli olay yeni durumu
+  // ezmez (rc_apply_entitlement). Sandbox olayları da işlenir: App Review ve TestFlight sandbox'tır.
   const results = [];
   if (type === 'TRANSFER') {
-    // Abonelik başka hesaba taşındı: eski hesaplar kapanır; yeni hesap sonraki olayla açılır.
+    // Abonelik başka hesaba taşındı: eski hesaplar kapanır; yeni hesap sonraki olayla
+    // (veya uygulamadaki SDK ile) açılır.
     for (const from of event.transferred_from ?? []) {
       if (UUID.test(from)) results.push(await apply(from, false, null));
     }
-  } else if (event.app_user_id && UUID.test(event.app_user_id)) {
+  } else {
+    const user = resolveUser(event);
+    if (!user) return new Response('ignored');
     const expiresAt = iso(event.expiration_at_ms);
-    const active =
-      ACTIVE_TYPES.has(type) && (expiresAt === null || Date.parse(expiresAt) > Date.now());
-    if (ACTIVE_TYPES.has(type) || type === 'EXPIRATION') {
-      results.push(await apply(event.app_user_id, active, expiresAt));
+    if (isRefund(event)) {
+      results.push(await apply(user, false, expiresAt));
+    } else if (ACTIVE_TYPES.has(type)) {
+      // İptal (otomatik yenileme kapalı), ödeme sorunu (ek süre) vb.: süre bitene kadar açık.
+      const active = expiresAt === null || Date.parse(expiresAt) > Date.now();
+      results.push(await apply(user, active, expiresAt));
+    } else if (type === 'EXPIRATION') {
+      results.push(await apply(user, false, expiresAt));
     }
   }
 

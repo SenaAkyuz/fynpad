@@ -2,6 +2,7 @@ import { formatAllowed } from '@/lib/adPolicy';
 import { canUse, PREMIUM_FEATURES } from '@/lib/entitlements';
 import {
   isPremiumActive,
+  isServerPremiumActive,
   periodOf,
   snapshotFromCustomerInfo,
   trialDaysOf,
@@ -126,5 +127,20 @@ describe('özellik katmanları', () => {
       expect(canUse(f, false)).toBe(false);
       expect(canUse(f, true)).toBe(true);
     }
+  });
+});
+
+describe('isServerPremiumActive', () => {
+  const now = Date.parse('2026-12-09T12:00:00Z');
+  it('aktif ve süresi dolmamış kayıt Premium sayar', () => {
+    expect(isServerPremiumActive({ userId: 'u1', active: true, expiresAt: now + 1000 }, 'u1', now)).toBe(true);
+    expect(isServerPremiumActive({ userId: 'u1', active: true, expiresAt: null }, 'u1', now)).toBe(true);
+  });
+  it('süresi geçmiş, pasif, başka kullanıcıya ait veya boş kayıt Premium saymaz', () => {
+    expect(isServerPremiumActive({ userId: 'u1', active: true, expiresAt: now }, 'u1', now)).toBe(false);
+    expect(isServerPremiumActive({ userId: 'u1', active: false, expiresAt: null }, 'u1', now)).toBe(false);
+    expect(isServerPremiumActive({ userId: 'u2', active: true, expiresAt: null }, 'u1', now)).toBe(false);
+    expect(isServerPremiumActive(null, 'u1', now)).toBe(false);
+    expect(isServerPremiumActive({ userId: 'u1', active: true, expiresAt: null }, null, now)).toBe(false);
   });
 });
