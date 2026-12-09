@@ -881,8 +881,7 @@
     "filterIncome": "Gelir",
     "filterExpense": "Gider",
     "addNew": "Yeni kategori",
-    "customCount_one": "{{count}} özel kategori",
-    "customCount_other": "{{count}} özel kategori",
+    "custom": "Özel",
     "emptyCustom": "Henüz özel kategori yok",
     "defaults": "Varsayılan"
   },

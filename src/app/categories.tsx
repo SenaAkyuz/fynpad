@@ -4,6 +4,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { CategoryEditModal } from '@/components/quick-add/CategoryEditModal';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { ListGroup } from '@/components/ui/ListGroup';
@@ -18,9 +19,9 @@ import { useTheme } from '@/theme/useTheme';
 import { categoryLabel } from '@/lib/categories';
 import type { Category, CategoryKind } from '@/types';
 
-/** Maket: 36pt yuvarlatılmış kare (r10), kategorinin kayıtlı renginde, 17pt beyaz ikon. */
+/** İşlem listesiyle aynı 40pt nötr kategori karosu. */
 const ICON_SIZE = 40;
-/** Ayırıcı ikon hizasından başlar: satır padding (16) + ikon (36) + boşluk (14) = 66. */
+/** Ayırıcı metin hizasından başlar: satır padding (16) + ikon (40) + boşluk (12). */
 const ROW_INSET = spacing.lg + ICON_SIZE + 12;
 
 /** Modal durumu: kapalı | yeni oluştur | mevcut özel kategoriyi düzenle. */
@@ -75,12 +76,7 @@ export default function CategoriesScreen() {
           <>
             {/* Her satırda "Varsayılan" rozeti yerine tek grup başlığı. */}
             {defaults.length > 0 ? (
-              <Text variant="labelMd" color="onSurfaceVariant" style={styles.groupHeader}>
-                {t('categoriesScreen.defaults')}
-              </Text>
-            ) : null}
-            {defaults.length > 0 ? (
-              <ListGroup inset={ROW_INSET}>
+              <ListGroup title={t('categoriesScreen.defaults')} titleVariant="small" inset={ROW_INSET}>
                 {defaults.map((c) => (
                   <CategoryRow key={c.id} category={c} />
                 ))}
@@ -88,13 +84,7 @@ export default function CategoriesScreen() {
             ) : null}
 
             {custom.length > 0 ? (
-              <Text variant="labelMd" color="onSurfaceVariant" style={styles.groupHeader}>
-                {t('categoriesScreen.customCount', { count: custom.length })}
-              </Text>
-            ) : null}
-
-            {custom.length > 0 ? (
-              <ListGroup inset={ROW_INSET}>
+              <ListGroup title={t('categoriesScreen.custom')} titleVariant="small" inset={ROW_INSET}>
                 {custom.map((c) => (
                   <CategoryRow
                     key={c.id}
@@ -104,7 +94,12 @@ export default function CategoriesScreen() {
                 ))}
               </ListGroup>
             ) : (
-              <EmptyCustom onCreate={() => setModal({ mode: 'create' })} />
+              <EmptyState
+                icon="plus"
+                body={t('categoriesScreen.emptyCustom')}
+                accessibilityLabel={t('categoriesScreen.addNew')}
+                onPress={() => setModal({ mode: 'create' })}
+              />
             )}
           </>
         )}
@@ -125,32 +120,6 @@ export default function CategoriesScreen() {
   );
 }
 
-/**
- * Özel kategori yokken (States.dc.html boş durum): beyaz kart (r20) tamamı dokunulabilir,
- * 56pt lime daire + mürekkep ikon, 17/600 tek satır (kart Yeni kategori'yi açar).
- */
-function EmptyCustom({ onCreate }: { onCreate: () => void }) {
-  const { t } = useTranslation();
-  const { colors } = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={t('categoriesScreen.addNew')}
-      onPress={onCreate}
-      style={({ pressed }) => [
-        styles.empty,
-        { backgroundColor: colors.surfaceContainerLowest },
-        pressed && styles.pressed,
-      ]}
-    >
-      <CategoryIcon icon="plus" tone="lime" size={56} />
-      <Text variant="bodyLg" style={styles.emptyTitle}>
-        {t('categoriesScreen.emptyCustom')}
-      </Text>
-    </Pressable>
-  );
-}
-
 /** Liste satırı: işlem listesindeki ortak ikon karosu + ad (+ özel kategoride chevron). */
 function CategoryRow({ category, onPress }: { category: Category; onPress?: () => void }) {
   const { t } = useTranslation();
@@ -164,7 +133,7 @@ function CategoryRow({ category, onPress }: { category: Category; onPress?: () =
 
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={onPress ? 'button' : 'text'}
       disabled={!onPress}
       onPress={onPress}
       onLongPress={onLongPress}
@@ -204,9 +173,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.stackLg,
     alignItems: 'center',
   },
-  groupHeader: {
-    paddingHorizontal: spacing.xs,
-  },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -221,23 +187,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     flex: 1,
-  },
-  empty: {
-    alignItems: 'center',
-    gap: spacing.md - 2,
-    paddingVertical: 28,
-    paddingHorizontal: 20,
-    borderRadius: 20,
-  },
-  pressed: {
-    opacity: 0.85,
-  },
-  emptyTitle: {
-    fontFamily: 'Geist_600SemiBold',
-    fontWeight: '600',
-    fontSize: 17,
-    lineHeight: 22,
-    textAlign: 'center',
   },
   rowName: {
     flexShrink: 1,

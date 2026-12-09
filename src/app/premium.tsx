@@ -42,7 +42,7 @@ type LoadState = 'loading' | 'ready' | 'unavailable' | 'error';
 
 /**
  * Premium (mürekkep ekran, her iki temada koyu): logo + lime "Premium", tek olgusal giriş satırı,
- * lime glifli tek özellik listesi. Altta sabit alan: plan seçimi (radyo satırları), lime CTA,
+ * ikincil glifli tek özellik listesi. Altta sabit alan: plan seçimi (radyo satırları), lime CTA,
  * yenileme açıklaması ve geri yükle / koşullar / gizlilik. Abone için durum + aboneliği yönet.
  */
 export default function PremiumScreen() {
@@ -191,7 +191,8 @@ export default function PremiumScreen() {
                 {i > 0 ? <View style={[styles.divider, { backgroundColor: colors.heroContainer }]} /> : null}
                 <View style={styles.item}>
                   <View style={styles.glyph}>
-                    <Icon name={r.icon} size={20} color={colors.accent} strokeWidth={1.9} />
+                    {/* Lime yalnız marka ve seçimde; özellik glifleri ikincil, saçılmış vurgu yok. */}
+                    <Icon name={r.icon} size={20} color={colors.onHeroVariant} strokeWidth={1.9} />
                   </View>
                   <View style={styles.itemText}>
                     <Text variant="titleSm" style={{ color: colors.onHero }}>

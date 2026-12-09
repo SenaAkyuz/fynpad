@@ -881,8 +881,7 @@
     "filterIncome": "Income",
     "filterExpense": "Expense",
     "addNew": "New category",
-    "customCount_one": "{{count}} custom category",
-    "customCount_other": "{{count}} custom categories",
+    "custom": "Custom",
     "emptyCustom": "No custom categories yet",
     "defaults": "Default"
   },
