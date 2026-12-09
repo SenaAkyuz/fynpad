@@ -1,10 +1,9 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Platform, Pressable, ScrollView, StatusBar, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button } from '@/components/ui/Button';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { Logo } from '@/components/ui/Logo';
@@ -22,59 +21,33 @@ import {
 } from '@/lib/purchases';
 import { useAppStore } from '@/stores/useAppStore';
 import { useIsPremium, usePremiumStore } from '@/stores/usePremiumStore';
-import { getTone, type ToneName } from '@/theme/tones';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { useRouter } from '@/lib/navigation';
 
-/** Hero'daki önizleme karoları: en çok fark yaratan üç araç. */
-const HIGHLIGHTS: { icon: IconName; key: string }[] = [
+/** Premium'un içeriği: tek liste, her satır gerçek bir araç (başlık + kısa açıklama). */
+const FEATURES: { icon: IconName; key: string }[] = [
   { icon: 'calendar', key: 'calendar' },
+  { icon: 'bar-chart', key: 'summaries' },
+  { icon: 'bell', key: 'reminders' },
   { icon: 'scan-text', key: 'receipt' },
+  { icon: 'mic', key: 'voice' },
+  { icon: 'file-spreadsheet', key: 'import' },
   { icon: 'trending-up', key: 'netWorth' },
-];
-
-/** Premium'un içeriği: üç başlık altında, her biri gerçek bir araç. */
-const GROUPS: {
-  key: string;
-  tone: ToneName;
-  items: { icon: IconName; key: string }[];
-}[] = [
-  {
-    key: 'plan',
-    tone: 'neutral',
-    items: [
-      { icon: 'calendar', key: 'calendar' },
-      { icon: 'bar-chart', key: 'summaries' },
-      { icon: 'bell', key: 'reminders' },
-    ],
-  },
-  {
-    key: 'capture',
-    tone: 'neutral',
-    items: [
-      { icon: 'scan-text', key: 'receipt' },
-      { icon: 'mic', key: 'voice' },
-      { icon: 'file-spreadsheet', key: 'import' },
-    ],
-  },
-  {
-    key: 'see',
-    tone: 'neutral',
-    items: [
-      { icon: 'trending-up', key: 'netWorth' },
-      { icon: 'globe', key: 'fx' },
-      { icon: 'smartphone', key: 'widget' },
-    ],
-  },
+  { icon: 'globe', key: 'fx' },
+  { icon: 'smartphone', key: 'widget' },
 ];
 
 type LoadState = 'loading' | 'ready' | 'unavailable' | 'error';
 
+/**
+ * Premium (mürekkep ekran, her iki temada koyu): logo + lime "Premium", tek olgusal giriş satırı,
+ * lime glifli tek özellik listesi. Altta sabit alan: plan seçimi (radyo satırları), lime CTA,
+ * yenileme açıklaması ve geri yükle / koşullar / gizlilik. Abone için durum + aboneliği yönet.
+ */
 export default function PremiumScreen() {
   const { t } = useTranslation();
-  const { colors, resolved } = useTheme();
-  const dark = resolved === 'dark';
+  const { colors } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const locale = useAppStore((s) => s.locale);
@@ -175,71 +148,81 @@ export default function PremiumScreen() {
       : t('premium.disclosure', { price: perPeriod(plan) })
     : '';
 
+  const rows: { icon: IconName; title: string; body?: string }[] = [
+    ...FEATURES.map((f) => ({
+      icon: f.icon,
+      title: t(`premium.items.${f.key}.title`),
+      body: t(`premium.items.${f.key}.body`),
+    })),
+    { icon: 'eye-off', title: t('premium.adFree') },
+  ];
+
   return (
-    <View style={[styles.root, { backgroundColor: colors.background }]}>
+    <View style={[styles.root, { backgroundColor: colors.hero }]}>
       <ScrollView
-        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+        style={styles.flex}
+        contentContainerStyle={[styles.content, { paddingTop: topInset + 8 }]}
         showsVerticalScrollIndicator={false}
       >
-        {/* Hero: mürekkep zemin, logo + lime Premium etiketi, öne çıkan üç araç. */}
-        <View style={[styles.hero, { backgroundColor: colors.hero, paddingTop: topInset + 8 }]}>
-            <View style={styles.heroTop}>
-            <View style={styles.brand}>
-              <Logo tone="dark" size={18} />
-              <View style={[styles.pill, { backgroundColor: colors.accent }]}>
-                <Text variant="labelSm" style={{ color: colors.onAccent }}>
-                  Premium
-                </Text>
-              </View>
+        <View style={styles.inner}>
+          <View style={styles.top}>
+            <View
+              accessible
+              accessibilityRole="header"
+              accessibilityLabel={t('premium.title')}
+              style={styles.brand}
+            >
+              <Logo tone="dark" size={22} />
+              <Text style={[styles.premiumWord, { color: colors.accent }]} maxFontSizeMultiplier={1.2}>
+                Premium
+              </Text>
             </View>
-            <IconButton
-              icon="x"
-              tone="hero"
-              accessibilityLabel={t('common.close')}
-              onPress={close}
-            />
+            <IconButton icon="x" tone="hero" accessibilityLabel={t('common.close')} onPress={close} />
           </View>
-          <Text variant="headlineXlMobile" style={[styles.headline, { color: colors.onHero }]}>
-            {t('premium.headline')}
+
+          <Text variant="bodyMd" style={[styles.intro, { color: colors.onHeroVariant }]}>
+            {feature ? t(`premium.features.${feature}.body`) : t('premium.freeStays')}
           </Text>
-          <Text variant="bodyMd" style={{ color: colors.onHeroVariant }}>
-            {feature ? t(`premium.features.${feature}.body`) : t('premium.subhead')}
-          </Text>
-          <View style={styles.highlights}>
-            {HIGHLIGHTS.map((h, i) => {
-              const lead = i === 0;
-              return (
-                <View
-                  key={h.key}
-                  style={[
-                    styles.highlight,
-                    {
-                      backgroundColor: lead ? colors.accent : colors.heroContainer,
-                    },
-                  ]}
-                >
-                  <Icon
-                    name={h.icon}
-                    size={20}
-                    color={lead ? colors.onAccent : colors.accent}
-                    strokeWidth={1.9}
-                  />
-                  <Text
-                    variant="labelSm"
-                    numberOfLines={2}
-                    style={{ color: lead ? colors.onAccent : colors.onHero }}
-                  >
-                    {t(`premium.items.${h.key}.title`)}
-                  </Text>
+
+          <View style={styles.list}>
+            {rows.map((r, i) => (
+              <Fragment key={r.icon}>
+                {i > 0 ? <View style={[styles.divider, { backgroundColor: colors.heroContainer }]} /> : null}
+                <View style={styles.item}>
+                  <View style={styles.glyph}>
+                    <Icon name={r.icon} size={20} color={colors.accent} strokeWidth={1.9} />
+                  </View>
+                  <View style={styles.itemText}>
+                    <Text variant="titleSm" style={{ color: colors.onHero }}>
+                      {r.title}
+                    </Text>
+                    {r.body ? (
+                      <Text variant="caption" style={{ color: colors.onHeroVariant }}>
+                        {r.body}
+                      </Text>
+                    ) : null}
+                  </View>
                 </View>
-              );
-            })}
+              </Fragment>
+            ))}
           </View>
         </View>
+      </ScrollView>
 
-        <View style={[styles.sheet, { backgroundColor: colors.background }]}>
+      {/* Sabit alt alan: kaydırma içeriği bunun üstünde biter; alt güvenli alana uyar. */}
+      <View
+        style={[
+          styles.footer,
+          {
+            backgroundColor: colors.hero,
+            borderTopColor: colors.heroContainer,
+            paddingBottom: Math.max(insets.bottom, spacing.md),
+          },
+        ]}
+      >
+        <View style={[styles.inner, styles.footerInner]}>
           {premium ? (
-            <ActiveCard
+            <ActiveStatus
               renewsOn={
                 snapshot?.expiresAt
                   ? formatAbsoluteDate(toISODate(new Date(snapshot.expiresAt)), locale)
@@ -249,95 +232,50 @@ export default function PremiumScreen() {
               trial={snapshot?.periodType === 'TRIAL'}
               onManage={() => void manageSubscription(snapshot?.managementURL ?? null)}
             />
-          ) : null}
-
-          {GROUPS.map((g) => {
-            const tone = getTone(g.tone, dark);
-            return (
-              <View key={g.key} style={styles.group}>
-                <Text variant="labelSm" color="onSurfaceVariant" style={styles.groupTitle}>
-                  {t(`premium.groups.${g.key}`)}
-                </Text>
-                <View style={[styles.list, { backgroundColor: colors.surfaceContainerLowest }]}>
-                  {g.items.map((it, i) => (
-                    <View
-                      key={it.key}
-                      style={[
-                        styles.item,
-                        i > 0 && {
-                          borderTopWidth: StyleSheet.hairlineWidth,
-                          borderTopColor: colors.outlineVariant,
-                        },
-                      ]}
-                    >
-                      <View style={[styles.tile, { backgroundColor: tone.bg }]}>
-                        <Icon name={it.icon} size={18} color={tone.fg} strokeWidth={1.9} />
-                      </View>
-                      <View style={styles.itemText}>
-                        <Text variant="labelMd">{t(`premium.items.${it.key}.title`)}</Text>
-                        <Text variant="labelSm" color="onSurfaceVariant">
-                          {t(`premium.items.${it.key}.body`)}
-                        </Text>
-                      </View>
-                    </View>
-                  ))}
-                </View>
+          ) : state === 'loading' ? (
+            <View style={styles.center}>
+              <Spinner color={colors.onHeroVariant} />
+            </View>
+          ) : state !== 'ready' ? (
+            <View style={styles.center}>
+              <Text variant="bodyMd" style={[styles.textCenter, { color: colors.onHeroVariant }]}>
+                {t(state === 'unavailable' ? 'premium.unavailable' : 'premium.loadFailed')}
+              </Text>
+              <DarkButton label={t('common.retry')} onPress={() => void load()} />
+            </View>
+          ) : (
+            <>
+              <View
+                accessibilityRole="radiogroup"
+                style={[styles.plans, { backgroundColor: colors.heroContainer }]}
+              >
+                {plans.map((p, i) => (
+                  <Fragment key={p.id}>
+                    {i > 0 ? <View style={[styles.planDivider, { backgroundColor: colors.hero }]} /> : null}
+                    <PlanRow
+                      plan={p}
+                      selected={p.id === selected}
+                      onPress={() => setSelected(p.id)}
+                      price={perPeriod(p)}
+                    />
+                  </Fragment>
+                ))}
               </View>
-            );
-          })}
-
-          <View style={[styles.adFree, { backgroundColor: colors.hero }]}>
-            <View style={[styles.check, { backgroundColor: colors.accent }]}>
-              <Icon name="check" size={14} color={colors.onAccent} strokeWidth={2.6} />
-            </View>
-            <Text variant="labelMd" style={[styles.flex, { color: colors.onHero }]}>
-              {t('premium.adFree')}
-            </Text>
-          </View>
-
-          <Text variant="labelSm" color="onSurfaceVariant" style={styles.freeNote}>
-            {t('premium.freeStays')}
-          </Text>
-
-          {!premium ? (
-            <View style={styles.buy}>
-              {state === 'loading' ? (
-                <View style={styles.center}>
-                  <Spinner />
-                </View>
-              ) : state !== 'ready' ? (
-                <View style={styles.center}>
-                  <Text variant="bodyMd" color="onSurfaceVariant" style={styles.textCenter}>
-                    {t(state === 'unavailable' ? 'premium.unavailable' : 'premium.loadFailed')}
-                  </Text>
-                  <Button label={t('common.retry')} variant="outline" onPress={() => void load()} />
-                </View>
-              ) : (
-                <>
-                  <View accessibilityRole="radiogroup" style={styles.plans}>
-                    {plans.map((p) => (
-                      <PlanRow
-                        key={p.id}
-                        plan={p}
-                        selected={p.id === selected}
-                        onPress={() => setSelected(p.id)}
-                        price={perPeriod(p)}
-                      />
-                    ))}
-                  </View>
-                  <Button
-                    label={cta}
-                    onPress={() => void onBuy()}
-                    loading={busy === 'buy'}
-                    disabled={!plan || busy != null}
-                  />
-                  <Text variant="labelSm" color="onSurfaceVariant" style={styles.disclosure}>
-                    {disclosure}
-                  </Text>
-                </>
-              )}
-            </View>
-          ) : null}
+              <LimeButton
+                label={cta}
+                onPress={() => void onBuy()}
+                loading={busy === 'buy'}
+                disabled={!plan || busy != null}
+              />
+              <Text
+                variant="labelSm"
+                maxFontSizeMultiplier={1.3}
+                style={[styles.disclosure, { color: colors.onHeroVariant }]}
+              >
+                {disclosure}
+              </Text>
+            </>
+          )}
 
           <View style={styles.links}>
             <LinkText
@@ -349,7 +287,7 @@ export default function PremiumScreen() {
             <LinkText label={t('settings.privacyPolicy')} onPress={() => router.push('/privacy')} />
           </View>
         </View>
-      </ScrollView>
+      </View>
     </View>
   );
 }
@@ -368,60 +306,49 @@ function PlanRow({
   const { t } = useTranslation();
   const { colors } = useTheme();
   const yearly = plan.period === 'year';
+  const trial = plan.trialDays ? t('premium.trialPill', { count: plan.trialDays }) : null;
+  const equiv =
+    yearly && plan.perMonthString ? t('premium.perMonthEquiv', { price: plan.perMonthString }) : null;
   return (
     <Pressable
       accessibilityRole="radio"
-      accessibilityState={{ selected }}
+      accessibilityState={{ checked: selected, selected }}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.plan,
-        {
-          backgroundColor: selected ? colors.hero : colors.surfaceContainerLowest,
-          borderColor: selected ? colors.hero : colors.outlineVariant,
-        },
-        pressed && styles.pressed,
-      ]}
+      style={({ pressed }) => [styles.plan, pressed && styles.pressed]}
     >
       <View
         style={[
           styles.radio,
-          { borderColor: selected ? colors.accent : colors.outline },
+          { borderColor: selected ? colors.accent : colors.onHeroVariant },
           selected && { backgroundColor: colors.accent },
         ]}
       >
         {selected ? <Icon name="check" size={12} color={colors.onAccent} strokeWidth={3} /> : null}
       </View>
       <View style={styles.flex}>
-        <View style={styles.planTitleRow}>
-          <Text variant="labelMd" style={selected && { color: colors.onHero }}>
-            {t(yearly ? 'premium.yearly' : 'premium.monthly')}
-          </Text>
-          {plan.trialDays ? (
-            <View style={[styles.pill, { backgroundColor: colors.accent }]}>
-              <Text variant="labelSm" style={{ color: colors.onAccent }}>
-                {t('premium.trialPill', { count: plan.trialDays })}
+        <Text variant="titleSm" maxFontSizeMultiplier={1.3} style={{ color: colors.onHero }}>
+          {t(yearly ? 'premium.yearly' : 'premium.monthly')}
+        </Text>
+        {trial || equiv ? (
+          <Text variant="caption" maxFontSizeMultiplier={1.3} style={{ color: colors.onHeroVariant }}>
+            {trial ? (
+              <Text variant="caption" style={[styles.trial, { color: colors.accent }]}>
+                {trial}
               </Text>
-            </View>
-          ) : null}
-        </View>
-        {yearly && plan.perMonthString ? (
-          <Text
-            variant="labelSm"
-            color="onSurfaceVariant"
-            style={selected && { color: colors.onHeroVariant }}
-          >
-            {t('premium.perMonthEquiv', { price: plan.perMonthString })}
+            ) : null}
+            {trial && equiv ? ' · ' : ''}
+            {equiv}
           </Text>
         ) : null}
       </View>
-      <Text variant="labelMd" style={selected && { color: colors.onHero }}>
+      <Text variant="titleSm" maxFontSizeMultiplier={1.3} style={[styles.price, { color: colors.onHero }]}>
         {price}
       </Text>
     </Pressable>
   );
 }
 
-function ActiveCard({
+function ActiveStatus({
   renewsOn,
   willRenew,
   trial,
@@ -440,17 +367,82 @@ function ActiveCard({
       })
     : t('premium.activeNoDate');
   return (
-    <View style={[styles.active, { backgroundColor: colors.surfaceContainerLowest }]}>
-      <View style={styles.activeTop}>
-        <View style={[styles.pill, { backgroundColor: colors.accent }]}>
-          <Text variant="labelSm" style={{ color: colors.onAccent }}>
-            {t('premium.active')}
-          </Text>
-        </View>
+    <View style={styles.active}>
+      <View style={styles.activeHead}>
+        <Icon name="check" size={18} color={colors.accent} strokeWidth={2.6} />
+        <Text variant="titleSm" style={{ color: colors.accent }}>
+          {t('premium.active')}
+        </Text>
       </View>
-      <Text variant="bodyMd">{status}</Text>
-      <Button label={t('premium.manage')} variant="outline" onPress={onManage} />
+      <Text variant="bodyMd" style={{ color: colors.onHero }}>
+        {status}
+      </Text>
+      <DarkButton label={t('premium.manage')} onPress={onManage} />
     </View>
+  );
+}
+
+/** Ana eylem: lime dolgu, mürekkep metin (her iki temada aynı). */
+function LimeButton({
+  label,
+  onPress,
+  loading,
+  disabled,
+}: {
+  label: string;
+  onPress: () => void;
+  loading: boolean;
+  disabled: boolean;
+}) {
+  const { colors } = useTheme();
+  const inactive = disabled || loading;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: inactive, busy: loading }}
+      disabled={inactive}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.button,
+        { backgroundColor: colors.accent },
+        disabled && !loading && styles.disabled,
+        pressed && styles.pressed,
+      ]}
+    >
+      {loading ? (
+        <Spinner color={colors.onAccent} />
+      ) : (
+        <Text
+          style={[styles.buttonLabel, { color: colors.onAccent }]}
+          numberOfLines={1}
+          maxFontSizeMultiplier={1.3}
+        >
+          {label}
+        </Text>
+      )}
+    </Pressable>
+  );
+}
+
+/** İkincil eylem koyu zeminde: koyu dolgu, açık metin. */
+function DarkButton({ label, onPress }: { label: string; onPress: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.button,
+        { backgroundColor: colors.heroContainer },
+        pressed && styles.pressed,
+      ]}
+    >
+      <Text style={[styles.buttonLabel, { color: colors.onHero }]} numberOfLines={1}>
+        {label}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -463,12 +455,24 @@ function LinkText({
   onPress: () => void;
   busy?: boolean;
 }) {
+  const { colors } = useTheme();
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={8} disabled={busy}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ busy: !!busy, disabled: !!busy }}
+      onPress={onPress}
+      disabled={busy}
+      style={styles.linkHit}
+    >
       {busy ? (
-        <Spinner />
+        <Spinner color={colors.onHeroVariant} />
       ) : (
-        <Text variant="labelSm" color="onSurfaceVariant" style={styles.link}>
+        <Text
+          variant="labelSm"
+          maxFontSizeMultiplier={1.3}
+          style={[styles.link, { color: colors.onHeroVariant }]}
+        >
           {label}
         </Text>
       )}
@@ -476,82 +480,59 @@ function LinkText({
   );
 }
 
+const MAX_WIDTH = 600;
+
 const styles = StyleSheet.create({
   root: { flex: 1 },
   flex: { flex: 1 },
-  hero: {
-    paddingHorizontal: 20,
-    paddingBottom: 44,
-    gap: 8,
-    overflow: 'hidden',
-  },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  highlights: { flexDirection: 'row', gap: 8, marginTop: 14 },
-  highlight: {
-    flex: 1,
-    borderRadius: radii.lg,
-    padding: 12,
-    gap: 14,
-    minHeight: 92,
-  },
-  tile: {
-    width: 36,
-    height: 36,
-    borderRadius: 11,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  check: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  heroTop: {
+  content: { paddingHorizontal: 20, paddingBottom: spacing.xl },
+  inner: { width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center' },
+  top: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 18,
+    justifyContent: 'space-between',
+    gap: spacing.md,
   },
-  headline: { marginTop: 2, maxWidth: 520 },
-  sheet: {
-    marginTop: -22,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    paddingHorizontal: spacing.lg,
-    paddingTop: 26,
-    gap: 20,
+  brand: {
+    flex: 1,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: 8,
   },
-  group: { gap: 8 },
-  groupTitle: { paddingHorizontal: 4 },
-  list: { borderRadius: radii.xl, paddingHorizontal: spacing.lg },
+  premiumWord: {
+    fontFamily: 'Geist_700Bold',
+    fontWeight: '700',
+    fontSize: 22,
+    lineHeight: 25,
+    letterSpacing: -1,
+  },
+  intro: { marginTop: 20 },
+  list: { marginTop: 18 },
   item: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: 14,
     paddingVertical: 12,
   },
+  glyph: { width: 22, paddingTop: 1, alignItems: 'center' },
   itemText: { flex: 1, gap: 2 },
-  adFree: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    borderRadius: radii.lg,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: 14,
+  divider: { height: StyleSheet.hairlineWidth, marginLeft: 36 },
+  footer: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 20,
+    paddingTop: spacing.md,
   },
-  freeNote: { paddingHorizontal: 4, marginTop: -8 },
-  buy: { gap: 14 },
-  plans: { gap: 10 },
+  footerInner: { gap: spacing.md },
+  plans: { borderRadius: radii.xl - 6, overflow: 'hidden' },
+  planDivider: { height: 1, marginLeft: spacing.lg + 22 + 14 },
   plan: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
+    minHeight: 60,
     paddingHorizontal: spacing.lg,
-    paddingVertical: 16,
-    borderRadius: radii.lg,
-    borderWidth: 1,
+    paddingVertical: 12,
   },
   radio: {
     width: 22,
@@ -561,25 +542,30 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  planTitleRow: {
-    flexDirection: 'row',
+  trial: { fontFamily: 'Geist_600SemiBold', fontWeight: '600' },
+  price: { flexShrink: 0, maxWidth: '50%', textAlign: 'right' },
+  button: {
+    minHeight: 56,
+    borderRadius: radii.full,
     alignItems: 'center',
-    gap: 8,
-    flexWrap: 'wrap',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.xl,
   },
-  pill: { borderRadius: radii.full, paddingHorizontal: 9, paddingVertical: 3 },
-  disclosure: { textAlign: 'center', paddingHorizontal: 6 },
-  center: { alignItems: 'center', gap: 12, paddingVertical: 12 },
+  buttonLabel: { fontFamily: 'Geist_600SemiBold', fontWeight: '600', fontSize: 16, lineHeight: 22 },
+  disabled: { opacity: 0.5 },
+  disclosure: { textAlign: 'center', paddingHorizontal: 6, fontFamily: 'Geist_400Regular', fontWeight: '400' },
+  center: { alignItems: 'stretch', gap: 12, paddingVertical: 12 },
   textCenter: { textAlign: 'center' },
   links: {
     flexDirection: 'row',
     justifyContent: 'center',
     flexWrap: 'wrap',
-    gap: 18,
-    paddingTop: 4,
+    columnGap: 18,
+    marginTop: -6,
   },
+  linkHit: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 2 },
   link: { textDecorationLine: 'underline' },
-  active: { borderRadius: radii.xl, padding: spacing.lg, gap: 12 },
-  activeTop: { flexDirection: 'row' },
+  active: { gap: 10 },
+  activeHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   pressed: { opacity: 0.85 },
 });

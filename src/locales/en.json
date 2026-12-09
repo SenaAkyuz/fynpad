@@ -1499,14 +1499,8 @@
   },
   "premium": {
     "title": "MoneyPad Premium",
-    "headline": "Plan ahead, log faster, see clearly.",
     "subhead": "Planning, quick capture and deeper insight tools. No ads.",
     "seePlans": "See plans",
-    "groups": {
-      "plan": "Plan",
-      "capture": "Log faster",
-      "see": "See clearly"
-    },
     "items": {
       "calendar": {
         "title": "Money calendar",

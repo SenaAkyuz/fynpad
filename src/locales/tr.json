@@ -1499,14 +1499,8 @@
   },
   "premium": {
     "title": "MoneyPad Premium",
-    "headline": "Paranı planla, hızlı kaydet, net gör.",
     "subhead": "Planlama, hızlı kayıt ve gelişmiş görünüm araçları. Reklamsız.",
     "seePlans": "Planları gör",
-    "groups": {
-      "plan": "Planla",
-      "capture": "Hızlı kaydet",
-      "see": "Net gör"
-    },
     "items": {
       "calendar": {
         "title": "Finansal takvim",
