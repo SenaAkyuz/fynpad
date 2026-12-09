@@ -6,7 +6,6 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { accountIcon, accountName, accountTone } from '@/components/accounts/accountMeta';
 import { AmountText } from '@/components/ui/AmountText';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
-import { Chip } from '@/components/ui/Chip';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { IconButton } from '@/components/ui/IconButton';
 import { ListGroup } from '@/components/ui/ListGroup';
@@ -136,19 +135,13 @@ function SummaryScreen() {
           </View>
 
           {currencies.length > 1 ? (
-            <View style={styles.chips} accessibilityRole="radiogroup">
-              {currencies.map((c) => (
-                <Chip
-                  key={c}
-                  tone="filled"
-                  kind="filter"
-                  role="radio"
-                  label={c}
-                  selected={c === currency}
-                  onPress={() => setPicked(c)}
-                />
-              ))}
-            </View>
+            // Planlama ve Abonelikler'le aynı para birimi seçicisi.
+            <SegmentedControl
+              tone="filter"
+              options={currencies.map((c) => ({ value: c, label: c }))}
+              value={currency}
+              onChange={(v) => setPicked(v as typeof currency)}
+            />
           ) : null}
 
           {summary ? (
@@ -348,7 +341,6 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: spacing.lg, paddingTop: 2, gap: spacing.lg },
   periodRow: { flexDirection: 'row', alignItems: 'center', marginTop: -spacing.md },
   periodLabel: { flex: 1, textAlign: 'center', fontSize: 15 },
-  chips: { flexDirection: 'row', gap: spacing.sm },
   hero: { borderRadius: radii.xl, padding: 20, gap: 4 },
   heroRow: { flexDirection: 'row', gap: spacing.lg, marginTop: 12 },
   heroStat: { flex: 1, gap: 2 },

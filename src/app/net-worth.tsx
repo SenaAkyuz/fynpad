@@ -5,7 +5,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { NAV_ROW_INSET, NavRow } from '@/components/planning/NavRow';
 import { ValueRow } from '@/components/planning/ValueRow';
 import { AmountText } from '@/components/ui/AmountText';
-import { Chip } from '@/components/ui/Chip';
+import { CurrencyScopeSelector } from '@/components/CurrencyScopeSelector';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { InfoTip } from '@/components/ui/InfoTip';
 import { ListGroup } from '@/components/ui/ListGroup';
@@ -109,29 +109,14 @@ export default function NetWorthScreen() {
         <ScreenHeader title={t('netWorth.title')} />
         <View style={styles.content}>
           {multi ? (
-            <View style={styles.chips} accessibilityRole="radiogroup">
-              <Chip
-                tone="filled"
-                kind="filter"
-                role="radio"
-                label={t('netWorth.allIn', { currency: reporting })}
-                selected={all}
-                onPress={() => {
-                  if (requireFx()) setPicked('ALL');
-                }}
-              />
-              {currencies.map((c) => (
-                <Chip
-                  key={c}
-                  tone="filled"
-                  kind="filter"
-                  role="radio"
-                  label={c}
-                  selected={!all && c === currency}
-                  onPress={() => setPicked(c)}
-                />
-              ))}
-            </View>
+            // Diğer ekranlarla aynı para birimi seçicisi (segmentli, "Tümü" sonda, Premium kilidi aynı).
+            <CurrencyScopeSelector
+              currencies={currencies}
+              value={all ? 'ALL' : currency}
+              onChange={setPicked}
+              allLocked={!fxAllowed}
+              onLockedAll={() => void requireFx()}
+            />
           ) : null}
 
           {(isLoading && accounts.length === 0) || (all && !fx.data && fx.isLoading) ? (
@@ -329,7 +314,6 @@ function HistoryChart({
 const styles = StyleSheet.create({
   scroll: { paddingBottom: spacing['2xl'] },
   content: { paddingHorizontal: spacing.lg, paddingTop: 2, gap: spacing.lg },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   loading: { paddingVertical: spacing.stackLg, alignItems: 'center' },
   centered: { textAlign: 'center' },
   hero: { borderRadius: radii.xl, padding: 20, gap: 4 },
