@@ -127,7 +127,8 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   feature: {
-    borderRadius: 24,
+    // Kâğıt sayfadaki tüm kartlarla aynı yarıçap (20): bölüm ritmi tek ölçüde.
+    borderRadius: 20,
     padding: 18,
     gap: 14,
   },
