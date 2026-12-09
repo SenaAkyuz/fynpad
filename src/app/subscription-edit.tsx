@@ -14,7 +14,7 @@ import { NoteInput } from '@/components/quick-add/NoteInput';
 import { SubmitButton } from '@/components/quick-add/SubmitButton';
 import { Button } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
-import { Icon } from '@/components/ui/Icon';
+import { InfoTip } from '@/components/ui/InfoTip';
 import { Screen } from '@/components/ui/Screen';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { SheetScreen } from '@/components/ui/SheetScreen';
@@ -336,17 +336,15 @@ function SubscriptionEditForm({
             {summary}
           </Text>
         </View>
+        {/* Çevirme modu: alanların tekrarlayan kayıttan dolduğu bilgisi (i) içinde. */}
+        {mode === 'convert' ? (
+          <InfoTip
+            title={t('subscriptions.form.convertHintTitle')}
+            body={t('subscriptions.form.convertHint')}
+            size={16}
+          />
+        ) : null}
       </View>
-
-      {/* Çevirme modu: kullanıcıya mevcut kuraldan dolduğunu + eksikleri tamamlamasını anlat. */}
-      {mode === 'convert' ? (
-        <View style={[styles.convertHint, { backgroundColor: colors.background }]}>
-          <Icon name="info" size={18} color={colors.onSurface} strokeWidth={1.9} />
-          <Text variant="labelMd" color="onSurfaceVariant" style={[styles.convertHintText, styles.regular]}>
-            {t('subscriptions.form.convertHint')}
-          </Text>
-        </View>
-      ) : null}
 
       {/* Servis adı */}
       <Controller
@@ -614,14 +612,6 @@ const styles = StyleSheet.create({
     borderRadius: 20,
   },
   summaryTexts: { flex: 1, gap: 2 },
-  convertHint: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.md,
-    padding: spacing.lg,
-    borderRadius: radii.lg,
-  },
-  convertHintText: { flex: 1, lineHeight: 20 },
   amountCard: {
     flexDirection: 'row',
     flexWrap: 'wrap',

@@ -414,7 +414,8 @@
     "form": {
       "editTitle": "Edit subscription",
       "convertTitle": "Convert to subscription",
-      "convertHint": "Filled in from your recurring transaction.",
+      "convertHint": "Fields were filled from your recurring transaction; complete what's missing and save.",
+      "convertHintTitle": "Prefilled",
       "serviceName": "Service name",
       "serviceNamePlaceholder": "e.g. Netflix",
       "planName": "Plan",
@@ -1155,7 +1156,8 @@
     "saveFailed": "Couldn't save the transfer.",
     "deleteFailed": "Couldn't delete the transfer.",
     "notFound": "Transfer not found.",
-    "notCounted": "Transfers don't count as income or expense."
+    "notCounted": "Transfers don't count as income or expense.",
+    "notCountedTitle": "Not income or expense"
   },
   "planning": {
     "title": "Planning",
@@ -1282,6 +1284,7 @@
     "totalBorrowed": "Total you owe",
     "showClosed": "Show settled",
     "hideClosed": "Hide settled",
+    "notCountedTitle": "Not income or expense",
     "notCounted": "Debts and receivables aren't income or expenses. If you picked an account, only its balance changes.",
     "settled": "Settled",
     "overdue": "Overdue, {{date}}",

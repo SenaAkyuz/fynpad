@@ -414,7 +414,8 @@
     "form": {
       "editTitle": "Aboneliği düzenle",
       "convertTitle": "Aboneliğe çevir",
-      "convertHint": "Tekrarlayan kayıttan dolduruldu.",
+      "convertHint": "Alanlar tekrarlayan kayıttan dolduruldu; eksikleri tamamlayıp kaydet.",
+      "convertHintTitle": "Otomatik dolduruldu",
       "serviceName": "Servis adı",
       "serviceNamePlaceholder": "örn. Netflix",
       "planName": "Plan",
@@ -1155,7 +1156,8 @@
     "saveFailed": "Transfer kaydedilemedi.",
     "deleteFailed": "Transfer silinemedi.",
     "notFound": "Transfer bulunamadı.",
-    "notCounted": "Transferler gelir veya gider olarak sayılmaz."
+    "notCounted": "Transferler gelir veya gider olarak sayılmaz.",
+    "notCountedTitle": "Gelir veya gider sayılmaz"
   },
   "planning": {
     "title": "Planlama",
@@ -1282,6 +1284,7 @@
     "totalBorrowed": "Toplam borç",
     "showClosed": "Kapananları göster",
     "hideClosed": "Kapananları gizle",
+    "notCountedTitle": "Gelir veya gider sayılmaz",
     "notCounted": "Borçlar ve alacaklar gelir veya gider sayılmaz. Hesap seçtiysen yalnızca o hesabın bakiyesi değişir.",
     "settled": "Kapandı",
     "overdue": "Vadesi geçti, {{date}}",

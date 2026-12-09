@@ -769,13 +769,16 @@ export default function QuickAddScreen() {
 }
 
 /** #F2F3F5 satır grubu (r18); satırlar arası ince çizgi ikon hizasından (16 + 18 + 12) başlar. */
-/** Tekrar özeti (maket): açık lime bilgi kutusu, info ikonu ("İlk kayıt … · sonraki tekrar …"). */
+/**
+ * Tekrar / taksit özeti ("İlk kayıt … · sonraki tekrar …", taksit tutarı): açıklama değil, girilen
+ * değerlerden hesaplanan veri; bu yüzden görünür kalır. Nötr kâğıt kutu, süs ikonu yok (lime yalnız
+ * seçim ve ana eylem için).
+ */
 function ScheduleSummary({ text }: { text: string }) {
   const { colors } = useTheme();
   return (
-    <View style={[styles.summary, { backgroundColor: colors.primaryContainer }]}>
-      <Icon name="info" size={18} color={colors.onPrimaryContainer} strokeWidth={1.9} />
-      <Text variant="bodyMd" color="onPrimaryContainer" style={styles.summaryText}>
+    <View style={[styles.summary, { backgroundColor: colors.background }]} accessibilityLiveRegion="polite">
+      <Text variant="bodyMd" color="onSurface" style={styles.summaryText}>
         {text}
       </Text>
     </View>
@@ -868,15 +871,11 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   summary: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.md - 2,
     paddingVertical: spacing.md + 2,
     paddingHorizontal: spacing.lg,
     borderRadius: radii.lg,
   },
   summaryText: {
-    flex: 1,
     fontSize: 14,
     lineHeight: 20,
   },

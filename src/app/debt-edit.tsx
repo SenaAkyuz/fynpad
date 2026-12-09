@@ -15,6 +15,7 @@ import { SubmitButton } from '@/components/quick-add/SubmitButton';
 import { Button } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
 import { Icon } from '@/components/ui/Icon';
+import { InfoTip } from '@/components/ui/InfoTip';
 import { ListGroup } from '@/components/ui/ListGroup';
 import { Screen } from '@/components/ui/Screen';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
@@ -248,9 +249,13 @@ function DebtForm({
       />
 
       <View style={[styles.amountCard, { backgroundColor: colors.background }]}>
-        <Text variant="labelMd" color="onSurfaceVariant">
-          {t('debts.amount')}
-        </Text>
+        {/* Gelir/gider dışı olduğu bilgisi (i) içinde; ekranda paragraf durmaz. */}
+        <View style={styles.labelRow}>
+          <Text variant="labelMd" color="onSurfaceVariant" style={styles.labelText}>
+            {t('debts.amount')}
+          </Text>
+          <InfoTip title={t('debts.notCountedTitle')} body={t('debts.notCounted')} />
+        </View>
         <AmountInput
           value={amount}
           onChange={setAmount}
@@ -302,13 +307,6 @@ function DebtForm({
         ) : null}
         <NoteInput inline value={note} onChange={setNote} />
       </PaperGroup>
-
-      <View style={[styles.info, { backgroundColor: colors.background }]}>
-        <Icon name="info" size={18} color={colors.onSurfaceVariant} strokeWidth={1.9} />
-        <Text variant="bodyMd" color="onSurfaceVariant" style={styles.infoText}>
-          {t('debts.notCounted')}
-        </Text>
-      </View>
 
       {editing ? (
         <PaymentsSection
@@ -536,14 +534,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
   },
   switchLabel: { flex: 1, fontSize: 15 },
-  info: {
-    flexDirection: 'row',
-    gap: spacing.md,
-    padding: spacing.lg,
-    borderRadius: 18,
-    alignItems: 'flex-start',
-  },
-  infoText: { flex: 1 },
+  labelRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  labelText: { flexShrink: 1 },
   section: { gap: spacing.md },
   hint: { marginTop: -spacing.sm, paddingHorizontal: 4 },
   payCard: { borderRadius: 18, padding: spacing.lg, gap: spacing.md },

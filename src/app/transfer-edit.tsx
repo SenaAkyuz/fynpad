@@ -11,7 +11,7 @@ import { DateRow } from '@/components/quick-add/DateRow';
 import { NoteInput } from '@/components/quick-add/NoteInput';
 import { SubmitButton } from '@/components/quick-add/SubmitButton';
 import { Button } from '@/components/ui/Button';
-import { Icon } from '@/components/ui/Icon';
+import { InfoTip } from '@/components/ui/InfoTip';
 import { Screen } from '@/components/ui/Screen';
 import { SheetScreen } from '@/components/ui/SheetScreen';
 import { Spinner } from '@/components/ui/Spinner';
@@ -279,6 +279,10 @@ function TransferForm({
           locale={locale}
           size={56}
         />
+        {/* "Gelir/gider sayılmaz" bilgisi (i) içinde; tutarın simetrisi bozulmasın diye kenarda. */}
+        <View style={styles.amountInfo} pointerEvents="box-none">
+          <InfoTip title={t('transfer.notCountedTitle')} body={t('transfer.notCounted')} size={16} />
+        </View>
       </View>
 
       <PaperGroup>
@@ -315,13 +319,6 @@ function TransferForm({
         <DateRow grouped value={date} onChange={setDate} locale={locale} />
         <NoteInput inline value={note} onChange={setNote} />
       </PaperGroup>
-
-      <View style={[styles.info, { backgroundColor: colors.background }]}>
-        <Icon name="info" size={18} color={colors.onSurfaceVariant} strokeWidth={1.9} />
-        <Text variant="bodyMd" color="onSurfaceVariant" style={styles.infoText}>
-          {t('transfer.notCounted')}
-        </Text>
-      </View>
     </SheetScreen>
   );
 }
@@ -329,7 +326,9 @@ function TransferForm({
 /** Quick Add'deki kâğıt grup ile aynı: satırlar arası ince çizgi ikon hizasından. */
 const styles = StyleSheet.create({
   centered: { textAlign: 'center' },
-  amountBlock: { alignItems: 'center', paddingTop: 6 },
+  // Yatay boşluk (i) ile uzun tutarın çakışmasını önler; tutar zaten sığacak kadar küçülür.
+  amountBlock: { alignItems: 'center', paddingTop: 6, paddingHorizontal: 36 },
+  amountInfo: { position: 'absolute', top: 0, bottom: 0, right: 0, justifyContent: 'center' },
   received: {
     alignItems: 'center',
     gap: 8,
@@ -337,12 +336,4 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     borderRadius: radii.xl,
   },
-  info: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    padding: 14,
-    borderRadius: 18,
-  },
-  infoText: { flex: 1, fontSize: 14, lineHeight: 20 },
 });
