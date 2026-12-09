@@ -81,6 +81,7 @@
     "monthlySavings": {
       "label": "Monthly savings goal",
       "thisMonth": "Added this month: {{actual}}",
+      "addedShort": "{{actual}} added",
       "status": {
         "met": "Covered",
         "missing": "{{amount}} short"
@@ -94,6 +95,7 @@
       "required": "{{amount}} needed",
       "monthlyNeeded": "needed monthly",
       "progressShort": "saved",
+      "thisMonthIn": "{{currency}} goals, this month",
       "savedThisMonth": "Added to goals this month"
     },
     "targetDateShort": "Target date",

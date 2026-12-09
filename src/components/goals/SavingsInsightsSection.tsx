@@ -77,7 +77,10 @@ function useRowModel(insight: Insight, locale: Locale): RowModel {
     case 'monthly_savings_check': {
       const behind = insight.severity === 'warning';
       return {
-        title: t('goals.savingsInsights.savedThisMonth', { defaultValue: 'Bu ay biriken' }),
+        // Para birimi başına bir satır: başlık para birimini taşır, aynı başlık tekrarlanmaz.
+        title: dp.currency
+          ? t('goals.savingsInsights.thisMonthIn', { currency: dp.currency })
+          : t('goals.savingsInsights.savedThisMonth', { defaultValue: 'Bu ay biriken' }),
         sub: t('goals.savingsInsights.required', { amount: dp.required, defaultValue: 'Gereken {{amount}}' }),
         figure: String(dp.actual ?? ''),
         figureTint: behind ? 'warning' : 'default',

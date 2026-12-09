@@ -110,25 +110,22 @@ export function GoalCard({ progress, locale, onPress }: GoalCardProps) {
           <View style={[styles.fill, { width, backgroundColor: fill }]} />
         </View>
 
+        {/* Altta tek satır: solda süre durumu, sağda yüzde (yüzde %0'da da yazılır, hizası sabit). */}
         <View style={styles.line}>
           <Text style={[styles.meta, styles.flex]} numberOfLines={1}>
             {isCompleted ? (
               <Text style={{ color: colors.secondary }}>{t('goals.completed')}</Text>
-            ) : (
-              <>
-                {pct > 0 ? (
-                  <Text style={[styles.metaStrong, { color: colors.onSurface }]}>
-                    {`${formatPercent(percent, locale)}  `}
-                  </Text>
-                ) : null}
-                {deadline ? (
-                  <Text style={{ color: deadline.overdue ? colors.tertiary : colors.onSurfaceVariant }}>
-                    {deadline.text}
-                  </Text>
-                ) : null}
-              </>
-            )}
+            ) : deadline ? (
+              <Text style={{ color: deadline.overdue ? colors.tertiary : colors.onSurfaceVariant }}>
+                {deadline.text}
+              </Text>
+            ) : null}
           </Text>
+          {!isCompleted ? (
+            <Text style={[styles.meta, styles.metaStrong, { color: colors.onSurface }]}>
+              {formatPercent(pct, locale)}
+            </Text>
+          ) : null}
         </View>
       </View>
     </Pressable>
@@ -155,7 +152,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   amountWrap: { flexShrink: 0, maxWidth: '60%', flexDirection: 'row', alignItems: 'baseline', gap: 5 },
-  track: { height: 4, borderRadius: radii.full, overflow: 'hidden' },
+  track: { height: 6, borderRadius: radii.full, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: radii.full },
   meta: { fontFamily: 'Geist_400Regular', fontWeight: '400', fontSize: 12, lineHeight: 16 },
   metaStrong: { fontFamily: 'Geist_600SemiBold', fontWeight: '600', fontVariant: ['tabular-nums'] },

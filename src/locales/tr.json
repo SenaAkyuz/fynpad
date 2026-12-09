@@ -81,6 +81,7 @@
     "monthlySavings": {
       "label": "Aylık birikim hedefi",
       "thisMonth": "Bu ay eklenen: {{actual}}",
+      "addedShort": "{{actual}} eklendi",
       "status": {
         "met": "Karşılandı",
         "missing": "{{amount}} eksik"
@@ -94,7 +95,8 @@
       "required": "Gereken {{amount}}",
       "monthlyNeeded": "aylık gereken",
       "progressShort": "birikti",
-      "savedThisMonth": "Bu ay hedeflere eklenen"
+      "savedThisMonth": "Bu ay hedeflere eklenen",
+      "thisMonthIn": "{{currency}} hedefleri, bu ay"
     },
     "targetDateShort": "Son tarih",
     "empty": "Henüz hedefin yok",

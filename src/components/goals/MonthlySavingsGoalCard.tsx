@@ -104,19 +104,25 @@ export function MonthlySavingsGoalCard({ embedded = false, variant = 'card' }: M
   );
 
   if (variant === 'tile') {
-    // Hero istatistik karosu: etiket + para birimi başına gereken aylık tutar. Durum yalnızca
-    // geride kalınca kısa kırmızı kelimeyle yazılır (rozet, ikon ve yüzde yok).
-    const behindWord = (c: MonthlySavingsRow) =>
-      c.known && c.status === 'behind' ? (
-        <Text style={[styles.statusWord, { color: ON_INK_EXPENSE }]} numberOfLines={1}>
-          {statusText(c)}
+    // Hero istatistik karosu: para birimi başına gereken aylık tutar, altında bu ay eklenen.
+    // Geride kalınca eklenen satırı kırmızı; eksik tutar ayrıca yazılmaz (gereken ile tekrar olur).
+    const addedLine = (c: MonthlySavingsRow) =>
+      c.known ? (
+        <Text
+          style={[
+            styles.statusWord,
+            { color: c.status === 'behind' ? ON_INK_EXPENSE : colors.onHeroVariant },
+          ]}
+          numberOfLines={1}
+        >
+          {t('goals.monthlySavings.addedShort', { actual: formatCurrency(c.actual, c.currency, locale) })}
         </Text>
       ) : null;
     return (
       <View style={[styles.tile, { backgroundColor: colors.heroContainer }]}>
         {label}
         {comparisons.map((c) => (
-          <View key={c.currency} style={styles.tileRow}>
+          <View key={c.currency} style={styles.tileBlock}>
             <AmountText
               amount={c.required}
               currency={c.currency}
@@ -128,7 +134,7 @@ export function MonthlySavingsGoalCard({ embedded = false, variant = 'card' }: M
               shrinkToFit
               style={styles.shrink}
             />
-            {behindWord(c)}
+            {addedLine(c)}
           </View>
         ))}
       </View>
@@ -233,5 +239,5 @@ const styles = StyleSheet.create({
   pillTextCompact: { fontSize: 12, lineHeight: 15, flexShrink: 1 },
   tile: { flex: 1.5, minWidth: 0, padding: 14, borderRadius: 20, gap: 6 },
   statusWord: { fontFamily: 'Geist_500Medium', fontWeight: '500', fontSize: 12, lineHeight: 16, flexShrink: 0 },
-  tileRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  tileBlock: { gap: 1 },
 });

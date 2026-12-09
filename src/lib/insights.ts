@@ -285,6 +285,7 @@ function ruleMonthlySavingsCheck(ctx: GoalInsightContext): Insight[] {
         : 'insights.monthlySavingsCheck.titleNegative',
       descKey: 'insights.monthlySavingsCheck.desc',
       descParams: {
+        currency: c.currency,
         actual: formatCurrency(c.actual, c.currency, ctx.locale),
         required: formatCurrency(c.required, c.currency, ctx.locale),
         diff: Math.abs(c.percent - 100).toFixed(1),
