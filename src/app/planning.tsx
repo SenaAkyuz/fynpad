@@ -121,11 +121,22 @@ export default function PlanningScreen() {
                   )}
                   value={money(safe.limitCents)}
                 />
+                {/* Kapsam açıkça yazılır: bütçe modunda yalnızca bütçeli kategoriler; yaklaşan ay
+                    sonuna kadardır (aşağıdaki liste 14 gün). */}
                 <ValueRow
                   label={t('planning.spent')}
+                  hint={safe.basis === 'budget' ? t('planning.hintBudgeted') : undefined}
                   value={money(safe.spentBeforeTodayCents + safe.spentTodayCents)}
                 />
-                <ValueRow label={t('planning.upcoming')} value={money(safe.upcomingCents)} />
+                <ValueRow
+                  label={t('planning.upcoming')}
+                  hint={t(
+                    safe.basis === 'budget'
+                      ? 'planning.hintToMonthEndBudgeted'
+                      : 'planning.hintToMonthEnd'
+                  )}
+                  value={money(safe.upcomingCents)}
+                />
                 <ValueRow
                   label={t('planning.monthLeft')}
                   value={money(safe.monthLeftCents)}
@@ -135,6 +146,12 @@ export default function PlanningScreen() {
               </ListGroup>
               <Text variant="labelSm" color="onSurfaceVariant" style={styles.footnote}>
                 {t(safe.basis === 'budget' ? 'planning.basisBudget' : 'planning.basisIncome')}
+                {safe.outsideSpentCents > 0 || safe.outsideUpcomingCents > 0
+                  ? ` ${t('planning.outsideBudget', {
+                      spent: money(safe.outsideSpentCents),
+                      upcoming: money(safe.outsideUpcomingCents),
+                    })}`
+                  : ''}
               </Text>
             </>
           ) : (

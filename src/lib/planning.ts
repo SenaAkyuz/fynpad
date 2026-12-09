@@ -207,8 +207,15 @@ export type SafeToSpend = {
   /** Bu ay bugünden ÖNCE harcanan (budget temelinde yalnızca bütçeli kategoriler). */
   spentBeforeTodayCents: number;
   spentTodayCents: number;
-  /** Ay sonuna kadar (yarından itibaren) beklenen tekrarlayan giderler. */
+  /**
+   * Ay sonuna kadar (yarından itibaren) beklenen tekrarlayan giderler ve taksitler (budget
+   * temelinde yalnızca bütçeli kategoriler). Planlama listesindeki 14 günlük pencereden farklıdır.
+   */
   upcomingCents: number;
+  /** budget temelinde bütçesiz kategorilerde bu ay (bugün dahil) harcanan; income temelinde 0. */
+  outsideSpentCents: number;
+  /** budget temelinde bütçesiz kategorilerde ay sonuna kadar yaklaşan; income temelinde 0. */
+  outsideUpcomingCents: number;
   /** Ayın bugün dahil kalan gün sayısı. */
   daysLeft: number;
   /** Bugün için ayrılan pay: (limit − önceki harcama − yaklaşan) / kalan gün. */
@@ -248,6 +255,7 @@ export function computeSafeToSpend(params: {
   let incomeCents = 0;
   let spentBeforeTodayCents = 0;
   let spentTodayCents = 0;
+  let outsideSpentCents = 0;
   for (const tx of params.transactions) {
     if (tx.currency !== params.currency || tx.date.slice(0, 7) !== ym || tx.date > todayISO)
       continue;
@@ -257,6 +265,8 @@ export function computeSafeToSpend(params: {
     } else if (counts(tx.categoryId)) {
       if (tx.date === todayISO) spentTodayCents += cents;
       else spentBeforeTodayCents += cents;
+    } else {
+      outsideSpentCents += cents;
     }
   }
 
@@ -265,15 +275,17 @@ export function computeSafeToSpend(params: {
   if (limitCents <= 0) return null;
 
   let upcomingCents = 0;
+  let outsideUpcomingCents = 0;
   for (const item of plannedItemsBetween({
     rules: params.rules.filter((r) => r.currency === params.currency && r.kind === 'expense'),
     plans: (params.plans ?? []).filter((p) => p.currency === params.currency),
     fromISO: todayISO,
     toISO: monthEndISO,
   })) {
-    if (item.type === 'rule' && counts(item.rule.categoryId)) upcomingCents += item.amountCents;
-    if (item.type === 'installment' && counts(item.plan.categoryId))
-      upcomingCents += item.amountCents;
+    const categoryId = plannedItemCategoryId(item);
+    if (categoryId === undefined) continue;
+    if (counts(categoryId)) upcomingCents += item.amountCents;
+    else outsideUpcomingCents += item.amountCents;
   }
 
   const forTodayCents = limitCents - spentBeforeTodayCents - upcomingCents;
@@ -285,6 +297,8 @@ export function computeSafeToSpend(params: {
     spentBeforeTodayCents,
     spentTodayCents,
     upcomingCents,
+    outsideSpentCents,
+    outsideUpcomingCents,
     daysLeft,
     dailyAllowanceCents,
     todayLeftCents: dailyAllowanceCents - spentTodayCents,

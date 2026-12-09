@@ -171,6 +171,51 @@ describe('computeSafeToSpend', () => {
     expect(s.dailyAllowanceCents).toBe(14770);
     expect(s.todayLeftCents).toBe(10770);
     expect(s.monthLeftCents).toBe(400000 - 50050 - 25000 - 4000);
+    // Bütçesiz kira hesaba girmez ama ayrıca raporlanır (ekranda not olarak).
+    expect(s.outsideSpentCents).toBe(2000000);
+    expect(s.outsideUpcomingCents).toBe(0);
+  });
+
+  it('bütçesiz kategorilerdeki yaklaşan ödemeler ayrı raporlanır (Yaklaşan €0 hatası)', () => {
+    const s = computeSafeToSpend({
+      currency: 'EUR',
+      budgets: [budget('food', 650, 'EUR')],
+      transactions: [
+        tx({ currency: 'EUR', categoryId: 'medicine', amount: 250, date: '2026-12-03' }),
+      ],
+      rules: [
+        rule({ currency: 'EUR', categoryId: 'medicine', dayOfMonth: 15, amount: 250 }),
+        rule({ currency: 'EUR', categoryId: 'subs', dayOfMonth: 20, amount: 15 }),
+        rule({ currency: 'EUR', categoryId: 'food', dayOfMonth: 25, amount: 40 }),
+        rule({ currency: 'EUR', categoryId: 'subs', dayOfMonth: 5, amount: 9 }), // geçti
+        rule({ currency: 'TRY', categoryId: 'subs', dayOfMonth: 20, amount: 65 }), // başka para
+      ],
+      today: TODAY,
+    })!;
+    expect(s.basis).toBe('budget');
+    expect(s.spentBeforeTodayCents).toBe(0);
+    expect(s.upcomingCents).toBe(4000);
+    expect(s.outsideSpentCents).toBe(25000);
+    expect(s.outsideUpcomingCents).toBe(26500);
+    // Günlük pay yalnızca bütçeli kapsamla hesaplanır.
+    expect(s.monthLeftCents).toBe(65000 - 4000);
+  });
+
+  it('gelir temelinde tüm giderler sayılır, dışarıda kalan yoktur', () => {
+    const s = computeSafeToSpend({
+      currency: 'EUR',
+      budgets: [],
+      transactions: [
+        tx({ currency: 'EUR', kind: 'income', amount: 1000, date: '2026-12-01' }),
+        tx({ currency: 'EUR', categoryId: 'medicine', amount: 250, date: '2026-12-03' }),
+      ],
+      rules: [rule({ currency: 'EUR', categoryId: 'subs', dayOfMonth: 20, amount: 15 })],
+      today: TODAY,
+    })!;
+    expect(s.basis).toBe('income');
+    expect(s.upcomingCents).toBe(1500);
+    expect(s.outsideSpentCents).toBe(0);
+    expect(s.outsideUpcomingCents).toBe(0);
   });
 
   it('bütçe yoksa bu ayın gelirine göre, tüm giderlerle', () => {
