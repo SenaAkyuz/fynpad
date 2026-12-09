@@ -83,9 +83,10 @@ export default function SettingsScreen() {
   const statusOn = t('settings.statusOn', { defaultValue: 'Aktif' });
   const statusOff = t('settings.statusOff', { defaultValue: 'Kapalı' });
 
+  // Diller kendi adlarıyla gösterilir: yanlış dili seçen kullanıcı da kendi dilini tanır.
   const languageOptions: PreferenceOption<Locale>[] = [
-    { value: 'tr', label: t('settings.languageTr') },
-    { value: 'en', label: t('settings.languageEn') },
+    { value: 'tr', label: 'Türkçe' },
+    { value: 'en', label: 'English' },
   ];
   const themeOptions: PreferenceOption<ThemeMode>[] = [
     { value: 'light', label: t('settings.themeLight') },
