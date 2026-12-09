@@ -62,7 +62,7 @@ export function SheetScreen({
             {children}
           </ScrollView>
         ) : (
-          <View style={[styles.flex, contentStyle]}>{children}</View>
+          <View style={[styles.flex, styles.plain, contentStyle]}>{children}</View>
         )}
         {footer ? (
           <View
@@ -98,6 +98,8 @@ const styles = StyleSheet.create({
     maxWidth: 600,
     alignSelf: 'center',
   },
+  // Kaydırmasız gövde (ör. kendi FlatList'i olan önizleme) de aynı yatay kenar boşluğunu alır.
+  plain: { paddingHorizontal: SHEET_PADDING_X, width: '100%', maxWidth: 600, alignSelf: 'center' },
   footer: {
     paddingHorizontal: SHEET_PADDING_X,
     paddingTop: spacing.md,
