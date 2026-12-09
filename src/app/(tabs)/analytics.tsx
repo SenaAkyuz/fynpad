@@ -123,6 +123,8 @@ export default function AnalyticsScreen() {
   );
   // Para birimi kapsamı: bilgi "Toplam harcama" yanındaki (i) içinde; kur hatası görünür uyarı.
   const fxInfo = currencyInfo({ t, fx: cv.fx, otherSpend, locale, currency });
+  // "Tümü"nde kur gelmeden/eksikken toplamlar eksik olur: hiçbiri gösterilmez (yanlış toplam yok).
+  const known = cv.fx.complete;
   // Bütçeler kendi para biriminde; Premium'da diğer para birimlerindeki harcama da işlem tarihindeki
   // kurla bütçeye sayılır (hooks/useCurrencyView → useBudgetStatuses).
   const budgetStatuses = useBudgetStatuses(budgets, monthTransactions, monthFrom);
@@ -185,19 +187,34 @@ export default function AnalyticsScreen() {
         <HeroPeriodNav controls={period} />
       </View>
 
-      <AmountText
-        amount={totals.expense}
-        currency={currency}
-        locale={locale}
-        size={52}
-        color={colors.onHero}
-        dimColor={darkColors.outline}
-        style={styles.bigAmount}
-      />
+      {known ? (
+        <AmountText
+          amount={totals.expense}
+          currency={currency}
+          locale={locale}
+          size={52}
+          color={colors.onHero}
+          dimColor={darkColors.outline}
+          style={styles.bigAmount}
+        />
+      ) : cv.fx.loading ? (
+        <View
+          accessible
+          accessibilityLabel={t('currencies.fxLoading')}
+          style={[styles.bigAmount, styles.skeleton, { backgroundColor: colors.heroContainer }]}
+        />
+      ) : (
+        <View style={[styles.bigAmount, styles.unknownBlock]} accessibilityLiveRegion="polite">
+          <Text style={[styles.unknownDash, { color: colors.onHeroVariant }]}>—</Text>
+          <Text variant="caption" style={{ color: ON_INK_NEGATIVE }}>
+            {t('currencies.fxFailedTotal')}
+          </Text>
+        </View>
+      )}
 
       {showChipRow ? (
         <View style={styles.chipRow}>
-          {hasCurrencyTransactions ? (
+          {hasCurrencyTransactions && known ? (
             <View
               style={[
                 styles.chip,
@@ -228,7 +245,7 @@ export default function AnalyticsScreen() {
         </View>
       ) : null}
 
-      {cashFlow.buckets.length > 1 ? (
+      {known && cashFlow.buckets.length > 1 ? (
         <View style={styles.chart}>
           <CashFlowChart data={cashFlow.buckets} height={84} title={cashFlowTitle} />
         </View>
@@ -243,6 +260,7 @@ export default function AnalyticsScreen() {
         />
       </View>
 
+      {known ? (
       <View style={styles.tiles}>
         <HeroStatTile label={t('analytics.income')} dotColor={ON_INK_POSITIVE}>
           <AmountText
@@ -269,6 +287,7 @@ export default function AnalyticsScreen() {
           periodLabel={t(`dashboard.trend.${trendKey}`)}
         />
       </View>
+      ) : null}
     </>
   );
 
@@ -284,13 +303,9 @@ export default function AnalyticsScreen() {
         </>
       }
     >
-      {fxInfo.warning || (hasTransactions && !hasCurrencyTransactions) ? (
+      {/* Kur hatası hero'da tutarın yerinde söylenir; burada tekrar edilmez. */}
+      {hasTransactions && !hasCurrencyTransactions ? (
         <View style={styles.notes}>
-          {fxInfo.warning ? (
-            <Text variant="labelSm" color="onSurfaceVariant" style={styles.noteText}>
-              {fxInfo.warning}
-            </Text>
-          ) : null}
           {hasTransactions && !hasCurrencyTransactions ? (
             // Para birimi seçici hero'da görünür olduğundan "Ayarlar'dan değiştir" ipucu yok.
             <Text variant="bodyMd" color="onSurfaceVariant" style={styles.noteText}>
@@ -304,12 +319,12 @@ export default function AnalyticsScreen() {
         <View style={styles.loading}>
           <Spinner />
         </View>
-      ) : (
+      ) : known ? (
         <Animated.View entering={reduceMotion ? undefined : FadeInDown.duration(220)} style={styles.section}>
           <SectionTitle title={t('analytics.topCategories')} />
           <TopCategoriesList items={topCats} categories={categories} currency={currency} locale={locale} />
         </Animated.View>
-      )}
+      ) : null}
 
       {showBudgets ? (
         <BudgetList
@@ -383,6 +398,9 @@ const styles = StyleSheet.create({
   bigAmount: {
     marginTop: 10,
   },
+  skeleton: { height: 56, width: '62%', borderRadius: 14 },
+  unknownBlock: { minHeight: 56, justifyContent: 'center', gap: 2 },
+  unknownDash: { fontFamily: 'Geist_600SemiBold', fontWeight: '600', fontSize: 34, lineHeight: 38 },
   chipRow: {
     flexDirection: 'row',
     alignItems: 'center',

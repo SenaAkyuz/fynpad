@@ -134,6 +134,7 @@ export default function DashboardScreen() {
                 balance={totals.net}
                 currency={currency}
                 approx={cv.fx.approx}
+                status={cv.fx.complete ? 'ready' : cv.fx.loading ? 'loading' : 'failed'}
                 locale={locale}
                 trendPercent={trendPercent ?? 0}
                 trendLabel={t(`dashboard.trend.${trendKey}`)}
@@ -200,6 +201,7 @@ export default function DashboardScreen() {
               expense={totals.expense}
               currency={currency}
               locale={locale}
+              unknown={!cv.fx.complete}
             />
           </View>
           </Animated.View>
@@ -210,6 +212,8 @@ export default function DashboardScreen() {
           <SheetHandle onPress={sheet.toggle} expanded={sheet.expanded} />
 
           <View style={styles.sheetInner}>
+            {/* Kur eksikken dağılım da eksik olur: toplam gibi gizlenir. */}
+            {cv.fx.complete ? (
             <CategoryBreakdown
               segments={breakdown.segments}
               total={breakdown.total}
@@ -219,6 +223,7 @@ export default function DashboardScreen() {
               // (bkz. lib/currencyScope.ts); tutarlar (i) içinde satır satır.
               currencyInfo={currencyInfo({ t, fx: cv.fx, otherSpend, locale, currency })}
             />
+            ) : null}
 
             {isLoading && !hasTransactions ? (
               <View style={styles.loading}>

@@ -42,8 +42,18 @@ export type CurrencyView = {
   setView: (v: ViewCurrency) => void;
   /** Toplama girecek işlemler: "ALL"da işlem tarihindeki kurla çevrilmiş kopyalar. */
   scope: (txs: Transaction[]) => Transaction[];
-  /** Dönüşüm bilgisi (yalnızca "ALL"). */
-  fx: { approx: boolean; rateDate: string | null; loading: boolean; failed: boolean };
+  /**
+   * Dönüşüm bilgisi (yalnızca "ALL"). `complete`: toplam doğru hesaplanabilir mi (tek para
+   * birimi görünümünde hep true; "Tümü"nde kur geldi ve hiçbir işlem dışarıda kalmadı).
+   * complete=false iken toplam GÖSTERİLMEZ: `loading` → yükleniyor, değilse → kur alınamadı.
+   */
+  fx: {
+    approx: boolean;
+    rateDate: string | null;
+    loading: boolean;
+    failed: boolean;
+    complete: boolean;
+  };
 };
 
 /**
@@ -72,10 +82,14 @@ export function useCurrencyView(items: Transaction[], from: string, to: string):
     return (txs: Transaction[]) => convertTransactions(txs, main, series.data).transactions;
   }, [isAll, main, series.data]);
 
-  const rateDate = useMemo(
-    () => (isAll && series.data ? convertTransactions(items, main, series.data).rateDate : null),
+  const conversion = useMemo(
+    () => (isAll && series.data ? convertTransactions(items, main, series.data) : null),
     [isAll, items, main, series.data]
   );
+  const rateDate = conversion?.rateDate ?? null;
+  // Kur gelmeden ya da bazı işlemler çevrilemezken toplam eksik olur → gösterilmez.
+  const needsFx = isAll && items.some((tx) => tx.currency !== main);
+  const complete = !needsFx || (conversion != null && conversion.missing === 0);
 
   return {
     view,
@@ -87,8 +101,9 @@ export function useCurrencyView(items: Transaction[], from: string, to: string):
     fx: {
       approx: isAll,
       rateDate,
-      loading: isAll && series.isLoading,
-      failed: isAll && series.isError && !series.data,
+      loading: needsFx && !series.data && !series.isError,
+      failed: needsFx && !complete && !(!series.data && !series.isError),
+      complete,
     },
   };
 }

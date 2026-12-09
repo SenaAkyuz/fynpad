@@ -1477,6 +1477,7 @@
     "approxNote": "≈ İşlem tarihindeki ECB kuruyla · son kur {{date}}",
     "approxNoteLatest": "≈ Güncel ECB kuruyla · {{date}}",
     "fxLoading": "Kurlar alınıyor…",
+    "fxFailedTotal": "Kurlar alınamadı; toplam için tek para birimi seç",
     "fxFailed": "Kurlar alınamadı; bağlantını kontrol et",
     "otherSpend": "Ayrıca diğer para birimlerinde gider: {{list}}",
     "otherSpendTitle": "Diğer para birimleri",

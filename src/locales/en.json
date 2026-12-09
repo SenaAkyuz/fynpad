@@ -1477,6 +1477,7 @@
     "approxNote": "≈ At ECB rates on each transaction date · latest {{date}}",
     "approxNoteLatest": "≈ At current ECB rates · {{date}}",
     "fxLoading": "Fetching exchange rates…",
+    "fxFailedTotal": "Could not fetch rates; pick one currency for totals",
     "fxFailed": "Could not fetch exchange rates; check your connection",
     "otherSpend": "Also spent in other currencies: {{list}}",
     "otherSpendTitle": "Other currencies",

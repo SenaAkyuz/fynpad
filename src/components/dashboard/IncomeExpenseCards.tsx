@@ -13,13 +13,21 @@ export type IncomeExpenseCardsProps = {
   expense: number;
   currency: Currency;
   locale: Locale;
+  /** Toplam bilinmiyorsa (kur bekleniyor/alınamadı) tutar yerine yer tutucu. */
+  unknown?: boolean;
 };
 
 /**
  * Hero içindeki yan yana iki koyu kutucuk: Gelir (↙ yeşil) / Gider (↗ kırmızı).
  * Hero her iki temada koyu → vurgu renkleri koyu paletten.
  */
-export function IncomeExpenseCards({ income, expense, currency, locale }: IncomeExpenseCardsProps) {
+export function IncomeExpenseCards({
+  income,
+  expense,
+  currency,
+  locale,
+  unknown = false,
+}: IncomeExpenseCardsProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
 
@@ -43,6 +51,9 @@ export function IncomeExpenseCards({ income, expense, currency, locale }: Income
               {c.label}
             </Text>
           </View>
+          {unknown ? (
+            <Text style={[styles.unknown, { color: colors.onHeroVariant }]}>—</Text>
+          ) : (
           <AmountText
             amount={c.amount}
             currency={currency}
@@ -53,6 +64,7 @@ export function IncomeExpenseCards({ income, expense, currency, locale }: Income
             hideDecimals
             shrinkToFit
           />
+          )}
         </View>
       ))}
     </View>
@@ -60,6 +72,7 @@ export function IncomeExpenseCards({ income, expense, currency, locale }: Income
 }
 
 const styles = StyleSheet.create({
+  unknown: { fontFamily: 'Geist_600SemiBold', fontWeight: '600', fontSize: 19, lineHeight: 26 },
   row: {
     flexDirection: 'row',
     gap: 10,

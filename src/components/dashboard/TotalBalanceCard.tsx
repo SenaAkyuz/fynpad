@@ -25,6 +25,11 @@ export type TotalBalanceCardProps = {
   accessory?: ReactNode;
   /** Tutar farklı para birimlerinden kurla çevrilmiş (yaklaşık) mı. */
   approx?: boolean;
+  /**
+   * "Tümü"nde toplamın durumu: loading → kur bekleniyor (yer tutucu, yerleşim sabit);
+   * failed → kur alınamadı (eksik toplam gösterilmez, görünür uyarı). Varsayılan ready.
+   */
+  status?: 'ready' | 'loading' | 'failed';
 };
 
 /**
@@ -42,6 +47,7 @@ export function TotalBalanceCard({
   showTrend = true,
   accessory,
   approx = false,
+  status = 'ready',
 }: TotalBalanceCardProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -62,19 +68,35 @@ export function TotalBalanceCard({
         {periodNav}
       </View>
 
-      <AmountText
-        amount={balance}
-        currency={currency}
-        locale={locale}
-        size={52}
-        color={colors.onHero}
-        dimColor={darkColors.outline}
-        style={styles.amount}
-      />
+      {status === 'ready' ? (
+        <AmountText
+          amount={balance}
+          currency={currency}
+          locale={locale}
+          size={52}
+          color={colors.onHero}
+          dimColor={darkColors.outline}
+          style={styles.amount}
+        />
+      ) : status === 'loading' ? (
+        // Kur gelene kadar eksik toplam yerine aynı yükseklikte yer tutucu: kart zıplamaz.
+        <View
+          accessible
+          accessibilityLabel={t('currencies.fxLoading')}
+          style={[styles.amount, styles.skeleton, { backgroundColor: colors.heroContainer }]}
+        />
+      ) : (
+        <View style={[styles.amount, styles.failed]} accessibilityLiveRegion="polite">
+          <Text style={[styles.dash, { color: colors.onHeroVariant }]}>—</Text>
+          <Text variant="caption" style={{ color: darkColors.tertiary }}>
+            {t('currencies.fxFailedTotal')}
+          </Text>
+        </View>
+      )}
 
       {showTrend || accessory ? (
         <View style={styles.trendRow}>
-          {showTrend ? (
+          {showTrend && status === 'ready' ? (
             // Hap yalnız yüzdeyi gösterir (dar satırda kesilmesin); karşılaştırma ekran okuyucuya söylenir.
             <View
               accessible
@@ -111,6 +133,9 @@ const styles = StyleSheet.create({
   amount: {
     marginTop: 10,
   },
+  skeleton: { height: 56, width: '62%', borderRadius: 14 },
+  failed: { minHeight: 56, justifyContent: 'center', gap: 2 },
+  dash: { fontFamily: 'Geist_600SemiBold', fontWeight: '600', fontSize: 34, lineHeight: 38 },
   trendRow: {
     flexDirection: 'row',
     alignItems: 'center',
