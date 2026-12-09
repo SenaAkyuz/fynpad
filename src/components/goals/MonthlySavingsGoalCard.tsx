@@ -15,11 +15,11 @@ import {
 } from '@/lib/analytics';
 import { formatCurrency } from '@/lib/format';
 import { useAppStore } from '@/stores/useAppStore';
-import { radii, spacing } from '@/theme/tokens';
+import { lightColors, radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
-const ON_INK_INCOME = '#5BD68B';
-const ON_INK_EXPENSE = '#FF8A7E';
+const ON_INK_INCOME = lightColors.onHeroPositive;
+const ON_INK_EXPENSE = lightColors.onHeroNegative;
 
 export type MonthlySavingsGoalCardProps = {
   /**

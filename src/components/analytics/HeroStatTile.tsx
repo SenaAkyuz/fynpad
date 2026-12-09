@@ -3,11 +3,13 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { InfoTip } from '@/components/ui/InfoTip';
 import { Text } from '@/components/ui/Text';
+import { lightColors } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 /** Mürekkep zemin üstünde olumlu (gelir) ve olumsuz (gider/aşım) tonları; hero her iki temada koyu. */
-export const ON_INK_POSITIVE = '#5BD68B';
-export const ON_INK_NEGATIVE = '#FF8A7E';
+// Hero her iki temada koyu: tonlar tema token'ından (iki temada aynı değer).
+export const ON_INK_POSITIVE = lightColors.onHeroPositive;
+export const ON_INK_NEGATIVE = lightColors.onHeroNegative;
 
 export type HeroStatTileProps = {
   label: string;

@@ -12,11 +12,11 @@ import { useGoals } from '@/hooks/useGoals';
 import { formatCurrency } from '@/lib/format';
 import { computeTotalGoalProgress, type CurrencyTotal } from '@/lib/goals';
 import { useAppStore } from '@/stores/useAppStore';
-import { darkColors, radii } from '@/theme/tokens';
+import { darkColors, lightColors, radii } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 /** Mürekkep zemin üstündeki olumlu yeşil (her iki temada hero koyu). */
-const ON_INK_INCOME = '#5BD68B';
+const ON_INK_INCOME = lightColors.onHeroPositive;
 
 export type GoalsHeroProps = {
   /** "Yeni hedef" → goal-edit. */
