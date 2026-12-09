@@ -20,7 +20,6 @@ import { formatShortDate, toISODate } from '@/lib/format';
 import { fromCents, toCents } from '@/lib/money';
 import { useAppStore } from '@/stores/useAppStore';
 import { radii, spacing } from '@/theme/tokens';
-import { getTone } from '@/theme/tones';
 import { useTheme } from '@/theme/useTheme';
 import type { Locale } from '@/types';
 import type { Debt, DebtDirection } from '@/types/debt';
@@ -33,13 +32,12 @@ import { useRouter } from '@/lib/navigation';
 export default function DebtsScreen() {
   const { t } = useTranslation();
   const bottomPad = useBottomInsetPadding();
-  const { colors, resolved } = useTheme();
+  const { colors } = useTheme();
   const router = useRouter();
   const locale = useAppStore((s) => s.locale);
   const { data: debts = [], isLoading } = useDebts();
   const { data: payments = [] } = useDebtPayments();
   const [direction, setDirection] = useState<DebtDirection>('lent');
-  const dirTone = getTone(direction === 'lent' ? 'green' : 'coral', resolved === 'dark');
   const [showClosed, setShowClosed] = useState(false);
 
   const paid = useMemo(() => paidByDebt(payments), [payments]);
@@ -95,10 +93,11 @@ export default function DebtsScreen() {
           ) : (
             <>
               {totals.length > 0 ? (
-                <View style={[styles.hero, { backgroundColor: colors.surfaceContainerLowest }]}>
+                // Toplam: Hesaplar ve Planlama ile aynı mürekkep özet kartı (her iki temada koyu).
+                <View style={[styles.hero, { backgroundColor: colors.hero }]}>
                   {totals.map((tot, i) => (
                     <View key={tot.currency} style={i > 0 && styles.heroGap}>
-                      <Text variant="labelMd" style={{ color: dirTone.fg }}>
+                      <Text variant="labelMd" style={{ color: colors.onHeroVariant }}>
                         {`${t(direction === 'lent' ? 'debts.totalLent' : 'debts.totalBorrowed')}, ${tot.currency}`}
                       </Text>
                       <AmountText
@@ -108,8 +107,8 @@ export default function DebtsScreen() {
                         currency={tot.currency}
                         locale={locale}
                         size={i === 0 ? 40 : 28}
-                        color={colors.onSurface}
-                        dimColor={colors.onSurfaceVariant}
+                        color={colors.onHero}
+                        dimColor={colors.onHeroVariant}
                       />
                     </View>
                   ))}
@@ -136,6 +135,7 @@ export default function DebtsScreen() {
                 <View style={styles.closed}>
                   <Pressable
                     accessibilityRole="button"
+                    accessibilityState={{ expanded: showClosed }}
                     onPress={() => setShowClosed((v) => !v)}
                     style={({ pressed }) => [styles.toggle, pressed && styles.pressed]}
                   >
@@ -244,14 +244,6 @@ const styles = StyleSheet.create({
   loading: { paddingVertical: spacing.stackLg, alignItems: 'center' },
   hero: { borderRadius: radii.xl, padding: 20, gap: 4 },
   heroGap: { marginTop: spacing.md },
-  empty: {
-    alignItems: 'center',
-    gap: 12,
-    paddingVertical: 24,
-    paddingHorizontal: 20,
-    borderRadius: radii.xl - 4,
-  },
-  centered: { textAlign: 'center' },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -267,8 +259,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    minHeight: 44,
     paddingHorizontal: 4,
-    paddingVertical: 6,
     alignSelf: 'flex-start',
   },
   footnote: { paddingHorizontal: 4 },
