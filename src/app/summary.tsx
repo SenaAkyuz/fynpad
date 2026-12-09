@@ -293,7 +293,11 @@ function HeroStat({
       <Text variant="labelSm" style={{ color: colors.onHeroVariant }}>
         {change === null
           ? t('summary.noComparison')
-          : t('summary.change', { percent: `${change > 0 ? '+' : ''}${change}` })}
+          : t('summary.change', {
+              // İşaret yüzde işaretinden önce gelir ("−%100" / "−100%"), "%-100" oluşmaz.
+              sign: change > 0 ? '+' : change < 0 ? '−' : '',
+              percent: Math.abs(change),
+            })}
       </Text>
     </View>
   );
