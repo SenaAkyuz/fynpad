@@ -1,5 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { Screen } from '@/components/ui/Screen';
@@ -19,6 +20,7 @@ import { useRouter } from '@/lib/navigation';
  * idempotent + fail-sonrası session re-check ile tolere edilir (yanlış "something went wrong" yok).
  */
 export default function AuthCallbackScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const theme = useTheme();
   const setSession = useAuthStore((s) => s.setSession);
@@ -95,9 +97,12 @@ export default function AuthCallbackScreen() {
   return (
     <Screen>
       <View style={styles.container}>
-        <ActivityIndicator color={theme.colors.primary} />
+        <ActivityIndicator
+          color={theme.colors.primary}
+          accessibilityLabel={t('auth.completingGoogle')}
+        />
         <Text variant="bodyMd" color="onSurfaceVariant" style={styles.text}>
-          Google oturumu tamamlanıyor...
+          {t('auth.completingGoogle')}
         </Text>
       </View>
     </Screen>

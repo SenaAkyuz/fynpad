@@ -272,7 +272,8 @@ export function AuthLink({
       accessibilityState={{ disabled: !!disabled }}
       onPress={onPress}
       disabled={disabled}
-      hitSlop={10}
+      // 20pt satır + 2×12 = 44pt dokunma alanı (yerleşimi büyütmeden).
+      hitSlop={12}
       style={({ pressed }) => [pressed && styles.pressed, disabled && styles.disabled]}
     >
       <Text variant="labelMd" color="onSurface" style={[styles.linkText, style]}>

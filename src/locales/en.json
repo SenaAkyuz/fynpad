@@ -588,6 +588,7 @@
   },
   "auth": {
     "offlineLoginUnavailable": "Internet connection required to sign in",
+    "completingGoogle": "Finishing Google sign-in…",
     "or": "or",
     "continueWithGoogle": "Continue with Google",
     "login": {
@@ -649,15 +650,15 @@
       "confirmPasswordPlaceholder": "Re-enter your new password",
       "submit": "Update password",
       "resend": "Resend code",
-      "resending": "Sending...",
-      "otpResent": "A new code has been sent"
+      "resending": "Sending…",
+      "otpResent": "A new code has been sent."
     },
     "signOut": "Sign out",
     "loggedInAs": "Logged in as {{email}}",
     "resendIn": "Resend in {{seconds}}s",
     "verifyEmailOtp": {
       "title": "Verify your email",
-      "subtitle": "Enter the 8-digit code sent to {{email}}.",
+      "subtitle": "Enter the code sent to {{email}}.",
       "codeLabel": "Verification code",
       "submit": "Verify",
       "resend": "Resend code",

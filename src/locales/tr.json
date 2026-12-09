@@ -588,6 +588,7 @@
   },
   "auth": {
     "offlineLoginUnavailable": "Giriş için internet bağlantısı gerekli",
+    "completingGoogle": "Google ile giriş tamamlanıyor…",
     "or": "veya",
     "continueWithGoogle": "Google ile devam et",
     "login": {
@@ -649,15 +650,15 @@
       "confirmPasswordPlaceholder": "Yeni şifreni tekrar gir",
       "submit": "Şifreyi güncelle",
       "resend": "Kodu tekrar gönder",
-      "resending": "Gönderiliyor...",
-      "otpResent": "Yeni kod gönderildi"
+      "resending": "Gönderiliyor…",
+      "otpResent": "Yeni kod gönderildi."
     },
     "signOut": "Çıkış yap",
     "loggedInAs": "Giriş yapılan hesap: {{email}}",
     "resendIn": "Tekrar gönder ({{seconds}} sn)",
     "verifyEmailOtp": {
       "title": "E-postanı doğrula",
-      "subtitle": "{{email}} adresine gönderilen 8 haneli kodu gir.",
+      "subtitle": "{{email}} adresine gönderilen kodu gir.",
       "codeLabel": "Doğrulama kodu",
       "submit": "Doğrula",
       "resend": "Kodu tekrar gönder",

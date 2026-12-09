@@ -119,6 +119,8 @@ export default function ResetPasswordOtpScreen() {
             onBlur={onBlur}
             secureTextEntry
             autoCapitalize="none"
+            autoComplete="password-new"
+            textContentType="newPassword"
             error={errors.password?.message ? t(errors.password.message) : undefined}
           />
         )}
@@ -130,12 +132,13 @@ export default function ResetPasswordOtpScreen() {
         render={({ field: { onChange, onBlur, value } }) => (
           <AuthTextInput
             label={t('auth.resetPasswordOtp.confirmPasswordLabel')}
-            placeholder={t('auth.resetPasswordOtp.confirmPasswordPlaceholder')}
             value={value}
             onChangeText={onChange}
             onBlur={onBlur}
             secureTextEntry
             autoCapitalize="none"
+            autoComplete="password-new"
+            textContentType="newPassword"
             error={errors.confirmPassword?.message ? t(errors.confirmPassword.message) : undefined}
           />
         )}
