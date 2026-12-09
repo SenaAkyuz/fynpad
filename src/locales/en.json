@@ -835,7 +835,6 @@
   },
   "export": {
     "title": "Export data",
-    "subtitle": "Download transactions for the selected period as CSV or PDF",
     "dateRange": "Date range",
     "from": "From",
     "to": "To",
@@ -852,7 +851,7 @@
     "submit": "Export",
     "exporting": "Preparing...",
     "rewardedTitle": "Watch a short video",
-    "rewardedBody": "MoneyPad is free thanks to ads. Watch a short video to export your data — you won't be asked again for 30 minutes.",
+    "rewardedBody": "Watch a short video to export. You won't be asked again for 30 minutes.",
     "rewardedWatch": "Watch & export",
     "noData": "No transactions in this range",
     "transactionCount_one": "{{count}} transaction",
@@ -894,11 +893,10 @@
     "filterIncome": "Income",
     "filterExpense": "Expense",
     "addNew": "New category",
-    "defaultBadge": "Default",
     "customCount_one": "{{count}} custom category",
     "customCount_other": "{{count}} custom categories",
     "emptyCustom": "No custom categories yet",
-    "emptyCustomHint": "Add your own with the + at the top right."
+    "defaults": "Default"
   },
   "deleteAccount": {
     "title": "Delete account",
@@ -1378,8 +1376,6 @@
   },
   "import": {
     "title": "Import",
-    "subtitle": "Bank statement or spreadsheet",
-    "intro": "Pick a CSV or Excel statement from your bank. Match the columns, preview, and add the transactions you want.",
     "formats": "Supported: CSV, XLSX, XLS (up to 5 MB, 5,000 rows).",
     "privacy": "The file is read on your device; only the transactions you choose are saved to your account.",
     "pickFile": "Choose file",
@@ -1436,7 +1432,7 @@
     "doneInserted_one": "{{count}} transaction added",
     "doneInserted_other": "{{count}} transactions added",
     "doneSkipped": "{{count}} were skipped because they're already saved.",
-    "undoHint": "You can undo this import with one tap for 7 days.",
+    "undoHint": "Can be undone for 7 days.",
     "finish": "Done",
     "undo": "Undo",
     "undoTitle": "Undo this import?",
@@ -1444,9 +1440,9 @@
     "undoMessage_other": "The {{count}} transactions added by this import will be deleted.",
     "undoFailed": "Couldn't undo the import.",
     "steps": {
-      "pick": "Pick the statement you downloaded from your bank",
-      "map": "Match the date, description and amount columns",
-      "review": "Review; duplicates are flagged, add the ones you want"
+      "pick": "Choose the statement",
+      "map": "Match the columns",
+      "review": "Review and add"
     }
   },
   "currencies": {

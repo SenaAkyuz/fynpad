@@ -13,7 +13,7 @@ import { SegmentedControl, type SegmentOption } from '@/components/ui/SegmentedC
 import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
 import { useCategories } from '@/hooks/useCategories';
-import { radii, spacing } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { categoryLabel } from '@/lib/categories';
 import type { Category, CategoryKind } from '@/types';
@@ -73,6 +73,12 @@ export default function CategoriesScreen() {
           </View>
         ) : (
           <>
+            {/* Her satırda "Varsayılan" rozeti yerine tek grup başlığı. */}
+            {defaults.length > 0 ? (
+              <Text variant="labelMd" color="onSurfaceVariant" style={styles.groupHeader}>
+                {t('categoriesScreen.defaults')}
+              </Text>
+            ) : null}
             {defaults.length > 0 ? (
               <ListGroup inset={ROW_INSET}>
                 {defaults.map((c) => (
@@ -82,7 +88,7 @@ export default function CategoriesScreen() {
             ) : null}
 
             {custom.length > 0 ? (
-              <Text variant="labelMd" color="onSurfaceVariant" style={styles.customHeader}>
+              <Text variant="labelMd" color="onSurfaceVariant" style={styles.groupHeader}>
                 {t('categoriesScreen.customCount', { count: custom.length })}
               </Text>
             ) : null}
@@ -121,7 +127,7 @@ export default function CategoriesScreen() {
 
 /**
  * Özel kategori yokken (States.dc.html boş durum): beyaz kart (r20) tamamı dokunulabilir,
- * 56pt lime daire + mürekkep ikon, 17/600 başlık, 14pt soluk açıklama.
+ * 56pt lime daire + mürekkep ikon, 17/600 tek satır (kart Yeni kategori'yi açar).
  */
 function EmptyCustom({ onCreate }: { onCreate: () => void }) {
   const { t } = useTranslation();
@@ -141,16 +147,11 @@ function EmptyCustom({ onCreate }: { onCreate: () => void }) {
       <Text variant="bodyLg" style={styles.emptyTitle}>
         {t('categoriesScreen.emptyCustom')}
       </Text>
-      <Text variant="labelMd" color="onSurfaceVariant" style={styles.emptyBody}>
-        {t('categoriesScreen.emptyCustomHint', {
-          defaultValue: 'Sağ üstteki + ile kendi kategorini ekleyebilirsin.',
-        })}
-      </Text>
     </Pressable>
   );
 }
 
-/** Liste satırı: işlem listesindeki ortak ikon karosu + ad + (Varsayılan rozeti | chevron). */
+/** Liste satırı: işlem listesindeki ortak ikon karosu + ad (+ özel kategoride chevron). */
 function CategoryRow({ category, onPress }: { category: Category; onPress?: () => void }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -181,13 +182,7 @@ function CategoryRow({ category, onPress }: { category: Category; onPress?: () =
         </Text>
       </View>
 
-      {category.isDefault ? (
-        <View style={[styles.badge, { backgroundColor: colors.surfaceContainer }]}>
-          <Text variant="labelSm" color="onSurfaceVariant">
-            {t('categoriesScreen.defaultBadge')}
-          </Text>
-        </View>
-      ) : (
+      {category.isDefault ? null : (
         <Icon name="chevron-right" size={18} color={colors.outline} strokeWidth={1.9} />
       )}
     </Pressable>
@@ -209,7 +204,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.stackLg,
     alignItems: 'center',
   },
-  customHeader: {
+  groupHeader: {
     paddingHorizontal: spacing.xs,
   },
   row: {
@@ -244,21 +239,11 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     textAlign: 'center',
   },
-  emptyBody: {
-    fontFamily: 'Geist_400Regular',
-    fontWeight: '400',
-    textAlign: 'center',
-  },
   rowName: {
     flexShrink: 1,
     fontFamily: 'Geist_500Medium',
     fontWeight: '500',
     fontSize: 15,
     lineHeight: 20,
-  },
-  badge: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: radii.full,
   },
 });

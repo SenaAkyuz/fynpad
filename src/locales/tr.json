@@ -835,7 +835,6 @@
   },
   "export": {
     "title": "Veriyi dışa aktar",
-    "subtitle": "Seçili dönemdeki işlemleri CSV veya PDF olarak indir",
     "dateRange": "Tarih aralığı",
     "from": "Başlangıç",
     "to": "Bitiş",
@@ -852,7 +851,7 @@
     "submit": "Dışa aktar",
     "exporting": "Hazırlanıyor...",
     "rewardedTitle": "Kısa bir video izle",
-    "rewardedBody": "MoneyPad reklamlar sayesinde ücretsiz. Verilerini dışa aktarmak için kısa bir video izle — 30 dakika boyunca tekrar sorulmaz.",
+    "rewardedBody": "Dışa aktarmak için kısa bir video izle. 30 dakika boyunca tekrar sorulmaz.",
     "rewardedWatch": "İzle ve aktar",
     "noData": "Bu aralıkta işlem yok",
     "transactionCount_one": "{{count}} işlem",
@@ -894,11 +893,10 @@
     "filterIncome": "Gelir",
     "filterExpense": "Gider",
     "addNew": "Yeni kategori",
-    "defaultBadge": "Varsayılan",
     "customCount_one": "{{count}} özel kategori",
     "customCount_other": "{{count}} özel kategori",
     "emptyCustom": "Henüz özel kategori yok",
-    "emptyCustomHint": "Sağ üstteki + ile kendi kategorini ekleyebilirsin."
+    "defaults": "Varsayılan"
   },
   "deleteAccount": {
     "title": "Hesabı sil",
@@ -1378,8 +1376,6 @@
   },
   "import": {
     "title": "İçe aktar",
-    "subtitle": "Banka dökümü veya tablo dosyası",
-    "intro": "Bankandan indirdiğin CSV veya Excel dökümünü seç. Sütunları eşleştir, önizle ve istediğin işlemleri ekle.",
     "formats": "Desteklenen: CSV, XLSX, XLS (en fazla 5 MB, 5.000 satır).",
     "privacy": "Dosya cihazında okunur; yalnızca seçtiğin işlemler hesabına kaydedilir.",
     "pickFile": "Dosya seç",
@@ -1436,7 +1432,7 @@
     "doneInserted_one": "{{count}} işlem eklendi",
     "doneInserted_other": "{{count}} işlem eklendi",
     "doneSkipped": "{{count}} işlem zaten kayıtlı olduğu için atlandı.",
-    "undoHint": "Bu içe aktarmayı 7 gün içinde tek dokunuşla geri alabilirsin.",
+    "undoHint": "7 gün içinde geri alınabilir.",
     "finish": "Bitti",
     "undo": "Geri al",
     "undoTitle": "İçe aktarma geri alınsın mı?",
@@ -1444,9 +1440,9 @@
     "undoMessage_other": "Bu içe aktarmayla eklenen {{count}} işlem silinir.",
     "undoFailed": "Geri alma tamamlanamadı.",
     "steps": {
-      "pick": "Bankandan indirdiğin dökümü seç",
-      "map": "Tarih, açıklama ve tutar sütunlarını eşleştir",
-      "review": "Önizle; tekrar eden kayıtlar ayrılır, istediklerini ekle"
+      "pick": "Dökümü seç",
+      "map": "Sütunları eşleştir",
+      "review": "Önizle ve ekle"
     }
   },
   "currencies": {

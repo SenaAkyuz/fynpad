@@ -604,7 +604,6 @@ function ImportScreen() {
   return (
     <SheetScreen
       title={t('import.title')}
-      subtitle={t('import.subtitle')}
       footer={
         <SubmitButton
           label={t('import.pickFile')}
