@@ -137,7 +137,7 @@ export function InstallmentRow({
       onPress={() => router.push(`/installment?id=${plan.id}`)}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
-      <CategoryIcon icon={category?.icon ?? 'credit-card'} color={category?.color} size={40} />
+      <CategoryIcon icon={category?.icon ?? 'credit-card'} category={category} size={40} />
       <View style={styles.text}>
         <Text variant="labelMd" numberOfLines={1} style={styles.title}>
           {title}

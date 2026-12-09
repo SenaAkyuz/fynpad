@@ -93,11 +93,11 @@ export function PlannedItemRow({
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
       {item.type === 'card_due' ? (
-        <CategoryIcon icon={accountIcon(item.account)} tone="violet" size={40} />
+        <CategoryIcon icon={accountIcon(item.account)} tone="neutral" size={40} />
       ) : item.type === 'debt_due' ? (
-        <CategoryIcon icon="users" tone={item.kind === 'income' ? 'green' : 'neutral'} size={40} />
+        <CategoryIcon icon="users" tone="neutral" size={40} />
       ) : (
-        <CategoryIcon icon={category?.icon ?? 'repeat'} color={category?.color} size={40} />
+        <CategoryIcon icon={category?.icon ?? 'repeat'} category={category} size={40} />
       )}
       <View style={styles.text}>
         <Text variant="labelMd" numberOfLines={1} style={styles.title}>

@@ -8,7 +8,7 @@ import { Text } from '@/components/ui/Text';
 import { categoryLabel } from '@/lib/categories';
 import { formatCurrency } from '@/lib/format';
 import { radii } from '@/theme/tokens';
-import { getTone } from '@/theme/tones';
+import { categoryHue, getTone } from '@/theme/tones';
 import { useTheme } from '@/theme/useTheme';
 import type { BudgetStatus, Category, Locale } from '@/types';
 
@@ -24,9 +24,18 @@ const STROKE = 6;
 /** Bu oranın üstünde halka mürekkebe döner (limite yakın, nötr uyarı). */
 const NEAR_LIMIT = 85;
 
-/** Bütçe halkası: iz surfaceContainer, dolgu kullanım oranı; ortada kategori ikonu. */
-function BudgetRing({ percent, color, icon }: { percent: number; color: string; icon?: string | null }) {
-  const { colors } = useTheme();
+/** Bütçe halkası: iz surfaceContainer, dolgu kullanım oranı; ortada kategori hue'sunda ikon. */
+function BudgetRing({ percent, color, category }: { percent: number; color: string; category?: Category }) {
+  const { colors, resolved } = useTheme();
+  const icon = category?.icon;
+  const glyph = category
+    ? categoryHue(category.color, {
+        dark: resolved === 'dark',
+        name: category.name,
+        isDefault: category.isDefault,
+        icon: category.icon,
+      }).glyph
+    : colors.onSurface;
   const r = (RING - STROKE) / 2;
   const c = 2 * Math.PI * r;
   const p = Math.min(Math.max(percent, 0), 100);
@@ -48,7 +57,7 @@ function BudgetRing({ percent, color, icon }: { percent: number; color: string; 
           />
         ) : null}
       </Svg>
-      <Icon name={(icon || 'more-horizontal') as IconName} size={20} color={colors.onSurface} strokeWidth={2} />
+      <Icon name={(icon || 'more-horizontal') as IconName} size={20} color={glyph} strokeWidth={2} />
     </View>
   );
 }
@@ -65,7 +74,10 @@ export function BudgetTile({ status, category, locale, onPress }: BudgetTileProp
 
   const name = category ? categoryLabel(category, t) : t('dashboard.categories.other');
   const ringColor = isOver ? colors.tertiary : percent >= NEAR_LIMIT ? colors.onSurface : colors.secondary;
-  const chipTone = getTone(isOver ? 'coral' : 'green', resolved === 'dark');
+  // Kullanım yüzdesi olumlu bir anlam taşımaz: çip nötr, yalnızca aşımda kırmızı.
+  const chipTone = isOver
+    ? getTone('coral', resolved === 'dark')
+    : { bg: colors.surfaceContainer, fg: colors.onSurfaceVariant };
 
   return (
     <Pressable
@@ -78,7 +90,7 @@ export function BudgetTile({ status, category, locale, onPress }: BudgetTileProp
       ]}
     >
       <View style={styles.top}>
-        <BudgetRing percent={percent} color={ringColor} icon={category?.icon} />
+        <BudgetRing percent={percent} color={ringColor} category={category} />
         <View style={[styles.chip, { backgroundColor: chipTone.bg }]}>
           <Text style={[styles.chipText, { color: chipTone.fg }]} numberOfLines={1}>
             {locale === 'tr' ? `%${Math.round(percent)}` : `${Math.round(percent)}%`}

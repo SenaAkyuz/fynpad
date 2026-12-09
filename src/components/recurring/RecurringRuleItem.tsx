@@ -58,7 +58,7 @@ export function RecurringRuleItem({ rule, category, locale, onPress }: Recurring
       {rule.isSubscription && rule.iconKey ? (
         <ServiceIcon iconKey={rule.iconKey} size={40} />
       ) : (
-        <CategoryIcon icon={category?.icon ?? 'repeat'} size={40} />
+        <CategoryIcon icon={category?.icon ?? 'repeat'} category={category} size={40} />
       )}
       <View style={styles.texts}>
         <View style={styles.titleLine}>

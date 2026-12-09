@@ -190,7 +190,7 @@ function SummaryScreen() {
                     return (
                       <Row
                         key={c.categoryId}
-                        icon={<CategoryIcon icon={cat?.icon} color={cat?.color} size={40} />}
+                        icon={<CategoryIcon category={cat} size={40} />}
                         title={cat ? categoryLabel(cat, t) : t('summary.otherCategory')}
                         subtitle={t('summary.share', { percent: share })}
                         value={formatCurrency(fromCents(c.cents), currency, locale)}

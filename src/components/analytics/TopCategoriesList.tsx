@@ -89,7 +89,7 @@ export function TopCategoriesList({ items, categories, currency, locale }: TopCa
                 {i > 0 ? <View style={[styles.divider, { backgroundColor: colors.surfaceContainerHigh }]} /> : null}
                 <View style={styles.row}>
                   <Text style={[styles.rank, { color: colors.outline }]}>{i + 2}</Text>
-                  <CategoryIcon icon={cat?.icon} tone="neutral" size={40} />
+                  <CategoryIcon category={cat} size={40} />
                   <View style={styles.rowBody}>
                     <View style={styles.rowTop}>
                       <Text numberOfLines={1} style={[styles.name, { color: colors.onSurface }]}>

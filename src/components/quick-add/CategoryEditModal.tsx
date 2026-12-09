@@ -15,7 +15,7 @@ import { useCreateCategory, useDeleteCategory, useUpdateCategory } from '@/hooks
 import { categoryLabel } from '@/lib/categories';
 import { categoryEditSchema } from '@/lib/validation';
 import { useNetworkStore } from '@/stores/useNetworkStore';
-import { TONE_SWATCHES } from '@/theme/tones';
+import { CATEGORY_HUES, CATEGORY_HUE_SWATCHES, TONE_SWATCHES, hueNameForColor } from '@/theme/tones';
 import { SCRIM, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Category, CategoryKind } from '@/types';
@@ -68,12 +68,12 @@ export const CATEGORY_ICON_OPTIONS: IconName[] = [
   'more-horizontal',
 ];
 
-/** Geriye dönük dışa aktarım (eski swatch listesi). Düzenleyicide renk seçici artık yok. */
+/** Geriye dönük dışa aktarım (eski swatch listesi). Düzenleyici CATEGORY_HUE_SWATCHES sunar. */
 export const COLOR_SWATCHES: string[] = TONE_SWATCHES.map((s) => s.color);
 
 /**
- * Yeni özel kategorinin saklanan rengi: Categories maketindeki özel kategori karosu (#5B5E66).
- * Maketlerde renk seçici olmadığı için düzenlemede kayıtlı renk OLDUĞU GİBİ korunur.
+ * Yeni özel kategorinin saklanan rengi (#5B5E66 → stone hue). Düzenlemede kayıtlı renk, kullanıcı
+ * bir hue seçmedikçe OLDUĞU GİBİ korunur.
  */
 const DEFAULT_COLOR = '#5B5E66';
 
@@ -94,8 +94,9 @@ export type CategoryEditModalProps = {
 
 /**
  * Kategori oluşturma/düzenleme alt sheet'i (PickerSheet maketi dili: beyaz sheet, tutamak, 22pt
- * başlık, 40pt #EDEEF0 kapat): isim + nötr ikon ızgarası (seçili lime) + mürekkep kaydet (+ sil).
- * Renk seçici yok: düzenlemede kayıtlı renk değişmeden geri yazılır, yenide varsayılan gri.
+ * başlık, 40pt #EDEEF0 kapat): isim + nötr ikon ızgarası (seçili lime) + 7 hue renk seçici +
+ * mürekkep kaydet (+ sil). Seçilen hue'nun hex'i mevcut `color` alanına yazılır; seçim yapılmazsa
+ * kayıtlı renk değişmeden geri yazılır, yenide varsayılan stone.
  * Quick Add'den create, Categories ekranından create + edit olarak çağrılır.
  */
 export function CategoryEditModal({
@@ -108,7 +109,8 @@ export function CategoryEditModal({
   onDeleted,
 }: CategoryEditModalProps) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
+  const { colors, resolved } = useTheme();
+  const dark = resolved === 'dark';
   const insets = useSafeAreaInsets();
   const createCategory = useCreateCategory();
   const updateCategory = useUpdateCategory();
@@ -120,7 +122,7 @@ export function CategoryEditModal({
 
   const [name, setName] = useState(category?.name ?? '');
   const [icon, setIcon] = useState<IconName>((category?.icon as IconName) ?? CATEGORY_ICON_OPTIONS[0]);
-  // Kayıtlı renk aynen korunur (seçici yok); yeni kategoride varsayılan.
+  // Kayıtlı renk, kullanıcı bir hue seçmedikçe aynen korunur; yeni kategoride varsayılan.
   const [color, setColor] = useState<string>(category?.color || DEFAULT_COLOR);
   const [error, setError] = useState('');
 
@@ -252,7 +254,7 @@ export function CategoryEditModal({
                 {/* Canlı önizleme: seçili ikon, kategori ve işlem listelerindeki ortak karo gibi. */}
                 <CategoryIcon
                   icon={icon}
-                  tone={effectiveKind === 'income' ? 'green' : 'sky'}
+                  color={color}
                   size={56}
                   style={styles.preview}
                 />
@@ -292,6 +294,32 @@ export function CategoryEditModal({
                           color={active ? colors.onAccent : colors.onSurface}
                           strokeWidth={1.9}
                         />
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+
+              <View style={styles.section}>
+                <Text variant="labelMd">{t('categoryEdit.colorLabel')}</Text>
+                <View style={styles.swatchRow}>
+                  {CATEGORY_HUE_SWATCHES.map((swatch, i) => {
+                    const active = hueNameForColor(color) === swatch.name;
+                    const hue = CATEGORY_HUES[swatch.name];
+                    return (
+                      <Pressable
+                        key={swatch.name}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${t('categoryEdit.colorLabel')} ${i + 1}`}
+                        accessibilityState={{ selected: active }}
+                        onPress={() => setColor(swatch.color)}
+                        style={({ pressed }) => [
+                          styles.swatchRing,
+                          { borderColor: active ? colors.onSurface : 'transparent' },
+                          pressed && styles.pressed,
+                        ]}
+                      >
+                        <View style={[styles.swatch, { backgroundColor: dark ? hue.dark : hue.light }]} />
                       </Pressable>
                     );
                   })}
@@ -377,6 +405,24 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  swatchRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  swatchRing: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  swatch: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
   },
   nameRow: {
     flexDirection: 'row',

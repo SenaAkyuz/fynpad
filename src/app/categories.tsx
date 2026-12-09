@@ -175,11 +175,7 @@ function CategoryRow({ category, onPress }: { category: Category; onPress?: () =
       ]}
     >
       <View style={styles.rowLeft}>
-        <CategoryIcon
-          icon={category.icon}
-          tone={category.kind === 'income' ? 'green' : 'sky'}
-          size={ICON_SIZE}
-        />
+        <CategoryIcon category={category} size={ICON_SIZE} />
         <Text variant="labelMd" numberOfLines={1} style={styles.rowName}>
           {categoryLabel(category, t)}
         </Text>

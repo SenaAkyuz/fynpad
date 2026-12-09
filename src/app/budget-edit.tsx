@@ -379,11 +379,7 @@ function CategoryTile({
       onPress={onPress}
       style={({ pressed }) => [styles.tileCell, pressed && styles.pressed]}
     >
-      <CategoryIcon
-        icon={category.icon}
-        size={52}
-        selected={active}
-      />
+      <CategoryIcon category={category} size={52} selected={active} />
       <Text
         variant="labelSm"
         color={active ? 'onSurface' : 'onSurfaceVariant'}

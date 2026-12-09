@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { spacing } from '@/theme/tokens';
+import { categoryHue } from '@/theme/tones';
 import { useTheme } from '@/theme/useTheme';
 import { categoryLabel } from '@/lib/categories';
 import type { Category, CategoryKind } from '@/types';
@@ -32,7 +33,7 @@ export type CategoryPickerProps = {
 };
 
 /**
- * Kategori grid (QuickAdd maketi): 4 sütun, 52pt nötr daire (#EDEEF0 + 22pt mürekkep ikon) + 12pt
+ * Kategori grid (QuickAdd maketi): 4 sütun, 52pt nötr daire (#EDEEF0 + 22pt kategori hue'sunda ikon) + 12pt
  * etiket. Seçili kategori lime zemin + kalın mürekkep etiket. Son slot kesik çizgili "+" (yeni
  * kategori). Custom kategoriye uzun basış (onEditPress verilmişse) düzenleme sheet'ini açar.
  */
@@ -46,7 +47,8 @@ export function CategoryPicker({
   onEditPress,
 }: CategoryPickerProps) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
+  const { colors, resolved } = useTheme();
+  const dark = resolved === 'dark';
 
   const items = categories.filter((c) => c.kind === kind);
 
@@ -57,6 +59,12 @@ export function CategoryPicker({
         const isSubEntry = !!onSubscriptionPress && category.name === SUBSCRIPTIONS_CATEGORY_NAME;
         const active = !isSubEntry && category.id === value;
         const editable = !!onEditPress && !category.isDefault;
+        const hue = categoryHue(category.color, {
+          dark,
+          name: category.name,
+          isDefault: category.isDefault,
+          icon: category.icon,
+        });
         return (
           <Pressable
             key={category.id}
@@ -77,13 +85,11 @@ export function CategoryPicker({
             onLongPress={editable ? () => onEditPress?.(category) : undefined}
           >
             <View style={styles.iconWrap}>
-              <View
-                style={[styles.tile, { backgroundColor: active ? colors.accent : colors.surfaceContainer }]}
-              >
+              <View style={[styles.tile, { backgroundColor: active ? colors.accent : hue.bg }]}>
                 <Icon
                   name={(category.icon || 'more-horizontal') as IconName}
                   size={22}
-                  color={active ? colors.onAccent : colors.onSurface}
+                  color={active ? colors.onAccent : hue.glyph}
                   strokeWidth={1.9}
                 />
               </View>

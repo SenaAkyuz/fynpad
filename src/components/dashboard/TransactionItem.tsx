@@ -76,12 +76,7 @@ function TransactionItemBase({ transaction, category, locale, onPress, variant =
   const inner = (
     <>
       <View style={styles.tile}>
-        <CategoryIcon
-          icon={category?.icon}
-          color={category?.color}
-          tone={income ? 'green' : 'sky'}
-          size={TILE}
-        />
+        <CategoryIcon icon={category?.icon} category={category} size={TILE} />
       </View>
       <View style={styles.texts}>
         <Text numberOfLines={1} style={[styles.title, { color: colors.onSurface }]}>

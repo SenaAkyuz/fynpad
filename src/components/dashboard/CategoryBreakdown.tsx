@@ -70,7 +70,8 @@ export function CategoryBreakdown({
   const { t } = useTranslation();
   const { colors, resolved } = useTheme();
   const dark = resolved === 'dark';
-  const highlight = getTone('sky', dark);
+  // "En çok" çipi: nötr zemin + mürekkep (pastel lime tint kaldırıldı).
+  const highlight = getTone('neutral', dark);
   // segments büyükten küçüğe sıralı gelir (getBreakdown); "Diğer" kovası her zaman sonda.
   const top = total > 0 ? segments[0] : undefined;
   const topLabel = top
