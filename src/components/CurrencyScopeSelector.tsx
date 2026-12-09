@@ -37,6 +37,7 @@ export function CurrencyScopeSelector({
 
   return (
     <SegmentedControl
+      tone="filter"
       options={options}
       value={value}
       onChange={(v) => {

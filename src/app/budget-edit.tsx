@@ -11,6 +11,7 @@ import { SubmitButton } from '@/components/quick-add/SubmitButton';
 import { AmountText } from '@/components/ui/AmountText';
 import { Button } from '@/components/ui/Button';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
+import { Chip } from '@/components/ui/Chip';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { Screen } from '@/components/ui/Screen';
 import { SheetScreen } from '@/components/ui/SheetScreen';
@@ -231,8 +232,9 @@ function BudgetEditForm({ editing }: { editing: CategoryBudget | null }) {
         />
         <View style={styles.presetRow}>
           {PRESETS.map((p) => (
-            <ChoicePill
+            <Chip
               key={p}
+              tone="filled"
               label={formatCurrency(p, currency, locale).replace(/[.,]00(?=\D*$)/, '')}
               selected={amount === p}
               onPress={() => applyPreset(p)}
@@ -249,11 +251,11 @@ function BudgetEditForm({ editing }: { editing: CategoryBudget | null }) {
               accessibilityLabel={t('analytics.budgetEdit.currencyLabel')}
             >
               {currencyChoices(value, mainCurrency).map((c) => (
-                <ChoicePill key={c} label={c} selected={value === c} radio onPress={() => onChange(c)} />
+                <Chip key={c} tone="filled" role="radio" label={c} selected={value === c} onPress={() => onChange(c)} />
               ))}
-              <ChoicePill
+              <Chip
+                tone="filled"
                 label={t('currencies.other')}
-                selected={false}
                 onPress={() => setOtherCurrencyOpen(true)}
               />
               <OtherCurrencyPicker
@@ -323,43 +325,6 @@ function BudgetEditForm({ editing }: { editing: CategoryBudget | null }) {
         </View>
       </View>
     </SheetScreen>
-  );
-}
-
-/** Hazır tutar / para birimi hapı (maket): seçili mürekkep dolgu + beyaz metin, diğerleri açık gri. */
-function ChoicePill({
-  label,
-  selected,
-  radio = false,
-  onPress,
-}: {
-  label: string;
-  selected: boolean;
-  radio?: boolean;
-  onPress: () => void;
-}) {
-  const { colors } = useTheme();
-  return (
-    <Pressable
-      accessibilityRole={radio ? 'radio' : 'button'}
-      accessibilityLabel={label}
-      accessibilityState={radio ? { checked: selected, selected } : { selected }}
-      hitSlop={4}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.choice,
-        { backgroundColor: selected ? colors.accent : colors.surfaceContainer },
-        pressed && styles.pressed,
-      ]}
-    >
-      <Text
-        variant="labelMd"
-        numberOfLines={1}
-        style={{ color: selected ? colors.onAccent : colors.onSurface }}
-      >
-        {label}
-      </Text>
-    </Pressable>
   );
 }
 
@@ -433,13 +398,6 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     justifyContent: 'center',
     gap: spacing.sm,
-  },
-  choice: {
-    height: 36,
-    paddingHorizontal: 14,
-    borderRadius: radii.full,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   preview: {
     gap: spacing.md,

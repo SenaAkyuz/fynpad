@@ -63,7 +63,7 @@ export default function CategoriesScreen() {
       />
 
       <View style={styles.filter}>
-        <SegmentedControl options={filterOptions} value={kind} onChange={(v) => setKind(v as CategoryKind)} />
+        <SegmentedControl tone="filter" options={filterOptions} value={kind} onChange={(v) => setKind(v as CategoryKind)} />
       </View>
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { DateRow } from '@/components/quick-add/DateRow';
+import { Chip } from '@/components/ui/Chip';
 import { Icon } from '@/components/ui/Icon';
 import { Switch } from '@/components/ui/Switch';
 import { Text } from '@/components/ui/Text';
@@ -69,6 +70,7 @@ export function RecurringConfig({ value, onChange, locale }: RecurringConfigProp
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
+      hitSlop={3}
       onPress={onPress}
       style={({ pressed }) => [
         styles.dayCell,
@@ -95,7 +97,9 @@ export function RecurringConfig({ value, onChange, locale }: RecurringConfigProp
         <Text variant="labelMd">{t('recurring.frequency')}</Text>
         <View style={styles.chips}>
           {FREQUENCIES.map((f) => (
-            <Pill
+            <Chip
+              tone="filled"
+              role="radio"
               key={f.value}
               label={t(f.labelKey)}
               selected={value.frequency === f.value}
@@ -111,7 +115,9 @@ export function RecurringConfig({ value, onChange, locale }: RecurringConfigProp
           <Text variant="labelMd">{t('recurring.dayOfWeek')}</Text>
           <View style={styles.chips}>
             {WEEKDAYS.map((d) => (
-              <Pill
+              <Chip
+                tone="filled"
+                role="radio"
                 key={d}
                 label={t(`recurring.weekdays.${d}`)}
                 selected={value.dayOfWeek === d}
@@ -128,7 +134,9 @@ export function RecurringConfig({ value, onChange, locale }: RecurringConfigProp
           <Text variant="labelMd">{t('recurring.monthOfYear')}</Text>
           <View style={styles.chips}>
             {MONTHS.map((m) => (
-              <Pill
+              <Chip
+                tone="filled"
+                role="radio"
                 key={m}
                 label={t(`recurring.months.${m}`)}
                 selected={value.monthOfYear === m}
@@ -210,27 +218,6 @@ export function RecurringConfig({ value, onChange, locale }: RecurringConfigProp
   );
 }
 
-/** Sıklık / gün hapı (maket: 36pt, #EDEEF0 zemin, seçili mürekkep + beyaz metin, 14/500). */
-function Pill({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
-  const { colors } = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.pill,
-        { backgroundColor: selected ? colors.accent : colors.surfaceContainer },
-        pressed && styles.pressed,
-      ]}
-    >
-      <Text variant="labelMd" numberOfLines={1} style={{ color: selected ? colors.onAccent : colors.onSurface }}>
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
 /** Form için makul varsayılan kural (transaction tarihinden türetilir). */
 export function defaultRecurringRule(startISO: string): RecurringRuleForm {
   const start = fromISODate(startISO);
@@ -267,13 +254,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: DAY_GAP,
-  },
-  pill: {
-    height: 36,
-    paddingHorizontal: 14,
-    borderRadius: radii.full,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   dayCell: {
     height: 38,

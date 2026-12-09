@@ -517,7 +517,6 @@ function ImportScreen() {
           </PaperGroup>
 
           <SegmentedControl
-            tone="default"
             options={[
               { value: 'single', label: t('import.singleAmount') },
               { value: 'split', label: t('import.splitAmount') },

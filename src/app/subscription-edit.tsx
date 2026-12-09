@@ -458,7 +458,6 @@ function SubscriptionEditForm({
       <View style={styles.section}>
         <Text variant="labelMd">{t('subscriptions.form.frequency')}</Text>
         <SegmentedControl
-          tone="ink"
           surface="sheet"
           options={[
             { value: 'monthly', label: t('subscriptions.form.freqMonthly') },

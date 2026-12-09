@@ -12,6 +12,7 @@ import { GoalIconPicker } from '@/components/goals/GoalIconPicker';
 import { AmountInput } from '@/components/quick-add/AmountInput';
 import { SubmitButton } from '@/components/quick-add/SubmitButton';
 import { Button } from '@/components/ui/Button';
+import { Chip } from '@/components/ui/Chip';
 import { Icon } from '@/components/ui/Icon';
 import { ListGroup } from '@/components/ui/ListGroup';
 import { Screen } from '@/components/ui/Screen';
@@ -304,11 +305,11 @@ function GoalEditForm({ editing }: { editing: Goal | null }) {
                 accessibilityLabel={t('goals.form.currencyLabel')}
               >
                 {currencyChoices(value, mainCurrency).map((c) => (
-                  <ChoicePill key={c} label={c} selected={value === c} onPress={() => onChange(c)} />
+                  <Chip key={c} tone="filled" role="radio" label={c} selected={value === c} onPress={() => onChange(c)} />
                 ))}
-                <ChoicePill
+                <Chip
+                  tone="filled"
                   label={t('currencies.other')}
-                  selected={false}
                   onPress={() => setOtherCurrencyOpen(true)}
                 />
                 <OtherCurrencyPicker
@@ -464,33 +465,6 @@ function HeroPill({
   );
 }
 
-/** Para birimi hapı (maket): seçili mürekkep dolgu + beyaz metin, diğerleri açık gri dolgu. */
-function ChoicePill({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
-  const { colors } = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityLabel={label}
-      accessibilityState={{ checked: selected, selected }}
-      onPress={onPress}
-      hitSlop={4}
-      style={({ pressed }) => [
-        styles.choice,
-        { backgroundColor: selected ? colors.accent : colors.surfaceContainer },
-        pressed && styles.pressed,
-      ]}
-    >
-      <Text
-        variant="labelMd"
-        numberOfLines={1}
-        style={{ color: selected ? colors.onAccent : colors.onSurface }}
-      >
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
 /** "Tarih belirle" satırı: 18pt soluk takvim ikonu + etiket + 50×30 anahtar (açık: mürekkep ray, lime top). */
 function DeadlineToggleRow({
   label,
@@ -576,13 +550,6 @@ const styles = StyleSheet.create({
   pillRow: {
     flexDirection: 'row',
     gap: spacing.sm,
-  },
-  choice: {
-    height: 36,
-    paddingHorizontal: 14,
-    borderRadius: radii.full,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   dateRow: {
     flexDirection: 'row',

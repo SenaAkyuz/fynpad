@@ -94,6 +94,8 @@ export default function PlanningScreen() {
                 <Chip
                   key={c}
                   tone="filled"
+                  kind="filter"
+                  role="radio"
                   label={c}
                   selected={c === currency}
                   onPress={() => setPicked(c)}

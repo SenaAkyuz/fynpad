@@ -10,6 +10,7 @@ import { AmountInput } from '@/components/quick-add/AmountInput';
 import { SubmitButton } from '@/components/quick-add/SubmitButton';
 import { Button } from '@/components/ui/Button';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
+import { Chip } from '@/components/ui/Chip';
 import { Screen } from '@/components/ui/Screen';
 import { SheetScreen } from '@/components/ui/SheetScreen';
 import { Spinner } from '@/components/ui/Spinner';
@@ -246,8 +247,10 @@ function AccountEditForm({
         <Text variant="labelMd">{t('accounts.edit.type')}</Text>
         <View style={styles.pills} accessibilityRole="radiogroup">
           {ACCOUNT_TYPES.map((ty) => (
-            <Pill
+            <Chip
               key={ty}
+              tone="filled"
+              role="radio"
               label={t(`accounts.types.${ty}`)}
               selected={type === ty}
               onPress={() => setType(ty)}
@@ -260,8 +263,10 @@ function AccountEditForm({
         <Text variant="labelMd">{t('accounts.edit.currency')}</Text>
         <View style={styles.pills} accessibilityRole="radiogroup">
           {currencyChoices(currency, mainCurrency).map((c) => (
-            <Pill
+            <Chip
               key={c}
+              tone="filled"
+              role="radio"
               label={c}
               selected={currency === c}
               disabled={currencyLocked && currency !== c}
@@ -269,9 +274,9 @@ function AccountEditForm({
             />
           ))}
           {!currencyLocked ? (
-            <Pill
+            <Chip
+              tone="filled"
               label={t('currencies.other')}
-              selected={false}
               onPress={() => setOtherCurrencyOpen(true)}
             />
           ) : null}
@@ -366,55 +371,10 @@ function AccountEditForm({
   );
 }
 
-function Pill({
-  label,
-  selected,
-  disabled = false,
-  onPress,
-}: {
-  label: string;
-  selected: boolean;
-  disabled?: boolean;
-  onPress: () => void;
-}) {
-  const { colors } = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityLabel={label}
-      accessibilityState={{ checked: selected, disabled }}
-      disabled={disabled}
-      hitSlop={4}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.pill,
-        { backgroundColor: selected ? colors.accent : colors.surfaceContainer },
-        disabled && styles.disabled,
-        pressed && styles.pressed,
-      ]}
-    >
-      <Text
-        variant="labelMd"
-        numberOfLines={1}
-        style={{ color: selected ? colors.onAccent : colors.onSurface }}
-      >
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   centered: { textAlign: 'center' },
   section: { gap: spacing.md },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  pill: {
-    height: 36,
-    paddingHorizontal: 14,
-    borderRadius: radii.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   amountCard: {
     alignItems: 'center',
     gap: 10,
@@ -426,6 +386,5 @@ const styles = StyleSheet.create({
   dayField: { flex: 1 },
   icons: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 12 },
   iconCell: { width: '16.66%', alignItems: 'center' },
-  disabled: { opacity: 0.35 },
   pressed: { opacity: 0.8 },
 });

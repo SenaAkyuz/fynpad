@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, SectionList, StyleSheet, View } from 'react-native';
+import { ScrollView, SectionList, StyleSheet, View } from 'react-native';
 
 import { accountName } from '@/components/accounts/accountMeta';
 import { AdBannerInline } from '@/components/ads/AdBanner';
@@ -8,13 +8,12 @@ import { DAY_CARD_RADIUS, DayHeader, RowDivider } from '@/components/dashboard/T
 import { TransactionItem } from '@/components/dashboard/TransactionItem';
 import { TransactionsSummaryCard } from '@/components/dashboard/TransactionsSummaryCard';
 import { PreferencePicker } from '@/components/settings/PreferencePicker';
+import { Chip } from '@/components/ui/Chip';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { Icon } from '@/components/ui/Icon';
 import { SectionTitle } from '@/components/ui/ListGroup';
 import { Screen } from '@/components/ui/Screen';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Spinner } from '@/components/ui/Spinner';
-import { Text } from '@/components/ui/Text';
 import { useAccounts } from '@/hooks/useAccounts';
 import { useCategories } from '@/hooks/useCategories';
 import { useMainCurrency } from '@/hooks/useMainCurrency';
@@ -24,7 +23,7 @@ import { categoryLabel } from '@/lib/categories';
 import { distinctCurrencies } from '@/lib/currencyScope';
 import { formatMonthYear, toISODate } from '@/lib/format';
 import { useAppStore } from '@/stores/useAppStore';
-import { radii, spacing } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { CategoryKind, Currency, Transaction } from '@/types';
 import { useRouter } from '@/lib/navigation';
@@ -207,32 +206,47 @@ export default function TransactionsScreen() {
           style={styles.chipScroll}
         >
           {/* Tür de diğer filtreler gibi bir hap: ayrı segment seçici aynı satırı ikinci kez kuruyordu. */}
-          <FilterChip
+          <Chip
+            kind="filter"
+            trailingIcon="chevron-down"
+            style={styles.chip}
             label={kindOptions.find((o) => o.value === kindFilter)?.label ?? t('transactions.filters.all')}
-            active={kindFilter !== 'all'}
+            selected={kindFilter !== 'all'}
             onPress={() => setKindPickerOpen(true)}
           />
-          <FilterChip
+          <Chip
+            kind="filter"
+            trailingIcon="chevron-down"
+            style={styles.chip}
             label={categoryChipLabel}
-            active={categoryFilter !== null}
+            selected={categoryFilter !== null}
             onPress={() => setCategoryPickerOpen(true)}
           />
-          <FilterChip
+          <Chip
+            kind="filter"
+            trailingIcon="chevron-down"
+            style={styles.chip}
             label={dateChipLabel}
-            active={dateRange !== 'all'}
+            selected={dateRange !== 'all'}
             onPress={() => setDatePickerOpen(true)}
           />
           {showAccountFilter ? (
-            <FilterChip
+            <Chip
+              kind="filter"
+              trailingIcon="chevron-down"
+              style={styles.chip}
               label={accountChipLabel}
-              active={filterAccount !== null}
+              selected={filterAccount !== null}
               onPress={() => setAccountPickerOpen(true)}
             />
           ) : null}
           {showCurrencyFilter ? (
-            <FilterChip
+            <Chip
+              kind="filter"
+              trailingIcon="chevron-down"
+              style={styles.chip}
               label={currencyChipLabel}
-              active={currencyFilter !== 'all'}
+              selected={currencyFilter !== 'all'}
               onPress={() => setCurrencyPickerOpen(true)}
             />
           ) : null}
@@ -360,34 +374,6 @@ export default function TransactionsScreen() {
   );
 }
 
-/**
- * Filtre hapı: pasifken beyaz + ince kenar, aktifken lime dolgu (hangi filtrenin açık olduğu bir
- * bakışta görünür). Seçim etiketin kendisinde yazar ("Tüm kategoriler" → "Market").
- */
-function FilterChip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
-  const { colors } = useTheme();
-  const fg = active ? colors.onAccent : colors.onSurface;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected: active }}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.chip,
-        active
-          ? { backgroundColor: colors.accent, borderColor: colors.accent }
-          : { backgroundColor: colors.surfaceContainerLowest, borderColor: colors.outlineVariant },
-        pressed && { opacity: 0.8 },
-      ]}
-    >
-      <Text variant="labelMd" numberOfLines={1} style={[styles.chipLabel, { color: fg }]}>
-        {label}
-      </Text>
-      <Icon name="chevron-down" size={14} color={fg} strokeWidth={1.9} />
-    </Pressable>
-  );
-}
-
 /** Maket: liste ve filtreler 16'lık sayfa kenar boşluğunda (başlık 20'de kalır). */
 const PAGE_X = 16;
 
@@ -410,18 +396,9 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingHorizontal: PAGE_X,
   },
+  // Filtre hapı (ortak Chip, kind="filter"): seçim etiketin kendisinde yazar ("Tüm kategoriler" → "Market").
   chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    height: 36,
-    paddingHorizontal: 14,
-    borderRadius: radii.full,
-    borderWidth: 1,
-    gap: 6,
     maxWidth: 220,
-  },
-  chipLabel: {
-    flexShrink: 1,
   },
   listContent: {
     paddingHorizontal: PAGE_X,

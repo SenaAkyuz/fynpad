@@ -105,6 +105,8 @@ export default function NetWorthScreen() {
             <View style={styles.chips} accessibilityRole="radiogroup">
               <Chip
                 tone="filled"
+                kind="filter"
+                role="radio"
                 label={t('netWorth.allIn', { currency: reporting })}
                 selected={all}
                 onPress={() => {
@@ -115,6 +117,8 @@ export default function NetWorthScreen() {
                 <Chip
                   key={c}
                   tone="filled"
+                  kind="filter"
+                  role="radio"
                   label={c}
                   selected={!all && c === currency}
                   onPress={() => setPicked(c)}

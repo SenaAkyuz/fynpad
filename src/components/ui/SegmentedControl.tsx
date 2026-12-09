@@ -13,8 +13,13 @@ export type SegmentedControlProps = {
   options: SegmentOption[];
   value: string;
   onChange: (value: string) => void;
-  /** 'hero': koyu bakiye alanında kullanılan koyu ray + açık seçili hap. */
-  tone?: 'default' | 'hero' | 'ink';
+  /**
+   * 'default': form seçimi (tür, sıklık, yön) → lime hap + mürekkep yazı.
+   * 'filter': ekran içi görünüm filtresi (dönem, sekme, para birimi kapsamı) → nötr hap (açık
+   *   temada mürekkep + beyaz yazı, koyu temada açık hap + koyu yazı; hero'daki beyaz hapın eşi).
+   * 'hero': koyu bakiye alanında kullanılan koyu ray + açık seçili hap.
+   */
+  tone?: 'default' | 'filter' | 'hero';
   /**
    * Ray zemini (hero dışında). 'paper' (varsayılan): kâğıt sayfada #E6E7EA ray.
    * 'sheet': beyaz sheet içinde #EDEEF0 ray (maket SubscriptionEdit/QuickAdd).
@@ -24,11 +29,13 @@ export type SegmentedControlProps = {
 
 const PAD = 4;
 const HEIGHT = 40;
+/** 40pt ray + 2pt dikey hitSlop → 44pt dokunma alanı. */
+const HIT_SLOP = { top: 2, bottom: 2 };
 
 /**
- * Segment seçici: gri ray, seçili segment lime hap + mürekkep yazı (filtre hapları, takvim seçimi
- * ve "+" ile aynı vurgu; açık ve koyu temada aynı kontrast). Hero tonunda koyu ray + açık hap.
- * Seçenekler arası yumuşak kayma, haptik seçim geri bildirimi.
+ * Segment seçici: gri ray, seçili segment lime hap + mürekkep yazı (form seçimleri; Chip ile aynı
+ * vurgu). 'filter' tonunda nötr hap, hero tonunda koyu ray + açık hap. Seçenekler arası yumuşak
+ * kayma, haptik seçim geri bildirimi.
  */
 export function SegmentedControl({
   options,
@@ -37,10 +44,9 @@ export function SegmentedControl({
   tone = 'default',
   surface = 'paper',
 }: SegmentedControlProps) {
-  const { colors, resolved } = useTheme();
+  const { colors } = useTheme();
   const hero = tone === 'hero';
-  // 'ink' koyu temada beyaz hapa dönüşüyordu; orada da lime kullanılır.
-  const ink = tone === 'ink' && resolved !== 'dark';
+  const filter = tone === 'filter';
   const reduceMotion = useReducedMotion();
   const [trackWidth, setTrackWidth] = useState(0);
 
@@ -83,7 +89,7 @@ export function SegmentedControl({
             tileStyle,
             {
               width: tileWidth,
-              backgroundColor: hero ? colors.onHero : ink ? colors.primary : colors.accent,
+              backgroundColor: hero ? colors.onHero : filter ? colors.onSurface : colors.accent,
             },
           ]}
         />
@@ -96,6 +102,7 @@ export function SegmentedControl({
             key={o.value}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
+            hitSlop={HIT_SLOP}
             style={styles.segment}
             onPress={() => {
               if (!active) void Haptics.selectionAsync();
@@ -111,8 +118,8 @@ export function SegmentedControl({
                     ? colors.hero
                     : colors.onHeroVariant
                   : active
-                    ? ink
-                      ? colors.onPrimary
+                    ? filter
+                      ? colors.surfaceContainerLowest
                       : colors.onAccent
                     : colors.onSurfaceVariant,
                 fontFamily: active ? 'Geist_600SemiBold' : undefined,

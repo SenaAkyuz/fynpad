@@ -65,6 +65,7 @@ export default function DebtsScreen() {
         />
         <View style={styles.content}>
           <SegmentedControl
+            tone="filter"
             options={[
               { value: 'lent', label: t('debts.lentTab') },
               { value: 'borrowed', label: t('debts.borrowedTab') },

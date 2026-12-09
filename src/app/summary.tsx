@@ -99,6 +99,7 @@ function SummaryScreen() {
 
         <View style={styles.content}>
           <SegmentedControl
+            tone="filter"
             options={[
               { value: 'week', label: t('summary.weekly') },
               { value: 'month', label: t('summary.monthly') },
@@ -135,6 +136,8 @@ function SummaryScreen() {
                 <Chip
                   key={c}
                   tone="filled"
+                  kind="filter"
+                  role="radio"
                   label={c}
                   selected={c === currency}
                   onPress={() => setPicked(c)}
