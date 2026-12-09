@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
-import { OtherCurrencyPicker, currencyChoices } from '@/components/forms/OtherCurrencyPicker';
+import { CurrencyChoices } from '@/components/forms/CurrencyChoices';
 import { ACCOUNT_ICONS, ACCOUNT_TYPE_META, accountName } from '@/components/accounts/accountMeta';
 import { AmountInput } from '@/components/quick-add/AmountInput';
 import { SubmitButton } from '@/components/quick-add/SubmitButton';
@@ -77,7 +77,6 @@ function AccountEditForm({
   editing: Account | null;
   hasActivity: boolean;
 }) {
-  const [otherCurrencyOpen, setOtherCurrencyOpen] = useState(false);
   const { t } = useTranslation();
   const { colors } = useTheme();
   const router = useRouter();
@@ -261,32 +260,12 @@ function AccountEditForm({
 
       <View style={styles.section}>
         <Text variant="labelMd">{t('accounts.edit.currency')}</Text>
-        <View style={styles.pills} accessibilityRole="radiogroup">
-          {currencyChoices(currency, mainCurrency).map((c) => (
-            <Chip
-              key={c}
-              tone="filled"
-              role="radio"
-              label={c}
-              selected={currency === c}
-              disabled={currencyLocked && currency !== c}
-              onPress={() => setCurrency(c)}
-            />
-          ))}
-          {!currencyLocked ? (
-            <Chip
-              tone="filled"
-              label={t('currencies.other')}
-              onPress={() => setOtherCurrencyOpen(true)}
-            />
-          ) : null}
-          <OtherCurrencyPicker
-            visible={otherCurrencyOpen}
-            value={currency}
-            onSelect={setCurrency}
-            onClose={() => setOtherCurrencyOpen(false)}
-          />
-        </View>
+        <CurrencyChoices
+          value={currency}
+          onChange={setCurrency}
+          locked={currencyLocked}
+          accessibilityLabel={t('accounts.edit.currency')}
+        />
         {currencyLocked ? (
           <Text variant="labelSm" color="onSurfaceVariant">
             {t('accounts.edit.currencyLocked')}

@@ -1,10 +1,11 @@
 import * as Crypto from 'expo-crypto';
 import { useLocalSearchParams } from 'expo-router';
-import { Children, Fragment, useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, StyleSheet, View } from 'react-native';
 
 import { AccountRow } from '@/components/accounts/AccountRow';
+import { PaperGroup } from '@/components/forms/PaperGroup';
 import { AmountInput } from '@/components/quick-add/AmountInput';
 import { DateRow } from '@/components/quick-add/DateRow';
 import { NoteInput } from '@/components/quick-add/NoteInput';
@@ -280,7 +281,7 @@ function TransferForm({
         />
       </View>
 
-      <Group>
+      <PaperGroup>
         <AccountRow
           accounts={accounts}
           value={fromId}
@@ -288,7 +289,7 @@ function TransferForm({
           label={t('transfer.from')}
         />
         <AccountRow accounts={accounts} value={toId} onChange={pickTo} label={t('transfer.to')} />
-      </Group>
+      </PaperGroup>
 
       {crossCurrency ? (
         <View style={[styles.received, { backgroundColor: colors.background }]}>
@@ -310,10 +311,10 @@ function TransferForm({
         </View>
       ) : null}
 
-      <Group>
+      <PaperGroup>
         <DateRow grouped value={date} onChange={setDate} locale={locale} />
         <NoteInput inline value={note} onChange={setNote} />
-      </Group>
+      </PaperGroup>
 
       <View style={[styles.info, { backgroundColor: colors.background }]}>
         <Icon name="info" size={18} color={colors.onSurfaceVariant} strokeWidth={1.9} />
@@ -326,28 +327,9 @@ function TransferForm({
 }
 
 /** Quick Add'deki kâğıt grup ile aynı: satırlar arası ince çizgi ikon hizasından. */
-function Group({ children }: { children: ReactNode }) {
-  const { colors } = useTheme();
-  const rows = Children.toArray(children).filter(Boolean);
-  return (
-    <View style={[styles.group, { backgroundColor: colors.background }]}>
-      {rows.map((row, i) => (
-        <Fragment key={i}>
-          {i > 0 ? (
-            <View style={[styles.divider, { backgroundColor: colors.outlineVariant }]} />
-          ) : null}
-          {row}
-        </Fragment>
-      ))}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   centered: { textAlign: 'center' },
   amountBlock: { alignItems: 'center', paddingTop: 6 },
-  group: { borderRadius: 18, overflow: 'hidden' },
-  divider: { height: 1, marginLeft: spacing.lg + 18 + spacing.md },
   received: {
     alignItems: 'center',
     gap: 8,

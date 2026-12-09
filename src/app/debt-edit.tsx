@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
-import { OtherCurrencyPicker, currencyChoices } from '@/components/forms/OtherCurrencyPicker';
+import { CurrencyChoices } from '@/components/forms/CurrencyChoices';
 import { OptionalAccountRow } from '@/components/accounts/OptionalAccountRow';
 import { PaperGroup } from '@/components/forms/PaperGroup';
 import { ValueRow } from '@/components/planning/ValueRow';
@@ -82,7 +82,6 @@ function DebtForm({
   editing: Debt | null;
   initialDirection: DebtDirection;
 }) {
-  const [otherCurrencyOpen, setOtherCurrencyOpen] = useState(false);
   const { t } = useTranslation();
   const { colors } = useTheme();
   const router = useRouter();
@@ -267,28 +266,7 @@ function DebtForm({
       </View>
 
       {!editing ? (
-        <View style={styles.chips} accessibilityRole="radiogroup">
-          {currencyChoices(currency, mainCurrency).map((c) => (
-            <Chip
-              key={c}
-              tone="filled"
-              label={c}
-              selected={currency === c}
-              onPress={() => pickCurrency(c)}
-            />
-          ))}
-          <Chip
-            tone="filled"
-            label={t('currencies.other')}
-            onPress={() => setOtherCurrencyOpen(true)}
-          />
-          <OtherCurrencyPicker
-            visible={otherCurrencyOpen}
-            value={currency}
-            onSelect={pickCurrency}
-            onClose={() => setOtherCurrencyOpen(false)}
-          />
-        </View>
+        <CurrencyChoices value={currency} onChange={pickCurrency} accessibilityLabel={t('quickAdd.currency')} />
       ) : null}
 
       <PaperGroup>
@@ -550,7 +528,6 @@ function addDays(d: Date, n: number): Date {
 const styles = StyleSheet.create({
   centered: { textAlign: 'center' },
   amountCard: { borderRadius: radii.xl - 6, padding: spacing.lg, gap: spacing.sm },
-  chips: { flexDirection: 'row', gap: spacing.sm },
   switchRow: {
     flexDirection: 'row',
     alignItems: 'center',

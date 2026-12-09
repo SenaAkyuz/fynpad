@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as Crypto from 'expo-crypto';
-import { Children, Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AccountRow } from '@/components/accounts/AccountRow';
 import { CurrencyPicker } from '@/components/forms/CurrencyPicker';
+import { PaperGroup } from '@/components/forms/PaperGroup';
 import { accountName } from '@/components/accounts/accountMeta';
 import { AmountInput } from '@/components/quick-add/AmountInput';
 import { CategoryEditModal } from '@/components/quick-add/CategoryEditModal';
@@ -769,21 +770,6 @@ export default function QuickAddScreen() {
 }
 
 /** #F2F3F5 satır grubu (r18); satırlar arası ince çizgi ikon hizasından (16 + 18 + 12) başlar. */
-function PaperGroup({ children }: { children: ReactNode }) {
-  const { colors } = useTheme();
-  const rows = Children.toArray(children).filter(Boolean);
-  return (
-    <View style={[styles.group, { backgroundColor: colors.background }]}>
-      {rows.map((row, i) => (
-        <Fragment key={i}>
-          {i > 0 ? <View style={[styles.divider, { backgroundColor: colors.outlineVariant }]} /> : null}
-          {row}
-        </Fragment>
-      ))}
-    </View>
-  );
-}
-
 /** Tekrar özeti (maket): açık lime bilgi kutusu, info ikonu ("İlk kayıt … · sonraki tekrar …"). */
 function ScheduleSummary({ text }: { text: string }) {
   const { colors } = useTheme();
@@ -861,9 +847,6 @@ function SuccessOverlay({ info, locale, onPress }: { info: SuccessInfo; locale: 
   );
 }
 
-/** Grup satırı ayırıcısı: satır iç boşluğu (16) + ikon (18) + boşluk (12). */
-const GROUP_INSET = spacing.lg + 18 + spacing.md;
-
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   footNote: {
@@ -885,14 +868,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.sm,
     minHeight: 32,
-  },
-  group: {
-    borderRadius: 18,
-    overflow: 'hidden',
-  },
-  divider: {
-    height: StyleSheet.hairlineWidth,
-    marginLeft: GROUP_INSET,
   },
   loading: {
     paddingVertical: spacing.xl,

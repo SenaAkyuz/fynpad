@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { OtherCurrencyPicker, currencyChoices } from '@/components/forms/OtherCurrencyPicker';
-import { PlatformDatePicker } from '@/components/ui/PlatformDatePicker';
+import { CurrencyChoices } from '@/components/forms/CurrencyChoices';
+import { SheetDateRow, ToggleRow } from '@/components/forms/FieldRows';
 import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -19,7 +19,6 @@ import { Screen } from '@/components/ui/Screen';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { SheetScreen } from '@/components/ui/SheetScreen';
 import { Spinner } from '@/components/ui/Spinner';
-import { Switch } from '@/components/ui/Switch';
 import { Text } from '@/components/ui/Text';
 import { TextInput } from '@/components/ui/TextInput';
 import { useAccounts } from '@/hooks/useAccounts';
@@ -30,7 +29,7 @@ import {
   useSubscriptions,
   useUpdateSubscription,
 } from '@/hooks/useSubscriptions';
-import { formatAbsoluteDate, formatCurrency, intlLocale, toISODate } from '@/lib/format';
+import { formatCurrency, intlLocale, toISODate } from '@/lib/format';
 import { maybeShowInterstitial } from '@/lib/interstitialAd';
 import { requestPermissions } from '@/lib/notifications';
 import { subscriptionSchema, type SubscriptionForm } from '@/lib/validation';
@@ -38,7 +37,7 @@ import { useAppStore } from '@/stores/useAppStore';
 import { useNetworkStore } from '@/stores/useNetworkStore';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
-import type { Locale, RecurringRule, Subscription } from '@/types';
+import type { RecurringRule, Subscription } from '@/types';
 import { useRouter } from '@/lib/navigation';
 import { useMainCurrency } from '@/hooks/useMainCurrency';
 
@@ -73,7 +72,6 @@ function SubscriptionEditForm({
   editing: Subscription | null;
   converting: RecurringRule | null;
 }) {
-  const [otherCurrencyOpen, setOtherCurrencyOpen] = useState(false);
   const { t } = useTranslation();
   const { colors } = useTheme();
   const router = useRouter();
@@ -404,32 +402,11 @@ function SubscriptionEditForm({
             control={control}
             name="currency"
             render={({ field: { value, onChange } }) => (
-              <View
-                style={styles.chipRow}
-                accessibilityRole="radiogroup"
+              <CurrencyChoices
+                value={value}
+                onChange={onChange}
                 accessibilityLabel={t('subscriptions.form.currency')}
-              >
-                {currencyChoices(value, mainCurrency).map((c) => (
-                  <Chip
-                    tone="filled"
-                    key={c}
-                    label={c}
-                    selected={value === c}
-                    onPress={() => onChange(c)}
-                  />
-                ))}
-                <Chip
-                  tone="filled"
-                  label={t('currencies.other')}
-                  onPress={() => setOtherCurrencyOpen(true)}
-                />
-                <OtherCurrencyPicker
-                  visible={otherCurrencyOpen}
-                  value={value}
-                  onSelect={onChange}
-                  onClose={() => setOtherCurrencyOpen(false)}
-                />
-              </View>
+              />
             )}
           />
         </View>
@@ -552,6 +529,7 @@ function SubscriptionEditForm({
         />
         <GroupDivider />
         <ToggleRow
+          icon="repeat"
           label={t('subscriptions.form.noEndDate')}
           value={noEndDate}
           onValueChange={(noEnd) => setValue('endDate', noEnd ? null : startDate, { shouldValidate: true })}
@@ -619,80 +597,12 @@ function GroupDivider() {
   return <View style={[styles.groupDivider, { backgroundColor: colors.outlineVariant }]} />;
 }
 
-/** Tarih grubundaki anahtar satırı (maket "Süresiz"): düz ikon + etiket + 50×30 anahtar. */
-function ToggleRow({
-  label,
-  value,
-  onValueChange,
-}: {
-  label: string;
-  value: boolean;
-  onValueChange: (next: boolean) => void;
-}) {
-  const { colors } = useTheme();
-  return (
-    <View style={styles.dateRow}>
-      <Icon name="repeat" size={18} color={colors.onSurfaceVariant} strokeWidth={1.9} />
-      <Text variant="bodyMd" style={[styles.flex1, styles.rowLabel]} numberOfLines={1}>
-        {label}
-      </Text>
-      <Switch value={value} onValueChange={onValueChange} accessibilityLabel={label} />
-    </View>
-  );
-}
-
-/** Gri grup içi tarih satırı: ikon + etiket + değer + chevron; dokununca native picker. */
-function SheetDateRow({
-  label,
-  value,
-  onChange,
-  locale,
-  minimumDate,
-}: {
-  label: string;
-  value: string;
-  onChange: (iso: string) => void;
-  locale: Locale;
-  minimumDate?: string;
-}) {
-  const { colors } = useTheme();
-  const [show, setShow] = useState(false);
-
-  return (
-    <View>
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => setShow(true)}
-        style={({ pressed }) => [styles.dateRow, pressed && { backgroundColor: colors.surfaceContainer }]}
-      >
-        <Icon name="calendar" size={18} color={colors.onSurfaceVariant} strokeWidth={1.9} />
-        <Text variant="bodyMd" style={[styles.flex1, styles.rowLabel]} numberOfLines={1}>
-          {label}
-        </Text>
-        <Text variant="bodyMd" color="onSurfaceVariant">
-          {formatAbsoluteDate(value, locale)}
-        </Text>
-        <Icon name="chevron-right" size={18} color={colors.outline} strokeWidth={1.9} />
-      </Pressable>
-      <PlatformDatePicker
-        visible={show}
-        value={value}
-        minimumDate={minimumDate}
-        onChange={onChange}
-        onClose={() => setShow(false)}
-      />
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   accountGroup: { borderRadius: 18, overflow: 'hidden' },
-  flex1: { flex: 1 },
   semibold: { fontFamily: 'Geist_600SemiBold', fontWeight: '600' },
   regular: { fontFamily: 'Geist_400Regular', fontWeight: '400' },
   section: { gap: spacing.md - 2 },
   iconSection: { gap: spacing.md },
-  rowLabel: { fontFamily: 'Geist_500Medium', fontWeight: '500' },
   summary: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -722,10 +632,6 @@ const styles = StyleSheet.create({
   },
   // Dar ekranda (320pt) para birimi çipleri tutarın altına iner; tutar asla sıkışmaz.
   amountField: { flexGrow: 1, flexBasis: 120, minWidth: 120 },
-  chipRow: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
   // Yatay kaydırma kenara kadar uzansın (SheetScreen içerik padding'i 24).
   bleed: { marginHorizontal: -spacing.xl },
   hRow: {
@@ -744,13 +650,5 @@ const styles = StyleSheet.create({
   dayWide: { paddingHorizontal: spacing.md },
   dateGroup: { borderRadius: 18, overflow: 'hidden' },
   groupDivider: { height: 1, marginLeft: spacing.lg + 18 + spacing.md },
-  dateRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    minHeight: 56,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-  },
   pressed: { opacity: 0.8 },
 });

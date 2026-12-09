@@ -1,11 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams } from 'expo-router';
 import { Controller, useForm } from 'react-hook-form';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
-import { OtherCurrencyPicker, currencyChoices } from '@/components/forms/OtherCurrencyPicker';
+import { CurrencyChoices } from '@/components/forms/CurrencyChoices';
 import { AmountInput } from '@/components/quick-add/AmountInput';
 import { SubmitButton } from '@/components/quick-add/SubmitButton';
 import { AmountText } from '@/components/ui/AmountText';
@@ -55,7 +54,6 @@ export default function BudgetEditScreen() {
 }
 
 function BudgetEditForm({ editing }: { editing: CategoryBudget | null }) {
-  const [otherCurrencyOpen, setOtherCurrencyOpen] = useState(false);
   const { t } = useTranslation();
   const { colors } = useTheme();
   const router = useRouter();
@@ -245,26 +243,12 @@ function BudgetEditForm({ editing }: { editing: CategoryBudget | null }) {
           control={control}
           name="currency"
           render={({ field: { value, onChange } }) => (
-            <View
-              style={styles.chipRow}
-              accessibilityRole="radiogroup"
+            <CurrencyChoices
+              value={value}
+              onChange={onChange}
               accessibilityLabel={t('analytics.budgetEdit.currencyLabel')}
-            >
-              {currencyChoices(value, mainCurrency).map((c) => (
-                <Chip key={c} tone="filled" role="radio" label={c} selected={value === c} onPress={() => onChange(c)} />
-              ))}
-              <Chip
-                tone="filled"
-                label={t('currencies.other')}
-                onPress={() => setOtherCurrencyOpen(true)}
-              />
-              <OtherCurrencyPicker
-                visible={otherCurrencyOpen}
-                value={value}
-                onSelect={onChange}
-                onClose={() => setOtherCurrencyOpen(false)}
-              />
-            </View>
+              style={styles.chipRow}
+            />
           )}
         />
       </View>
@@ -394,10 +378,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   chipRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
     justifyContent: 'center',
-    gap: spacing.sm,
   },
   preview: {
     gap: spacing.md,
