@@ -11,7 +11,6 @@ import { AmountText } from '@/components/ui/AmountText';
 import { Button } from '@/components/ui/Button';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { Chip } from '@/components/ui/Chip';
-import { Icon, type IconName } from '@/components/ui/Icon';
 import { Screen } from '@/components/ui/Screen';
 import { SheetScreen } from '@/components/ui/SheetScreen';
 import { Spinner } from '@/components/ui/Spinner';
@@ -199,7 +198,7 @@ function BudgetEditForm({ editing }: { editing: CategoryBudget | null }) {
             {t('analytics.budgetEdit.noCategories')}
           </Text>
         ) : (
-          <View style={styles.grid}>
+          <View style={styles.grid} accessibilityRole="radiogroup">
             {availableCategories.map((c) => (
               <CategoryTile
                 key={c.id}
@@ -251,61 +250,60 @@ function BudgetEditForm({ editing }: { editing: CategoryBudget | null }) {
         />
       </View>
 
-      {/* Mürekkep önizleme: "<Kategori>, bu ay" + bu ayki harcama / limit */}
-      <View style={[styles.preview, { backgroundColor: colors.hero }]}>
-        <View style={styles.previewHead}>
-          <View style={[styles.previewIcon, { backgroundColor: colors.accent }]}>
-            <Icon
-              name={((selectedCategory?.icon as IconName) ?? 'tag') as IconName}
-              size={18}
-              color={colors.onAccent}
-              strokeWidth={1.9}
+      {/* Mürekkep önizleme: "<Kategori>, bu ay" + bu ayki harcama / limit. Kategori seçilmeden
+          gösterecek bir şey yok → çizilmez. */}
+      {selectedCategory ? (
+        <View style={[styles.preview, { backgroundColor: colors.hero }]}>
+          <View style={styles.previewHead}>
+            <Text variant="bodyMd" numberOfLines={1} style={[styles.previewTitle, { color: colors.onHero }]}>
+              {t('analytics.budgetEdit.previewTitle', {
+                category: categoryLabel(selectedCategory, t),
+                defaultValue: '{{category}}, bu ay',
+              })}
+            </Text>
+            <AmountText
+              amount={status ? status.spent : 0}
+              currency={currency}
+              locale={locale}
+              size={15}
+              color={colors.onHero}
+              dimColor={colors.onHeroVariant}
             />
           </View>
-          <Text variant="bodyMd" numberOfLines={1} style={[styles.previewTitle, { color: colors.onHero }]}>
-            {selectedCategory
-              ? t('analytics.budgetEdit.previewTitle', {
-                  category: categoryLabel(selectedCategory, t),
-                  defaultValue: '{{category}}, bu ay',
-                })
-              : t('analytics.budgetEdit.categoryPlaceholder')}
-          </Text>
-          <AmountText
-            amount={status ? status.spent : 0}
-            currency={currency}
-            locale={locale}
-            size={15}
-            color={colors.onHero}
-            dimColor={colors.onHeroVariant}
-          />
-        </View>
-        <View style={[styles.track, { backgroundColor: colors.heroContainer }]}>
-          <View
-            style={[
-              styles.fill,
-              {
-                width: `${fillWidth}%`,
-                backgroundColor: status?.isOver ? colors.onHeroNegative : colors.accent,
-              },
-            ]}
-          />
-        </View>
-        <View style={styles.previewMeta}>
-          <Text variant="labelSm" style={[styles.previewMetaText, { color: colors.onHeroVariant }]}>
-            {t('analytics.budgetEdit.previewUsed', { percent, defaultValue: '%{{percent}} kullanıldı' })}
-          </Text>
-          {status && amount > 0 ? (
-            <Text
-              variant="labelSm"
-              style={[styles.previewRemaining, { color: status.isOver ? colors.onHeroNegative : colors.accent }]}
-            >
-              {status.isOver
-                ? t('analytics.budgetItem.overBy', { amount: formatCurrency(status.overAmount, currency, locale) })
-                : t('analytics.budgetItem.remaining', { amount: formatCurrency(status.remaining, currency, locale) })}
-            </Text>
+          <View style={[styles.track, { backgroundColor: colors.heroContainer }]}>
+            <View
+              style={[
+                styles.fill,
+                {
+                  width: `${fillWidth}%`,
+                  backgroundColor: status?.isOver ? colors.onHeroNegative : colors.accent,
+                },
+              ]}
+            />
+          </View>
+          {/* Limit girilmeden yüzde ve kalan anlamsız → satır yok. */}
+          {amount > 0 ? (
+            <View style={styles.previewMeta}>
+              {/* "%0 kullanıldı" gürültü: yüzde yalnız harcama varken. */}
+              {percent > 0 ? (
+                <Text variant="labelSm" style={[styles.previewMetaText, { color: colors.onHeroVariant }]}>
+                  {t('analytics.budgetEdit.previewUsed', { percent, defaultValue: '%{{percent}} kullanıldı' })}
+                </Text>
+              ) : null}
+              {status ? (
+                <Text
+                  variant="labelSm"
+                  style={[styles.previewRemaining, { color: status.isOver ? colors.onHeroNegative : colors.accent }]}
+                >
+                  {status.isOver
+                    ? t('analytics.budgetItem.overBy', { amount: formatCurrency(status.overAmount, currency, locale) })
+                    : t('analytics.budgetItem.remaining', { amount: formatCurrency(status.remaining, currency, locale) })}
+                </Text>
+              ) : null}
+            </View>
           ) : null}
         </View>
-      </View>
+      ) : null}
     </SheetScreen>
   );
 }
@@ -325,9 +323,9 @@ function CategoryTile({
 }) {
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole="radio"
       accessibilityLabel={label}
-      accessibilityState={{ selected: active, disabled: locked }}
+      accessibilityState={{ checked: active, disabled: locked }}
       disabled={locked}
       onPress={onPress}
       style={({ pressed }) => [styles.tileCell, pressed && styles.pressed]}
@@ -394,13 +392,6 @@ const styles = StyleSheet.create({
     fontWeight: '400',
     fontSize: 13,
     lineHeight: 18,
-  },
-  previewIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   previewTitle: {
     flex: 1,
