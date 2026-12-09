@@ -143,7 +143,7 @@ export function InkEmblem({ icon }: { icon: IconName }) {
   );
 }
 
-/** Welcome satır listesi: ikon + metin, aralarda 1px heroContainer ayraç. */
+/** Özellik satırları: karosuz lime ikon + metin, aralarda 1px heroContainer ayraç. */
 export function InkFeatureRows({ rows }: { rows: { icon: IconName; label: string }[] }) {
   const { colors } = useTheme();
   return (
@@ -159,9 +159,7 @@ export function InkFeatureRows({ rows }: { rows: { icon: IconName; label: string
             },
           ]}
         >
-          <View style={[styles.featureIcon, { backgroundColor: colors.heroContainer }]}>
-            <Icon name={row.icon} size={18} color={colors.accent} />
-          </View>
+          <Icon name={row.icon} size={20} color={colors.accent} />
           <Text style={[styles.featureLabel, { color: colors.offWhite }]} numberOfLines={2}>
             {row.label}
           </Text>
@@ -217,7 +215,8 @@ export function InkTextButton({ label, onPress }: { label: string; onPress: () =
   return (
     <Pressable
       accessibilityRole="button"
-      hitSlop={12}
+      accessibilityLabel={label}
+      hitSlop={8}
       onPress={onPress}
       style={({ pressed }) => [styles.textButton, pressed && styles.textPressed]}
     >
@@ -283,13 +282,6 @@ const styles = StyleSheet.create({
     gap: 14,
     paddingVertical: 12,
   },
-  featureIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   featureLabel: {
     flex: 1,
     fontFamily: 'Geist_500Medium',
@@ -319,7 +311,8 @@ const styles = StyleSheet.create({
   },
   textButton: {
     alignSelf: 'center',
-    paddingVertical: 6,
+    minHeight: 44,
+    justifyContent: 'center',
     paddingHorizontal: 12,
   },
   textPressed: {

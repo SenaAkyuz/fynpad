@@ -326,7 +326,8 @@ export function LockScreen() {
         biometricLabel={t('lock.biometricButtonLabel')}
       />
 
-      <View style={{ marginTop: compact ? 12 : 22 }}>
+      {/* Buton artık 44pt yüksek; üst boşluk farkı kadar azaltıldı, dikey denge aynı. */}
+      <View style={{ marginTop: compact ? 4 : 10 }}>
         <InkTextButton label={t('lock.forgotPin')} onPress={handleForgotPin} />
       </View>
     </InkPinShell>

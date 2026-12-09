@@ -279,12 +279,10 @@ export default function PinSetupScreen() {
         <View style={styles.flex}>
           <View style={{ marginTop: compact ? 20 : 36 }}>
             <StepBars step={stage === 'create' ? 1 : 2} />
+            {/* Alt yazı yok: 6 nokta hane sayısını, adım çubukları onayı zaten anlatıyor. */}
             <InkHeadline
               key={stage}
               title={stage === 'create' ? createTitle : t('pinSetup.confirmTitle')}
-              subtitle={
-                stage === 'create' ? t('pinSetup.createSubtitle') : t('pinSetup.confirmSubtitle')
-              }
             />
           </View>
 
@@ -330,11 +328,8 @@ export default function PinSetupScreen() {
             />
             <View style={{ marginTop: compact ? 18 : 26 }}>
               {stage === 'welcome' ? (
-                <InkHeadline
-                  key="welcome"
-                  title={t('pinSetup.welcomeTitle')}
-                  subtitle={t('pinSetup.welcomeSubtitle')}
-                />
+                // Alt yazı, altındaki özellik satırlarını tekrarlıyordu.
+                <InkHeadline key="welcome" title={t('pinSetup.welcomeTitle')} />
               ) : null}
               {stage === 'biometric' ? (
                 <InkHeadline
