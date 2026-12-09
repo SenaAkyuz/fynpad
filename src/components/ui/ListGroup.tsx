@@ -73,17 +73,20 @@ export function ListGroup({
 /**
  * Bölüm başlığı: solda 22/600 başlık (+ isteğe bağlı soluk alt satır), sağda hap eylem.
  * `meta`: başlığın yanında küçük soluk sayı/etiket (ör. "4").
+ * `info`: başlığın hemen yanında duran kontrol (ör. InfoTip); açıklama ekranda metin olarak durmaz.
  */
 export function SectionTitle({
   title,
   action,
   subtitle,
   meta,
+  info,
 }: {
   title: string;
   action?: { label: string; onPress: () => void };
   subtitle?: string;
   meta?: string;
+  info?: ReactNode;
 }) {
   const { colors } = useTheme();
   return (
@@ -98,6 +101,7 @@ export function SectionTitle({
               <Text style={[styles.metaText, { color: colors.onSurfaceVariant }]}>{meta}</Text>
             </View>
           ) : null}
+          {info}
         </View>
         {subtitle ? (
           <Text variant="labelMd" color="onSurfaceVariant" style={styles.subtitle} numberOfLines={1}>

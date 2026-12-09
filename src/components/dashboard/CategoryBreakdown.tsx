@@ -4,8 +4,10 @@ import { StyleSheet, View } from 'react-native';
 
 import { AmountText } from '@/components/ui/AmountText';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
+import type { CurrencyInfo } from '@/components/ui/currencyNote';
 import { DonutChart } from '@/components/ui/DonutChart';
 import { Icon } from '@/components/ui/Icon';
+import { InfoTip } from '@/components/ui/InfoTip';
 import { SectionTitle } from '@/components/ui/ListGroup';
 import { Text } from '@/components/ui/Text';
 import { categoryLabel } from '@/lib/categories';
@@ -22,11 +24,10 @@ export type CategoryBreakdownProps = {
   currency: Currency;
   locale: Locale;
   /**
-   * Kartın altında tek satırlık soluk not (info ikonlu), ör. çoklu para birimi kapsamı.
-   * `noteAccessibilityLabel` ekran okuyucuya uzun açıklamayı verir.
+   * Para birimi kapsamı (bkz. currencyInfo): bilgi başlığın yanındaki (i) içinde açılır (diğer
+   * para birimlerindeki giderler satır satır); kur hatası kartın altında görünür uyarı kalır.
    */
-  note?: string;
-  noteAccessibilityLabel?: string;
+  currencyInfo?: CurrencyInfo;
 };
 
 /**
@@ -64,8 +65,7 @@ export function CategoryBreakdown({
   total,
   currency,
   locale,
-  note,
-  noteAccessibilityLabel,
+  currencyInfo,
 }: CategoryBreakdownProps) {
   const { t } = useTranslation();
   const { colors, resolved } = useTheme();
@@ -87,7 +87,10 @@ export function CategoryBreakdown({
 
   return (
     <View style={styles.section}>
-      <SectionTitle title={t('dashboard.spendingBreakdown')} />
+      <SectionTitle
+        title={t('dashboard.spendingBreakdown')}
+        info={currencyInfo?.tip ? <InfoTip {...currencyInfo.tip} size={16} /> : undefined}
+      />
 
       <View style={[styles.card, { backgroundColor: colors.surfaceContainerLowest }]}>
         {/* Tek kategoride "En çok" lejantın tek satırını tekrarlar. */}
@@ -154,13 +157,10 @@ export function CategoryBreakdown({
         )}
       </View>
 
-      {note ? (
-        <View style={styles.note} accessible accessibilityLabel={noteAccessibilityLabel ?? note}>
-          <Icon name="info" size={13} color={colors.onSurfaceVariant} strokeWidth={2} />
-          <Text variant="labelSm" color="onSurfaceVariant" numberOfLines={2} style={styles.noteText}>
-            {note}
-          </Text>
-        </View>
+      {currencyInfo?.warning ? (
+        <Text variant="labelSm" color="onSurfaceVariant" style={styles.warning}>
+          {currencyInfo.warning}
+        </Text>
       ) : null}
     </View>
   );
@@ -192,15 +192,9 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 17,
   },
-  note: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
+  warning: {
     paddingHorizontal: 4,
     marginTop: -4,
-  },
-  noteText: {
-    flexShrink: 1,
   },
   body: {
     flexDirection: 'row',

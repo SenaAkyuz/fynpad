@@ -1480,7 +1480,10 @@
     "approxNoteLatest": "≈ Güncel ECB kuruyla · {{date}}",
     "fxLoading": "Kurlar alınıyor…",
     "fxFailed": "Kurlar alınamadı; bağlantını kontrol et",
-    "otherSpend": "Ayrıca diğer para birimlerinde gider: {{list}}"
+    "otherSpend": "Ayrıca diğer para birimlerinde gider: {{list}}",
+    "otherSpendTitle": "Diğer para birimleri",
+    "otherSpendBody": "Toplamlar yalnızca {{currency}} işlemlerini içerir. Bu dönemde diğer para birimlerindeki giderler:",
+    "convertedTitle": "Kurla çevrilmiş toplam"
   },
   "widget": {
     "signedOutTitle": "MoneyPad",

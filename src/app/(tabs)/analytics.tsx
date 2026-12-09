@@ -17,6 +17,7 @@ import { InsightsList } from '@/components/insights/InsightsList';
 import { AmountText } from '@/components/ui/AmountText';
 import { HeroScreen } from '@/components/ui/HeroScreen';
 import { Icon } from '@/components/ui/Icon';
+import { InfoTip } from '@/components/ui/InfoTip';
 import { SectionTitle } from '@/components/ui/ListGroup';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Spinner } from '@/components/ui/Spinner';
@@ -25,7 +26,7 @@ import { useBudgets } from '@/hooks/useBudgets';
 import { useCategories } from '@/hooks/useCategories';
 import { useBudgetStatuses, useCurrencyView } from '@/hooks/useCurrencyView';
 import { useRequirePremium } from '@/components/premium/PremiumGate';
-import { currencyNote } from '@/components/ui/currencyNote';
+import { currencyInfo } from '@/components/ui/currencyNote';
 import { useTransactions } from '@/hooks/useTransactions';
 import {
   avgDailySpend,
@@ -120,7 +121,8 @@ export default function AnalyticsScreen() {
     () => (cv.view === 'ALL' ? [] : expenseByOtherCurrency(transactions, currency)),
     [cv.view, transactions, currency]
   );
-  const note = currencyNote({ t, fx: cv.fx, otherSpend, locale });
+  // Para birimi kapsamı: bilgi "Toplam harcama" yanındaki (i) içinde; kur hatası görünür uyarı.
+  const fxInfo = currencyInfo({ t, fx: cv.fx, otherSpend, locale, currency });
   // Bütçeler kendi para biriminde; Premium'da diğer para birimlerindeki harcama da işlem tarihindeki
   // kurla bütçeye sayılır (hooks/useCurrencyView → useBudgetStatuses).
   const budgetStatuses = useBudgetStatuses(budgets, monthTransactions, monthFrom);
@@ -178,6 +180,7 @@ export default function AnalyticsScreen() {
           <Text variant="labelMd" numberOfLines={1} style={[styles.heroLabel, { color: colors.onHeroVariant }]}>
             {t('analytics.totalSpending', { defaultValue: 'Toplam harcama' })}
           </Text>
+          {fxInfo.tip ? <InfoTip {...fxInfo.tip} size={14} color={colors.onHeroVariant} /> : null}
         </View>
         <HeroPeriodNav controls={period} />
       </View>
@@ -281,17 +284,12 @@ export default function AnalyticsScreen() {
         </>
       }
     >
-      {/* Yalnızca gerçekten dışarıda kalan işlem varsa göster (bkz. lib/currencyScope.ts). */}
-      {note || (hasTransactions && !hasCurrencyTransactions) ? (
+      {fxInfo.warning || (hasTransactions && !hasCurrencyTransactions) ? (
         <View style={styles.notes}>
-          {note ? (
-            <View style={styles.noteRow}>
-              <Icon name="info" size={14} color={colors.onSurfaceVariant} />
-              {/* Kesilmez: notta diğer para birimlerindeki tutarlar var (finansal veri). */}
-              <Text variant="labelSm" color="onSurfaceVariant" style={styles.noteText}>
-                {note}
-              </Text>
-            </View>
+          {fxInfo.warning ? (
+            <Text variant="labelSm" color="onSurfaceVariant" style={styles.noteText}>
+              {fxInfo.warning}
+            </Text>
           ) : null}
           {hasTransactions && !hasCurrencyTransactions ? (
             // Para birimi seçici hero'da görünür olduğundan "Ayarlar'dan değiştir" ipucu yok.
@@ -439,12 +437,6 @@ const styles = StyleSheet.create({
   notes: {
     gap: spacing.sm,
     marginBottom: -10,
-  },
-  noteRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 4,
   },
   noteText: {
     flexShrink: 1,

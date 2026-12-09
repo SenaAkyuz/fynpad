@@ -1480,7 +1480,10 @@
     "approxNoteLatest": "≈ At current ECB rates · {{date}}",
     "fxLoading": "Fetching exchange rates…",
     "fxFailed": "Could not fetch exchange rates; check your connection",
-    "otherSpend": "Also spent in other currencies: {{list}}"
+    "otherSpend": "Also spent in other currencies: {{list}}",
+    "otherSpendTitle": "Other currencies",
+    "otherSpendBody": "Totals include {{currency}} transactions only. Spending in other currencies this period:",
+    "convertedTitle": "Converted total"
   },
   "widget": {
     "signedOutTitle": "MoneyPad",

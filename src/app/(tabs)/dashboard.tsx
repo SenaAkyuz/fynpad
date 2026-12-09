@@ -26,7 +26,7 @@ import { formatCurrency } from '@/lib/format';
 import { fromCents } from '@/lib/money';
 import { getPeriodRange, getPreviousPeriod } from '@/lib/period';
 import { useRequirePremium } from '@/components/premium/PremiumGate';
-import { currencyNote } from '@/components/ui/currencyNote';
+import { currencyInfo } from '@/components/ui/currencyNote';
 import { useCurrencyView } from '@/hooks/useCurrencyView';
 import { expenseByOtherCurrency, filterByCurrency } from '@/lib/currencyScope';
 import { getBreakdown, getTotals } from '@/lib/transactions';
@@ -215,14 +215,9 @@ export default function DashboardScreen() {
               total={breakdown.total}
               currency={currency}
               locale={locale}
-              // Yalnızca gerçekten dışarıda kalan işlem varsa göster (bkz. lib/currencyScope.ts).
-              // Ekranda tek kısa satır; uzun açıklama ekran okuyucuya kalır.
-              note={currencyNote({ t, fx: cv.fx, otherSpend, locale })}
-              noteAccessibilityLabel={
-                cv.fx.approx
-                  ? currencyNote({ t, fx: cv.fx, otherSpend, locale })
-                  : t('dashboard.currencyNote', { currency })
-              }
+              // (i) yalnızca gerçekten dışarıda kalan işlem ya da kurla çevrim varsa çizilir
+              // (bkz. lib/currencyScope.ts); tutarlar (i) içinde satır satır.
+              currencyInfo={currencyInfo({ t, fx: cv.fx, otherSpend, locale, currency })}
             />
 
             {isLoading && !hasTransactions ? (
