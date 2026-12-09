@@ -868,6 +868,7 @@
     },
     "kindIncome": "Gelir",
     "kindExpense": "Gider",
+    "totalsOnlyCurrency": "Gelir ve gider yalnızca {{currency}} işlemleri kapsar; dosyada tüm para birimleri var.",
     "yes": "Evet",
     "no": "Hayır",
     "previewTitle": "Rapor önizlemesi",

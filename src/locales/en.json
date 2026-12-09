@@ -868,6 +868,7 @@
     },
     "kindIncome": "Income",
     "kindExpense": "Expense",
+    "totalsOnlyCurrency": "Income and expense cover {{currency}} transactions only; the file includes all currencies.",
     "yes": "Yes",
     "no": "No",
     "previewTitle": "Report preview",

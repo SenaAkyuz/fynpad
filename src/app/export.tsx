@@ -129,6 +129,8 @@ export default function ExportScreen() {
     () => (invalidRange ? null : getTotals(transactions, summaryCurrency)),
     [invalidRange, transactions, summaryCurrency]
   );
+  // Sayı tüm aktarılacak işlemleri kapsar, toplamlar yalnızca summaryCurrency: kapsam notla yazılır.
+  const hasOtherCurrencies = transactions.some((tx) => tx.currency !== summaryCurrency);
   const bars = useMemo(
     () => (invalidRange ? activityBars([], from, to) : activityBars(transactions, from, to)),
     [invalidRange, transactions, from, to]
@@ -328,6 +330,11 @@ export default function ExportScreen() {
               />
             </View>
           </View>
+        ) : null}
+        {totals && hasOtherCurrencies ? (
+          <Text variant="labelSm" style={{ color: colors.onHeroVariant }}>
+            {t('export.totalsOnlyCurrency', { currency: summaryCurrency })}
+          </Text>
         ) : null}
       </View>
 
