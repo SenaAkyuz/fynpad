@@ -8,7 +8,7 @@ import { RecurringRuleItem, recurringRuleTitle } from '@/components/recurring/Re
 import { AmountText } from '@/components/ui/AmountText';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Icon } from '@/components/ui/Icon';
-import { ListGroup, SectionTitle } from '@/components/ui/ListGroup';
+import { ListGroup } from '@/components/ui/ListGroup';
 import { Screen } from '@/components/ui/Screen';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Spinner } from '@/components/ui/Spinner';
@@ -121,8 +121,8 @@ export default function RecurringRulesScreen() {
           currency={overview.currency}
           locale={locale}
           size={14}
-          color={positive ? colors.accent : ON_INK_EXPENSE}
-          dimColor={positive ? colors.accent : ON_INK_EXPENSE}
+          color={positive ? ON_INK_INCOME : ON_INK_EXPENSE}
+          dimColor={positive ? ON_INK_INCOME : ON_INK_EXPENSE}
         />
         {after}
       </Text>
@@ -190,7 +190,8 @@ export default function RecurringRulesScreen() {
                         <View
                           style={{
                             flex: overview.income,
-                            backgroundColor: colors.accent,
+                            // Gelir yeşil (DESIGN: lime yalnız marka/seçim/ana eylem).
+                            backgroundColor: ON_INK_INCOME,
                           }}
                         />
                       ) : null}
@@ -214,12 +215,11 @@ export default function RecurringRulesScreen() {
               ) : null}
 
               {upcoming.length > 0 ? (
-                <View style={styles.section}>
-                  <SectionTitle
-                    title={t('recurring.upcoming', {
-                      defaultValue: 'Yaklaşan',
-                    })}
-                  />
+                <View style={styles.group}>
+                  {/* Gelirler / Giderler ile aynı küçük grup başlığı: tek başlık hiyerarşisi. */}
+                  <Text variant="labelMd" color="onSurfaceVariant" accessibilityRole="header" style={styles.groupTitle}>
+                    {t('recurring.upcoming', { defaultValue: 'Yaklaşan' })}
+                  </Text>
                   <ScrollView
                     horizontal
                     showsHorizontalScrollIndicator={false}
@@ -238,10 +238,12 @@ export default function RecurringRulesScreen() {
                           ? ON_INK_INCOME
                           : colors.secondary
                         : fg;
+                      const ruleTitle = recurringRuleTitle(rule, categoryById.get(rule.categoryId), t);
                       return (
                         <Pressable
                           key={rule.id}
                           accessibilityRole="button"
+                          accessibilityLabel={`${ruleTitle}, ${d.getDate()} ${monthFmt.format(d)} ${weekdayFmt.format(d)}`}
                           onPress={() => setEditing(rule)}
                           style={({ pressed }) => [
                             styles.dateCard,
@@ -265,7 +267,7 @@ export default function RecurringRulesScreen() {
                           </View>
                           <View style={styles.dateBottom}>
                             <Text variant="labelMd" numberOfLines={1} style={{ color: fg }}>
-                              {recurringRuleTitle(rule, categoryById.get(rule.categoryId), t)}
+                              {ruleTitle}
                             </Text>
                             <AmountText
                               amount={income ? rule.amount : -rule.amount}
@@ -286,7 +288,7 @@ export default function RecurringRulesScreen() {
 
               {incomeRules.length > 0 ? (
                 <View style={styles.group}>
-                  <Text variant="labelMd" color="onSurfaceVariant" style={styles.groupTitle}>
+                  <Text variant="labelMd" color="onSurfaceVariant" accessibilityRole="header" style={styles.groupTitle}>
                     {t('recurring.groupIncome', { defaultValue: 'Gelirler' })}
                   </Text>
                   <ListGroup inset={70}>
@@ -305,7 +307,7 @@ export default function RecurringRulesScreen() {
 
               {expenseRules.length > 0 ? (
                 <View style={styles.group}>
-                  <Text variant="labelMd" color="onSurfaceVariant" style={styles.groupTitle}>
+                  <Text variant="labelMd" color="onSurfaceVariant" accessibilityRole="header" style={styles.groupTitle}>
                     {t('recurring.groupExpense', { defaultValue: 'Giderler' })}
                   </Text>
                   <ListGroup inset={70}>
@@ -393,9 +395,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
   },
-  section: {
-    gap: spacing.md,
-  },
   upcomingScroll: {
     marginHorizontal: -spacing.lg,
   },
@@ -437,16 +436,5 @@ const styles = StyleSheet.create({
   loading: {
     paddingVertical: spacing.stackLg,
     alignItems: 'center',
-  },
-  empty: {
-    alignItems: 'center',
-    gap: 10,
-    paddingVertical: 28,
-    paddingHorizontal: spacing.lg + 4,
-    borderRadius: radii.xl - 4,
-  },
-  emptyText: {
-    textAlign: 'center',
-    lineHeight: 22,
   },
 });
