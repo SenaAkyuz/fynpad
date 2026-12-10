@@ -16,9 +16,14 @@ rm -rf "$OUT/enc"; mkdir -p "$OUT/enc"
 for pair in $(gh api "repos/$REPO/actions/runs/$RUN/artifacts" --paginate -q '[.artifacts[] | select(.expired | not) | select((.name|startswith("results-")) or (.name|startswith("build-log-")))] | group_by(.name)[] | max_by(.id) | "\(.name)=\(.id)"'); do
   art=${pair%%=*}; id=${pair#*=}
   mkdir -p "$OUT/enc/$art"
-  gh api "repos/$REPO/actions/artifacts/$id/zip" > "$OUT/enc/$art.zip" || { echo "::error::could not download $art"; exit 1; }
-  python3 -c 'import sys,zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$OUT/enc/$art.zip" "$OUT/enc/$art" \
-    || python -c 'import sys,zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$OUT/enc/$art.zip" "$OUT/enc/$art"
+  ok=""
+  for try in 1 2 3 4; do   # downloads sometimes stop half way: retry until the zip opens
+    gh api "repos/$REPO/actions/artifacts/$id/zip" > "$OUT/enc/$art.zip" 2>/dev/null || true
+    if python3 -c 'import sys,zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$OUT/enc/$art.zip" "$OUT/enc/$art" 2>/dev/null \
+      || python -c 'import sys,zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$OUT/enc/$art.zip" "$OUT/enc/$art" 2>/dev/null; then ok=1; break; fi
+    echo "download of $art incomplete, retrying ($try)"; sleep 3
+  done
+  [ -n "$ok" ] || { echo "::error::could not download $art"; exit 1; }
   rm -f "$OUT/enc/$art.zip"
 done
 for key in "$OUT"/enc/*/*.key.bin; do
