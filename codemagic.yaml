@@ -1,0 +1,59 @@
+# MoneyPad — Codemagic ile iOS build ve TestFlight yüklemesi.
+#
+# Codemagic'te bir kez yapılacaklar (gizli değerler bu dosyaya YAZILMAZ):
+#   1. Team integrations > Developer Portal: App Store Connect API anahtarı ekle (App Manager yetkili).
+#      Anahtara verdiğin adı aşağıdaki `integrations.app_store_connect` satırına yaz.
+#   2. Code signing identities: iOS Distribution sertifikası ve iki App Store provisioning profili
+#      (com.ordino.fynpad ve widget için com.ordino.fynpad.widget; ikisinde de App Group
+#      group.com.ordino.fynpad açık). bundle_identifier önek eşleşmesiyle ikisini de bulur.
+#   3. Environment variables > `moneypad_production` grubu:
+#        EXPO_PUBLIC_SUPABASE_URL, EXPO_PUBLIC_SUPABASE_ANON_KEY,
+#        EXPO_PUBLIC_REVENUECAT_IOS_KEY, EXPO_PUBLIC_REVENUECAT_ANDROID_KEY (EAS production'dakiyle aynı)
+#        APP_STORE_APPLE_ID: App Store Connect'teki uygulamanın sayısal Apple ID'si
+workflows:
+  ios-testflight:
+    name: iOS TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 90
+    integrations:
+      app_store_connect: MoneyPad ASC # Codemagic'teki API anahtarının adı
+    environment:
+      groups:
+        - moneypad_production
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.ordino.fynpad
+      vars:
+        XCODE_WORKSPACE: MoneyPad.xcworkspace
+        XCODE_SCHEME: MoneyPad
+      node: 20.19.4
+      xcode: latest
+      cocoapods: default
+    triggering:
+      events: [] # yalnız elle başlatılır
+    scripts:
+      - name: Bağımlılıkları kur
+        script: npm ci
+      - name: Expo prebuild (iOS)
+        script: npx expo prebuild --platform ios --clean --no-install
+      - name: CocoaPods
+        script: cd ios && pod install
+      - name: İmzalama ayarlarını projeye uygula
+        script: xcode-project use-profiles
+      - name: Build numarası (son TestFlight + 1)
+        script: |
+          cd "$CM_BUILD_DIR/ios"
+          LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" || echo 0)
+          agvtool new-version -all $((LATEST + 1))
+      - name: IPA oluştur
+        script: |
+          xcode-project build-ipa \
+            --workspace "$CM_BUILD_DIR/ios/$XCODE_WORKSPACE" \
+            --scheme "$XCODE_SCHEME"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
