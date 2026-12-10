@@ -276,3 +276,76 @@ describe('karmaşık konuşma cümleleri (sesle giriş)', () => {
     expect(parseTransactionText('on dakika önce taksi 150 lira', tr)).toMatchObject({ amount: 150 });
   });
 });
+
+describe('para birimleri, küsurat ve yazıyla sayılar (TR/EN)', () => {
+  it.each([
+    ['50 euro otel', tr, { amount: 50, currency: 'EUR', note: 'Otel' }],
+    ['yirmi beş dolar kahve', tr, { amount: 25, currency: 'USD', note: 'Kahve' }],
+    ['londrada 12 pound 40 pence kahve', tr, { amount: 12.4, currency: 'GBP' }],
+    ['3 euro 50 cent su', tr, { amount: 3.5, currency: 'EUR', note: 'Su' }],
+    ['amazon 19 dolar 99 sent', tr, { amount: 19.99, currency: 'USD', note: 'Amazon' }],
+    ['otuz lira yetmiş beş kuruş ekmek', tr, { amount: 30.75, currency: 'TRY', note: 'Ekmek' }],
+    ['50 kuruş poşet', tr, { amount: 0.5, currency: 'TRY', note: 'Poşet' }],
+    ['yüz elli avro uçak bileti', tr, { amount: 150, currency: 'EUR' }],
+    ['200 kanada doları otel', tr, { amount: 200, currency: 'CAD', note: 'Otel' }],
+    ['500 norveç kronu', tr, { amount: 500, currency: 'NOK' }],
+    ['1500 yen ramen', tr, { amount: 1500, currency: 'JPY' }],
+    ['on buçuk lira', tr, { amount: 10.5, currency: 'TRY' }],
+    ['iki buçuk milyon lira ev', tr, { amount: 2500000, note: 'Ev' }],
+    ['5 bin 500 lira', tr, { amount: 5500 }],
+    ['evvelki gün 45 lira otopark', tr, { amount: 45, date: '2026-12-06', note: 'Otopark' }],
+    ['on dakika önce taksi 150 lira', tr, { amount: 150, date: TODAY, note: 'Taksi' }],
+    ['hesabıma 3000 lira yattı', tr, { amount: 3000, kind: 'income' }],
+    ['iki simit 30 lira', tr, { amount: 30, note: 'İki simit' }],
+    ['twenty dollars taxi', en, { amount: 20, currency: 'USD', note: 'Taxi' }],
+    ['one hundred twenty dollars shoes', en, { amount: 120, currency: 'USD', note: 'Shoes' }],
+    ['twenty-five dollars lunch', en, { amount: 25, currency: 'USD' }],
+    ['i paid a hundred dollars for shoes', en, { amount: 100, kind: 'expense', note: 'Shoes' }],
+    ['spent twelve fifty on lunch', en, { amount: 12.5, kind: 'expense', note: 'Lunch' }],
+    ['four ninety nine app', en, { amount: 4.99, note: 'App' }],
+    ['3 bucks coffee', en, { amount: 3, currency: 'USD', note: 'Coffee' }],
+    ['99 cents app', en, { amount: 0.99, note: 'App' }],
+    ['15 pounds 30 pence groceries', en, { amount: 15.3, currency: 'GBP' }],
+    ['50 canadian dollars dinner', en, { amount: 50, currency: 'CAD', note: 'Dinner' }],
+    ['got paid 2,500 dollars salary', en, { amount: 2500, kind: 'income' }],
+    ['refund 20 dollars', en, { amount: 20, kind: 'income' }],
+    ['the day before yesterday 30 euros', en, { amount: 30, currency: 'EUR', date: '2026-12-06' }],
+    ['ten minutes ago taxi 15 dollars', en, { amount: 15, date: TODAY, note: 'Taxi' }],
+    ['two tickets 40 dollars', en, { amount: 40, note: 'Two tickets' }],
+    ['netflix subscription 15.99 a month', en, { amount: 15.99, subscription: true, serviceName: 'Netflix' }],
+    ['I won 500 dollars', en, { amount: 500, currency: 'USD' }],
+  ] as const)('%s', (text, ctx, expected) => {
+    expect(parseTransactionText(text, ctx)).toMatchObject(expected);
+  });
+
+  it('İngilizce sözcük olan para adları tek başına para birimi sayılmaz', () => {
+    expect(parseTransactionText('real estate fee 300', en).currency).toBeUndefined();
+  });
+});
+
+describe('kategori sözlüğü (genişletilmiş)', () => {
+  const cats = ['groceries', 'food', 'transport', 'rent', 'subscriptions', 'other']
+    .map((n) => cat(n, `dashboard.categories.${n}`))
+    .concat(['salary', 'freelance'].map((n) => cat(n, `dashboard.categories.${n}`, 'income')));
+  const labelOf = (c: Category) => c.name;
+  const m = buildCategoryModel([]);
+  it.each([
+    ['Simit', 'food'],
+    ['Sabah simit çay', 'food'],
+    ['Coffee', 'food'],
+    ['Burger King', 'food'],
+    ['Uçak bileti', 'transport'],
+    ['Taxi', 'transport'],
+    ['Migrostan market alışverişi', 'groceries'],
+    ['Süt', 'groceries'],
+    ['Rent', 'rent'],
+    ['Apple Music', 'subscriptions'],
+    ['Salary', 'salary'],
+  ] as const)('%s → %s', (text, id) => {
+    const kind = id === 'salary' ? 'income' : 'expense';
+    expect(suggestCategory(m, text, kind, cats, labelOf)?.categoryId).toBe(id);
+  });
+  it('eşleşme yoksa öneri yok (kullanıcı seçer)', () => {
+    expect(suggestCategory(m, 'Doktor', 'expense', cats, labelOf)).toBeNull();
+  });
+});

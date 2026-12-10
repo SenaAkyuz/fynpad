@@ -1,3 +1,4 @@
+import { SUPPORTED_CURRENCIES } from '@/lib/currencies';
 import type { CategoryKind, Currency } from '@/types';
 
 /**
@@ -60,6 +61,8 @@ const CURRENCY_WORDS: [string, Currency][] = [
   ['usd', 'USD'],
   ['dolar', 'USD'],
   ['dollar', 'USD'],
+  ['bucks', 'USD'],
+  ['buck', 'USD'],
   ['$', 'USD'],
   ['eur', 'EUR'],
   ['euro', 'EUR'],
@@ -74,8 +77,82 @@ const CURRENCY_WORDS: [string, Currency][] = [
   ['franc', 'CHF'],
   ['jpy', 'JPY'],
   ['yen', 'JPY'],
+  ['¥', 'JPY'],
+  ['rupiah', 'IDR'],
+  ['rupi', 'INR'],
+  ['rupee', 'INR'],
+  ['kron', 'SEK'],
+  ['crown', 'SEK'],
+  ['zloti', 'PLN'],
+  ['zloty', 'PLN'],
+  ['forint', 'HUF'],
+  ['ley', 'RON'],
+  ['lei', 'RON'],
+  ['sekel', 'ILS'],
+  ['shekel', 'ILS'],
+  ['yuan', 'CNY'],
+  ['renminbi', 'CNY'],
+  ['won', 'KRW'],
+  ['ringgit', 'MYR'],
+  ['baht', 'THB'],
+  ['peso', 'MXN'],
+  ['rand', 'ZAR'],
+  ['real', 'BRL'],
+  ['reais', 'BRL'],
+  ...SUPPORTED_CURRENCIES.map((c) => [c.toLowerCase(), c] as [string, Currency]),
 ];
-const SYMBOL_CURRENCY: Record<string, Currency> = { '₺': 'TRY', $: 'USD', '€': 'EUR', '£': 'GBP' };
+/** Tutar yanında olmadan tek başına para birimi sayılmayacak (İngilizce/Türkçe sözcük de olan) adlar. */
+const AMBIGUOUS_CURRENCY_WORDS = new Set(['won', 'real', 'rand', 'try', 'ley', 'lei', 'crown', 'php', 'cad', 'ils']);
+/** Ülke nitelemesi: "kanada doları", "canadian dollars", "norveç kronu". */
+const CURRENCY_QUALIFIERS: Record<string, Partial<Record<Currency, Currency>>> = {
+  kanada: { USD: 'CAD' },
+  canadian: { USD: 'CAD' },
+  avustralya: { USD: 'AUD' },
+  australian: { USD: 'AUD' },
+  aussie: { USD: 'AUD' },
+  zelanda: { USD: 'NZD' },
+  singapur: { USD: 'SGD' },
+  singapore: { USD: 'SGD' },
+  hong: { USD: 'HKD' },
+  kong: { USD: 'HKD' },
+  amerikan: { USD: 'USD' },
+  american: { USD: 'USD' },
+  norvec: { SEK: 'NOK' },
+  norwegian: { SEK: 'NOK' },
+  danimarka: { SEK: 'DKK' },
+  danish: { SEK: 'DKK' },
+  izlanda: { SEK: 'ISK' },
+  icelandic: { SEK: 'ISK' },
+  isvec: { SEK: 'SEK' },
+  swedish: { SEK: 'SEK' },
+  isvicre: { CHF: 'CHF' },
+  swiss: { CHF: 'CHF' },
+  meksika: { MXN: 'MXN' },
+  mexican: { MXN: 'MXN' },
+  filipin: { MXN: 'PHP' },
+  philippine: { MXN: 'PHP' },
+  ingiliz: { GBP: 'GBP' },
+  british: { GBP: 'GBP' },
+  japon: { JPY: 'JPY' },
+  japanese: { JPY: 'JPY' },
+  hindistan: { INR: 'INR' },
+  indian: { INR: 'INR' },
+  endonezya: { INR: 'IDR' },
+  indonesian: { INR: 'IDR' },
+  brezilya: { BRL: 'BRL' },
+  brazilian: { BRL: 'BRL' },
+  guney: { ZAR: 'ZAR', KRW: 'KRW' },
+};
+const SYMBOL_CURRENCY: Record<string, Currency> = {
+  '₺': 'TRY',
+  $: 'USD',
+  '€': 'EUR',
+  '£': 'GBP',
+  '¥': 'JPY',
+  '₹': 'INR',
+  '₩': 'KRW',
+  '₪': 'ILS',
+};
 
 const INCOME_WORDS = [
   'maas',
@@ -90,7 +167,12 @@ const INCOME_WORDS = [
   'received',
   'bonus',
   'paycheck',
+  'yatti',
+  'refund',
+  'iade',
 ];
+/** Bu sözcükler varsa gelirdir; "paid"/"ödedim" gibi genel gider sözcüklerinden üstündür. */
+const STRONG_INCOME = ['maas', 'salary', 'paycheck', 'ikramiye', 'bonus', 'bordro', 'payroll'];
 const EXPENSE_WORDS = [
   'harcadim',
   'harcama',
@@ -100,6 +182,8 @@ const EXPENSE_WORDS = [
   'paid',
   'bought',
   'expense',
+  'harcad',
+  'satin',
 ];
 const FILLER = new Set([
   'icin',
@@ -134,7 +218,26 @@ const FILLER = new Set([
   'gitti',
   'olarak',
   'lazim',
+  'i',
+  'my',
+  'me',
+  'was',
+  'it',
+  'just',
+  'some',
+  'got',
+  'get',
+  'tutari',
+  'ucret',
+  'tarihinde',
+  'tarihli',
+  'tarihte',
 ]);
+
+/** Küsurat birimleri: "50 kuruş", "99 cents", "40 pence". */
+const SUBUNIT_RE = /^(kurus|krs|cent|cents|sent|penny|pence|centime|cts)$/;
+/** "a month", "per month", "aylık", "her ay": tutarın sıklığı; nota girmez. */
+const PERIOD_WORDS = ['aylik', 'monthly', 'yillik', 'yearly', 'annually', 'haftalik', 'weekly'];
 
 const SUBSCRIPTION_WORDS = ['abonelig', 'abonelik', 'abone', 'subscription', 'uyelik', 'uyeligi'];
 const isSubscriptionWord = (f: string) => SUBSCRIPTION_WORDS.some((w) => f.startsWith(w));
@@ -266,7 +369,7 @@ function matchCurrencyWord(f: string): Currency | undefined {
   for (const [w, c] of CURRENCY_WORDS) {
     if (f === w) return c;
     // Kısa kodlar ("yen", "usd") yalnızca tam ya da kesme işaretli ("usd'lik"); "yeni" yen değildir.
-    if (w.length <= 3) {
+    if (w.length <= 3 || w === 'real' || w === 'rand') {
       if (f.startsWith(`${w}'`)) return c;
     } else if (f.startsWith(w) && /^[a-z]*'?[a-z]*$/.test(f.slice(w.length))) return c;
   }
@@ -285,50 +388,114 @@ const TR_TENS: Record<string, number> = {
 };
 const TR_SCALES: Record<string, number> = { bin: 1_000, milyon: 1_000_000 };
 const NON_MONEY_UNITS = ['dakika', 'saat', 'hafta', 'kilo', 'kg', 'gram', 'adet', 'tane', 'kisi', 'litre'];
-const isNumberWord = (f: string) => f in TR_UNITS || f in TR_TENS || f === 'yuz' || f in TR_SCALES;
+const EN_UNITS: Record<string, number> = {
+  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
+  eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17,
+  eighteen: 18, nineteen: 19,
+};
+const EN_TENS: Record<string, number> = {
+  twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90,
+};
+const EN_SCALES: Record<string, number> = { thousand: 1_000, million: 1_000_000 };
+const EN_NON_MONEY = ['minute', 'hour', 'kilo', 'kg', 'item', 'people', 'person', 'piece', 'ticket', 'time'];
+
+type NumberLang = {
+  units: Record<string, number>;
+  tens: Record<string, number>;
+  hundred: string;
+  scales: Record<string, number>;
+  nonMoney: string[];
+};
+const NUMBER_LANGS: Record<'tr' | 'en', NumberLang> = {
+  tr: { units: TR_UNITS, tens: TR_TENS, hundred: 'yuz', scales: TR_SCALES, nonMoney: NON_MONEY_UNITS },
+  en: { units: EN_UNITS, tens: EN_TENS, hundred: 'hundred', scales: EN_SCALES, nonMoney: EN_NON_MONEY },
+};
+const isNumberWord = (f: string, L: NumberLang = NUMBER_LANGS.tr) =>
+  f in L.units || f in L.tens || f === L.hundred || f in L.scales;
 
 /**
  * Yazıyla sayı dizilerini rakama çevirir ("yüz elli" → "150", "iki bin beş yüz" → "2500").
  * Yanlış tutar üretmemek için tek başına küçük birler ("bir kahve", "iki simit") çevrilmez;
  * ancak hemen ardından para birimi sözcüğü geliyorsa ("beş lira") çevrilir.
  */
-export function wordsToDigits(text: string): string {
-  const raw = text.split(/\s+/).filter(Boolean);
+export function wordsToDigits(text: string, locale: 'tr' | 'en' = 'tr'): string {
+  const L = NUMBER_LANGS[locale];
+  // "twenty-five" → "twenty five"
+  const raw = (locale === 'en' ? text.replace(/([a-z])-([a-z])/gi, '$1 $2') : text)
+    .split(/\s+/)
+    .filter(Boolean);
   const f = raw.map((w) => foldText(w).replace(/[.,!?;:]+$/g, ''));
+  const isNum = (k: number) =>
+    isNumberWord(f[k], L) ||
+    // "a hundred", "one hundred and twenty"
+    (locale === 'en' && (f[k] === 'a' || f[k] === 'an') && (f[k + 1] === 'hundred' || f[k + 1] in EN_SCALES)) ||
+    (locale === 'en' && f[k] === 'and' && k > 0 && (f[k - 1] === 'hundred' || f[k - 1] in EN_SCALES) && isNumberWord(f[k + 1] ?? '', L));
   const out: string[] = [];
   for (let i = 0; i < raw.length; ) {
-    if (!isNumberWord(f[i])) {
+    if (!isNum(i) || f[i] === 'and') {
       out.push(raw[i++]);
       continue;
     }
     let j = i;
     let total = 0;
     let group = 0;
-    while (j < raw.length && isNumberWord(f[j])) {
+    let cents: number | null = null;
+    while (j < raw.length && isNum(j)) {
       const w = f[j];
-      if (w in TR_UNITS) group += TR_UNITS[w];
-      else if (w in TR_TENS) group += TR_TENS[w];
-      else if (w === 'yuz') group = (group || 1) * 100;
+      if (w === 'and') {
+        j++;
+        continue;
+      }
+      const small = w in L.units ? L.units[w] : w in L.tens ? L.tens[w] : null;
+      if (small != null) {
+        // EN fiyat söyleyişi: "twelve fifty" = 12,50; "four ninety nine" = 4,99.
+        if (locale === 'en' && total === 0 && group > 0 && group < 100 && group % 100 !== 0 &&
+            (w in L.tens || small >= 10) && !(group % 10 === 0 && group >= 20 && small < 10)) {
+          let c = small;
+          let k = j + 1;
+          if (w in L.tens && f[k] in L.units && L.units[f[k]] < 10) c += L.units[f[k++]];
+          cents = c;
+          j = k;
+          break;
+        }
+        group += small;
+      } else if (w === 'a' || w === 'an') group += 1;
+      else if (w === L.hundred) group = (group || 1) * 100;
       else {
-        total += (group || 1) * TR_SCALES[w];
+        total += (group || 1) * L.scales[w];
         group = 0;
       }
       j++;
     }
-    const value = total + group;
+    const whole = total + group;
+    if (cents != null) {
+      out.push(`${whole}.${String(cents).padStart(2, '0')}`);
+      i = j;
+      continue;
+    }
+    const value = whole;
     // Göreli tarih ("beş gün önce", "iki hafta önce", "bir ay önce"): sayı her zaman çevrilir.
     if (j < raw.length && relUnit(f[j]) && isAgo(f[j + 1] ?? '')) {
       out.push(String(value));
       i = j;
       continue;
     }
-    const onlySmallUnit = j - i === 1 && f[i] in TR_UNITS;
-    const currencyNext = j < raw.length && matchCurrencyWord(f[j]) !== undefined;
+    // "iki buçuk milyon": buçuk'tan önceki küçük sayı da tutardır.
+    const halfNext = f[j] === 'bucuk';
+    const onlySmallUnit = j - i === 1 && f[i] in L.units && L.units[f[i]] < 10 && !halfNext;
+    const currencyNext =
+      j < raw.length && (matchCurrencyWord(f[j]) !== undefined || SUBUNIT_RE.test(f[j]));
     // Miktar/süre bildiren sayı tutar değildir ("on dakika önce", "iki kilo"): olduğu gibi kalır.
-    const unitNext = j < raw.length && NON_MONEY_UNITS.some((u) => f[j].startsWith(u));
+    const unitNext = j < raw.length && L.nonMoney.some((u) => f[j].startsWith(u));
     // "2 bin" gibi rakam + çarpan zaten aşağıda ele alınır; çarpan tek başına çevrilmez.
-    const scaleAfterDigit = j - i === 1 && f[i] in TR_SCALES && i > 0 && /\d$/.test(raw[i - 1]);
-    if ((onlySmallUnit && !currencyNext) || unitNext || scaleAfterDigit) {
+    const scaleAfterDigit =
+      j - i === 1 &&
+      f[i] in L.scales &&
+      i > 0 &&
+      (/\d$/.test(raw[i - 1]) || f[i - 1] === 'bucuk');
+    // Yalnız "a"/"an" (sayı sözcüğü olmadan) sayı değildir.
+    const bareArticle = f.slice(i, j).every((w) => w === 'a' || w === 'an' || w === 'and');
+    if ((onlySmallUnit && !currencyNext) || unitNext || scaleAfterDigit || bareArticle) {
       out.push(raw[i++]);
       continue;
     }
@@ -340,7 +507,7 @@ export function wordsToDigits(text: string): string {
 
 export function parseTransactionText(text: string, ctx: ParseContext): ParsedTransaction {
   const out: ParsedTransaction = { note: '' };
-  const tokens: Token[] = (ctx.locale === 'tr' ? wordsToDigits(text) : text)
+  const tokens: Token[] = wordsToDigits(text, ctx.locale)
     .split(/\s+/)
     .filter(Boolean)
     .map((raw) => ({ raw, f: foldText(raw).replace(/^[("'“]+|[)"'”.,!?;:]+$/g, ''), used: false }));
@@ -359,7 +526,15 @@ export function parseTransactionText(text: string, ctx: ParseContext): ParsedTra
     } else if (t.f === 'yesterday') {
       out.date ??= isoAdd(today, -1);
       t.used = true;
-    } else if ((t.f === 'onceki' || t.f === 'evvelsi') && next.startsWith('gun')) {
+    } else if (
+      t.f === 'day' &&
+      next === 'before' &&
+      tokens[i + 2]?.f === 'yesterday'
+    ) {
+      out.date ??= isoAdd(today, -2);
+      t.used = tokens[i + 1].used = tokens[i + 2].used = true;
+      if (tokens[i - 1]?.f === 'the') tokens[i - 1].used = true;
+    } else if (['onceki', 'evvelsi', 'evvelki'].includes(t.f) && next.startsWith('gun')) {
       out.date ??= isoAdd(today, -2);
       t.used = tokens[i + 1].used = true;
     } else if (
@@ -376,6 +551,14 @@ export function parseTransactionText(text: string, ctx: ParseContext): ParsedTra
             ? isoAdd(today, -7 * n)
             : isoAddMonths(today, unit === 'm' ? -n : -12 * n);
       out.date ??= d;
+      t.used = tokens[i + 1].used = tokens[i + 2].used = true;
+    } else if (
+      /^\d{1,3}$|^(on|ten|bir|a|one|yarim|half)$/.test(t.f) &&
+      /^(dakika|saat|minute|minutes|hour|hours)$/.test(next) &&
+      isAgo(tokens[i + 2]?.f ?? '')
+    ) {
+      // "on dakika önce", "2 hours ago": bugün.
+      out.date ??= today;
       t.used = tokens[i + 1].used = tokens[i + 2].used = true;
     } else if (relUnit(t.f) && isAgo(next) && !tokens[i - 1]?.used) {
       // Sayısız: "gün önce" değil ama "hafta önce" / "a week ago" gibi tekil kullanım.
@@ -436,7 +619,14 @@ export function parseTransactionText(text: string, ctx: ParseContext): ParsedTra
   }
 
   // 3) Tutar adayları ve sayısal tarihler.
-  type Cand = { i: number; value: number; currency?: Currency; dateIso?: string | null };
+  type Cand = {
+    i: number;
+    value: number;
+    currency?: Currency;
+    dateIso?: string | null;
+    /** Yalnız küsurat adayıysa birim sözcüğünün sırası. */
+    subunit?: number;
+  };
   const cands: Cand[] = [];
   for (let i = 0; i < tokens.length; i++) {
     const t = tokens[i];
@@ -468,16 +658,48 @@ export function parseTransactionText(text: string, ctx: ParseContext): ParsedTra
       if (!c) continue;
       currency = c;
     }
-    // Ayrı kelime çarpanı / para birimi: "2 bin", "250 tl".
-    const nf = tokens[i + 1]?.f.replace(/'.*$/, '');
-    if (nf === 'bin' || nf === 'k' || nf === 'thousand') {
-      mult = 1000;
+    // "on buçuk" = 10,5; "2 buçuk milyon" = 2.500.000.
+    let half = 0;
+    if (tokens[i + 1]?.f === 'bucuk' && !tokens[i + 1].used) {
+      half = 0.5;
       tokens[i + 1].used = true;
     }
-    const after = tokens[i + 1]?.used ? tokens[i + 2] : tokens[i + 1];
+    // Ayrı kelime çarpanı / para birimi: "2 bin", "1,5 milyon", "250 tl".
+    let k = i + 1;
+    while (tokens[k]?.used && k <= i + 2) k++;
+    const nf = tokens[k]?.f.replace(/'.*$/, '');
+    let extra = 0;
+    if (nf === 'bin' || nf === 'k' || nf === 'thousand' || nf === 'milyon' || nf === 'million') {
+      mult = nf === 'milyon' || nf === 'million' ? 1_000_000 : 1000;
+      tokens[k].used = true;
+      // "5 bin 500 lira": çarpandan sonra gelen küçük sayı eklenir (ardından para birimi ya da son).
+      const rest = tokens[k + 1];
+      const restNext = tokens[k + 2];
+      if (
+        mult === 1000 &&
+        rest &&
+        !rest.used &&
+        /^\d{1,3}$/.test(rest.f) &&
+        (!restNext || matchCurrencyWord(restNext.f) !== undefined)
+      ) {
+        extra = Number(rest.f);
+        rest.used = true;
+      }
+    }
+    let ai = i + 1;
+    while (tokens[ai]?.used && ai <= i + 4) ai++;
+    const after = tokens[ai];
     if (!currency && after && !after.used) {
+      const q = CURRENCY_QUALIFIERS[after.f];
+      // "20 kanada doları" / "20 canadian dollars" / "500 norveç kronu"
+      let qi = ai + 1;
+      if ((after.f === 'hong' && tokens[qi]?.f === 'kong') || (after.f === 'yeni' && tokens[qi]?.f === 'zelanda')) qi++;
+      const qc = q && tokens[qi] && !tokens[qi].used ? matchCurrencyWord(tokens[qi].f) : undefined;
       const c = matchCurrencyWord(after.f);
-      if (c) {
+      if (qc) {
+        currency = q[qc] ?? qc;
+        for (let x = ai; x <= qi; x++) tokens[x].used = true;
+      } else if (c) {
         currency = c;
         after.used = true;
       }
@@ -508,7 +730,17 @@ export function parseTransactionText(text: string, ctx: ParseContext): ParsedTra
       if (dateIso) cands.push({ i, value: 0, dateIso });
       continue;
     }
-    cands.push({ i, value: value * mult, currency, dateIso });
+    // Yalnız küsurat: "99 cents", "50 kuruş" → 0,99 / 0,50.
+    if (!currency && after && !after.used && SUBUNIT_RE.test(after.f) && value < 100 && mult === 1) {
+      cands.push({
+        i,
+        value: value / 100,
+        currency: /^(kurus|krs)/.test(after.f) ? 'TRY' : /^(penny|pence)/.test(after.f) ? 'GBP' : undefined,
+        subunit: ai,
+      });
+      continue;
+    }
+    cands.push({ i, value: (value + half) * mult + extra, currency, dateIso });
   }
   // Tarih gibi görünen bir aday ("12.03"), başka bir tutar adayı varsa tarih sayılır.
   const nonDate = cands.filter((c) => !c.dateIso);
@@ -519,13 +751,18 @@ export function parseTransactionText(text: string, ctx: ParseContext): ParsedTra
     }
   }
   const amountCands = cands.filter((c) => !tokens[c.i].used);
-  const pick = amountCands.find((c) => c.currency) ?? amountCands[0];
+  // Önce para birimli ana tutar; yalnız küsurat ("50 kuruş") ana tutarın parçasıdır, en son seçilir.
+  const pick =
+    amountCands.find((c) => c.currency && c.subunit == null) ??
+    amountCands.find((c) => c.subunit == null) ??
+    amountCands[0];
   if (pick) {
     const v = Math.round(pick.value * 100) / 100;
     if (v > 0 && v < 1e12) {
       out.amount = v;
       if (pick.currency) out.currency = pick.currency;
       tokens[pick.i].used = true;
+      if (pick.subunit != null) tokens[pick.subunit].used = true;
       // "340 lira 50 kuruş" / "12 dollars and 50 cents": küsurat eklenir.
       let k = pick.i + 1;
       while (tokens[k]?.used) k++;
@@ -537,7 +774,7 @@ export function parseTransactionText(text: string, ctx: ParseContext): ParsedTra
         !sub.used &&
         /^\d{1,2}$/.test(sub.f) &&
         unitTok &&
-        /^(kurus|krs|cent|cents|penny|pence)/.test(unitTok.f) &&
+        SUBUNIT_RE.test(unitTok.f) &&
         Number.isInteger(v)
       ) {
         out.amount = Math.round((v + Number(sub.f) / 100) * 100) / 100;
@@ -549,7 +786,8 @@ export function parseTransactionText(text: string, ctx: ParseContext): ParsedTra
   // Tutarın yanında olmayan para birimi kelimesi ("dolar olarak 20").
   if (!out.currency) {
     for (const t of tokens) {
-      const c = !t.used && t.f.length <= 6 ? matchCurrencyWord(t.f) : undefined;
+      const c =
+        !t.used && t.f.length <= 6 && !AMBIGUOUS_CURRENCY_WORDS.has(t.f) ? matchCurrencyWord(t.f) : undefined;
       if (c) {
         out.currency = c;
         t.used = true;
@@ -559,8 +797,19 @@ export function parseTransactionText(text: string, ctx: ParseContext): ParsedTra
   }
 
   // 4) Yön (gelir/gider).
+  // Güçlü gelir sözcüğü ("maaş", "salary") ya da "got paid" varsa gelir; genel gider sözcüğünden üstündür.
+  const strongIncome = tokens.some(
+    (t, i) =>
+      (!t.used && STRONG_INCOME.some((w) => t.f.startsWith(w))) ||
+      (t.f === 'paid' && ['got', 'get', 'been', 'getting'].includes(tokens[i - 1]?.f ?? ''))
+  );
+  if (strongIncome) out.kind = 'income';
   for (const t of tokens) {
     if (t.used) continue;
+    if (strongIncome && (t.f === 'paid' || t.f === 'got')) {
+      t.used = true;
+      continue;
+    }
     if (startsWithAny(t.f, INCOME_WORDS)) {
       out.kind ??= 'income';
       // "maaş" not olarak da anlamlı: kullanılmış sayma.
@@ -607,6 +856,23 @@ export function parseTransactionText(text: string, ctx: ParseContext): ParsedTra
         if (tokens[i - 1]?.f === 'kredi') tokens[i - 1].used = true;
         if (tokens[i + 1]?.f.startsWith('kart')) tokens[i + 1].used = true;
       }
+    }
+  }
+
+  // Sıklık ifadeleri ("a month", "per month", "aylık", "her ay") nota girmez.
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    if (t.used) continue;
+    const prev = tokens[i - 1];
+    if (PERIOD_WORDS.includes(t.f)) t.used = true;
+    else if (
+      ['month', 'year', 'week', 'ay', 'yil', 'hafta'].includes(t.f) &&
+      prev &&
+      ['a', 'per', 'every', 'each', 'her'].includes(prev.f)
+    ) {
+      t.used = prev.used = true;
+    } else if (['ayda', 'yilda', 'haftada'].includes(t.f) && prev?.f === 'bir') {
+      t.used = prev.used = true;
     }
   }
 
