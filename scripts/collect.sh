@@ -12,8 +12,14 @@ PRIV=${2:-$HOME/.mobile-agent-testers/${REPO//\//_}.pem}; OUT=${3:-runs/$1}
 # a clean start: what an earlier try left there makes gh refuse to extract ("file exists")
 rm -rf "$OUT/enc"; mkdir -p "$OUT/enc"
 # only the testers' results, one folder each (not the app, which is large, nor the build log)
-for art in $(gh api "repos/$REPO/actions/runs/$RUN/artifacts" --paginate -q '.artifacts[] | select(.expired | not) | .name | select(startswith("results-") or startswith("build-log-"))'); do
-  gh run download "$RUN" -n "$art" -D "$OUT/enc/$art" || ls "$OUT/enc/$art"/*.key.bin >/dev/null 2>&1 || { echo "::error::could not download $art"; exit 1; }
+# newest artifact per name (a re-run job uploads a second one with the same name)
+for pair in $(gh api "repos/$REPO/actions/runs/$RUN/artifacts" --paginate -q '[.artifacts[] | select(.expired | not) | select((.name|startswith("results-")) or (.name|startswith("build-log-")))] | group_by(.name)[] | max_by(.id) | "\(.name)=\(.id)"'); do
+  art=${pair%%=*}; id=${pair#*=}
+  mkdir -p "$OUT/enc/$art"
+  gh api "repos/$REPO/actions/artifacts/$id/zip" > "$OUT/enc/$art.zip" || { echo "::error::could not download $art"; exit 1; }
+  python3 -c 'import sys,zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$OUT/enc/$art.zip" "$OUT/enc/$art" \
+    || python -c 'import sys,zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$OUT/enc/$art.zip" "$OUT/enc/$art"
+  rm -f "$OUT/enc/$art.zip"
 done
 for key in "$OUT"/enc/*/*.key.bin; do
   [ -f "$key" ] || { echo "No results or build logs to decrypt in run $RUN (expired, or the run is still going)"; exit 1; }
