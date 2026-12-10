@@ -456,7 +456,8 @@ export const RECEIPT_CORPUS: ReceiptCase[] = [
       '12/07/26 14:33:02',
     ],
     amount: 12.07,
-    currency: null,
+    // Sembol yok ama "VISA TEND" / "CHANGE DUE" ABD fişi işaretidir.
+    currency: 'USD',
     date: '2026-12-07',
     note: 'Walmart',
     certain: true,

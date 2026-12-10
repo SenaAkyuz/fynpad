@@ -640,12 +640,23 @@ const TR_RECEIPT_RE =
 const EU_RECEIPT_RE =
   /\bmwst\b|\bsumme\b|ruckgeld|zu zahlen|\bust\b|\btva\b|\bttc\b|\bespeces\b|rendu monnaie|\btotale\b|\biva\b|\bcontanti\b|\befectivo\b|\bbtw\b|\btotaal\b|\bkassenbon\b|scontrino|\bbedrag\b/;
 
+/**
+ * Sembolsüz İngilizce fiş işaretleri. ABD: satış vergisi, "TEND", eyalet + posta kodu.
+ * Birleşik Krallık: VAT ile birlikte Ltd/PLC, posta kodu ya da "balance due".
+ */
+const US_RECEIPT_RE =
+  /\bsales tax\b|\b(visa|debit|credit|cash|mc|amex|ebt) tend\b|\bchange due\b|\b(al|ak|az|ar|ca|co|ct|de|fl|ga|hi|id|il|in|ia|ks|ky|la|me|md|ma|mi|mn|ms|mo|mt|ne|nv|nh|nj|nm|ny|nc|nd|oh|ok|or|pa|ri|sc|sd|tn|tx|ut|vt|va|wa|wv|wi|wy) \d{5}(-\d{4})?\b|\bsupercenter\b|\bwalmart\b|\bwalgreens\b|\bcvs\b/;
+const UK_RECEIPT_RE =
+  /\bvat\b[\s\S]*\b(ltd|plc|london|manchester|birmingham|uk|gb)\b|\b(ltd|plc|london|manchester|birmingham|uk|gb)\b[\s\S]*\bvat\b|\b[a-z]{1,2}\d[a-z\d]? \d[a-z]{2}\b|\bbalance due\b|\bvat no\b/;
+
 const SYMBOLS: readonly [RegExp, Currency][] = [
   [/₺/g, 'TRY'],
   [/\bTL\b/gi, 'TRY'],
   [/€/g, 'EUR'],
   [/£/g, 'GBP'],
   [/\$/g, 'USD'],
+  [/¥|￥|円/g, 'JPY'],
+  [/원/g, 'KRW'],
   [/₹/g, 'INR'],
   [/₩/g, 'KRW'],
   [/₪/g, 'ILS'],
@@ -679,6 +690,8 @@ function currencyIn(text: string): Currency | undefined {
   // Sembol yok: Türkçe fiş işaretleri varsa TL (ana para birimi EUR olan kullanıcıda bile).
   if (TR_RECEIPT_RE.test(f)) return 'TRY';
   if (EU_RECEIPT_RE.test(f)) return 'EUR';
+  if (UK_RECEIPT_RE.test(f)) return 'GBP';
+  if (US_RECEIPT_RE.test(f)) return 'USD';
   return undefined;
 }
 
@@ -887,10 +900,27 @@ function merchantIn(lines: readonly Line[], locale: 'tr' | 'en'): string {
 
 // ---------------------------------------------------------------------------------------------
 
+/** Küsuratsız para birimleri: fişte tutarlar ondalıksız yazılır ("¥1,280", "₩12,000"). */
+const ZERO_DECIMAL: readonly Currency[] = ['JPY', 'KRW', 'HUF', 'ISK', 'IDR'];
+
+/**
+ * Küsuratsız para birimli fişte tutarları ",00" ile tamamlar ki iki ondalıklı tutar okuyucusu
+ * onları görsün. Yalnızca sembollü ("¥1,280", "1,280円") ya da binlik ayraçlı tutarlara dokunulur;
+ * adet, tarih ve saat gibi küçük çıplak sayılar değişmez.
+ */
+function withZeroDecimals(text: string): string {
+  return text
+    .replace(/([¥￥₩]\s?)(\d{1,3}(?:[,.]\d{3})+|\d+)(?![\d.,])/g, '$1$2,00')
+    .replace(/(^|[^\d.,])(\d{1,3}(?:[,.]\d{3})+|\d+)(\s?(?:円|원|ft|kr)\b|\s?(?:円|원))/gi, '$1$2,00$3')
+    .replace(/(^|[^\d.,¥￥₩])(\d{1,3}(?:,\d{3})+)(?![\d.,])/g, '$1$2,00');
+}
+
 export function parseReceiptText(
-  blocks: readonly string[],
+  rawBlocks: readonly string[],
   ctx: ReceiptContext
 ): ParsedReceipt {
+  const first = currencyIn(rawBlocks.join('\n'));
+  const blocks = first && ZERO_DECIMAL.includes(first) ? rawBlocks.map(withZeroDecimals) : rawBlocks;
   const lines = blocks.flatMap((b, block) =>
     b
       .split(/\r?\n/)

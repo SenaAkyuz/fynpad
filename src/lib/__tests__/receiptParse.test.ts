@@ -171,3 +171,37 @@ describe('parseReceiptText', () => {
     expect(parseReceiptText([], ctx)).toEqual({ kind: 'expense', note: '' });
   });
 });
+
+describe('yabancı fişte para birimi otomatik (sembolsüz da)', () => {
+  const run = (lines: string[], locale: 'tr' | 'en' = 'tr') =>
+    parseReceiptText([lines.join('\n')], { locale, today: '2026-12-10' });
+  it.each([
+    [
+      'ABD, $ yok (sales tax, kart)',
+      ['TARGET', '11/28/26', 'SHAMPOO 8.99', 'SUBTOTAL 8.99', 'SALES TAX 0.74', 'TOTAL 9.73', 'MASTERCARD 9.73'],
+      { amount: 9.73, currency: 'USD', date: '2026-11-28', note: 'Target' },
+    ],
+    [
+      'İngiltere, £ yok (VAT + London, gg/aa)',
+      ['Pret A Manger', 'London', 'Flat White 3.45', 'Croissant 2.10', 'Total 5.55', 'VAT 0.93', '01/12/2026'],
+      { amount: 5.55, currency: 'GBP', date: '2026-12-01' },
+    ],
+    [
+      'Almanya EUR',
+      ['REWE Markt GmbH', 'Milch 1,19 EUR', 'Brot 2,49 EUR', 'SUMME EUR 3,68', '03.12.2026 18:01'],
+      { amount: 3.68, currency: 'EUR', date: '2026-12-03' },
+    ],
+    [
+      'ABD nakit + para üstü',
+      ['STARBUCKS', 'Latte 5.25', 'Muffin 3.50', 'Total $8.75', 'Cash $10.00', 'Change $1.25', 'Dec 7, 2026'],
+      { amount: 8.75, currency: 'USD', date: '2026-12-07', note: 'Starbucks' },
+    ],
+    ['Japonya, küsuratsız yen', ['LAWSON', 'TOTAL ¥1,280', '2026/12/01'], { amount: 1280, currency: 'JPY' }],
+    ['Kore, küsuratsız won', ['GS25', 'TOTAL ₩12,000', '2026-12-01'], { amount: 12000, currency: 'KRW' }],
+    ['İsviçre CHF', ['MIGROS', 'Total CHF 12.50', '02.12.2026'], { amount: 12.5, currency: 'CHF' }],
+  ] as const)('%s', (_n, lines, expected) => {
+    expect(run([...lines])).toMatchObject(expected);
+    // Uygulama dili Türkçe olsa da fişin kendi para birimi seçilir.
+    expect(run([...lines], 'en').currency).toBe(expected.currency);
+  });
+});
