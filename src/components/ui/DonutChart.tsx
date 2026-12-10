@@ -1,12 +1,11 @@
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
-  useAnimatedProps,
+  useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
   withDelay,
   withTiming,
-  type SharedValue,
 } from 'react-native-reanimated';
 import Svg, { Circle, G } from 'react-native-svg';
 
@@ -35,55 +34,6 @@ export type DonutChartProps = {
   accessibilityLabel?: string;
 };
 
-const AnimatedCircle = Animated.createAnimatedComponent(Circle);
-
-/**
- * Tek dilim: halka saat yönünde dolarken (progress 0→1) kendi yay aralığına gelince çizilir.
- * Yalnız SVG dash değeri UI thread'de değişir; düzen hesaplanmaz.
- */
-function Segment({
-  progress,
-  cx,
-  cy,
-  r,
-  stroke,
-  strokeWidth,
-  circumference,
-  start,
-  drawn,
-}: {
-  progress: SharedValue<number>;
-  cx: number;
-  cy: number;
-  r: number;
-  stroke: string;
-  strokeWidth: number;
-  circumference: number;
-  /** Yayın başladığı nokta (çevre uzunluğu cinsinden). */
-  start: number;
-  /** Tam çizildiğindeki yay uzunluğu. */
-  drawn: number;
-}) {
-  const animatedProps = useAnimatedProps(() => {
-    const sweep = progress.get() * circumference;
-    const d = Math.min(drawn, Math.max(0, sweep - start));
-    return { strokeDasharray: [d, circumference - d] };
-  });
-  return (
-    <AnimatedCircle
-      cx={cx}
-      cy={cy}
-      r={r}
-      stroke={stroke}
-      strokeWidth={strokeWidth}
-      strokeDashoffset={-start}
-      strokeLinecap="butt"
-      fill="none"
-      animatedProps={animatedProps}
-    />
-  );
-}
-
 /**
  * react-native-svg ile donut (maket): açık gri zemin halkası, düz uçlu (butt) segmentler, aralarında
  * 3px boşluk, gölge/parıltı yok. Segment açısı = (value / total) * 360; -90° döndürülerek üstten
@@ -110,8 +60,9 @@ export function DonutChart({
   const valueSize = size < 130 ? 15 : 18;
   const innerWidth = size - strokeWidth * 2 - 14;
 
-  // Açılış hareketi: veri gelince ve değişince halka üstten saat yönünde dolar (azaltılmış
-  // harekette anında tam çizilir).
+  // Açılış hareketi: veri gelince ve değişince halka saat yönünde dönerek yerine oturur ve belirir.
+  // Yalnız transform + opaklık (UI thread): SVG özelliklerini (dash) Reanimated ile canlandırmak
+  // Android'de çizim ↔ olay döngüsüne girip ana iş parçacığını kilitliyordu (ANR).
   const reduceMotion = useReducedMotion();
   const progress = useSharedValue(reduceMotion ? 1 : 0);
   const signature = visible.map((v) => `${v.label}:${v.value}`).join('|');
@@ -124,6 +75,11 @@ export function DonutChart({
     progress.set(withDelay(80, withTiming(1, { duration: 620, easing: EASE_OUT })));
   }, [signature, reduceMotion, progress]);
 
+  const spinStyle = useAnimatedStyle(() => ({
+    opacity: 0.25 + progress.get() * 0.75,
+    transform: [{ rotate: `${(progress.get() - 1) * 90}deg` }, { scale: 0.94 + progress.get() * 0.06 }],
+  }));
+
   let offset = 0;
 
   return (
@@ -133,6 +89,7 @@ export function DonutChart({
       accessibilityRole={accessibilityLabel ? 'image' : undefined}
       accessibilityLabel={accessibilityLabel}
     >
+      <Animated.View style={spinStyle}>
       <Svg width={size} height={size}>
         <G rotation={-90} originX={cx} originY={cy}>
           <Circle
@@ -147,17 +104,17 @@ export function DonutChart({
             const len = (seg.value / total) * circumference;
             const drawn = Math.max(len - segGap, 0.5);
             const node = (
-              <Segment
+              <Circle
                 key={`${seg.label}-${i}`}
-                progress={progress}
                 cx={cx}
                 cy={cy}
                 r={r}
                 stroke={seg.color}
                 strokeWidth={strokeWidth}
-                circumference={circumference}
-                start={offset}
-                drawn={drawn}
+                strokeDasharray={`${drawn} ${circumference - drawn}`}
+                strokeDashoffset={-offset}
+                strokeLinecap="butt"
+                fill="none"
               />
             );
             offset += len;
@@ -165,6 +122,7 @@ export function DonutChart({
           })}
         </G>
       </Svg>
+      </Animated.View>
 
       <View style={styles.center} pointerEvents="none">
         {centerLabel ? (

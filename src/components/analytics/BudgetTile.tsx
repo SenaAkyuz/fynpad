@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
-  useAnimatedProps,
+  useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
   withTiming,
@@ -20,8 +20,6 @@ import { categoryHue } from '@/theme/tones';
 import { useTheme } from '@/theme/useTheme';
 import type { BudgetStatus, Category, Locale } from '@/types';
 import { EASE_OUT, MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
-
-const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 export type BudgetTileProps = {
   status: BudgetStatus;
@@ -50,20 +48,25 @@ function BudgetRing({ percent, color, category }: { percent: number; color: stri
   const r = (RING - STROKE) / 2;
   const c = 2 * Math.PI * r;
   const p = Math.min(Math.max(percent, 0), 100);
-  // Halka veri gelince ve oran değişince sıfırdan değil, önceki değerinden dolar (UI thread).
+  // Açılışta dolgu yayı saat yönünde dönerek yerine oturur (iz tam daire olduğu için yalnız yay
+  // hareket eder). Yalnız transform (UI thread): SVG dash değerini Reanimated ile canlandırmak
+  // Android'de çizim ↔ olay döngüsüne girip uygulamayı donduruyordu (ANR).
   const reduceMotion = useReducedMotion();
-  const target = p > 0 ? Math.max(p, 3) / 100 : 0;
-  const fill = useSharedValue(reduceMotion ? target : 0);
+  const spin = useSharedValue(reduceMotion ? 1 : 0);
   useEffect(() => {
-    fill.set(reduceMotion ? target : withTiming(target, { duration: 560, easing: EASE_OUT }));
-  }, [target, reduceMotion, fill]);
-  const ringProps = useAnimatedProps(() => ({ strokeDashoffset: c * (1 - fill.get()) }));
+    if (!reduceMotion) spin.set(withTiming(1, { duration: 520, easing: EASE_OUT }));
+  }, [reduceMotion, spin]);
+  const spinStyle = useAnimatedStyle(() => ({
+    // -90°: halka üstten başlar (eski statik ringSvg dönüşü buraya taşındı).
+    transform: [{ rotate: `${-90 + (spin.get() - 1) * 120}deg` }],
+  }));
   return (
     <View style={styles.ring}>
-      <Svg width={RING} height={RING} style={styles.ringSvg}>
+      <Animated.View style={[styles.ringSvg, spinStyle]}>
+      <Svg width={RING} height={RING}>
         <Circle cx={RING / 2} cy={RING / 2} r={r} stroke={colors.surfaceContainer} strokeWidth={STROKE} fill="none" />
         {p > 0 ? (
-          <AnimatedCircle
+          <Circle
             cx={RING / 2}
             cy={RING / 2}
             r={r}
@@ -72,10 +75,11 @@ function BudgetRing({ percent, color, category }: { percent: number; color: stri
             fill="none"
             strokeLinecap="round"
             strokeDasharray={`${c} ${c}`}
-            animatedProps={ringProps}
+            strokeDashoffset={c * (1 - Math.max(p, 3) / 100)}
           />
         ) : null}
       </Svg>
+      </Animated.View>
       <Icon name={(icon || 'more-horizontal') as IconName} size={18} color={glyph} strokeWidth={2} />
     </View>
   );
@@ -223,7 +227,6 @@ const styles = StyleSheet.create({
   },
   ringSvg: {
     position: 'absolute',
-    transform: [{ rotate: '-90deg' }],
   },
   status: {
     flexShrink: 1,

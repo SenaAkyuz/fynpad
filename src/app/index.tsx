@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import Animated, {
   Easing,
-  useAnimatedProps,
+  useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
   withDelay,
@@ -46,14 +46,7 @@ const SPARK_POINTS: readonly (readonly [number, number])[] = [
   [336, 10],
 ];
 const SPARK_D = SPARK_POINTS.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x},${y}`).join(' ');
-const SPARK_LENGTH = SPARK_POINTS.reduce((sum, [x, y], i) => {
-  if (i === 0) return 0;
-  const [px, py] = SPARK_POINTS[i - 1];
-  return sum + Math.hypot(x - px, y - py);
-}, 0);
 
-const AnimatedPath = Animated.createAnimatedComponent(Path);
-const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 /** Dekoratif demo rakamları (gerçek veri değil; ekran okuyucudan gizli). */
 const DEMO = {
@@ -121,11 +114,11 @@ function WelcomeContent() {
     );
   }, [reduceMotion, progress]);
 
-  const pathProps = useAnimatedProps(() => ({
-    strokeDashoffset: SPARK_LENGTH * (1 - progress.value),
-  }));
-  const dotProps = useAnimatedProps(() => ({
-    opacity: progress.value > 0.97 ? 1 : 0,
+  // Çizgi soldan sağa açılır: üstündeki hero renkli örtü sağa kayar (yalnız transform, UI thread).
+  // SVG dash değerini Reanimated ile canlandırmak Android'de çizim ↔ olay döngüsüne girip ana iş
+  // parçacığını kilitleyebiliyordu (ANR).
+  const revealStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: progress.value * contentWidth }],
   }));
 
   const rows: [string, string][] = [
@@ -207,7 +200,7 @@ function WelcomeContent() {
               </RNText>
             </View>
 
-            <View style={{ marginTop: compact ? 14 : 22 }}>
+            <View style={{ marginTop: compact ? 14 : 22, overflow: 'hidden' }}>
               <Svg
                 width={contentWidth}
                 height={sparkHeight}
@@ -223,24 +216,20 @@ function WelcomeContent() {
                   strokeWidth={1}
                   strokeDasharray="2 4"
                 />
-                <AnimatedPath
+                <Path
                   d={SPARK_D}
                   fill="none"
                   stroke={colors.accent}
                   strokeWidth={1.6}
                   strokeLinejoin="round"
                   strokeLinecap="round"
-                  strokeDasharray={`${SPARK_LENGTH} ${SPARK_LENGTH}`}
-                  animatedProps={pathProps}
                 />
-                <AnimatedCircle
-                  cx={336}
-                  cy={10}
-                  r={3.5}
-                  fill={colors.accent}
-                  animatedProps={dotProps}
-                />
+                <Circle cx={336} cy={10} r={3.5} fill={colors.accent} />
               </Svg>
+              <Animated.View
+                pointerEvents="none"
+                style={[StyleSheet.absoluteFill, { backgroundColor: colors.hero }, revealStyle]}
+              />
             </View>
 
             <View style={{ marginTop: 10 }}>
