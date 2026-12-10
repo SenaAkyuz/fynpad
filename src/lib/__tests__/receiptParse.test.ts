@@ -148,6 +148,18 @@ describe('parseReceiptText', () => {
     expect(r.currency).toBe('TRY');
   });
 
+  it('OCR para üstü ya da nakit etiketini kaçırsa da ödenen nakit (750) toplam sayılmaz', () => {
+    // iPhone'da "PARA ÜSTÜ" okunamadı: 746,75 + 3,25 = 750 "ürün toplamı" sanılıyordu.
+    const cases = [
+      ['A101', 'TOPLAM', '*746,75', 'NAKİT', '*750,00', 'PARA', '*3,25'],
+      ['A101', 'TOPLAM', '*746,75', '*750,00', 'PARA ÜSTÜ', '*3,25'],
+      ['A101', 'TOPLAM *746,75', 'NAKİT *750,00', 'PARA ÜSTÜ *3,25'],
+      ['A101', 'TOPLAM', 'NAKİT', 'PARA ÜSTÜ', '*746,75', '*750,00', '*3,25'],
+      ['A101', 'SÜT *39,50', 'DETERJAN *329,95', 'PEYNİR *397,30', 'İNDİRİM *20,00-', 'TOPKDV *7,55', 'TOPLAM *746,75', 'NAKİT *750,00', '*3,25'],
+    ];
+    for (const c of cases) expect(parseReceiptText(c, ctx).amount).toBe(746.75);
+  });
+
   it('para birimi yazmayan Türkçe fiş TL sayılır; EN fiş para birimi tahmin edilmez', () => {
     expect(parseReceiptText(['BÜFE', 'TOPLAM *85,00', 'KDV *0,85'], ctx).currency).toBe('TRY');
     expect(

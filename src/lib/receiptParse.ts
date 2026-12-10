@@ -457,6 +457,28 @@ function pickAmount(lines: readonly Line[]): { amount?: number; uncertain: boole
     }
   }
   if (!change.length) for (const p of cash) if (p.strength >= 2) add(p.c, 'paid', 1);
+  // OCR satırlardan birini kaçırabilir. Para üstü okunamadıysa: nakit − toplam fişte yazılı küçük
+  // bir tutarsa o para üstüdür (746,75 + 3,25 = 750 nakit). Nakit etiketi okunamadıysa: toplam +
+  // para üstü fişte yazılıysa o tutar nakittir. Her iki durumda toplam doğrulanır; ödenen tutar
+  // (nakit) aşağıda "ürün toplamı" sayılmaz.
+  const paidVals = new Set(cash.map((l) => l.c));
+  for (const t of totals) {
+    if (!change.length) {
+      for (const p of cash) {
+        const d = p.c - t.c;
+        if (d > 0 && d < t.c && present.has(d)) add(t.c, 'cash~', 2, [p.c, d]);
+      }
+    }
+    if (!cash.length) {
+      for (const ch of change) {
+        const p = t.c + ch.c;
+        if (ch.c < t.c && present.has(p)) {
+          add(t.c, 'cash~', 2, [p, ch.c]);
+          paidVals.add(p);
+        }
+      }
+    }
+  }
 
   // Ara toplam − indirim (+ vergi) (+ bahşiş/servis) (etiketli). Sonuç fişte yazıyorsa sayılır.
   // Bahşiş/servis satırı tutarlıysa ödenen toplam onu içerir.
@@ -483,7 +505,8 @@ function pickAmount(lines: readonly Line[]): { amount?: number; uncertain: boole
   //  - ara toplam − indirim: indirim eksi yazılmış ya da etiketli tutarlardan (yoksa herhangi).
   // Zincirde (nakit → toplam → ara toplam) ilk terimi başka bir farkın sonucu olan tanık
   // türetilmiştir ("toplam − vergi = ara toplam" toplam sanılmasın), sayılmaz.
-  const cashKinds = kinds.has('cash') && kinds.has('change');
+  // Para üstü satırı varsa ödeme nakittir; nakit etiketi OCR'da kaçmış olsa da fark aranır.
+  const cashKinds = kinds.has('change');
   const subKinds = kinds.has('subtotal');
   const minuends = new Set<number>();
   const marked = [...new Set([...negVals, ...discounts])];
@@ -546,6 +569,8 @@ function pickAmount(lines: readonly Line[]): { amount?: number; uncertain: boole
     for (const v of list) inList.set(v, (inList.get(v) ?? 0) + 1);
     for (const c of present) {
       if (c === majors[0] && minuends.has(c)) continue;
+      // Nakit tutarı, içinde etiketli toplam olan bir "ürün toplamı" değildir: nakit = toplam + para üstü.
+      if (paidVals.has(c) && [...labeledTotal].some((t) => t < c && inList.has(t))) continue;
       // Toplamın kendisi (etiketsiz yazılmış kopyaları) ürün değildir.
       const k = inList.get(c) ?? 0;
       const base = S - k * c;
