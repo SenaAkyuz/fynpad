@@ -16,6 +16,7 @@ import { paceWarning } from '@/lib/budgets';
 import { categoryLabel } from '@/lib/categories';
 import { InfoButton } from '@/components/ui/InfoButton';
 import { formatCurrency, formatCurrencyWhole } from '@/lib/format';
+import { fromCents } from '@/lib/money';
 import { categoryHue } from '@/theme/tones';
 import { useTheme } from '@/theme/useTheme';
 import type { BudgetStatus, Category, Locale } from '@/types';
@@ -26,6 +27,8 @@ export type BudgetTileProps = {
   category?: Category;
   locale: Locale;
   onPress: () => void;
+  /** Bu kategoriden bugün kalan pay (kuruş). Negatif → bugünkü pay aşıldı. Yoksa satır çizilmez. */
+  todayLeftCents?: number | null;
 };
 
 const RING = 44;
@@ -91,7 +94,7 @@ function BudgetRing({ percent, color, category }: { percent: number; color: stri
  * mürekkep, aşımda kırmızı). Durum kelimesi yalnızca limite yakın / aşıldığında sağ üstte; yüzde
  * rozeti yok. Altta "harcanan / limit". Tap → düzenleme.
  */
-export function BudgetTile({ status, category, locale, onPress }: BudgetTileProps) {
+export function BudgetTile({ status, category, locale, onPress, todayLeftCents = null }: BudgetTileProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const { budget, spent, remaining, percent, isOver, overAmount } = status;
@@ -120,6 +123,14 @@ export function BudgetTile({ status, category, locale, onPress }: BudgetTileProp
   const spentOf =
     (converted ? '≈ ' : '') +
     t('analytics.budgetItem.spentOf', { spent: money(spent), total: money(budget.amount) });
+  // Bugünkü pay: kalan bütçe ay sonuna kadar günlere bölünür ("Bugün harcanabilir"in bu kategoriden
+  // gelen kısmı). Ay bütçesi aşıldıysa gösterilmez (pay 0, durum zaten "Aşıldı").
+  const todayText =
+    todayLeftCents === null || isOver
+      ? null
+      : todayLeftCents < 0
+        ? t('analytics.budgetItem.todayOver', { amount: money(fromCents(-todayLeftCents)) })
+        : t('analytics.budgetItem.today', { amount: money(fromCents(todayLeftCents)) });
   // Tempo: henüz aşılmadı ama bu hızla ay sonunda aşılacak → tek satır tahmin.
   const projected = paceWarning(status);
   const paceText =
@@ -128,7 +139,7 @@ export function BudgetTile({ status, category, locale, onPress }: BudgetTileProp
   return (
     <MotionPressable scaleTo={PRESS_SCALE.card}
       accessibilityRole="button"
-      accessibilityLabel={[name, statusWord, `${formatCurrency(figure, budget.currency, locale)} ${figureLabel}`, spentOf, paceText]
+      accessibilityLabel={[name, statusWord, `${formatCurrency(figure, budget.currency, locale)} ${figureLabel}`, todayText, spentOf, paceText]
         .filter(Boolean)
         .join(', ')}
       onPress={onPress}
@@ -170,6 +181,20 @@ export function BudgetTile({ status, category, locale, onPress }: BudgetTileProp
             {figureLabel}
           </Text>
         </View>
+        {todayText ? (
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+            style={[
+              styles.sub,
+              styles.today,
+              { color: todayLeftCents !== null && todayLeftCents < 0 ? colors.tertiary : colors.onSurface },
+            ]}
+          >
+            {todayText}
+          </Text>
+        ) : null}
         <View style={styles.subRow}>
           <Text
             numberOfLines={1}
@@ -198,6 +223,7 @@ export function BudgetTile({ status, category, locale, onPress }: BudgetTileProp
 
 const styles = StyleSheet.create({
   subRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  today: { fontFamily: 'Geist_500Medium', fontWeight: '500' },
   subText: { flexShrink: 1 },
   amountRow: { flexDirection: 'row', alignItems: 'baseline', gap: 5 },
   amount: { flexShrink: 1 },

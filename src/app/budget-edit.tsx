@@ -11,6 +11,7 @@ import { AmountText } from '@/components/ui/AmountText';
 import { Button } from '@/components/ui/Button';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { Chip } from '@/components/ui/Chip';
+import { InfoButton } from '@/components/ui/InfoButton';
 import { Screen } from '@/components/ui/Screen';
 import { SheetScreen } from '@/components/ui/SheetScreen';
 import { Spinner } from '@/components/ui/Spinner';
@@ -226,9 +227,16 @@ function BudgetEditForm({ editing }: { editing: CategoryBudget | null }) {
 
       {/* Aylık limit + hazır tutarlar + para birimi: kartsız, Yeni işlem'deki tutar alanı gibi açık. */}
       <View style={styles.amountCard}>
-        <Text variant="labelMd" color="onSurfaceVariant" style={styles.regular}>
-          {t('analytics.budgetEdit.amountLabel')}
-        </Text>
+        <View style={styles.amountLabel}>
+          <Text variant="labelMd" color="onSurfaceVariant" style={styles.regular}>
+            {t('analytics.budgetEdit.amountLabel')}
+          </Text>
+          <InfoButton
+            title={t('analytics.budgetEdit.amountLabel')}
+            body={t('analytics.budgetEdit.amountInfo')}
+            size={14}
+          />
+        </View>
         <Controller
           control={control}
           name="amount"
@@ -364,6 +372,7 @@ function CategoryTile({
 const styles = StyleSheet.create({
   section: { gap: spacing.md },
   regular: { fontFamily: 'Geist_400Regular', fontWeight: '400' },
+  amountLabel: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',

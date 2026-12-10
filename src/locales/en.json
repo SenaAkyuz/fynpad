@@ -532,7 +532,9 @@
       "convertedNote": "Spending in other currencies in this category is added to the budget in {{currency}} at the rate on each transaction date.",
       "otherCurrency_one": "{{count}} expense in another currency not included",
       "otherCurrency_other": "{{count}} expenses in other currencies not included",
-      "pace": "At this pace: {{amount}} by month end"
+      "pace": "At this pace: {{amount}} by month end",
+      "today": "Today {{amount}}",
+      "todayOver": "{{amount}} over today"
     },
     "budgetEdit": {
       "createTitle": "New budget",
@@ -549,7 +551,8 @@
       "deleteConfirmAction": "Delete",
       "deleteCancel": "Cancel",
       "previewTitle": "{{category}}, this month",
-      "previewUsed": "{{percent}}% used"
+      "previewUsed": "{{percent}}% used",
+      "amountInfo": "The most you plan to spend in this category each month. It starts over on the 1st. What’s left is split over the days to month end and added to “Spendable today” as this category’s share."
     },
     "empty": {
       "noTransactions": "No data for this period",
@@ -562,7 +565,8 @@
     "avgDailyShort": "Daily avg.",
     "currencyNoteShort": "{{currency}} transactions only",
     "savingsRateInfo": "The share of this period's income you didn't spend: (income − expenses) ÷ income.",
-    "savingsRateShort": "Savings"
+    "savingsRateShort": "Savings",
+    "budgetsInfo": "A budget is the most you plan to spend in a category each month; it starts over on the 1st. You can set one budget per expense category, with no limit on how many. “Today” on a card is that category’s share for today: what’s left of its budget, split over the days to month end."
   },
   "insights": {
     "strategicInsights": "Strategic insights",
@@ -1192,7 +1196,7 @@
     "upcomingInCalc": "Counted here",
     "hintRecurringInstallments": "Recurring and installments",
     "monthLeft": "Left",
-    "basisBudget": "What's left of your budget is split over the days to month end. Transfers don't count.",
+    "basisBudget": "The sum of today’s share from each budgeted category. In each category, what’s left of the budget after planned payments until month end is split over the remaining days. Going over in one category doesn’t reduce the others. Categories without a budget and transfers aren’t counted.",
     "hintBudgeted": "Budgeted categories",
     "hintToMonthEnd": "Until month end",
     "outsideBudget": "Spending in categories without a budget isn't counted in the daily amount.",
@@ -1211,7 +1215,11 @@
     "more": "More",
     "openSummary": "Weekly and monthly summary",
     "daysLeft_one": "{{count}} day left this month",
-    "daysLeft_other": "{{count}} days left this month"
+    "daysLeft_other": "{{count}} days left this month",
+    "byCategoryTitle": "Today, by category",
+    "unknownCategory": "Category",
+    "categoryOverToday": "{{amount}} over today’s share",
+    "categoryOverMonth": "{{amount}} over this month’s budget"
   },
   "calendar": {
     "title": "Financial calendar",

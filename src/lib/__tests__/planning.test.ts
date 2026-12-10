@@ -324,6 +324,52 @@ describe('computeSafeToSpend', () => {
   });
 });
 
+describe('kategori bazında bugünkü pay', () => {
+  it('her bütçe kendi payını alır; toplam paylar toplamıdır', () => {
+    const s = computeSafeToSpend({
+      currency: 'TRY',
+      budgets: [budget('food', 2200), budget('fun', 1100)],
+      transactions: [tx({ categoryId: 'food', amount: 220, date: '2026-12-02' })],
+      rules: [],
+      today: TODAY,
+    })!;
+    const food = s.byCategory.find((c) => c.categoryId === 'food')!;
+    const fun = s.byCategory.find((c) => c.categoryId === 'fun')!;
+    // food: (220000 − 22000) / 22 = 9000; fun: 110000 / 22 = 5000
+    expect(food.dailyAllowanceCents).toBe(9000);
+    expect(fun.dailyAllowanceCents).toBe(5000);
+    expect(s.dailyAllowanceCents).toBe(14000);
+    expect(s.todayLeftCents).toBe(14000);
+    expect(s.overTodayCents).toBe(0);
+  });
+
+  it('bir kategoride bugünkü payı aşmak diğerinin payını düşürmez', () => {
+    const s = computeSafeToSpend({
+      currency: 'TRY',
+      budgets: [budget('food', 2200), budget('fun', 1100)],
+      transactions: [tx({ categoryId: 'food', amount: 150, date: '2026-12-10' })], // bugün, pay 100
+      rules: [],
+      today: TODAY,
+    })!;
+    const food = s.byCategory.find((c) => c.categoryId === 'food')!;
+    expect(food.todayLeftCents).toBe(10000 - 15000);
+    expect(s.todayLeftCents).toBe(5000); // yalnız fun'ın payı
+    expect(s.overTodayCents).toBe(5000);
+  });
+
+  it('gelir temelinde kategori kırılımı yoktur', () => {
+    const s = computeSafeToSpend({
+      currency: 'EUR',
+      budgets: [],
+      transactions: [tx({ currency: 'EUR', kind: 'income', amount: 2200, date: '2026-12-01' })],
+      rules: [],
+      today: TODAY,
+    })!;
+    expect(s.byCategory).toEqual([]);
+    expect(s.overTodayCents).toBe(0);
+  });
+});
+
 describe('summaryRange', () => {
   it('hafta pazartesi başlar; önceki hafta/ay', () => {
     expect(summaryRange('week', 0, TODAY)).toEqual({ from: '2026-12-07', to: '2026-12-13' });

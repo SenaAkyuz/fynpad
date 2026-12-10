@@ -216,6 +216,21 @@ export function upcomingOutflowCents(items: readonly PlannedItem[], currency: Cu
 // Günlük harcanabilir tutar
 // ──────────────────────────────────────────────
 
+/** Bir bütçeli kategorinin bugünkü payı (bütçe temelinde). */
+export type CategoryDaily = {
+  categoryId: string;
+  limitCents: number;
+  spentBeforeTodayCents: number;
+  spentTodayCents: number;
+  upcomingCents: number;
+  /** (limit − önceki harcama − yaklaşan) / kalan gün, aşağı yuvarlanır, en az 0. */
+  dailyAllowanceCents: number;
+  /** Pay − bugünkü harcama. Negatif → bu kategoride bugünkü pay aşıldı. */
+  todayLeftCents: number;
+  /** Limit − tüm harcama − yaklaşan. Negatif → kategori ay bütçesi aşıldı. */
+  monthLeftCents: number;
+};
+
 export type SafeToSpend = {
   currency: Currency;
   /** budget: kategori bütçeleri; income: bu ayın geliri (bütçe yoksa). */
@@ -236,10 +251,20 @@ export type SafeToSpend = {
   outsideUpcomingCents: number;
   /** Ayın bugün dahil kalan gün sayısı. */
   daysLeft: number;
-  /** Bugün için ayrılan pay: (limit − önceki harcama − yaklaşan) / kalan gün. */
+  /**
+   * Bugün için ayrılan pay. Bütçe temelinde kategori paylarının toplamı; gelir temelinde
+   * (gelir − önceki harcama − yaklaşan) / kalan gün.
+   */
   dailyAllowanceCents: number;
-  /** Bugün kalan: pay − bugünkü harcama. Negatif olabilir. */
+  /**
+   * Bugün kalan. Bütçe temelinde kategorilerin bugün kalanlarının toplamı; bir kategorideki aşım
+   * diğerlerinin payını düşürmez (aşım `overTodayCents`'te). Gelir temelinde negatif olabilir.
+   */
   todayLeftCents: number;
+  /** Bugünkü payı aşılan tutar (bütçe temelinde aşan kategorilerin toplamı); yoksa 0. */
+  overTodayCents: number;
+  /** Bütçe temelinde kategori kategori bugünkü pay (bütçe sırasıyla); gelir temelinde boş. */
+  byCategory: CategoryDaily[];
   /** Ay için kalan: limit − tüm harcama − yaklaşan. Negatif → aşım. */
   monthLeftCents: number;
 };
@@ -270,6 +295,11 @@ export function computeSafeToSpend(params: {
   const basis: SafeToSpend['basis'] = budgets.length > 0 ? 'budget' : 'income';
   const counts = (categoryId: string) => basis === 'income' || budgetCategories.has(categoryId);
 
+  const before = new Map<string, number>();
+  const todayBy = new Map<string, number>();
+  const upcomingBy = new Map<string, number>();
+  const add = (m: Map<string, number>, k: string, v: number) => m.set(k, (m.get(k) ?? 0) + v);
+
   let incomeCents = 0;
   let spentBeforeTodayCents = 0;
   let spentTodayCents = 0;
@@ -281,8 +311,13 @@ export function computeSafeToSpend(params: {
     if (tx.kind === 'income') {
       incomeCents += cents;
     } else if (counts(tx.categoryId)) {
-      if (tx.date === todayISO) spentTodayCents += cents;
-      else spentBeforeTodayCents += cents;
+      if (tx.date === todayISO) {
+        spentTodayCents += cents;
+        add(todayBy, tx.categoryId, cents);
+      } else {
+        spentBeforeTodayCents += cents;
+        add(before, tx.categoryId, cents);
+      }
     } else {
       outsideSpentCents += cents;
     }
@@ -302,12 +337,49 @@ export function computeSafeToSpend(params: {
   })) {
     const categoryId = plannedItemCategoryId(item);
     if (categoryId === undefined) continue;
-    if (counts(categoryId)) upcomingCents += item.amountCents;
-    else outsideUpcomingCents += item.amountCents;
+    if (counts(categoryId)) {
+      upcomingCents += item.amountCents;
+      add(upcomingBy, categoryId, item.amountCents);
+    } else outsideUpcomingCents += item.amountCents;
   }
 
   const forTodayCents = limitCents - spentBeforeTodayCents - upcomingCents;
-  const dailyAllowanceCents = Math.max(0, Math.floor(forTodayCents / daysLeft));
+
+  // Bütçe temeli: her kategori kendi bütçesinden pay alır; aşım başka kategoriye taşınmaz.
+  const byCategory: CategoryDaily[] =
+    basis === 'budget'
+      ? budgets.map((b) => {
+          const limit = toCents(b.amount);
+          const spentBefore = before.get(b.categoryId) ?? 0;
+          const spentToday = todayBy.get(b.categoryId) ?? 0;
+          const upcoming = upcomingBy.get(b.categoryId) ?? 0;
+          const forToday = limit - spentBefore - upcoming;
+          const allowance = Math.max(0, Math.floor(forToday / daysLeft));
+          return {
+            categoryId: b.categoryId,
+            limitCents: limit,
+            spentBeforeTodayCents: spentBefore,
+            spentTodayCents: spentToday,
+            upcomingCents: upcoming,
+            dailyAllowanceCents: allowance,
+            todayLeftCents: allowance - spentToday,
+            monthLeftCents: forToday - spentToday,
+          };
+        })
+      : [];
+
+  let dailyAllowanceCents: number;
+  let todayLeftCents: number;
+  let overTodayCents: number;
+  if (basis === 'budget') {
+    dailyAllowanceCents = byCategory.reduce((s, c) => s + c.dailyAllowanceCents, 0);
+    todayLeftCents = byCategory.reduce((s, c) => s + Math.max(0, c.todayLeftCents), 0);
+    overTodayCents = byCategory.reduce((s, c) => s + Math.max(0, -c.todayLeftCents), 0);
+  } else {
+    dailyAllowanceCents = Math.max(0, Math.floor(forTodayCents / daysLeft));
+    todayLeftCents = dailyAllowanceCents - spentTodayCents;
+    overTodayCents = Math.max(0, -todayLeftCents);
+  }
   return {
     currency: params.currency,
     basis,
@@ -319,7 +391,9 @@ export function computeSafeToSpend(params: {
     outsideUpcomingCents,
     daysLeft,
     dailyAllowanceCents,
-    todayLeftCents: dailyAllowanceCents - spentTodayCents,
+    todayLeftCents,
+    overTodayCents,
+    byCategory,
     monthLeftCents: forTodayCents - spentTodayCents,
   };
 }

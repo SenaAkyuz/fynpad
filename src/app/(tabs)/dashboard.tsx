@@ -14,6 +14,7 @@ import { GoToCurrentLink, HeroPeriodNav, usePeriodControls } from '@/components/
 import { RecentTransactionsList } from '@/components/dashboard/RecentTransactionsList';
 import { TotalBalanceCard } from '@/components/dashboard/TotalBalanceCard';
 import { Icon } from '@/components/ui/Icon';
+import { InfoButton } from '@/components/ui/InfoButton';
 import { SheetHandle, useCollapsingSheet } from '@/components/ui/CollapsingSheet';
 import { OfflineBanner } from '@/components/ui/OfflineBanner';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
@@ -196,19 +197,28 @@ export default function DashboardScreen() {
             <View style={styles.heroLinks}>
               <GoToCurrentLink controls={period} tone="hero" />
               {showSafe && safe ? (
-                <MotionPressable scaleTo={PRESS_SCALE.card}
-                  accessibilityRole="button"
-                  onPress={() => router.push('/planning')}
-                  hitSlop={{ top: 14, bottom: 14, left: 8, right: 8 }}
-                  style={({ pressed }) => [styles.accountsLink, pressed && styles.accountsLinkPressed]}
-                >
-                  <Text variant="labelSm" style={{ color: colors.onHeroVariant }}>
-                    {t('planning.link', {
-                      amount: formatCurrency(fromCents(Math.max(0, safe.todayLeftCents)), currency, locale),
-                    })}
-                  </Text>
-                  <Icon name="chevron-right" size={14} color={colors.onHeroVariant} strokeWidth={2} />
-                </MotionPressable>
+                <View style={styles.safeLink}>
+                  <MotionPressable scaleTo={PRESS_SCALE.card}
+                    accessibilityRole="button"
+                    onPress={() => router.push('/planning')}
+                    hitSlop={{ top: 14, bottom: 14, left: 8, right: 4 }}
+                    style={({ pressed }) => [styles.accountsLink, pressed && styles.accountsLinkPressed]}
+                  >
+                    <Text variant="labelSm" style={{ color: colors.onHeroVariant }}>
+                      {t('planning.link', {
+                        amount: formatCurrency(fromCents(Math.max(0, safe.todayLeftCents)), currency, locale),
+                      })}
+                    </Text>
+                    <Icon name="chevron-right" size={14} color={colors.onHeroVariant} strokeWidth={2} />
+                  </MotionPressable>
+                  {/* Bu tutar neyin limiti: bütçeli kategorilerin bugünkü paylarının toplamı. */}
+                  <InfoButton
+                    title={t('planning.todayLeft')}
+                    body={t(safe.basis === 'budget' ? 'planning.basisBudget' : 'planning.basisIncome')}
+                    color={colors.onHeroVariant}
+                    size={13}
+                  />
+                </View>
               ) : null}
               <MotionPressable scaleTo={PRESS_SCALE.card}
                 accessibilityRole="button"
@@ -339,6 +349,7 @@ const styles = StyleSheet.create({
     rowGap: 6,
     marginTop: 10,
   },
+  safeLink: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   accountsLink: {
     flexDirection: 'row',
     alignItems: 'center',

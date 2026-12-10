@@ -18,6 +18,7 @@ import { useBottomInsetPadding } from '@/hooks/useBottomInsetPadding';
 import { useCategories } from '@/hooks/useCategories';
 import { useCurrencyOptions } from '@/hooks/useCurrencyOptions';
 import { usePlanningData, useReportingCurrency, useUpcoming } from '@/hooks/usePlanning';
+import { categoryLabel } from '@/lib/categories';
 import { formatCurrency, toISODate } from '@/lib/format';
 import { fromCents } from '@/lib/money';
 import {
@@ -150,8 +151,8 @@ export default function PlanningScreen() {
                 <Text variant="labelSm" style={{ color: colors.onHeroVariant }}>
                   {safe.monthLeftCents < 0
                     ? t('planning.overMonth', { amount: money(-safe.monthLeftCents) })
-                    : safe.todayLeftCents < 0
-                      ? t('planning.overToday', { amount: money(-safe.todayLeftCents) })
+                    : safe.overTodayCents > 0
+                      ? t('planning.overToday', { amount: money(safe.overTodayCents) })
                       : safe.spentTodayCents === 0
                         ? // Bugün harcama yokken günlük pay üstteki tutarın aynısı: tekrar yazılmaz.
                           t('planning.daysLeft', { count: safe.daysLeft })
@@ -161,6 +162,32 @@ export default function PlanningScreen() {
                           })}
                 </Text>
               </View>
+
+              {/* Bütçe temelinde "Bugün harcanabilir" kategori paylarının toplamı: hangi kategoriden
+                  ne kadar geldiği burada açık. Aşan kategori kendi satırında kırmızı. */}
+              {safe.byCategory.length > 0 ? (
+                <ListGroup title={t('planning.byCategoryTitle')} titleVariant="small">
+                  {safe.byCategory.map((c) => {
+                    const cat = categoryById.get(c.categoryId);
+                    const over = c.todayLeftCents < 0;
+                    return (
+                      <ValueRow
+                        key={c.categoryId}
+                        label={cat ? categoryLabel(cat, t) : t('planning.unknownCategory')}
+                        hint={
+                          over
+                            ? t('planning.categoryOverToday', { amount: money(-c.todayLeftCents) })
+                            : c.monthLeftCents < 0
+                              ? t('planning.categoryOverMonth', { amount: money(-c.monthLeftCents) })
+                              : undefined
+                        }
+                        value={money(Math.max(0, c.todayLeftCents))}
+                        negative={over || c.monthLeftCents < 0}
+                      />
+                    );
+                  })}
+                </ListGroup>
+              ) : null}
 
               <ListGroup title={t('planning.thisMonth')} titleVariant="small">
                 <ValueRow

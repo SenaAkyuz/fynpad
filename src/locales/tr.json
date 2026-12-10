@@ -532,7 +532,9 @@
       "convertedNote": "Bu kategorideki diğer para birimlerindeki harcamalar, işlem tarihindeki kurla {{currency}} olarak bütçeye eklendi.",
       "otherCurrency_one": "Başka para birimindeki {{count}} harcama bu bütçeye eklenmedi.",
       "otherCurrency_other": "Başka para birimindeki {{count}} harcama bu bütçeye eklenmedi.",
-      "pace": "Bu hızla ay sonu {{amount}}"
+      "pace": "Bu hızla ay sonu {{amount}}",
+      "today": "Bugün {{amount}}",
+      "todayOver": "Bugün {{amount}} fazla"
     },
     "budgetEdit": {
       "createTitle": "Yeni bütçe",
@@ -549,7 +551,8 @@
       "deleteConfirmAction": "Sil",
       "deleteCancel": "Vazgeç",
       "previewTitle": "{{category}}, bu ay",
-      "previewUsed": "%{{percent}} kullanıldı"
+      "previewUsed": "%{{percent}} kullanıldı",
+      "amountInfo": "Bu kategoride bir ayda harcamayı planladığın üst sınır. Her ayın 1’inde yeniden başlar. Kalan tutar ay sonuna kadar günlere bölünür ve “Bugün harcanabilir”e bu kategorinin payı olarak eklenir."
     },
     "empty": {
       "noTransactions": "Bu dönem için veri yok",
@@ -562,7 +565,8 @@
     "avgDailyShort": "Günlük ort.",
     "currencyNoteShort": "Yalnızca {{currency}} işlemleri",
     "savingsRateInfo": "Bu dönemde gelirinin harcanmayan kısmı: (gelir − gider) ÷ gelir.",
-    "savingsRateShort": "Birikim"
+    "savingsRateShort": "Birikim",
+    "budgetsInfo": "Bütçe, bir kategoride ayda harcamayı planladığın üst sınırdır ve her ayın 1’inde yeniden başlar. Her gider kategorisine bir bütçe koyabilirsin; sayı sınırı yok. Kartta “Bugün”, o kategoride kalan bütçenin ay sonuna kadar günlere bölünmüş bugünkü payıdır."
   },
   "insights": {
     "strategicInsights": "Akıllı uyarılar",
@@ -1192,7 +1196,7 @@
     "upcomingInCalc": "Hesaba dahil olanlar",
     "hintRecurringInstallments": "Tekrarlayanlar ve taksitler",
     "monthLeft": "Kalan",
-    "basisBudget": "Bütçeden kalan tutar, ay sonuna kalan günlere bölünür. Transferler sayılmaz.",
+    "basisBudget": "Bütçe koyduğun her kategorinin bugünkü payının toplamı. Her kategoride kalan bütçe, ay sonuna kadarki planlı ödemeler düşüldükten sonra kalan günlere bölünür. Bir kategorideki aşım diğerlerinin payını azaltmaz. Bütçesiz kategoriler ve transferler sayılmaz.",
     "hintBudgeted": "Bütçeli kategoriler",
     "hintToMonthEnd": "Ay sonuna kadar",
     "outsideBudget": "Bütçesi olmayan kategorilerdeki harcama günlük tutara sayılmaz.",
@@ -1211,7 +1215,11 @@
     "more": "Daha fazla",
     "openSummary": "Haftalık ve aylık özet",
     "daysLeft_one": "Ay sonuna {{count}} gün",
-    "daysLeft_other": "Ay sonuna {{count}} gün"
+    "daysLeft_other": "Ay sonuna {{count}} gün",
+    "byCategoryTitle": "Bugün, kategoriye göre",
+    "unknownCategory": "Kategori",
+    "categoryOverToday": "Bugünkü payı {{amount}} aştı",
+    "categoryOverMonth": "Ay bütçesi {{amount}} aşıldı"
   },
   "calendar": {
     "title": "Finansal takvim",

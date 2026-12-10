@@ -7,7 +7,7 @@ import { useInstallmentPlans } from '@/hooks/useInstallments';
 import { useRecurringRules } from '@/hooks/useRecurringRules';
 import { cardDueAmountCents, cardStatement, type CardStatement } from '@/lib/creditCards';
 import { toISODate } from '@/lib/format';
-import { computeSafeToSpend, plannedItemsBetween } from '@/lib/planning';
+import { computeSafeToSpend, plannedItemsBetween, type CategoryDaily } from '@/lib/planning';
 import type { Account } from '@/types/account';
 import type { Currency } from '@/types';
 
@@ -102,6 +102,24 @@ export function useSafeToSpend(currency: Currency) {
     [currency, budgets, transactions, rules, plans, today]
   );
   return { value, isLoading };
+}
+
+/**
+ * Bütçeli her kategorinin bugünkü payı (bütçe kartlarındaki "Bugün"). Bütçelerin para birimleri
+ * ayrı ayrı hesaplanır; anahtar kategori kimliği. "Bugün harcanabilir" bu payların toplamıdır.
+ */
+export function useCategoryDaily() {
+  const { budgets, transactions, rules, plans } = usePlanningData();
+  const today = toISODate(new Date());
+  return useMemo(() => {
+    const map = new Map<string, CategoryDaily>();
+    for (const currency of new Set(budgets.map((b) => b.currency))) {
+      const safe = computeSafeToSpend({ currency, budgets, transactions, rules, plans });
+      for (const c of safe?.byCategory ?? []) map.set(c.categoryId, c);
+    }
+    return map;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [budgets, transactions, rules, plans, today]);
 }
 
 /** Bugünden (hariç) itibaren `days` gün içindeki planlı ödemeler/gelirler. */
