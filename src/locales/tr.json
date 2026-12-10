@@ -294,6 +294,7 @@
     "voice_noModel": "Türkçe ses paketi telefonda yüklü değil. Paketi indirip tekrar dene.",
     "voice_denied": "Mikrofon izni kapalı. Telefon ayarlarından MoneyPad'e mikrofon izni verebilirsin.",
     "voice_unsupported": "Bu telefon sesle eklemeyi desteklemiyor. İşlemi yazarak ekleyebilirsin.",
+    "voice_unsupported_ios": "Sesle ekleme, iPhone'un cihaz içi dikte özelliğiyle çalışır. Ayarlar → Genel → Klavye'de Türkçe klavye ekli ve Dikte açık olmalı; uygulama dili de iPhone'un diliyle aynı olmalı. Sonra tekrar dene.",
     "voice_noSpeech": "Seni duyamadım. Biraz daha yakından tekrar dene.",
     "voice_failed": "Sesle ekleme şu an başlatılamadı. Tekrar dene."
   },

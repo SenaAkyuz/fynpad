@@ -517,7 +517,11 @@ export default function QuickAddScreen() {
         const key =
           res.status === 'updateRequired'
             ? 'common.updateRequired'
-            : `quickAdd.voice_${res.status === 'noModel' ? 'unsupported' : res.status}`;
+            : res.status === 'unsupported' || res.status === 'noModel'
+              ? Platform.OS === 'ios'
+                ? 'quickAdd.voice_unsupported_ios'
+                : 'quickAdd.voice_unsupported'
+              : `quickAdd.voice_${res.status}`;
         Alert.alert(t('quickAdd.voice'), t(key));
       }
     } finally {

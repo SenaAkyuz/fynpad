@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, TextInput as RNTextInput, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, TextInput as RNTextInput, StyleSheet, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { InfoButton } from '@/components/ui/InfoButton';
@@ -92,7 +92,7 @@ export function SmartEntryRow({
                 icon="mic"
                 size={18}
                 title={t('quickAdd.voice')}
-                body={t('quickAdd.voice_unsupported')}
+                body={t(Platform.OS === 'ios' ? 'quickAdd.voice_unsupported_ios' : 'quickAdd.voice_unsupported')}
                 color={colors.outline}
                 style={styles.apply}
               />
