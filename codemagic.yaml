@@ -36,6 +36,17 @@ workflows:
         script: npm ci
       - name: Expo prebuild (iOS)
         script: npx expo prebuild --platform ios --clean --no-install
+      - name: Pod'ların en düşük iOS sürümü 15.1
+        # Xcode 27 iOS 15.0 altını hata sayıyor; bazı pod'lar (RevenueCat, Google Ads, RNSVG…) 12–13
+        # bildiriyor. Uygulamanın kendi hedefi zaten 15.1; pod hedefleri en az buna çekilir.
+        script: |
+          cd ios
+          ruby -e '
+            p = "Podfile"; s = File.read(p); hook = "post_install do |installer|"
+            abort("Podfile içinde post_install yok") unless s.include?(hook)
+            s.sub!(hook, hook + "\n    installer.pods_project.targets.each { |t| t.build_configurations.each { |c| c.build_settings[%q(IPHONEOS_DEPLOYMENT_TARGET)] = %q(15.1) if c.build_settings[%q(IPHONEOS_DEPLOYMENT_TARGET)].to_f < 15.1 } }")
+            File.write(p, s)'
+          grep -n "IPHONEOS_DEPLOYMENT_TARGET" Podfile
       - name: CocoaPods
         script: cd ios && pod install
       - name: İmzalama ayarlarını projeye uygula
