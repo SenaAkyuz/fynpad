@@ -8,7 +8,12 @@ import { useTranslation } from 'react-i18next';
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AccountRow } from '@/components/accounts/AccountRow';
-import { ServiceIcon, ServiceIconPicker } from '@/components/subscriptions/ServiceIconPicker';
+import {
+  ServiceIcon,
+  ServiceIconPicker,
+  getServiceIcon,
+} from '@/components/subscriptions/ServiceIconPicker';
+import { SUPPORTED_CURRENCIES } from '@/lib/currencies';
 import { AmountInput } from '@/components/quick-add/AmountInput';
 import { NoteInput } from '@/components/quick-add/NoteInput';
 import { SubmitButton } from '@/components/quick-add/SubmitButton';
@@ -37,7 +42,7 @@ import { useAppStore } from '@/stores/useAppStore';
 import { useNetworkStore } from '@/stores/useNetworkStore';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
-import type { RecurringRule, Subscription } from '@/types';
+import type { Currency, RecurringRule, Subscription } from '@/types';
 import { useRouter } from '@/lib/navigation';
 import { useMainCurrency } from '@/hooks/useMainCurrency';
 
@@ -48,6 +53,7 @@ const LAST_DAY = 31;
 export default function SubscriptionEditScreen() {
   // 3 mod: id → mevcut aboneliği düzenle · fromRecurringId → tekrarlayan kuralı aboneliğe çevir · ikisi de yok → yeni.
   const { id, fromRecurringId } = useLocalSearchParams<{ id?: string; fromRecurringId?: string }>();
+  const prefill = usePrefill();
   const { data: subs = [], isLoading: subsLoading } = useSubscriptions();
   const { data: rules = [], isLoading: rulesLoading } = useRecurringRules();
   const editing = id ? subs.find((s) => s.id === id) ?? null : null;
@@ -62,15 +68,52 @@ export default function SubscriptionEditScreen() {
     );
   }
 
-  return <SubscriptionEditForm editing={editing} converting={converting} />;
+  return <SubscriptionEditForm editing={editing} converting={converting} prefill={prefill} />;
+}
+
+type Prefill = {
+  serviceName?: string;
+  iconKey?: string;
+  amount?: number;
+  currency?: Currency;
+  startDate?: string;
+};
+
+/** Hızlı eklemeden (yazı/ses) gelen yeni abonelik ön dolgusu; yalnız doğrulanmış değerler alınır. */
+function usePrefill(): Prefill {
+  const p = useLocalSearchParams<{
+    serviceName?: string;
+    iconKey?: string;
+    amount?: string;
+    currency?: string;
+    startDate?: string;
+  }>();
+  return useMemo(() => {
+    const amount = Number(p.amount);
+    const today = toISODate(new Date());
+    return {
+      serviceName: p.serviceName?.trim().slice(0, 60) || undefined,
+      iconKey: getServiceIcon(p.iconKey ?? null).key === p.iconKey ? p.iconKey : undefined,
+      amount: Number.isFinite(amount) && amount > 0 ? amount : undefined,
+      currency: (SUPPORTED_CURRENCIES as readonly string[]).includes(p.currency ?? '')
+        ? (p.currency as Currency)
+        : undefined,
+      startDate:
+        p.startDate && /^\d{4}-\d{2}-\d{2}$/.test(p.startDate) && p.startDate <= today
+          ? p.startDate
+          : undefined,
+    };
+  }, [p.serviceName, p.iconKey, p.amount, p.currency, p.startDate]);
 }
 
 function SubscriptionEditForm({
   editing,
   converting,
+  prefill = {},
 }: {
   editing: Subscription | null;
   converting: RecurringRule | null;
+  prefill?: Prefill;
 }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -120,15 +163,16 @@ function SubscriptionEditForm({
           note: source.note ?? '',
         }
       : {
-          serviceName: '',
+          serviceName: prefill.serviceName ?? '',
           planName: '',
-          iconKey: 'generic',
-          amount: 0,
-          currency: mainCurrency,
+          iconKey: prefill.iconKey ?? 'generic',
+          amount: prefill.amount ?? 0,
+          currency: prefill.currency ?? mainCurrency,
           frequency: 'monthly',
-          dayOfMonth: now.getDate(),
-          monthOfYear: now.getMonth() + 1,
-          startDate: today,
+          // Ön dolgu tarihi (ör. "5 gün önce") yenileme günü ve başlangıç olur.
+          dayOfMonth: prefill.startDate ? Number(prefill.startDate.slice(8, 10)) : now.getDate(),
+          monthOfYear: prefill.startDate ? Number(prefill.startDate.slice(5, 7)) : now.getMonth() + 1,
+          startDate: prefill.startDate ?? today,
           endDate: null,
           note: '',
         },

@@ -27,6 +27,10 @@ export type ParsedTransaction = {
   kind?: CategoryKind;
   date?: string;
   accountId?: string;
+  /** Metin bir abonelikten söz ediyor ("netflix aboneliği", "spotify subscription"). */
+  subscription?: boolean;
+  /** Abonelikse hizmet adı (abonelik sözcükleri çıkarılmış not), ör. "Netflix". */
+  serviceName?: string;
   /** Tutar/tarih/para birimi gibi tanınan parçalar çıkarıldıktan sonra kalan metin. */
   note: string;
 };
@@ -114,7 +118,37 @@ const FILLER = new Set([
   'and',
   'de',
   'da',
+  // Konuşurken söylenen ama nota anlam katmayan sözcükler.
+  'kategori',
+  'kategorisi',
+  'kategorisine',
+  'kategorisinde',
+  'kategoride',
+  'kategoriye',
+  'category',
+  'yaptim',
+  'aldim',
+  'ettim',
+  'verdim',
+  'tuttu',
+  'gitti',
+  'olarak',
+  'lazim',
 ]);
+
+const SUBSCRIPTION_WORDS = ['abonelig', 'abonelik', 'abone', 'subscription', 'uyelik', 'uyeligi'];
+const isSubscriptionWord = (f: string) => SUBSCRIPTION_WORDS.some((w) => f.startsWith(w));
+
+/** Göreli süre birimi: "5 gün önce", "2 hafta önce", "1 ay önce", "3 weeks ago". */
+function relUnit(f: string): 'd' | 'w' | 'm' | 'y' | null {
+  if (f.startsWith('gun') || f === 'day' || f === 'days') return 'd';
+  if (f.startsWith('hafta') || f === 'week' || f === 'weeks') return 'w';
+  if (f === 'ay' || f === 'aylik' || f === 'month' || f === 'months') return 'm';
+  if (f === 'yil' || f === 'sene' || f === 'year' || f === 'years') return 'y';
+  return null;
+}
+const isAgo = (f: string) => ['once', 'oncesi', 'evvel', 'ago', 'before'].includes(f);
+const TIME_OF_DAY = ['sabah', 'ogle', 'ogleden', 'oglen', 'aksam', 'gece', 'morning', 'evening', 'night', 'afternoon', 'tonight'];
 
 const MONTHS: Record<string, number> = {
   ocak: 1,
@@ -178,6 +212,15 @@ function isoAdd(iso: string, days: number): string {
   const [y, m, d] = iso.split('-').map(Number);
   const dt = new Date(Date.UTC(y, m - 1, d + days));
   return dt.toISOString().slice(0, 10);
+}
+
+/** Ay ekler; hedef ayda o gün yoksa ayın son günü (31 Mart − 1 ay → 28/29 Şubat). */
+function isoAddMonths(iso: string, months: number): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  const first = new Date(Date.UTC(y, m - 1 + months, 1));
+  const last = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+  first.setUTCDate(Math.min(d, last));
+  return first.toISOString().slice(0, 10);
 }
 
 function isoOf(y: number, m: number, d: number): string | null {
@@ -273,6 +316,12 @@ export function wordsToDigits(text: string): string {
       j++;
     }
     const value = total + group;
+    // Göreli tarih ("beş gün önce", "iki hafta önce", "bir ay önce"): sayı her zaman çevrilir.
+    if (j < raw.length && relUnit(f[j]) && isAgo(f[j + 1] ?? '')) {
+      out.push(String(value));
+      i = j;
+      continue;
+    }
     const onlySmallUnit = j - i === 1 && f[i] in TR_UNITS;
     const currencyNext = j < raw.length && matchCurrencyWord(f[j]) !== undefined;
     // Miktar/süre bildiren sayı tutar değildir ("on dakika önce", "iki kilo"): olduğu gibi kalır.
@@ -314,12 +363,34 @@ export function parseTransactionText(text: string, ctx: ParseContext): ParsedTra
       out.date ??= isoAdd(today, -2);
       t.used = tokens[i + 1].used = true;
     } else if (
-      /^\d{1,2}$/.test(t.f) &&
-      (next.startsWith('gun') || next.startsWith('day')) &&
-      ['once', 'ago'].includes(tokens[i + 2]?.f ?? '')
+      (/^\d{1,3}$/.test(t.f) || t.f === 'a' || t.f === 'one') &&
+      relUnit(next) &&
+      isAgo(tokens[i + 2]?.f ?? '')
     ) {
-      out.date ??= isoAdd(today, -Number(t.f));
+      const n = /^\d+$/.test(t.f) ? Number(t.f) : 1;
+      const unit = relUnit(next)!;
+      const d =
+        unit === 'd'
+          ? isoAdd(today, -n)
+          : unit === 'w'
+            ? isoAdd(today, -7 * n)
+            : isoAddMonths(today, unit === 'm' ? -n : -12 * n);
+      out.date ??= d;
       t.used = tokens[i + 1].used = tokens[i + 2].used = true;
+    } else if (relUnit(t.f) && isAgo(next) && !tokens[i - 1]?.used) {
+      // Sayısız: "gün önce" değil ama "hafta önce" / "a week ago" gibi tekil kullanım.
+      const unit = relUnit(t.f)!;
+      if (unit !== 'd') {
+        out.date ??= unit === 'w' ? isoAdd(today, -7) : isoAddMonths(today, unit === 'm' ? -1 : -12);
+        t.used = tokens[i + 1].used = true;
+      }
+    } else if ((t.f === 'gecen' || t.f === 'last' || t.f === 'previous') && relUnit(next) && relUnit(next) !== 'd') {
+      const unit = relUnit(next)!;
+      out.date ??= unit === 'w' ? isoAdd(today, -7) : isoAddMonths(today, unit === 'm' ? -1 : -12);
+      t.used = tokens[i + 1].used = true;
+    } else if ((t.f === 'bu' || t.f === 'this') && TIME_OF_DAY.includes(next)) {
+      out.date ??= today;
+      t.used = tokens[i + 1].used = true;
     } else {
       // Yalnızca tam gün adı ("pazar"); "pazardan" (semt pazarı) gibi ekli biçimler sayılmaz.
       const wd = WEEKDAYS.find(([w]) => t.f === w || t.f === `${w}ki` || t.f === `${w}ku`);
@@ -332,6 +403,15 @@ export function parseTransactionText(text: string, ctx: ParseContext): ParsedTra
           prev.used = true;
           if (out.date === today) out.date = isoAdd(today, -7);
         }
+      }
+    }
+  }
+
+  // "dün akşam", "geçen cuma öğlen": tarih sözcüğünün yanındaki gün içi zaman nota girmez.
+  if (out.date) {
+    for (let i = 0; i < tokens.length; i++) {
+      if (!tokens[i].used && TIME_OF_DAY.includes(tokens[i].f) && tokens[i - 1]?.used) {
+        tokens[i].used = true;
       }
     }
   }
@@ -446,6 +526,24 @@ export function parseTransactionText(text: string, ctx: ParseContext): ParsedTra
       out.amount = v;
       if (pick.currency) out.currency = pick.currency;
       tokens[pick.i].used = true;
+      // "340 lira 50 kuruş" / "12 dollars and 50 cents": küsurat eklenir.
+      let k = pick.i + 1;
+      while (tokens[k]?.used) k++;
+      if (tokens[k]?.f === 've' || tokens[k]?.f === 'and') k++;
+      const sub = tokens[k];
+      const unitTok = tokens[k + 1];
+      if (
+        sub &&
+        !sub.used &&
+        /^\d{1,2}$/.test(sub.f) &&
+        unitTok &&
+        /^(kurus|krs|cent|cents|penny|pence)/.test(unitTok.f) &&
+        Number.isInteger(v)
+      ) {
+        out.amount = Math.round((v + Number(sub.f) / 100) * 100) / 100;
+        sub.used = unitTok.used = true;
+        if (tokens[k - 1]?.f === 've' || tokens[k - 1]?.f === 'and') tokens[k - 1].used = true;
+      }
     }
   }
   // Tutarın yanında olmayan para birimi kelimesi ("dolar olarak 20").
@@ -519,9 +617,26 @@ export function parseTransactionText(text: string, ctx: ParseContext): ParsedTra
     .filter(Boolean)
     .join(' ')
     .trim();
-  out.note = rest
-    ? rest.charAt(0).toLocaleUpperCase(locale === 'tr' ? 'tr' : 'en') + rest.slice(1)
-    : '';
+  const cap = (x: string) =>
+    x ? x.charAt(0).toLocaleUpperCase(locale === 'tr' ? 'tr' : 'en') + x.slice(1) : '';
+  // Aynı sözcük art arda iki kez ("abonelik ... aboneliği") notu kalabalıklaştırmasın: abonelik
+  // sözcüklerinden yalnız sonuncusu kalır.
+  const kept = tokens.filter((t) => !t.used && t.f && !FILLER.has(t.f));
+  const subIdx = kept.map((t, i) => (isSubscriptionWord(t.f) ? i : -1)).filter((i) => i >= 0);
+  if (subIdx.length > 0) {
+    out.subscription = true;
+    const service = kept
+      .filter((t) => !isSubscriptionWord(t.f))
+      .map((t) => t.raw.replace(/^[,.;:]+|[,.;:]+$/g, ''))
+      .filter(Boolean)
+      .join(' ');
+    if (service) out.serviceName = cap(service).slice(0, 60);
+  }
+  const noteWords = kept
+    .filter((t, i) => !subIdx.includes(i) || i === subIdx.at(-1))
+    .map((t) => t.raw.replace(/^[,.;:]+|[,.;:]+$/g, ''))
+    .filter(Boolean);
+  out.note = cap(noteWords.join(' ').trim() || rest);
   if (out.note.length > 200) out.note = out.note.slice(0, 200);
   return out;
 }

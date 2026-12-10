@@ -51,7 +51,8 @@ import { formatAbsoluteDate, formatCurrency, fromISODate, toISODate } from '@/li
 import { fromCents, toCents } from '@/lib/money';
 import { countOccurrencesUpTo, nextOccurrenceDate } from '@/lib/recurring';
 import { maybeShowInterstitial } from '@/lib/interstitialAd';
-import { parseTransactionText, type ParsedTransaction } from '@/lib/textParse';
+import { foldText, parseTransactionText, type ParsedTransaction } from '@/lib/textParse';
+import { SERVICE_ICONS } from '@/components/subscriptions/ServiceIconPicker';
 import { quickAddSchema, type QuickAddForm } from '@/lib/validation';
 import { useAppStore } from '@/stores/useAppStore';
 import { useNetworkStore } from '@/stores/useNetworkStore';
@@ -396,20 +397,59 @@ export default function QuickAddScreen() {
       : undefined;
 
   /** "dün 250 TL market" → formu ön doldurur. Bir şey tanındıysa true. */
-  const applySmartEntry = (text: string): boolean =>
-    applyParsed(
-      parseTransactionText(text, {
-        locale: locale === 'tr' ? 'tr' : 'en',
-        today: toISODate(new Date()),
-        accounts: activeAccounts.map((a) => ({
-          id: a.id,
-          name: accountName(a, t),
-          type: a.type,
-          currency: a.currency,
-        })),
-      }),
-      text
+  const applySmartEntry = (text: string): boolean => {
+    const parsed = parseTransactionText(text, {
+      locale: locale === 'tr' ? 'tr' : 'en',
+      today: toISODate(new Date()),
+      accounts: activeAccounts.map((a) => ({
+        id: a.id,
+        name: accountName(a, t),
+        type: a.type,
+        currency: a.currency,
+      })),
+    });
+    const filled = applyParsed(parsed, text);
+    if (parsed.subscription && parsed.kind !== 'income') offerSubscription(parsed);
+    return filled || !!parsed.subscription;
+  };
+
+  /**
+   * "Netflix aboneliği 250 lira" gibi bir abonelik söylendi: Abonelikler kategorisi hızlı eklemede
+   * seçilemez (abonelik ayrı düzenleyicide tutulur). Kullanıcıya sorulur: abonelik olarak ekle
+   * (düzenleyici dolu açılır) ya da tek seferlik gider olarak burada kalsın.
+   */
+  const offerSubscription = (parsed: ParsedTransaction) => {
+    const name = parsed.serviceName ?? '';
+    const folded = foldText(name).replace(/[^a-z0-9]/g, '');
+    const brand = folded
+      ? SERVICE_ICONS.find(
+          (s) =>
+            s.type === 'brand' &&
+            (folded.includes(foldText(s.label).replace(/[^a-z0-9]/g, '')) || folded.includes(s.key))
+        )
+      : undefined;
+    Alert.alert(
+      t('quickAdd.subOfferTitle'),
+      t('quickAdd.subOfferBody', { name: name || t('quickAdd.subOfferThis') }),
+      [
+        { text: t('quickAdd.subOfferOnce'), style: 'cancel' },
+        {
+          text: t('quickAdd.subOfferAdd'),
+          onPress: () =>
+            router.switchTo({
+              pathname: '/subscription-edit',
+              params: {
+                serviceName: name,
+                iconKey: brand?.key ?? '',
+                amount: parsed.amount ? String(parsed.amount) : '',
+                currency: parsed.currency ?? getValues('currency') ?? '',
+                startDate: parsed.date ?? '',
+              },
+            }),
+        },
+      ]
     );
+  };
 
   /** Ayrıştırılmış alanları forma yazar (yazı, fiş ve ses ortak). Bir şey tanındıysa true. */
   const applyParsed = (parsed: ParsedTransaction, text: string): boolean => {

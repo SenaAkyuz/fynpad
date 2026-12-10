@@ -229,3 +229,50 @@ describe('suggestCategory', () => {
     expect(suggestCategory(model, '250', 'expense', categories, labelOf)).toBeNull();
   });
 });
+
+describe('karmaşık konuşma cümleleri (sesle giriş)', () => {
+  it.each([
+    // [cümle, bağlam, beklenen alanlar]
+    [
+      '250 lira abonelik kategorisi netflix aboneliği 5 gün önce',
+      tr,
+      { amount: 250, currency: 'TRY', date: '2026-12-03', subscription: true, serviceName: 'Netflix', note: 'Netflix aboneliği' },
+    ],
+    [
+      'iki yüz elli lira abonelik kategorisi Netflix aboneliği beş gün önce',
+      tr,
+      { amount: 250, date: '2026-12-03', subscription: true, serviceName: 'Netflix' },
+    ],
+    [
+      'dün akşam migrostan 340 lira 50 kuruş market alışverişi yaptım',
+      tr,
+      { amount: 340.5, currency: 'TRY', date: '2026-12-07', note: 'Migrostan market alışverişi' },
+    ],
+    ['geçen hafta 1.200 TL kira ödedim', tr, { amount: 1200, date: '2026-12-01', kind: 'expense', note: 'Kira' }],
+    ['iki hafta önce spotify 60 lira', tr, { amount: 60, date: '2026-11-24', note: 'Spotify' }],
+    ['bir ay önce maaşım yattı 45 bin lira', tr, { amount: 45000, date: '2026-11-08', kind: 'income' }],
+    ['geçen ay elektrik faturası 620 TL', tr, { amount: 620, date: '2026-11-08', note: 'Elektrik faturası' }],
+    ['üç gün önce 1.250,75 TL benzin aldım', tr, { amount: 1250.75, date: '2026-12-05', note: 'Benzin' }],
+    ['bu sabah simit 15 lira', tr, { amount: 15, date: TODAY, note: 'Simit' }],
+    ['yesterday 12 dollars and 50 cents coffee', en, { amount: 12.5, currency: 'USD', date: '2026-12-07', note: 'Coffee' }],
+    [
+      'spent 40 dollars on spotify subscription 2 weeks ago',
+      en,
+      { amount: 40, currency: 'USD', date: '2026-11-24', subscription: true, serviceName: 'Spotify' },
+    ],
+    ['a month ago rent 900 euro', en, { amount: 900, currency: 'EUR', date: '2026-11-08', note: 'Rent' }],
+  ] as const)('%s', (text, ctx, expected) => {
+    expect(parseTransactionText(text, ctx)).toMatchObject(expected);
+  });
+
+  it('31 Mart − 1 ay → Şubat sonu', () => {
+    expect(parseTransactionText('bir ay önce 100 tl', { locale: 'tr', today: '2026-03-31' }).date).toBe(
+      '2026-02-28'
+    );
+  });
+
+  it('miktar bildiren sayılar tutar ya da tarih olmaz', () => {
+    expect(parseTransactionText('iki kilo elma 80 lira', tr)).toMatchObject({ amount: 80 });
+    expect(parseTransactionText('on dakika önce taksi 150 lira', tr)).toMatchObject({ amount: 150 });
+  });
+});
