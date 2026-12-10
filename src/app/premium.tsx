@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { Fragment, useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Platform, Pressable, ScrollView, StatusBar, StyleSheet, View } from 'react-native';
+import { Alert, Platform, ScrollView, StatusBar, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/ui/Icon';
@@ -25,6 +25,7 @@ import { useIsPremium, usePremiumStore } from '@/stores/usePremiumStore';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { useRouter } from '@/lib/navigation';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 /**
  * Premium'un iÃ§eriÄŸi, iÅŸlevine gÃ¶re gruplu: her satÄ±r gerÃ§ek bir araÃ§ (entitlements.ts'teki
@@ -383,7 +384,7 @@ function PlanRow({
   const equiv =
     yearly && plan.perMonthString ? t('premium.perMonthEquiv', { price: plan.perMonthString }) : null;
   return (
-    <Pressable
+    <MotionPressable scaleTo={PRESS_SCALE.card}
       accessibilityRole="radio"
       accessibilityState={{ checked: selected, selected }}
       onPress={onPress}
@@ -417,7 +418,7 @@ function PlanRow({
       <Text variant="titleSm" maxFontSizeMultiplier={1.3} style={[styles.price, { color: colors.onHero }]}>
         {price}
       </Text>
-    </Pressable>
+    </MotionPressable>
   );
 }
 
@@ -470,7 +471,7 @@ function LimeButton({
   const { colors } = useTheme();
   const inactive = disabled || loading;
   return (
-    <Pressable
+    <MotionPressable scaleTo={PRESS_SCALE.card}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: inactive, busy: loading }}
@@ -494,7 +495,7 @@ function LimeButton({
           {label}
         </Text>
       )}
-    </Pressable>
+    </MotionPressable>
   );
 }
 
@@ -511,7 +512,7 @@ function DarkButton({
 }) {
   const { colors } = useTheme();
   return (
-    <Pressable
+    <MotionPressable scaleTo={PRESS_SCALE.card}
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
@@ -525,7 +526,7 @@ function DarkButton({
       <Text style={[styles.buttonLabel, compact && styles.buttonLabelCompact, { color: colors.onHero }]} numberOfLines={1}>
         {label}
       </Text>
-    </Pressable>
+    </MotionPressable>
   );
 }
 
@@ -540,7 +541,7 @@ function LinkText({
 }) {
   const { colors } = useTheme();
   return (
-    <Pressable
+    <MotionPressable scaleTo={PRESS_SCALE.card}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ busy: !!busy, disabled: !!busy }}
@@ -559,7 +560,7 @@ function LinkText({
           {label}
         </Text>
       )}
-    </Pressable>
+    </MotionPressable>
   );
 }
 

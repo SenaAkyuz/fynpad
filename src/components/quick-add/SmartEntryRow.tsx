@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, Pressable, TextInput as RNTextInput, StyleSheet, View } from 'react-native';
+import { Platform, TextInput as RNTextInput, StyleSheet, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { InfoButton } from '@/components/ui/InfoButton';
@@ -8,6 +8,7 @@ import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 export type SmartEntryRowProps = {
   /** Metni ayrıştırıp formu doldurur; hiçbir şey tanınmadıysa false döner. */
@@ -72,7 +73,7 @@ export function SmartEntryRow({
           style={[styles.input, { color: colors.onSurface }]}
         />
         {text.trim() && !listening ? (
-          <Pressable
+          <MotionPressable scaleTo={PRESS_SCALE.icon}
             accessibilityRole="button"
             accessibilityLabel={t('quickAdd.smartApply')}
             onPress={apply}
@@ -84,7 +85,7 @@ export function SmartEntryRow({
             ]}
           >
             <Icon name="check" size={16} color={colors.onAccent} strokeWidth={2.4} />
-          </Pressable>
+          </MotionPressable>
         ) : (
           <>
             {onVoice && voiceUnavailable ? (
@@ -138,7 +139,7 @@ function RoundAction({
 }) {
   const { colors } = useTheme();
   return (
-    <Pressable
+    <MotionPressable scaleTo={PRESS_SCALE.icon}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={active ? { selected: true } : undefined}
@@ -156,7 +157,7 @@ function RoundAction({
         color={active ? colors.onAccent : colors.onSurfaceVariant}
         strokeWidth={1.9}
       />
-    </Pressable>
+    </MotionPressable>
   );
 }
 

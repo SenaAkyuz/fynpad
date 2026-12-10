@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { AmountText } from '@/components/ui/AmountText';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
@@ -24,6 +24,7 @@ import { useTheme } from '@/theme/useTheme';
 import type { Locale } from '@/types';
 import type { Debt, DebtDirection } from '@/types/debt';
 import { useRouter } from '@/lib/navigation';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 /**
  * Borç ve alacak: yöne göre (alacaklarım / borçlarım) açık kayıtlar, para birimi başına kalan
@@ -133,7 +134,7 @@ export default function DebtsScreen() {
 
               {closed.length > 0 ? (
                 <View style={styles.closed}>
-                  <Pressable
+                  <MotionPressable scaleTo={PRESS_SCALE.card}
                     accessibilityRole="button"
                     accessibilityState={{ expanded: showClosed }}
                     onPress={() => setShowClosed((v) => !v)}
@@ -147,7 +148,7 @@ export default function DebtsScreen() {
                       size={16}
                       color={colors.onSurfaceVariant}
                     />
-                  </Pressable>
+                  </MotionPressable>
                   {showClosed ? (
                     <ListGroup inset={spacing.lg + 40 + spacing.md}>
                       {closed.map((d) => (
@@ -206,7 +207,7 @@ function DebtRow({
   if (!settled && paidCents > 0) parts.push(t('debts.partiallyPaid'));
 
   return (
-    <Pressable
+    <MotionPressable scaleTo={PRESS_SCALE.card}
       accessibilityRole="button"
       accessibilityLabel={`${debt.personName}, ${parts.join(', ')}`}
       onPress={onPress}
@@ -234,7 +235,7 @@ function DebtRow({
         color={settled ? colors.onSurfaceVariant : colors.onSurface}
         dimColor={colors.onSurfaceVariant}
       />
-    </Pressable>
+    </MotionPressable>
   );
 }
 

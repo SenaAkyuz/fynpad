@@ -1,8 +1,9 @@
-import { Pressable, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { Icon } from '@/components/ui/Icon';
 import { radii } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 export type CheckboxProps = {
   value: boolean;
@@ -17,7 +18,7 @@ export type CheckboxProps = {
 export function Checkbox({ value, onValueChange, accessibilityLabel }: CheckboxProps) {
   const { colors } = useTheme();
   return (
-    <Pressable
+    <MotionPressable scaleTo={PRESS_SCALE.icon}
       accessibilityRole="checkbox"
       accessibilityState={{ checked: value }}
       accessibilityLabel={accessibilityLabel}
@@ -32,7 +33,7 @@ export function Checkbox({ value, onValueChange, accessibilityLabel }: CheckboxP
       ]}
     >
       {value ? <Icon name="check" size={16} color={colors.onAccent} strokeWidth={3} /> : null}
-    </Pressable>
+    </MotionPressable>
   );
 }
 

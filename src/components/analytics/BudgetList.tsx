@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { BudgetTile } from '@/components/analytics/BudgetTile';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
@@ -9,6 +9,7 @@ import { Text } from '@/components/ui/Text';
 import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { BudgetStatus, Category, Locale } from '@/types';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 export type BudgetListProps = {
   budgets: BudgetStatus[];
@@ -44,7 +45,7 @@ export function BudgetList({ budgets, categories, locale, onAddPress, onItemPres
       </View>
 
       {budgets.length === 0 ? (
-        <Pressable
+        <MotionPressable scaleTo={PRESS_SCALE.card}
           accessibilityRole="button"
           onPress={onAddPress}
           style={({ pressed }) => [
@@ -58,7 +59,7 @@ export function BudgetList({ budgets, categories, locale, onAddPress, onItemPres
             {t('analytics.empty.noBudgets')}
           </Text>
           <Icon name="chevron-right" size={18} color={colors.outline} />
-        </Pressable>
+        </MotionPressable>
       ) : (
         <View style={styles.grid}>
           {rows.map((row, ri) => (
@@ -73,7 +74,7 @@ export function BudgetList({ budgets, categories, locale, onAddPress, onItemPres
                     onPress={() => onItemPress(cell.status)}
                   />
                 ) : (
-                  <Pressable
+                  <MotionPressable scaleTo={PRESS_SCALE.card}
                     key="add"
                     accessibilityRole="button"
                     accessibilityLabel={t('analytics.addBudget')}
@@ -88,7 +89,7 @@ export function BudgetList({ budgets, categories, locale, onAddPress, onItemPres
                     <Text style={[styles.addText, { color: colors.onSurface }]} numberOfLines={1}>
                       {t('analytics.addBudget')}
                     </Text>
-                  </Pressable>
+                  </MotionPressable>
                 )
               )}
             </View>

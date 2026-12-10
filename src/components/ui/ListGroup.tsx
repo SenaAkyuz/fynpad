@@ -1,9 +1,10 @@
 import { Children, Fragment, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Text } from '@/components/ui/Text';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 export type ListGroupProps = {
   /** Grup başlığı (cümle düzeni, ör. "Güvenlik"). */
@@ -110,7 +111,7 @@ export function SectionTitle({
         ) : null}
       </View>
       {action ? (
-        <Pressable
+        <MotionPressable scaleTo={PRESS_SCALE.row}
           accessibilityRole="button"
           accessibilityLabel={action.label}
           hitSlop={8}
@@ -122,7 +123,7 @@ export function SectionTitle({
           ]}
         >
           <Text style={[styles.actionText, { color: colors.onSurface }]}>{action.label}</Text>
-        </Pressable>
+        </MotionPressable>
       ) : null}
     </View>
   );

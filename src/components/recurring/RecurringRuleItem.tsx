@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { ServiceIcon } from '@/components/subscriptions/ServiceIconPicker';
 import { AmountText } from '@/components/ui/AmountText';
@@ -12,6 +12,7 @@ import { describeRecurrence } from '@/lib/recurringFormat';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Category, Locale, RecurringRule } from '@/types';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 export type RecurringRuleItemProps = {
   rule: RecurringRule;
@@ -43,7 +44,7 @@ export function RecurringRuleItem({ rule, category, locale, onPress }: Recurring
   const next = rule.active ? nextOccurrenceDate(rule) : null;
 
   return (
-    <Pressable
+    <MotionPressable scaleTo={PRESS_SCALE.row}
       accessibilityRole="button"
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surfaceContainer }]}
@@ -86,7 +87,7 @@ export function RecurringRuleItem({ rule, category, locale, onPress }: Recurring
           </Text>
         ) : null}
       </View>
-    </Pressable>
+    </MotionPressable>
   );
 }
 

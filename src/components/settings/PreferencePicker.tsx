@@ -1,10 +1,11 @@
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 export type PreferenceOption<T extends string> = {
   value: T;
@@ -48,7 +49,7 @@ export function PreferencePicker<T extends string>({
             return (
               <View key={opt.value}>
                 {i > 0 ? <View style={[styles.divider, { backgroundColor: colors.outlineVariant }]} /> : null}
-                <Pressable
+                <MotionPressable scaleTo={PRESS_SCALE.row}
                   accessibilityRole="button"
                   accessibilityState={{ selected: active }}
                   onPress={() => {
@@ -76,7 +77,7 @@ export function PreferencePicker<T extends string>({
                       <Icon name="check" size={14} color={colors.onAccent} strokeWidth={3} />
                     </View>
                   ) : null}
-                </Pressable>
+                </MotionPressable>
               </View>
             );
           })}

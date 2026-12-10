@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { ServiceIcon } from '@/components/subscriptions/ServiceIconPicker';
 import { AmountText } from '@/components/ui/AmountText';
@@ -9,6 +9,7 @@ import { nextRenewalDate } from '@/lib/subscriptions';
 import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Locale, Subscription } from '@/types';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 export type SubscriptionItemProps = {
   subscription: Subscription;
@@ -29,7 +30,7 @@ export function SubscriptionItem({ subscription, locale, onPress }: Subscription
   const renewal = nextRenewalDate(subscription);
 
   return (
-    <Pressable
+    <MotionPressable scaleTo={PRESS_SCALE.row}
       accessibilityRole="button"
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surfaceContainer }]}
@@ -59,7 +60,7 @@ export function SubscriptionItem({ subscription, locale, onPress }: Subscription
           </Text>
         ) : null}
       </View>
-    </Pressable>
+    </MotionPressable>
   );
 }
 

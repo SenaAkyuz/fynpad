@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { SETTINGS_GLYPH_SIZE, useSettingsIconStyle } from '@/components/settings/SettingsSection';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
@@ -8,6 +8,7 @@ import { Text } from '@/components/ui/Text';
 import type { ToneName } from '@/theme/tones';
 import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 export type SettingsRowProps = {
   icon?: IconName;
@@ -77,7 +78,7 @@ export function SettingsRow({
   };
 
   return (
-    <Pressable
+    <MotionPressable scaleTo={PRESS_SCALE.row}
       accessibilityRole={onPress ? 'button' : 'text'}
       accessibilityState={onPress ? { disabled: inactive, busy } : undefined}
       disabled={inactive || !onPress}
@@ -121,7 +122,7 @@ export function SettingsRow({
           </>
         )}
       </View>
-    </Pressable>
+    </MotionPressable>
   );
 }
 

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
@@ -9,9 +10,17 @@ import { categoryHue } from '@/theme/tones';
 import { useTheme } from '@/theme/useTheme';
 import { categoryLabel } from '@/lib/categories';
 import type { Category, CategoryKind } from '@/types';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 /** Seed'deki "Abonelikler" kategorisinin i18n-bağımsız sabit name key'i (bkz. 0002 migration). */
 const SUBSCRIPTIONS_CATEGORY_NAME = 'dashboard.categories.subscriptions';
+
+/** Seçili karonun rengi 160 ms'de geçer (Reanimated CSS geçişi, UI iş parçacığında). */
+const TILE_TRANSITION = {
+  transitionProperty: 'backgroundColor',
+  transitionDuration: '160ms',
+  transitionTimingFunction: 'ease-out',
+} as const;
 
 export type CategoryPickerProps = {
   categories: Category[];
@@ -61,6 +70,7 @@ export function CategoryPicker({
   const { colors, resolved } = useTheme();
   const dark = resolved === 'dark';
   const [expanded, setExpanded] = useState(false);
+  const reduceMotion = useReducedMotion();
 
   const all = useMemo(() => categories.filter((c) => c.kind === kind), [categories, kind]);
   // Kısa görünüm: sık kullanılanlar önce (eşitlikte mevcut sıra), seçili olan dışarıda kalmaz.
@@ -92,7 +102,7 @@ export function CategoryPicker({
           icon: category.icon,
         });
         return (
-          <Pressable
+          <MotionPressable scaleTo={PRESS_SCALE.icon}
             key={category.id}
             accessibilityRole="button"
             accessibilityState={{ selected: active }}
@@ -111,14 +121,21 @@ export function CategoryPicker({
             onLongPress={editable ? () => onEditPress?.(category) : undefined}
           >
             <View style={styles.iconWrap}>
-              <View style={[styles.tile, { backgroundColor: active ? colors.accent : hue.bg }]}>
+              {/* Seçim rengi bir anda değil, kısa bir geçişle değişir (durum bildirimi). */}
+              <Animated.View
+                style={[
+                  styles.tile,
+                  { backgroundColor: active ? colors.accent : hue.bg },
+                  reduceMotion ? null : TILE_TRANSITION,
+                ]}
+              >
                 <Icon
                   name={(category.icon || 'more-horizontal') as IconName}
                   size={22}
                   color={active ? colors.onAccent : hue.glyph}
                   strokeWidth={1.9}
                 />
-              </View>
+              </Animated.View>
               {isSubEntry ? (
                 <View style={[styles.entryBadge, { backgroundColor: colors.onSurface }]}>
                   <Icon name="arrow-up-right" size={12} color={colors.surfaceContainerLowest} strokeWidth={2.5} />
@@ -133,13 +150,13 @@ export function CategoryPicker({
             >
               {categoryLabel(category, t)}
             </Text>
-          </Pressable>
+          </MotionPressable>
         );
       })}
 
       {/* Kısa görünümde son hücre: tüm kategorileri aynı yerde aç / geri topla. */}
       {collapsible ? (
-        <Pressable
+        <MotionPressable scaleTo={PRESS_SCALE.icon}
           accessibilityRole="button"
           accessibilityState={{ expanded }}
           accessibilityLabel={expanded ? t('quickAdd.fewerCategories') : t('quickAdd.allCategories')}
@@ -157,13 +174,13 @@ export function CategoryPicker({
           <Text variant="labelSm" color="onSurfaceVariant" numberOfLines={1} style={styles.label}>
             {expanded ? t('quickAdd.fewerCategories') : t('quickAdd.allCategories')}
           </Text>
-        </Pressable>
+        </MotionPressable>
       ) : null}
 
       {/* + yeni kategori (yalnızca ekleme akışı bağlıysa; ölü buton gösterilmez). Kısa görünümde
           "Tümü" içinde açılır. */}
       {onAddPress && (!collapsible || expanded) ? (
-        <Pressable
+        <MotionPressable scaleTo={PRESS_SCALE.icon}
           accessibilityRole="button"
           accessibilityLabel={t('quickAdd.addCategory')}
           style={({ pressed }) => [styles.cell, pressed && styles.pressed]}
@@ -175,7 +192,7 @@ export function CategoryPicker({
           <Text variant="labelSm" color="onSurfaceVariant" numberOfLines={1} style={styles.label}>
             {t('quickAdd.addCategory')}
           </Text>
-        </Pressable>
+        </MotionPressable>
       ) : null}
     </View>
   );

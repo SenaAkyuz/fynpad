@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 
 import { CategoryEditModal } from '@/components/quick-add/CategoryEditModal';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
@@ -18,6 +18,7 @@ import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { categoryLabel } from '@/lib/categories';
 import type { Category, CategoryKind } from '@/types';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 /** İşlem listesiyle aynı 40pt nötr kategori karosu. */
 const ICON_SIZE = 40;
@@ -132,7 +133,7 @@ function CategoryRow({ category, onPress }: { category: Category; onPress?: () =
   };
 
   return (
-    <Pressable
+    <MotionPressable scaleTo={PRESS_SCALE.row}
       accessibilityRole={onPress ? 'button' : 'text'}
       disabled={!onPress}
       onPress={onPress}
@@ -154,7 +155,7 @@ function CategoryRow({ category, onPress }: { category: Category; onPress?: () =
       {category.isDefault ? null : (
         <Icon name="chevron-right" size={18} color={colors.outline} strokeWidth={1.9} />
       )}
-    </Pressable>
+    </MotionPressable>
   );
 }
 

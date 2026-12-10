@@ -1,11 +1,12 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { BrandTile } from '@/components/ui/BrandTile';
 import type { IconName } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 /**
  * Abonelik ikon kataloğu. `brand` → marka renginde kutu + baş harf; `icon` → line-art Icon.
@@ -73,7 +74,7 @@ export function ServiceIconPicker({ value, onChange }: ServiceIconPickerProps) {
         const active = def.key === value;
         const label = def.type === 'brand' ? def.label : t(def.label);
         return (
-          <Pressable
+          <MotionPressable scaleTo={PRESS_SCALE.icon}
             key={def.key}
             accessibilityRole="button"
             accessibilityState={{ selected: active }}
@@ -97,7 +98,7 @@ export function ServiceIconPicker({ value, onChange }: ServiceIconPickerProps) {
             >
               {label}
             </Text>
-          </Pressable>
+          </MotionPressable>
         );
       })}
     </View>

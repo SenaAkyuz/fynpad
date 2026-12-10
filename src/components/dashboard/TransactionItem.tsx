@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { AmountText } from '@/components/ui/AmountText';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
@@ -11,6 +11,7 @@ import { intlLocale, toISODate } from '@/lib/format';
 import { radii } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Category, Locale, Transaction } from '@/types';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 export type TransactionItemProps = {
   transaction: Transaction;
@@ -110,7 +111,7 @@ function TransactionItemBase({ transaction, category, locale, onPress, variant =
 
   if (onPress) {
     return (
-      <Pressable
+      <MotionPressable scaleTo={PRESS_SCALE.row}
         accessibilityRole="button"
         onPress={onPress}
         style={({ pressed }) => [
@@ -119,7 +120,7 @@ function TransactionItemBase({ transaction, category, locale, onPress, variant =
         ]}
       >
         {inner}
-      </Pressable>
+      </MotionPressable>
     );
   }
 

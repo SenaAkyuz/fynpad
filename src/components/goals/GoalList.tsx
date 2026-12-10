@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 
 import { GOAL_ROW_INSET, GoalCard } from '@/components/goals/GoalCard';
@@ -14,6 +14,7 @@ import { useAppStore } from '@/stores/useAppStore';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Goal } from '@/types';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 export type GoalListProps = {
   onItemPress: (goal: Goal) => void;
@@ -79,7 +80,7 @@ function GoalsEmptyState({ onPress }: { onPress: () => void }) {
   return (
     <View style={styles.section}>
       <SectionTitle title={t('goals.list.activeTitle', { defaultValue: 'Hedeflerin' })} />
-      <Pressable
+      <MotionPressable scaleTo={PRESS_SCALE.card}
         accessibilityRole="button"
         accessibilityLabel={t('goals.newGoalCta')}
         onPress={onPress}
@@ -96,7 +97,7 @@ function GoalsEmptyState({ onPress }: { onPress: () => void }) {
             {t('goals.newGoalCta')}
           </Text>
         </View>
-      </Pressable>
+      </MotionPressable>
     </View>
   );
 }

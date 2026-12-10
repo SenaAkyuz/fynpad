@@ -1,11 +1,12 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/ui/Icon';
 import { LogoMark } from '@/components/ui/Logo';
 import { Text } from '@/components/ui/Text';
 import { radii } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 export type SettingsHeroProps = {
   name: string;
@@ -42,7 +43,7 @@ export function SettingsHero({ name, email, onEditProfile, premiumActive, onOpen
         </Text>
       </View>
 
-      <Pressable
+      <MotionPressable scaleTo={PRESS_SCALE.card}
         accessibilityRole="button"
         accessibilityLabel={`${displayName}, ${t('settings.profile.editAction')}`}
         onPress={onEditProfile}
@@ -69,9 +70,9 @@ export function SettingsHero({ name, email, onEditProfile, premiumActive, onOpen
           ) : null}
         </View>
         <Icon name="chevron-right" size={20} color={colors.onHeroVariant} strokeWidth={2} />
-      </Pressable>
+      </MotionPressable>
 
-      <Pressable
+      <MotionPressable scaleTo={PRESS_SCALE.card}
         accessibilityRole="button"
         accessibilityLabel={premiumLine ? `${t('premium.title')}, ${premiumLine}` : t('premium.title')}
         onPress={onOpenPremium}
@@ -91,7 +92,7 @@ export function SettingsHero({ name, email, onEditProfile, premiumActive, onOpen
           ) : null}
         </View>
         <Icon name="chevron-right" size={20} color={colors.onHeroVariant} strokeWidth={2} />
-      </Pressable>
+      </MotionPressable>
     </View>
   );
 }

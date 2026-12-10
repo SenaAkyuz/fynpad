@@ -1,10 +1,11 @@
 import * as Haptics from 'expo-haptics';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/ui/Text';
 import type { ExpenseType } from '@/lib/analytics';
 import { radii } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 export type HeroExpenseTypePillsProps = {
   options: { value: ExpenseType; label: string }[];
@@ -24,7 +25,7 @@ export function HeroExpenseTypePills({ options, value, onChange }: HeroExpenseTy
       {options.map((o) => {
         const active = o.value === value;
         return (
-          <Pressable
+          <MotionPressable scaleTo={PRESS_SCALE.button}
             key={o.value}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
@@ -38,7 +39,7 @@ export function HeroExpenseTypePills({ options, value, onChange }: HeroExpenseTy
             <Text variant="labelSm" numberOfLines={1} style={{ color: active ? colors.hero : colors.onHeroVariant }}>
               {o.label}
             </Text>
-          </Pressable>
+          </MotionPressable>
         );
       })}
     </View>

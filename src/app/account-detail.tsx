@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { Fragment, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { accountIcon, accountName } from '@/components/accounts/accountMeta';
 import { CreditCardPanel } from '@/components/accounts/CreditCardPanel';
@@ -34,6 +34,7 @@ import type { Locale } from '@/types';
 import type { Account, Transfer } from '@/types/account';
 import type { Debt, DebtPayment } from '@/types/debt';
 import { useRouter } from '@/lib/navigation';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 /**
  * Hesap detayı: güncel bakiye (kartta borç / kullanılabilir limit ayrı) + hesap geçmişi.
@@ -310,7 +311,7 @@ function DebtFlowRow({
     : t(lent ? 'debts.flow.lent' : 'debts.flow.borrowed', { name: debt.personName });
   const subtitle = t('debts.flow.note');
   return (
-    <Pressable
+    <MotionPressable scaleTo={PRESS_SCALE.card}
       accessibilityRole="button"
       accessibilityLabel={`${title}, ${subtitle}`}
       onPress={onPress}
@@ -335,7 +336,7 @@ function DebtFlowRow({
         color={colors.onSurfaceVariant}
         dimColor={colors.onSurfaceVariant}
       />
-    </Pressable>
+    </MotionPressable>
   );
 }
 
@@ -364,7 +365,7 @@ function TransferRow({
   });
 
   return (
-    <Pressable
+    <MotionPressable scaleTo={PRESS_SCALE.card}
       accessibilityRole="button"
       accessibilityLabel={`${title}, ${subtitle}`}
       onPress={onPress}
@@ -389,7 +390,7 @@ function TransferRow({
         color={colors.onSurfaceVariant}
         dimColor={colors.onSurfaceVariant}
       />
-    </Pressable>
+    </MotionPressable>
   );
 }
 

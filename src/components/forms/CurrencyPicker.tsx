@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { FlatList, StyleSheet, TextInput, View } from 'react-native';
 
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Icon } from '@/components/ui/Icon';
@@ -10,6 +10,7 @@ import { SUPPORTED_CURRENCIES, suggestedCurrencies, symbolOf } from '@/lib/curre
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Currency } from '@/types';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 /** Türkçe/İngilizce büyük-küçük harf ve aksan duyarsız arama anahtarı. */
 export function currencySearchKey(s: string): string {
@@ -99,14 +100,14 @@ export function CurrencyPicker({
           style={[styles.input, { color: colors.onSurface }]}
         />
         {query ? (
-          <Pressable
+          <MotionPressable scaleTo={PRESS_SCALE.row}
             accessibilityRole="button"
             accessibilityLabel={t('common.clear')}
             hitSlop={8}
             onPress={() => setQuery('')}
           >
             <Icon name="x" size={16} color={colors.onSurfaceVariant} strokeWidth={2} />
-          </Pressable>
+          </MotionPressable>
         ) : null}
       </View>
 
@@ -131,7 +132,7 @@ export function CurrencyPicker({
           }
           const active = item.code === value;
           return (
-            <Pressable
+            <MotionPressable scaleTo={PRESS_SCALE.row}
               accessibilityRole="button"
               accessibilityState={{ selected: active }}
               accessibilityLabel={`${item.code}, ${t(`currencies.${item.code}`)}`}
@@ -166,7 +167,7 @@ export function CurrencyPicker({
                   <Icon name="check" size={14} color={colors.onAccent} strokeWidth={3} />
                 </View>
               ) : null}
-            </Pressable>
+            </MotionPressable>
           );
         }}
       />

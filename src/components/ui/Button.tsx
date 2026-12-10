@@ -1,11 +1,12 @@
 import { createElement } from 'react';
-import { Platform, Pressable, StyleSheet, View, type PressableProps, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, View, type PressableProps, type ViewStyle } from 'react-native';
 
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 /**
  * primary: mürekkep dolgu (dark temada açık), kontrast metin.
@@ -91,7 +92,7 @@ export function Button({
   }
 
   return (
-    <Pressable
+    <MotionPressable scaleTo={PRESS_SCALE.button}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: isDisabled, busy: loading }}
@@ -109,7 +110,7 @@ export function Button({
           </Text>
         </View>
       )}
-    </Pressable>
+    </MotionPressable>
   );
 }
 

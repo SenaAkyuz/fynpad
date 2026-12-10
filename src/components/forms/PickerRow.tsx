@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { PreferencePicker, type PreferenceOption } from '@/components/settings/PreferencePicker';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 export type PickerRowProps<T extends string> = {
   icon: IconName;
@@ -33,7 +34,7 @@ export function PickerRow<T extends string>({
 
   return (
     <View style={styles.row}>
-      <Pressable
+      <MotionPressable scaleTo={PRESS_SCALE.row}
         accessibilityRole="button"
         accessibilityLabel={`${label}, ${shown}`}
         style={({ pressed }) => [styles.press, pressed && styles.pressed]}
@@ -52,7 +53,7 @@ export function PickerRow<T extends string>({
           {shown}
         </Text>
         <Icon name="chevron-right" size={18} color={colors.outline} strokeWidth={1.9} />
-      </Pressable>
+      </MotionPressable>
       <PreferencePicker
         visible={open}
         title={label}

@@ -1,6 +1,9 @@
-import { Fragment, useCallback, useMemo } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
+import Animated, { FadeIn, FadeOut, LinearTransition, useReducedMotion } from 'react-native-reanimated';
+
+import { EASE_OUT } from '@/components/ui/MotionPressable';
 
 import {
   DAY_CARD_RADIUS,
@@ -39,6 +42,16 @@ export function RecentTransactionsList({
   const { colors } = useTheme();
   const router = useRouter();
   const categoryById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
+  // Yeni eklenen işlem yerine süzülerek girer, silinen solar, kalanlar kayarak yer açar. İlk
+  // açılışta satırlar tek tek canlanmaz (bölüm bir bütün olarak girer).
+  const reduceMotion = useReducedMotion();
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+  }, []);
+  const rowEntering = !reduceMotion && mounted.current ? FadeIn.duration(220).easing(EASE_OUT) : undefined;
+  const rowExiting = reduceMotion ? undefined : FadeOut.duration(150);
+  const rowLayout = reduceMotion ? undefined : LinearTransition.duration(220).easing(EASE_OUT);
   const days = useMemo(() => groupTransactionsByDay(items), [items]);
   const action = {
     label: t('dashboard.viewAllShort', { defaultValue: 'Tümü' }),
@@ -73,7 +86,7 @@ export function RecentTransactionsList({
             {d > 0 ? <View style={[styles.dayRule, { backgroundColor: colors.surfaceContainerHigh }]} /> : null}
             <DayHeader date={day.date} items={day.items} locale={locale} />
             {day.items.map((tx, i) => (
-              <Fragment key={tx.id}>
+              <Animated.View key={tx.id} entering={rowEntering} exiting={rowExiting} layout={rowLayout}>
                 {i > 0 ? <RowDivider /> : null}
                 <TransactionItem
                   transaction={tx}
@@ -81,7 +94,7 @@ export function RecentTransactionsList({
                   locale={locale}
                   onPress={() => openItem(tx)}
                 />
-              </Fragment>
+              </Animated.View>
             ))}
           </Fragment>
         ))}

@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { formatDayLabel, RowDivider } from '@/components/dashboard/TransactionDayGroup';
 import { TransactionItem } from '@/components/dashboard/TransactionItem';
@@ -26,6 +26,7 @@ import { useTheme } from '@/theme/useTheme';
 import type { Locale, Transaction } from '@/types';
 import { PremiumGate } from '@/components/premium/PremiumGate';
 import { useRouter } from '@/lib/navigation';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 type DayMarks = { planned: boolean; income: boolean; actual: boolean };
 
@@ -178,7 +179,7 @@ function CalendarScreen() {
                   m.income && t('calendar.legendIncome'),
                 ].filter(Boolean);
                 return (
-                  <Pressable
+                  <MotionPressable scaleTo={PRESS_SCALE.row}
                     key={iso}
                     accessibilityRole="button"
                     accessibilityState={{ selected: isSel }}
@@ -214,7 +215,7 @@ function CalendarScreen() {
                         <View style={[styles.dot, { backgroundColor: incomeColor }]} />
                       ) : null}
                     </View>
-                  </Pressable>
+                  </MotionPressable>
                 );
               })}
             </View>

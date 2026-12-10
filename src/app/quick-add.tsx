@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
-import Animated, { FadeIn, ZoomIn, useReducedMotion } from 'react-native-reanimated';
+import * as Haptics from 'expo-haptics';
+import Animated, { FadeIn, FadeInDown, Keyframe, useReducedMotion } from 'react-native-reanimated';
 
 import { AccountRow } from '@/components/accounts/AccountRow';
 import { CurrencyPicker } from '@/components/forms/CurrencyPicker';
@@ -346,6 +347,8 @@ export default function QuickAddScreen() {
         kind: values.kind,
         categoryName: category ? categoryLabel(category, t) : null,
       });
+      // Onay ekranıyla aynı anda tek bir başarı titreşimi (görsel onay yine tek başına yeterli).
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
       AccessibilityInfo.announceForAccessibility(t('quickAdd.saved', { defaultValue: 'Kaydedildi' }));
       successTimer.current = setTimeout(finishSuccess, SUCCESS_HOLD_MS);
     } catch {
@@ -877,6 +880,13 @@ function ScheduleSummary({ text }: { text: string }) {
  * Hareket azaltılmışsa ölçek animasyonu yok, yalnızca belirir. Dokunma bekleme süresini kısaltır
  * (aynı kapanış adımlarını hemen çalıştırır).
  */
+/** Onay işareti: hiçlikten değil %90'dan gelir, kısa bir taşmayla yerine oturur (nadir an). */
+const CHECK_POP = new Keyframe({
+  0: { opacity: 0, transform: [{ scale: 0.9 }] },
+  60: { opacity: 1, transform: [{ scale: 1.06 }] },
+  100: { opacity: 1, transform: [{ scale: 1 }] },
+}).duration(380);
+
 function SuccessOverlay({ info, locale, onPress }: { info: SuccessInfo; locale: Locale; onPress: () => void }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -904,11 +914,12 @@ function SuccessOverlay({ info, locale, onPress }: { info: SuccessInfo; locale: 
         accessibilityLabel={message}
       >
         <Animated.View
-          entering={reduceMotion ? undefined : ZoomIn.duration(260)}
+          entering={reduceMotion ? undefined : CHECK_POP}
           style={[styles.successCircle, { backgroundColor: colors.onAccent }]}
         >
           <Icon name="check" size={40} color={colors.accent} strokeWidth={3} />
         </Animated.View>
+        <Animated.View entering={reduceMotion ? undefined : FadeInDown.delay(90).duration(260)}>
         <AmountText
           amount={info.kind === 'expense' ? -info.amount : info.amount}
           signed
@@ -919,9 +930,12 @@ function SuccessOverlay({ info, locale, onPress }: { info: SuccessInfo; locale: 
           dimColor={colors.onPrimaryFixedVariant}
           style={styles.successAmount}
         />
-        <Text variant="bodyLg" style={[styles.successLabel, { color: colors.onPrimaryFixedVariant }]}>
-          {message}
-        </Text>
+        </Animated.View>
+        <Animated.View entering={reduceMotion ? undefined : FadeIn.delay(160).duration(240)}>
+          <Text variant="bodyLg" style={[styles.successLabel, { color: colors.onPrimaryFixedVariant }]}>
+            {message}
+          </Text>
+        </Animated.View>
       </Pressable>
     </Animated.View>
   );

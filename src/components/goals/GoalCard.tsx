@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { getGoalIcon } from '@/components/goals/GoalIconPicker';
 import { AmountText } from '@/components/ui/AmountText';
@@ -9,6 +9,7 @@ import { formatCurrency } from '@/lib/format';
 import { radii } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { GoalProgress, Locale } from '@/types';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 /** Yüzde etiketi: TR "%58", EN "58%". */
 export function formatPercent(percent: number, locale: Locale): string {
@@ -68,7 +69,7 @@ export function GoalCard({ progress, locale, onPress }: GoalCardProps) {
     .join(', ');
 
   return (
-    <Pressable
+    <MotionPressable scaleTo={PRESS_SCALE.card}
       accessibilityRole="button"
       accessibilityLabel={a11y}
       onPress={onPress}
@@ -128,7 +129,7 @@ export function GoalCard({ progress, locale, onPress }: GoalCardProps) {
           ) : null}
         </View>
       </View>
-    </Pressable>
+    </MotionPressable>
   );
 }
 

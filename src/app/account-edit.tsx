@@ -2,7 +2,7 @@ import * as Crypto from 'expo-crypto';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 
 import { CurrencyChoices } from '@/components/forms/CurrencyChoices';
 import { ACCOUNT_ICONS, ACCOUNT_TYPE_META, accountName } from '@/components/accounts/accountMeta';
@@ -39,6 +39,7 @@ import { useRouter } from '@/lib/navigation';
 import { useMainCurrency } from '@/hooks/useMainCurrency';
 import { useDebtPayments, useDebts } from '@/hooks/useDebts';
 import { useInstallmentPlans } from '@/hooks/useInstallments';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 export default function AccountEditScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -337,7 +338,7 @@ function AccountEditForm({
           {ACCOUNT_ICONS.map((icon) => {
             const selected = (iconKey ?? ACCOUNT_TYPE_META[type].icon) === icon;
             return (
-              <Pressable
+              <MotionPressable scaleTo={PRESS_SCALE.card}
                 key={icon}
                 accessibilityRole="radio"
                 accessibilityLabel={t(`iconNames.${icon}`, { defaultValue: icon })}
@@ -351,7 +352,7 @@ function AccountEditForm({
                   selected={selected}
                   size={44}
                 />
-              </Pressable>
+              </MotionPressable>
             );
           })}
         </View>

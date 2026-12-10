@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/ui/Icon';
 import { ListGroup } from '@/components/ui/ListGroup';
@@ -9,6 +9,7 @@ import { useAppStore } from '@/stores/useAppStore';
 import { useTheme } from '@/theme/useTheme';
 import type { Insight, Locale } from '@/types';
 import { useRouter } from '@/lib/navigation';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 /** Bu ekranın kendi rotası: buraya yönlenen öneri dokunulabilir çizilmez (aynı ekrana gitmez). */
 const GOALS_ROUTE = '/(tabs)/goals';
@@ -121,7 +122,7 @@ function SuggestionRow({ insight }: { insight: Insight }) {
   const figureColor = tint(m.figureTint, colors.onSurface);
 
   return (
-    <Pressable
+    <MotionPressable scaleTo={PRESS_SCALE.card}
       accessibilityRole={hasAction ? 'button' : undefined}
       accessibilityLabel={[m.title, m.figure, m.caption, m.sub].filter(Boolean).join(', ')}
       disabled={!hasAction}
@@ -167,7 +168,7 @@ function SuggestionRow({ insight }: { insight: Insight }) {
       ) : null}
 
       {hasAction ? <Icon name="chevron-right" size={18} color={colors.outline} /> : null}
-    </Pressable>
+    </MotionPressable>
   );
 }
 

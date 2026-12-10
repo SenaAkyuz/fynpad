@@ -2,7 +2,7 @@ import * as Crypto from 'expo-crypto';
 import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 
 import { CurrencyChoices } from '@/components/forms/CurrencyChoices';
 import { OptionalAccountRow } from '@/components/accounts/OptionalAccountRow';
@@ -45,6 +45,7 @@ import type { Currency } from '@/types';
 import type { Debt, DebtDirection, DebtPayment } from '@/types/debt';
 import { useRouter } from '@/lib/navigation';
 import { useMainCurrency } from '@/hooks/useMainCurrency';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 /** Borç/alacak oluştur, düzenle; ödeme geçmişi ve kısmi ödeme. `?id=` ile düzenleme. */
 export default function DebtEditScreen() {
@@ -428,7 +429,7 @@ function PaymentsSection({
           fill="paper"
         >
           {payments.map((p) => (
-            <Pressable
+            <MotionPressable scaleTo={PRESS_SCALE.card}
               key={p.id}
               accessibilityRole="button"
               accessibilityHint={t('debts.deletePaymentTitle')}
@@ -440,7 +441,7 @@ function PaymentsSection({
                 hint={p.accountId ? t('debts.viaAccount') : t('debts.noAccount')}
                 value={money(toCents(p.amount))}
               />
-            </Pressable>
+            </MotionPressable>
           ))}
         </ListGroup>
       ) : null}

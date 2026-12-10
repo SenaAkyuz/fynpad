@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { DateRow } from '@/components/quick-add/DateRow';
 import { Chip } from '@/components/ui/Chip';
@@ -12,6 +12,7 @@ import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Locale, RecurringFrequency } from '@/types';
 import type { RecurringRuleForm } from '@/lib/validation';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 export type RecurringConfigProps = {
   value: RecurringRuleForm;
@@ -67,7 +68,7 @@ export function RecurringConfig({ value, onChange, locale }: RecurringConfigProp
   const cell = gridWidth > 0 ? Math.floor((gridWidth - DAY_GAP * (cols - 1)) / cols) : 0;
 
   const DayCell = ({ label, active, onPress, span = 1 }: { label: string; active: boolean; onPress: () => void; span?: number }) => (
-    <Pressable
+    <MotionPressable scaleTo={PRESS_SCALE.button}
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
       hitSlop={3}
@@ -87,7 +88,7 @@ export function RecurringConfig({ value, onChange, locale }: RecurringConfigProp
       >
         {label}
       </Text>
-    </Pressable>
+    </MotionPressable>
   );
 
   return (

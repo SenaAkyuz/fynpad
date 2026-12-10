@@ -1,7 +1,8 @@
-import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { useTheme } from '@/theme/useTheme';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 export type IconButtonProps = {
   icon: IconName;
@@ -29,7 +30,7 @@ export function IconButton({
     tone === 'hero' ? colors.heroContainer : tone === 'plain' ? 'transparent' : colors.surfaceContainerLowest;
   const fg = tone === 'hero' ? colors.onHero : colors.onSurface;
   return (
-    <Pressable
+    <MotionPressable scaleTo={PRESS_SCALE.icon}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       disabled={disabled}
@@ -44,7 +45,7 @@ export function IconButton({
       ]}
     >
       <Icon name={icon} size={Math.round(size * 0.48)} color={fg} strokeWidth={2} />
-    </Pressable>
+    </MotionPressable>
   );
 }
 

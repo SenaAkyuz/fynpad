@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams } from 'expo-router';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 
 import { CurrencyChoices } from '@/components/forms/CurrencyChoices';
 import { AmountInput } from '@/components/quick-add/AmountInput';
@@ -30,6 +30,7 @@ import { useTheme } from '@/theme/useTheme';
 import type { Category, CategoryBudget, Currency } from '@/types';
 import { useRouter } from '@/lib/navigation';
 import { useMainCurrency } from '@/hooks/useMainCurrency';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 /** Hızlı limit önerileri (tutar alanıyla aynı setValue'yu çağırır). */
 const PRESETS = [1000, 2500, 5000, 10000];
@@ -331,7 +332,7 @@ function CategoryTile({
   onPress: () => void;
 }) {
   return (
-    <Pressable
+    <MotionPressable scaleTo={PRESS_SCALE.icon}
       accessibilityRole="radio"
       accessibilityLabel={label}
       accessibilityState={{ checked: active, disabled: locked }}
@@ -348,7 +349,7 @@ function CategoryTile({
       >
         {label}
       </Text>
-    </Pressable>
+    </MotionPressable>
   );
 }
 

@@ -4,6 +4,7 @@ import { createElement, type ReactElement } from 'react';
 import { Alert } from 'react-native';
 
 import { CategoryPicker } from '@/components/quick-add/CategoryPicker';
+import { MotionPressable } from '@/components/ui/MotionPressable';
 import type { Category } from '@/types';
 
 // react-test-renderer jest-expo ile gelir; tip paketi projede yok → kullanılan kadarını tiple.
@@ -62,10 +63,11 @@ describe('CategoryPicker uzun basış', () => {
         })
       );
     });
-    // Kategori hücreleri: seçili durumu taşıyan Pressable'lar (composite; "+" hücresinde yok).
+    // Kategori hücreleri: seçili durumu taşıyan MotionPressable'lar ("+" hücresinde yok). İç
+    // katmanlar (Animated/Pressable) aynı prop'ları taşıdığı için yalnız dış bileşen sayılır.
     const found = tree.root.findAll(
       (n) =>
-        typeof n.type !== 'string' &&
+        n.type === MotionPressable &&
         n.props.accessibilityState !== undefined &&
         typeof n.props.onPress === 'function'
     );

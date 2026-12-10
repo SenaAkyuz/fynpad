@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { NavRow } from '@/components/planning/NavRow';
 import { RecurringRuleEditModal } from '@/components/recurring/RecurringRuleEditModal';
@@ -24,6 +24,7 @@ import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { isSubscription, type Currency, type RecurringFrequency, type RecurringRule } from '@/types';
 import { useRouter } from '@/lib/navigation';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 /** Sıklık → aylık eşdeğer çarpanı (özet kart için yaklaşık aylık tutar). */
 const MONTHLY_FACTOR: Record<RecurringFrequency, number> = {
@@ -242,7 +243,7 @@ export default function RecurringRulesScreen() {
                         : fg;
                       const ruleTitle = recurringRuleTitle(rule, categoryById.get(rule.categoryId), t);
                       return (
-                        <Pressable
+                        <MotionPressable scaleTo={PRESS_SCALE.row}
                           key={rule.id}
                           accessibilityRole="button"
                           accessibilityLabel={`${ruleTitle}, ${d.getDate()} ${monthFmt.format(d)} ${weekdayFmt.format(d)}`}
@@ -281,7 +282,7 @@ export default function RecurringRulesScreen() {
                               dimColor={first ? muted : undefined}
                             />
                           </View>
-                        </Pressable>
+                        </MotionPressable>
                       );
                     })}
                   </ScrollView>

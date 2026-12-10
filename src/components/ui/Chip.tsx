@@ -1,9 +1,10 @@
-import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 export type ChipProps = {
   label: string;
@@ -62,7 +63,7 @@ export function Chip({
   const showDisabled = disabled && !selected;
   const fg = selected ? selectedFg : showDisabled ? colors.onDisabled : colors.onSurface;
   return (
-    <Pressable
+    <MotionPressable scaleTo={PRESS_SCALE.button}
       accessibilityRole={role}
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={role === 'radio' ? { checked: selected, disabled } : { selected, disabled }}
@@ -89,7 +90,7 @@ export function Chip({
         {label}
       </Text>
       {trailingIcon ? <Icon name={trailingIcon} size={14} color={fg} strokeWidth={1.9} /> : null}
-    </Pressable>
+    </MotionPressable>
   );
 }
 

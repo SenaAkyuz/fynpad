@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { CustomRangePickerModal } from '@/components/CustomRangePickerModal';
 import { Icon } from '@/components/ui/Icon';
@@ -20,6 +20,7 @@ import { usePeriodStore } from '@/stores/usePeriodStore';
 import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { PeriodFilter } from '@/types/period';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 /**
  * Ekrana özel, ortak store'u değiştirmeden gösterilen geçici dönem (ör. Analiz'de "Bütçeleri
@@ -125,7 +126,7 @@ export function HeroPeriodNav({ controls }: { controls: PeriodControls }) {
   const { label, isCustom, openPicker, goPrevious, goNext } = controls;
   return (
     <View style={styles.heroNav}>
-      <Pressable
+      <MotionPressable scaleTo={PRESS_SCALE.icon}
         accessibilityRole="button"
         accessibilityLabel={t('period.previous', { defaultValue: 'Önceki dönem' })}
         hitSlop={13}
@@ -133,8 +134,8 @@ export function HeroPeriodNav({ controls }: { controls: PeriodControls }) {
         style={({ pressed }) => pressed && styles.pressed}
       >
         <Icon name="chevron-left" size={18} color={colors.onHeroVariant} />
-      </Pressable>
-      <Pressable
+      </MotionPressable>
+      <MotionPressable scaleTo={PRESS_SCALE.icon}
         accessibilityRole="button"
         hitSlop={8}
         disabled={!isCustom}
@@ -145,8 +146,8 @@ export function HeroPeriodNav({ controls }: { controls: PeriodControls }) {
           {label}
         </Text>
         {isCustom ? <Icon name="calendar" size={13} color={colors.onHeroVariant} strokeWidth={2} /> : null}
-      </Pressable>
-      <Pressable
+      </MotionPressable>
+      <MotionPressable scaleTo={PRESS_SCALE.icon}
         accessibilityRole="button"
         accessibilityLabel={t('period.next', { defaultValue: 'Sonraki dönem' })}
         hitSlop={13}
@@ -154,7 +155,7 @@ export function HeroPeriodNav({ controls }: { controls: PeriodControls }) {
         style={({ pressed }) => pressed && styles.pressed}
       >
         <Icon name="chevron-right" size={18} color={colors.onHeroVariant} />
-      </Pressable>
+      </MotionPressable>
     </View>
   );
 }
@@ -172,12 +173,12 @@ export function PeriodNav({ controls }: { controls: PeriodControls }) {
         accessibilityLabel={t('period.previous', { defaultValue: 'Önceki dönem' })}
         onPress={goPrevious}
       />
-      <Pressable accessibilityRole="button" disabled={!isCustom} onPress={openPicker} style={styles.navLabel}>
+      <MotionPressable scaleTo={PRESS_SCALE.icon} accessibilityRole="button" disabled={!isCustom} onPress={openPicker} style={styles.navLabel}>
         <Text numberOfLines={1} style={[styles.navLabelText, { color: colors.onSurface }]}>
           {label}
         </Text>
         {isCustom ? <Icon name="calendar" size={14} color={colors.onSurfaceVariant} strokeWidth={2} /> : null}
-      </Pressable>
+      </MotionPressable>
       <IconButton
         icon="chevron-right"
         size={36}
@@ -201,7 +202,7 @@ export function GoToCurrentLink({
   if (controls.isCurrent || controls.isCustom) return null;
   const color = tone === 'hero' ? colors.onHero : colors.onSurface;
   return (
-    <Pressable
+    <MotionPressable scaleTo={PRESS_SCALE.icon}
       accessibilityRole="button"
       hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
       onPress={controls.goToday}
@@ -211,7 +212,7 @@ export function GoToCurrentLink({
       <Text variant="labelSm" style={{ color }}>
         {controls.todayLabel}
       </Text>
-    </Pressable>
+    </MotionPressable>
   );
 }
 

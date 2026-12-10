@@ -1,7 +1,7 @@
 import { PlatformDatePicker } from '@/components/ui/PlatformDatePicker';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 
 import { AmountText } from '@/components/ui/AmountText';
 import { Button } from '@/components/ui/Button';
@@ -28,6 +28,7 @@ import { useAppStore } from '@/stores/useAppStore';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Locale, Transaction } from '@/types';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 /** Hızlı seçim → {from, to} ISO aralığı (yerel saat). */
 function rangeFor(pick: QuickPick): { from: string; to: string } {
@@ -418,7 +419,7 @@ function DateTile({
 }) {
   const { colors } = useTheme();
   return (
-    <Pressable
+    <MotionPressable scaleTo={PRESS_SCALE.card}
       accessibilityRole="button"
       accessibilityLabel={`${label}, ${value}`}
       accessibilityState={{ expanded: active }}
@@ -438,7 +439,7 @@ function DateTile({
       <Text variant="bodyMd" numberOfLines={1} style={styles.semibold}>
         {value}
       </Text>
-    </Pressable>
+    </MotionPressable>
   );
 }
 
@@ -458,7 +459,7 @@ function FormatTile({
 }) {
   const { colors } = useTheme();
   return (
-    <Pressable
+    <MotionPressable scaleTo={PRESS_SCALE.card}
       accessibilityRole="radio"
       accessibilityLabel={`${a11yLabel}, ${hint}`}
       accessibilityState={{ checked: selected, selected }}
@@ -482,7 +483,7 @@ function FormatTile({
           <Icon name="check" size={13} color={colors.onAccent} strokeWidth={3} />
         </View>
       ) : null}
-    </Pressable>
+    </MotionPressable>
   );
 }
 

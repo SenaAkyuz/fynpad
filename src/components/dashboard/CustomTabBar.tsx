@@ -2,7 +2,7 @@ import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import * as Haptics from 'expo-haptics';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -10,6 +10,7 @@ import { Icon, type IconName } from '@/components/ui/Icon';
 import { shadows, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { useRouter } from '@/lib/navigation';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 /**
  * Alt menü: ortalanmış koyu hap. Sıra değişmedi:
@@ -73,7 +74,7 @@ export function CustomTabBar({ state, navigation }: BottomTabBarProps) {
     };
 
     return (
-      <Pressable
+      <MotionPressable scaleTo={PRESS_SCALE.icon}
         key={name}
         accessibilityRole="tab"
         accessibilityLabel={t(`tabs.${name}`)}
@@ -88,7 +89,7 @@ export function CustomTabBar({ state, navigation }: BottomTabBarProps) {
           color={active ? colors.navActiveIcon : colors.navIcon}
           strokeWidth={2}
         />
-      </Pressable>
+      </MotionPressable>
     );
   };
 
@@ -105,7 +106,7 @@ export function CustomTabBar({ state, navigation }: BottomTabBarProps) {
 
         {SLOTS.map((slot) =>
           slot === 'add' ? (
-            <Pressable
+            <MotionPressable scaleTo={PRESS_SCALE.icon}
               key="add"
               accessibilityRole="button"
               accessibilityLabel={t('tabs.add')}
@@ -121,7 +122,7 @@ export function CustomTabBar({ state, navigation }: BottomTabBarProps) {
               }}
             >
               <Icon name="plus" size={24} color={colors.onAccent} strokeWidth={2.5} />
-            </Pressable>
+            </MotionPressable>
           ) : (
             renderTab(slot)
           )

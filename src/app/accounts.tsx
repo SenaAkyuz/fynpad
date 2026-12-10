@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { accountIcon, accountName, accountTone } from '@/components/accounts/accountMeta';
 import { AmountText } from '@/components/ui/AmountText';
@@ -28,6 +28,7 @@ import { useTheme } from '@/theme/useTheme';
 import type { Locale } from '@/types';
 import type { Account } from '@/types/account';
 import { useRouter } from '@/lib/navigation';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 /**
  * Hesaplar: para birimi başına özet (varlık / kart borcu / net) + hesap listesi.
@@ -141,7 +142,7 @@ export default function AccountsScreen() {
 
               {archived.length > 0 ? (
                 <View style={styles.archived}>
-                  <Pressable
+                  <MotionPressable scaleTo={PRESS_SCALE.card}
                     accessibilityRole="button"
                     accessibilityState={{ expanded: showArchived }}
                     onPress={() => setShowArchived((v) => !v)}
@@ -155,7 +156,7 @@ export default function AccountsScreen() {
                       size={16}
                       color={colors.onSurfaceVariant}
                     />
-                  </Pressable>
+                  </MotionPressable>
                   {showArchived ? (
                     <ListGroup>
                       {archived.map((a) => (
@@ -214,7 +215,7 @@ function AccountListItem({
   if (account.archivedAt) subtitle = `${subtitle}, ${t('accounts.archivedBadge')}`;
 
   return (
-    <Pressable
+    <MotionPressable scaleTo={PRESS_SCALE.card}
       accessibilityRole="button"
       accessibilityLabel={`${name}, ${formatCurrency(fromCents(cents), account.currency, locale)}`}
       onPress={onPress}
@@ -238,7 +239,7 @@ function AccountListItem({
         color={cents < 0 ? colors.tertiary : colors.onSurface}
         dimColor={colors.onSurfaceVariant}
       />
-    </Pressable>
+    </MotionPressable>
   );
 }
 

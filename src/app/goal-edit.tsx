@@ -5,7 +5,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 
 import { GoalContributionHistory } from '@/components/goals/GoalContributionHistory';
 import { GoalIconPicker } from '@/components/goals/GoalIconPicker';
@@ -37,6 +37,7 @@ import { useTheme } from '@/theme/useTheme';
 import type { Goal } from '@/types';
 import { useRouter } from '@/lib/navigation';
 import { useMainCurrency } from '@/hooks/useMainCurrency';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 export default function GoalEditScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -415,7 +416,7 @@ function HeroPill({
   const bg = tone === 'accent' ? colors.accent : colors.heroContainer;
   const fg = tone === 'accent' ? colors.onAccent : colors.onHero;
   return (
-    <Pressable
+    <MotionPressable scaleTo={PRESS_SCALE.card}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled }}
@@ -431,7 +432,7 @@ function HeroPill({
       <Text variant="labelMd" style={[styles.pillLabel, { color: fg }]} numberOfLines={1}>
         {label}
       </Text>
-    </Pressable>
+    </MotionPressable>
   );
 }
 

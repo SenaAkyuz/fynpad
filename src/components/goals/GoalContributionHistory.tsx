@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { AmountText } from '@/components/ui/AmountText';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
@@ -12,6 +12,7 @@ import type { GoalContribution } from '@/lib/goals';
 import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Currency, Locale } from '@/types';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 const INITIAL_ROWS = 5;
 
@@ -48,7 +49,7 @@ export function GoalContributionHistory({
         ))}
       </ListGroup>
       {items.length > INITIAL_ROWS ? (
-        <Pressable
+        <MotionPressable scaleTo={PRESS_SCALE.row}
           accessibilityRole="button"
           onPress={() => setExpanded((v) => !v)}
           hitSlop={6}
@@ -59,7 +60,7 @@ export function GoalContributionHistory({
               ? t('goals.history.showLess')
               : t('goals.history.showAll', { count: items.length })}
           </Text>
-        </Pressable>
+        </MotionPressable>
       ) : null}
     </View>
   );

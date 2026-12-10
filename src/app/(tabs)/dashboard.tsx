@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import { StyleSheet, View } from 'react-native';
+import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTabAdBand } from '@/components/ads/AdBanner';
@@ -37,6 +37,7 @@ import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Currency } from '@/types';
 import { useRouter } from '@/lib/navigation';
+import { EASE_OUT, MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 export default function DashboardScreen() {
   const { t } = useTranslation();
@@ -44,6 +45,7 @@ export default function DashboardScreen() {
   const insets = useSafeAreaInsets();
   const ad = useTabAdBand();
   const { colors } = useTheme();
+  const reduceMotion = useReducedMotion();
   const locale = useAppStore((s) => s.locale);
   const filter = usePeriodStore((s) => s.filter);
 
@@ -168,7 +170,7 @@ export default function DashboardScreen() {
             <View style={styles.heroLinks}>
               <GoToCurrentLink controls={period} tone="hero" />
               {showSafe && safe ? (
-                <Pressable
+                <MotionPressable scaleTo={PRESS_SCALE.card}
                   accessibilityRole="button"
                   onPress={() => router.push('/planning')}
                   hitSlop={{ top: 14, bottom: 14, left: 8, right: 8 }}
@@ -180,9 +182,9 @@ export default function DashboardScreen() {
                     })}
                   </Text>
                   <Icon name="chevron-right" size={14} color={colors.onHeroVariant} strokeWidth={2} />
-                </Pressable>
+                </MotionPressable>
               ) : null}
-              <Pressable
+              <MotionPressable scaleTo={PRESS_SCALE.card}
                 accessibilityRole="button"
                 onPress={() => router.push('/accounts')}
                 hitSlop={{ top: 14, bottom: 14, left: 8, right: 8 }}
@@ -192,7 +194,7 @@ export default function DashboardScreen() {
                   {t('accounts.link')}
                 </Text>
                 <Icon name="chevron-right" size={14} color={colors.onHeroVariant} strokeWidth={2} />
-              </Pressable>
+              </MotionPressable>
             </View>
 
             <View style={styles.segment}>
@@ -220,7 +222,11 @@ export default function DashboardScreen() {
         <View style={[styles.sheet, sheet.sheetMinHeight, { backgroundColor: colors.background }]}>
           <SheetHandle onPress={sheet.toggle} expanded={sheet.expanded} />
 
-          <View style={styles.sheetInner}>
+          {/* İlk açılışta kâğıt sayfa içeriği kısa bir yükselişle gelir (yalnız bir kez: sekme canlı kalır). */}
+          <Animated.View
+            style={styles.sheetInner}
+            entering={reduceMotion ? undefined : FadeInDown.duration(320).easing(EASE_OUT).withInitialValues({ transform: [{ translateY: 14 }] })}
+          >
             {/* Kur eksikken dağılım da eksik olur: toplam gibi gizlenir. */}
             {cv.fx.complete && !cv.split ? (
             <CategoryBreakdown
@@ -253,7 +259,7 @@ export default function DashboardScreen() {
             ) : (
               <DashboardEmptyState onAdd={() => router.push('/quick-add')} />
             )}
-          </View>
+          </Animated.View>
         </View>
 
         {period.pickerModal}
@@ -277,7 +283,7 @@ function DashboardEmptyState({ onAdd }: { onAdd: () => void }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   return (
-    <Pressable
+    <MotionPressable scaleTo={PRESS_SCALE.card}
       accessibilityRole="button"
       accessibilityHint={t('quickAdd.title')}
       onPress={onAdd}
@@ -291,7 +297,7 @@ function DashboardEmptyState({ onAdd }: { onAdd: () => void }) {
         <Icon name="plus" size={26} color={colors.onAccent} strokeWidth={2.5} />
       </View>
       <Text style={[styles.emptyTitle, { color: colors.onSurface }]}>{t('dashboard.emptyState.title')}</Text>
-    </Pressable>
+    </MotionPressable>
   );
 }
 

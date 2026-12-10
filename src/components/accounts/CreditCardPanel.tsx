@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { ValueRow } from '@/components/planning/ValueRow';
 import { AmountText } from '@/components/ui/AmountText';
@@ -19,6 +19,7 @@ import type { Category, Locale } from '@/types';
 import type { Account } from '@/types/account';
 import type { InstallmentPlan } from '@/types/installment';
 import { useRouter } from '@/lib/navigation';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 /**
  * Kart detayı ek bölümleri: son ekstre (kesim, ödenen, kalan, son ödeme), "Ödeme yap"
@@ -131,7 +132,7 @@ export function InstallmentRow({
   });
   const left = unpostedRemainingCents(plan);
   return (
-    <Pressable
+    <MotionPressable scaleTo={PRESS_SCALE.card}
       accessibilityRole="button"
       accessibilityLabel={`${title}, ${progress}`}
       onPress={() => router.push(`/installment?id=${plan.id}`)}
@@ -160,7 +161,7 @@ export function InstallmentRow({
         />
       ) : null}
       <Icon name="chevron-right" size={18} color={colors.outline} strokeWidth={1.9} />
-    </Pressable>
+    </MotionPressable>
   );
 }
 

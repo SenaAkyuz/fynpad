@@ -1,10 +1,11 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Currency } from '@/types';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 export type CurrencyChipProps = {
   value: Currency;
@@ -27,7 +28,7 @@ export function CurrencyChip({ value, onPress, label, tone = 'default' }: Curren
 
   return (
     <View style={styles.wrap}>
-      <Pressable
+      <MotionPressable scaleTo={PRESS_SCALE.button}
         accessibilityRole="button"
         accessibilityLabel={label}
         accessibilityValue={{ text: value }}
@@ -49,7 +50,7 @@ export function CurrencyChip({ value, onPress, label, tone = 'default' }: Curren
           {value}
         </Text>
         <Icon name="chevron-down" size={14} color={hero ? colors.onHeroVariant : fg} strokeWidth={1.9} />
-      </Pressable>
+      </MotionPressable>
     </View>
   );
 }

@@ -1,7 +1,7 @@
 import * as Crypto from 'expo-crypto';
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, FlatList, StyleSheet, View } from 'react-native';
 
 import { AccountRow } from '@/components/accounts/AccountRow';
 import { accountName } from '@/components/accounts/accountMeta';
@@ -56,6 +56,7 @@ import type { Account } from '@/types/account';
 import { PremiumGate } from '@/components/premium/PremiumGate';
 import { useRouter } from '@/lib/navigation';
 import { withExternalActivity } from '@/lib/externalActivity';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 type Loaded = { name: string; source: ImportSource; table: Table; headerRow: number };
 type ReviewRow = ImportRow & { hash: string; status: DuplicateStatus; categoryId: string };
@@ -373,7 +374,7 @@ function ImportScreen() {
                     ? t('import.status.possible')
                     : null;
             return (
-              <Pressable
+              <MotionPressable scaleTo={PRESS_SCALE.card}
                 disabled={disabled}
                 onPress={() =>
                   setSelected((s) => {
@@ -424,7 +425,7 @@ function ImportScreen() {
                     dimColor={colors.onSurfaceVariant}
                   />
                 ) : null}
-              </Pressable>
+              </MotionPressable>
             );
           }}
         />
@@ -605,7 +606,7 @@ function ImportScreen() {
             yalnız biçimler yazar; adımlar ve boyut/satır sınırı (i) içinde. Sınır aşılırsa hata ayrıca
             gösterilir. */}
         <View>
-          <Pressable
+          <MotionPressable scaleTo={PRESS_SCALE.card}
             accessibilityRole="button"
             accessibilityLabel={`${t('import.pickFile')}, ${t('import.formatsShort')}`}
             accessibilityState={{ disabled: loading || notReady || activeAccounts.length === 0, busy: loading }}
@@ -629,7 +630,7 @@ function ImportScreen() {
             <Text variant="labelSm" color="onSurfaceVariant" style={styles.centered}>
               {t('import.formatsShort')}
             </Text>
-          </Pressable>
+          </MotionPressable>
           <InfoButton title={t('import.howTitle')} body={t('import.howBody')} style={styles.dropInfo} />
         </View>
 

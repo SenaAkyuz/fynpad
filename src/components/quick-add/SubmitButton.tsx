@@ -1,10 +1,11 @@
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 export type SubmitButtonProps = {
   label: string;
@@ -45,7 +46,7 @@ export function SubmitButton({
   const fg = showDisabled ? colors.onDisabled : dark ? colors.onAccent : colors.onPrimary;
 
   return (
-    <Pressable
+    <MotionPressable scaleTo={PRESS_SCALE.button}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={showDisabled ? disabledHint : undefined}
@@ -69,7 +70,7 @@ export function SubmitButton({
           </Text>
         </View>
       )}
-    </Pressable>
+    </MotionPressable>
   );
 }
 

@@ -1,10 +1,11 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { type ToneName } from '@/theme/tones';
 import { useTheme } from '@/theme/useTheme';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 /**
  * Hedef ikon kataloğu (Part 14). Line-art Icon; maketler tek renkli olduğundan tüm ikonlar nötr
@@ -59,7 +60,7 @@ export function GoalIconPicker({ value, onChange }: GoalIconPickerProps) {
       {GOAL_ICONS.map((def) => {
         const active = def.key === value;
         return (
-          <Pressable
+          <MotionPressable scaleTo={PRESS_SCALE.icon}
             key={def.key}
             accessibilityRole="button"
             accessibilityLabel={t(`iconNames.${def.icon}`, { defaultValue: def.key })}
@@ -72,7 +73,7 @@ export function GoalIconPicker({ value, onChange }: GoalIconPickerProps) {
             ]}
           >
             <Icon name={def.icon} size={20} color={active ? colors.onAccent : colors.onSurface} strokeWidth={1.9} />
-          </Pressable>
+          </MotionPressable>
         );
       })}
     </View>

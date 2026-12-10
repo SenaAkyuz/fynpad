@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 
 import { useTabAdBand } from '@/components/ads/AdBanner';
@@ -48,6 +48,7 @@ import { useTheme } from '@/theme/useTheme';
 import type { BudgetStatus, Currency } from '@/types';
 import type { PeriodFilter } from '@/types/period';
 import { useRouter } from '@/lib/navigation';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 /**
  * Detaylı Analitik (Part 8, brief 4.5). Takvim-bazlı dönem seçici (Gün/Ay/Yıl/Özel) tüm metrikleri günceller.
@@ -382,7 +383,7 @@ export default function AnalyticsScreen() {
         />
       ) : (
         // Diğer dönemlerde bütçe kartları yok; bütçelerin yönetildiği güncel aya tek satırlık geçiş.
-        <Pressable
+        <MotionPressable scaleTo={PRESS_SCALE.card}
           accessibilityRole="button"
           onPress={() => setLocalPeriod({ filter: getTodayPeriod('month'), base: storeFilter })}
           hitSlop={8}
@@ -392,7 +393,7 @@ export default function AnalyticsScreen() {
             {t('analytics.manageBudgets')}
           </Text>
           <Icon name="chevron-right" size={18} color={colors.outline} strokeWidth={1.9} />
-        </Pressable>
+        </MotionPressable>
       )}
 
       {/* Akıllı uyarılar — analytics'in son bölümü (brief 5/3). */}

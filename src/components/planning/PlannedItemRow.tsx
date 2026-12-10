@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { accountIcon, accountName } from '@/components/accounts/accountMeta';
 import { AmountText } from '@/components/ui/AmountText';
@@ -13,6 +13,7 @@ import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Category, Locale } from '@/types';
 import { useRouter } from '@/lib/navigation';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 /**
  * Planlı kalemin başlığı: abonelikte servis adı, kuralda not/kategori, kartta hesap adı,
@@ -86,7 +87,7 @@ export function PlannedItemRow({
 
   const income = item.kind === 'income';
   return (
-    <Pressable
+    <MotionPressable scaleTo={PRESS_SCALE.row}
       accessibilityRole="button"
       accessibilityLabel={`${title}, ${subtitleParts.join(', ')}`}
       onPress={onPress}
@@ -117,7 +118,7 @@ export function PlannedItemRow({
         color={income ? colors.secondary : colors.onSurface}
         dimColor={colors.onSurfaceVariant}
       />
-    </Pressable>
+    </MotionPressable>
   );
 }
 

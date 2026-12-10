@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { accountIcon, accountName } from '@/components/accounts/accountMeta';
 import { PreferencePicker } from '@/components/settings/PreferencePicker';
@@ -9,6 +9,7 @@ import { Text } from '@/components/ui/Text';
 import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Account } from '@/types/account';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 const NONE = '__none__';
 
@@ -35,7 +36,7 @@ export function OptionalAccountRow({
 
   return (
     <View style={styles.row}>
-      <Pressable
+      <MotionPressable scaleTo={PRESS_SCALE.row}
         accessibilityRole="button"
         accessibilityLabel={`${label}, ${shown}`}
         style={({ pressed }) => [styles.press, pressed && styles.pressed]}
@@ -54,7 +55,7 @@ export function OptionalAccountRow({
           {shown}
         </Text>
         <Icon name="chevron-right" size={18} color={colors.outline} strokeWidth={1.9} />
-      </Pressable>
+      </MotionPressable>
       <PreferencePicker
         visible={open}
         title={label}

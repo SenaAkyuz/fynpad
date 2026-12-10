@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
@@ -8,6 +8,7 @@ import type { ViewCurrency } from '@/stores/useAppStore';
 import { radii } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Currency } from '@/types';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 export type HeroCurrencyPillsProps = {
   /** Kayıtlarda gerçekten bulunan para birimleri (bkz. lib/currencyScope → distinctCurrencies). */
@@ -51,7 +52,7 @@ export function HeroCurrencyPills({
         const isAll = c === 'ALL';
         const fg = active ? colors.hero : colors.onHeroVariant;
         return (
-          <Pressable
+          <MotionPressable scaleTo={PRESS_SCALE.button}
             key={c}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
@@ -71,7 +72,7 @@ export function HeroCurrencyPills({
             <Text variant="labelSm" style={{ color: fg }}>
               {isAll ? t('currencies.all') : c}
             </Text>
-          </Pressable>
+          </MotionPressable>
         );
       })}
     </View>

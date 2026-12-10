@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { Icon, type IconName } from '@/components/ui/Icon';
@@ -6,6 +6,7 @@ import { Text } from '@/components/ui/Text';
 import { spacing } from '@/theme/tokens';
 import type { ToneName } from '@/theme/tones';
 import { useTheme } from '@/theme/useTheme';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 export type EmptyStateProps = {
   icon: IconName;
@@ -64,14 +65,14 @@ export function EmptyState({
 
   if (onPress) {
     return (
-      <Pressable
+      <MotionPressable scaleTo={PRESS_SCALE.button}
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel ?? title ?? body}
         onPress={onPress}
         style={({ pressed }) => [cardStyle, pressed && styles.pressed]}
       >
         {content}
-      </Pressable>
+      </MotionPressable>
     );
   }
   return <View style={cardStyle}>{content}</View>;

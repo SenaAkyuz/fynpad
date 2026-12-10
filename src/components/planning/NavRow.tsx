@@ -1,9 +1,10 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 const GLYPH = 22;
 
@@ -17,7 +18,7 @@ export const NAV_ROW_INSET = spacing.lg + GLYPH + 14;
 export function NavRow({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
   const { colors } = useTheme();
   return (
-    <Pressable
+    <MotionPressable scaleTo={PRESS_SCALE.row}
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
@@ -30,7 +31,7 @@ export function NavRow({ icon, label, onPress }: { icon: IconName; label: string
         {label}
       </Text>
       <Icon name="chevron-right" size={18} color={colors.outline} strokeWidth={1.9} />
-    </Pressable>
+    </MotionPressable>
   );
 }
 

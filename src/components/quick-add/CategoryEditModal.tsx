@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 
 import { SubmitButton } from '@/components/quick-add/SubmitButton';
 import { BottomSheet } from '@/components/ui/BottomSheet';
@@ -18,6 +18,7 @@ import { CATEGORY_HUES, CATEGORY_HUE_SWATCHES, TONE_SWATCHES, hueNameForColor } 
 import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Category, CategoryKind } from '@/types';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 /** Custom kategori için seçilebilir ikonlar (Icon kütüphanesinden hazır olanlar). */
 export const CATEGORY_ICON_OPTIONS: IconName[] = [
@@ -263,7 +264,7 @@ export function CategoryEditModal({
             {CATEGORY_ICON_OPTIONS.map((name) => {
               const active = name === icon;
               return (
-                <Pressable
+                <MotionPressable scaleTo={PRESS_SCALE.icon}
                   key={name}
                   accessibilityRole="button"
                   accessibilityLabel={t(`iconNames.${name}`, { defaultValue: name })}
@@ -281,7 +282,7 @@ export function CategoryEditModal({
                     color={active ? colors.onAccent : colors.onSurface}
                     strokeWidth={1.9}
                   />
-                </Pressable>
+                </MotionPressable>
               );
             })}
           </View>
@@ -294,7 +295,7 @@ export function CategoryEditModal({
               const active = hueNameForColor(color) === swatch.name;
               const hue = CATEGORY_HUES[swatch.name];
               return (
-                <Pressable
+                <MotionPressable scaleTo={PRESS_SCALE.icon}
                   key={swatch.name}
                   accessibilityRole="button"
                   accessibilityLabel={`${t('categoryEdit.colorLabel')} ${i + 1}`}
@@ -307,7 +308,7 @@ export function CategoryEditModal({
                   ]}
                 >
                   <View style={[styles.swatch, { backgroundColor: dark ? hue.dark : hue.light }]} />
-                </Pressable>
+                </MotionPressable>
               );
             })}
           </View>

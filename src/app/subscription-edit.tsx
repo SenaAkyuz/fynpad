@@ -5,7 +5,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Linking, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AccountRow } from '@/components/accounts/AccountRow';
 import {
@@ -45,6 +45,7 @@ import { useTheme } from '@/theme/useTheme';
 import type { Currency, RecurringRule, Subscription } from '@/types';
 import { useRouter } from '@/lib/navigation';
 import { useMainCurrency } from '@/hooks/useMainCurrency';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 const DAYS = Array.from({ length: 30 }, (_, i) => i + 1);
 const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
@@ -624,7 +625,7 @@ function DayButton({
 }) {
   const { colors } = useTheme();
   return (
-    <Pressable
+    <MotionPressable scaleTo={PRESS_SCALE.button}
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
       onPress={onPress}
@@ -638,7 +639,7 @@ function DayButton({
       <Text variant="labelMd" numberOfLines={1} style={{ color: active ? colors.onAccent : colors.onSurface }}>
         {label}
       </Text>
-    </Pressable>
+    </MotionPressable>
   );
 }
 

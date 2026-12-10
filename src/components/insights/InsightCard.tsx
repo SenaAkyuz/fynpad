@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
@@ -8,6 +8,7 @@ import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Insight } from '@/types';
 import { useRouter } from '@/lib/navigation';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 export type InsightCardProps = {
   insight: Insight;
@@ -63,7 +64,7 @@ export function InsightCard({ insight, variant = 'row' }: InsightCardProps) {
   };
 
   return (
-    <Pressable
+    <MotionPressable scaleTo={PRESS_SCALE.card}
       accessibilityRole={hasAction ? 'button' : undefined}
       accessibilityLabel={`${title}, ${line}`}
       accessibilityHint={hasAction && insight.actionLabelKey ? t(insight.actionLabelKey) : undefined}
@@ -90,7 +91,7 @@ export function InsightCard({ insight, variant = 'row' }: InsightCardProps) {
         </Text>
       </View>
       {hasAction ? <Icon name="chevron-right" size={18} color={colors.outline} /> : null}
-    </Pressable>
+    </MotionPressable>
   );
 }
 

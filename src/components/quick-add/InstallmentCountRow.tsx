@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { PreferencePicker } from '@/components/settings/PreferencePicker';
 import { Icon } from '@/components/ui/Icon';
@@ -8,6 +8,7 @@ import { Text } from '@/components/ui/Text';
 import { INSTALLMENT_COUNTS } from '@/lib/installments';
 import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 /**
  * Hızlı ekleme: kredi kartı gideri için taksit sayısı (1 = tek çekim). AccountRow ile aynı
@@ -29,7 +30,7 @@ export function InstallmentCountRow({
 
   return (
     <View style={styles.row}>
-      <Pressable
+      <MotionPressable scaleTo={PRESS_SCALE.row}
         accessibilityRole="button"
         accessibilityLabel={`${title}, ${label(value)}`}
         style={({ pressed }) => [styles.press, pressed && styles.pressed]}
@@ -43,7 +44,7 @@ export function InstallmentCountRow({
           {label(value)}
         </Text>
         <Icon name="chevron-right" size={18} color={colors.outline} strokeWidth={1.9} />
-      </Pressable>
+      </MotionPressable>
       <PreferencePicker
         visible={open}
         title={title}

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { formatPercent } from '@/components/goals/GoalCard';
 import { MonthlySavingsGoalCard, useMonthlySavingsComparisons } from '@/components/goals/MonthlySavingsGoalCard';
@@ -14,6 +14,7 @@ import { computeTotalGoalProgress, type CurrencyTotal } from '@/lib/goals';
 import { useAppStore } from '@/stores/useAppStore';
 import { darkColors, lightColors, radii } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 /** Mürekkep zemin üstündeki olumlu yeşil (her iki temada hero koyu). */
 const ON_INK_INCOME = lightColors.onHeroPositive;
@@ -47,7 +48,7 @@ export function GoalsHero({ onAdd }: GoalsHeroProps) {
       <Text style={[styles.title, { color: colors.onHero }]} accessibilityRole="header" numberOfLines={1}>
         {t('goals.title')}
       </Text>
-      <Pressable
+      <MotionPressable scaleTo={PRESS_SCALE.card}
         accessibilityRole="button"
         accessibilityLabel={t('goals.newGoalCta')}
         hitSlop={4}
@@ -55,7 +56,7 @@ export function GoalsHero({ onAdd }: GoalsHeroProps) {
         style={({ pressed }) => [styles.addBtn, { backgroundColor: colors.accent }, pressed && styles.pressed]}
       >
         <Icon name="plus" size={22} color={colors.onAccent} strokeWidth={2.6} />
-      </Pressable>
+      </MotionPressable>
     </View>
   );
 
