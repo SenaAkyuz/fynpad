@@ -18,10 +18,10 @@ import { Text } from '@/components/ui/Text';
 import { useBudgets, useDeleteBudget, useUpsertBudget } from '@/hooks/useBudgets';
 import { useCategories } from '@/hooks/useCategories';
 import { useTransactions } from '@/hooks/useTransactions';
-import { computeBudgetStatus, startOfMonthISO } from '@/lib/budgets';
+import { computeBudgetStatus, paceWarning, startOfMonthISO } from '@/lib/budgets';
 import { categoryLabel } from '@/lib/categories';
 import { SUPPORTED_CURRENCIES } from '@/lib/currencies';
-import { formatCurrency } from '@/lib/format';
+import { formatCurrency, formatCurrencyWhole } from '@/lib/format';
 import { budgetSchema, type BudgetForm } from '@/lib/validation';
 import { useAppStore } from '@/stores/useAppStore';
 import { useNetworkStore } from '@/stores/useNetworkStore';
@@ -311,6 +311,13 @@ function BudgetEditForm({ editing }: { editing: CategoryBudget | null }) {
                 </Text>
               ) : null}
             </View>
+          ) : null}
+          {status && amount > 0 && paceWarning(status) !== null ? (
+            <Text variant="labelSm" style={{ color: colors.tertiary }}>
+              {t('analytics.budgetItem.pace', {
+                amount: formatCurrencyWhole(paceWarning(status) ?? 0, currency, locale),
+              })}
+            </Text>
           ) : null}
         </View>
       ) : null}

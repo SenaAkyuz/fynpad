@@ -143,6 +143,8 @@ export async function loadPlans(): Promise<PlanChoice[] | null> {
         priceString: prod.priceString,
         perMonthString: period === 'year' ? prod.pricePerMonthString : null,
         trialDays,
+        price: prod.price,
+        currencyCode: prod.currencyCode,
         pkg,
       };
     })

@@ -8,8 +8,8 @@ import { Icon } from '@/components/ui/Icon';
 import { ListGroup, SectionTitle } from '@/components/ui/ListGroup';
 import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
-import { useGoals } from '@/hooks/useGoals';
-import { computeGoalProgress } from '@/lib/goals';
+import { useGoals, useRecentGoalContributions } from '@/hooks/useGoals';
+import { computeGoalProgress, projectGoalDate } from '@/lib/goals';
 import { useAppStore } from '@/stores/useAppStore';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
@@ -32,12 +32,29 @@ export function GoalList({ onItemPress, onAddPress }: GoalListProps) {
   const reduceMotion = useReducedMotion();
 
   const { data: goals = [], isLoading } = useGoals();
+  const { data: recent } = useRecentGoalContributions();
   const today = useMemo(() => new Date(), []);
 
   const { active, completed } = useMemo(() => {
     const all = goals.map((g) => computeGoalProgress(g, today));
     return { active: all.filter((p) => !p.isCompleted), completed: all.filter((p) => p.isCompleted) };
   }, [goals, today]);
+
+  // Hedef başına son 90 günün katkıları → "bu hızla" tahmini.
+  const projected = useMemo(() => {
+    const map = new Map<string, string>();
+    if (!recent) return map;
+    for (const p of active) {
+      const date = projectGoalDate({
+        remaining: p.remaining,
+        createdAt: p.goal.createdAt,
+        contributions: recent.filter((c) => c.goalId === p.goal.id),
+        today,
+      });
+      if (date) map.set(p.goal.id, date);
+    }
+    return map;
+  }, [recent, active, today]);
 
   if (isLoading && goals.length === 0) {
     return (
@@ -56,7 +73,13 @@ export function GoalList({ onItemPress, onAddPress }: GoalListProps) {
       {active.length > 0 ? (
         <ListGroup title={t('goals.list.activeTitle', { defaultValue: 'Hedeflerin' })} inset={GOAL_ROW_INSET}>
           {active.map((p) => (
-            <GoalCard key={p.goal.id} progress={p} locale={locale} onPress={() => onItemPress(p.goal)} />
+            <GoalCard
+              key={p.goal.id}
+              progress={p}
+              locale={locale}
+              projectedDate={projected.get(p.goal.id) ?? null}
+              onPress={() => onItemPress(p.goal)}
+            />
           ))}
         </ListGroup>
       ) : null}

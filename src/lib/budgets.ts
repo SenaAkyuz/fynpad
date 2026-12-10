@@ -130,3 +130,26 @@ export function computeBudgetStatus(
     otherCurrencyCount,
   };
 }
+
+/**
+ * Bütçe temposu: bu ayki harcama hızı sürerse ay sonunda ulaşılacak tahmini toplam.
+ * Ayın ilk 3 gününde tahmin yapılmaz (birkaç kayıt tüm ayı temsil etmez; null).
+ * Sonuç para biriminin hassasiyetine yuvarlanmaz; gösterim formatCurrency ile yapılır.
+ */
+export function projectMonthEnd(spent: number, asOf: Date = new Date()): number | null {
+  const day = asOf.getDate();
+  if (day < 4 || spent <= 0) return null;
+  const daysInMonth = new Date(asOf.getFullYear(), asOf.getMonth() + 1, 0).getDate();
+  return (spent / day) * daysInMonth;
+}
+
+/**
+ * Tempo uyarısı gösterilmeli mi: henüz aşılmadı ama bu hızla ay sonunda limit aşılacak.
+ * Aşılmış bütçede zaten "Aşıldı" yazar; tempo satırı tekrar etmez.
+ */
+export function paceWarning(status: Pick<BudgetStatus, 'spent' | 'isOver' | 'budget'>, asOf: Date = new Date()): number | null {
+  if (status.isOver) return null;
+  const projected = projectMonthEnd(status.spent, asOf);
+  if (projected === null || projected <= status.budget.amount) return null;
+  return projected;
+}

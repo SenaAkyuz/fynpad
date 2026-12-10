@@ -5,7 +5,7 @@ import { getGoalIcon } from '@/components/goals/GoalIconPicker';
 import { AmountText } from '@/components/ui/AmountText';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
-import { formatCurrency } from '@/lib/format';
+import { formatCurrency, formatMonthYear } from '@/lib/format';
 import { radii } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { GoalProgress, Locale } from '@/types';
@@ -27,6 +27,8 @@ export type GoalCardProps = {
   progress: GoalProgress;
   locale: Locale;
   onPress: () => void;
+  /** Son katkı hızı sürerse hedefe ulaşma tarihi (YYYY-MM-DD); tahmin yoksa null. */
+  projectedDate?: string | null;
 };
 
 /** Son tarih metni: "12 gün kaldı" / "3 gün geçti" / "Süre yok"; tamamlananda null. */
@@ -45,7 +47,7 @@ function useDeadline(progress: GoalProgress) {
  * Altında ince ilerleme çubuğu; en altta yüzde + son tarih (geçmişse kırmızı). Tamamlanan hedef:
  * yeşil onay, dolu yeşil çubuk, hedef tutar. Dokununca goal-edit (davranış değişmedi).
  */
-export function GoalCard({ progress, locale, onPress }: GoalCardProps) {
+export function GoalCard({ progress, locale, onPress, projectedDate = null }: GoalCardProps) {
   const { t } = useTranslation();
   const { colors, resolved } = useTheme();
   const { goal, percent, remaining, isCompleted } = progress;
@@ -53,6 +55,13 @@ export function GoalCard({ progress, locale, onPress }: GoalCardProps) {
   const iconDef = getGoalIcon(goal.iconKey);
 
   const pct = Math.round(percent);
+  // "Bu hızla Mart 2027": son tarihi olmayan hedefte her zaman; son tarihli hedefte yalnız tempo
+  // son tarihi kaçıracaksa (son tarih metninin yerine, uyarı renginde).
+  const late = !!(projectedDate && goal.targetDate && projectedDate > goal.targetDate);
+  const paceText =
+    !isCompleted && projectedDate && (!goal.targetDate || late)
+      ? t('goals.card.pace', { date: formatMonthYear(projectedDate, locale) })
+      : null;
   // Ana ilerleme: koyu temada lime, açık temada mürekkep (lime beyaz zeminde okunmaz).
   const fill = isCompleted ? colors.secondary : resolved === 'dark' ? colors.accent : colors.onSurface;
   const width = `${Math.max(0, Math.min(isCompleted ? 100 : percent, 100))}%` as const;
@@ -64,6 +73,7 @@ export function GoalCard({ progress, locale, onPress }: GoalCardProps) {
       ? t('goals.completed')
       : t('goals.remaining', { amount: formatCurrency(remaining, goal.currency, locale) }),
     deadline?.text,
+    paceText,
   ]
     .filter(Boolean)
     .join(', ');
@@ -116,6 +126,8 @@ export function GoalCard({ progress, locale, onPress }: GoalCardProps) {
           <Text style={[styles.meta, styles.flex]} numberOfLines={1}>
             {isCompleted ? (
               <Text style={{ color: colors.secondary }}>{t('goals.completed')}</Text>
+            ) : paceText ? (
+              <Text style={{ color: late ? colors.tertiary : colors.onSurfaceVariant }}>{paceText}</Text>
             ) : deadline ? (
               <Text style={{ color: deadline.overdue ? colors.tertiary : colors.onSurfaceVariant }}>
                 {deadline.text}

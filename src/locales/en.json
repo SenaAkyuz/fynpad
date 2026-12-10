@@ -150,7 +150,8 @@
     "card": {
       "remainingLabel": "Remaining",
       "remainingShort": "left",
-      "targetShort": "target"
+      "targetShort": "target",
+      "pace": "At this pace: {{date}}"
     },
     "list": {
       "activeTitle": "Your goals",
@@ -245,7 +246,8 @@
       "netByCurrency": "Net by currency",
       "otherCurrencies_one": "{{count}} transaction is in another currency and isn't included",
       "otherCurrencies_other": "{{count}} transactions are in other currencies and aren't included"
-    }
+    },
+    "swipeEdit": "Edit"
   },
   "quickAdd": {
     "title": "New transaction",
@@ -528,7 +530,8 @@
       "overLimit": "Over limit",
       "convertedNote": "Spending in other currencies in this category is added to the budget in {{currency}} at the rate on each transaction date.",
       "otherCurrency_one": "{{count}} expense in another currency not included",
-      "otherCurrency_other": "{{count}} expenses in other currencies not included"
+      "otherCurrency_other": "{{count}} expenses in other currencies not included",
+      "pace": "At this pace: {{amount}} by month end"
     },
     "budgetEdit": {
       "createTitle": "New budget",
@@ -1640,7 +1643,8 @@
           "body": "Get Premium to see what you can spend today on your home screen."
         }
       }
-    }
+    },
+    "savePercent": "Save {{percent}}%"
   },
   "iconNames": {
     "activity": "Activity",
@@ -1687,7 +1691,16 @@
     "user": "Person",
     "utensils": "Cutlery",
     "wallet": "Wallet",
-    "zap": "Lightning"
+    "zap": "Lightning",
+    "pill": "Medicine",
+    "stethoscope": "Health",
+    "paw-print": "Pets",
+    "baby": "Baby",
+    "shirt": "Clothing",
+    "fuel": "Fuel",
+    "bus": "Public transport",
+    "wifi": "Internet",
+    "scissors": "Hair & beauty"
   },
   "setup": {
     "skip": "Skip",

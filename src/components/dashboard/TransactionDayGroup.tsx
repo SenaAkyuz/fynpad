@@ -7,6 +7,7 @@ import { Text } from '@/components/ui/Text';
 import { fromISODate, intlDateLocale, toISODate } from '@/lib/format';
 import { useTheme } from '@/theme/useTheme';
 import type { Category, Currency, Locale, Transaction } from '@/types';
+import { SwipeableTransactionRow } from '@/components/dashboard/SwipeableTransactionRow';
 
 export type TransactionDay = { date: string; items: Transaction[] };
 
@@ -109,12 +110,14 @@ export function TransactionDayCard({ day, categoryById, locale, onPressItem }: T
       {day.items.map((tx, i) => (
         <Fragment key={tx.id}>
           {i > 0 ? <RowDivider /> : null}
-          <TransactionItem
-            transaction={tx}
-            category={categoryById.get(tx.categoryId)}
-            locale={locale}
-            onPress={() => onPressItem(tx)}
-          />
+          <SwipeableTransactionRow transaction={tx} onEdit={() => onPressItem(tx)}>
+            <TransactionItem
+              transaction={tx}
+              category={categoryById.get(tx.categoryId)}
+              locale={locale}
+              onPress={() => onPressItem(tx)}
+            />
+          </SwipeableTransactionRow>
         </Fragment>
       ))}
       <View style={styles.cardFoot} />

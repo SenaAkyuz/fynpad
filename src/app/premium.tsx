@@ -13,6 +13,7 @@ import { Text } from '@/components/ui/Text';
 import { useScreenStatusBar } from '@/hooks/useScreenStatusBar';
 import { formatAbsoluteDate, toISODate } from '@/lib/format';
 import { isPremiumFeature, type Feature } from '@/lib/entitlements';
+import { yearlySavingsPercent } from '@/lib/premium';
 import {
   loadPlans,
   manageSubscription,
@@ -331,6 +332,7 @@ export default function PremiumScreen() {
                       selected={p.id === selected}
                       onPress={() => setSelected(p.id)}
                       price={perPeriod(p)}
+                      savings={p.period === 'year' ? yearlySavingsPercent(plans) : null}
                     />
                   </Fragment>
                 ))}
@@ -371,11 +373,14 @@ function PlanRow({
   selected,
   onPress,
   price,
+  savings = null,
 }: {
   plan: PlanChoice;
   selected: boolean;
   onPress: () => void;
   price: string;
+  /** Yıllık planın aylığa göre gerçek tasarruf yüzdesi (mağaza fiyatlarından); yoksa null. */
+  savings?: number | null;
 }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -400,9 +405,18 @@ function PlanRow({
         {selected ? <Icon name="check" size={12} color={colors.onAccent} strokeWidth={3} /> : null}
       </View>
       <View style={styles.flex}>
-        <Text variant="titleSm" maxFontSizeMultiplier={1.3} style={{ color: colors.onHero }}>
-          {t(yearly ? 'premium.yearly' : 'premium.monthly')}
-        </Text>
+        <View style={styles.planTitle}>
+          <Text variant="titleSm" maxFontSizeMultiplier={1.3} style={{ color: colors.onHero }}>
+            {t(yearly ? 'premium.yearly' : 'premium.monthly')}
+          </Text>
+          {savings ? (
+            <View style={[styles.savePill, { backgroundColor: colors.accent }]}>
+              <Text variant="caption" maxFontSizeMultiplier={1.3} style={[styles.trial, { color: colors.onAccent }]}>
+                {t('premium.savePercent', { percent: savings })}
+              </Text>
+            </View>
+          ) : null}
+        </View>
         {trial || equiv ? (
           <Text variant="caption" maxFontSizeMultiplier={1.3} style={{ color: colors.onHeroVariant }}>
             {trial ? (
@@ -637,6 +651,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   trial: { fontFamily: 'Geist_600SemiBold', fontWeight: '600' },
+  planTitle: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
+  savePill: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
   price: { flexShrink: 0, maxWidth: '50%', textAlign: 'right' },
   button: {
     minHeight: 56,

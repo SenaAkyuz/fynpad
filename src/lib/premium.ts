@@ -94,7 +94,23 @@ export type PlanOffer = {
   perMonthString: string | null;
   /** Kullanıcı ücretsiz denemeye uygunsa gün sayısı; değilse null. */
   trialDays: number | null;
+  /** Mağazanın sayısal fiyatı ve para birimi (tasarruf oranı için; mağazadan gelmezse yok). */
+  price?: number;
+  currencyCode?: string;
 };
+
+/**
+ * Yıllık planın aylığa göre tasarruf yüzdesi: 1 − yıllık / (aylık × 12), aşağı yuvarlanır.
+ * Yalnız iki plan da mağazadan aynı para biriminde sayısal fiyatla geldiyse ve tasarruf en az
+ * %5 ise; aksi halde null (sabit/uydurma oran gösterilmez).
+ */
+export function yearlySavingsPercent(plans: readonly Pick<PlanOffer, 'period' | 'price' | 'currencyCode'>[]): number | null {
+  const month = plans.find((p) => p.period === 'month');
+  const year = plans.find((p) => p.period === 'year');
+  if (!month?.price || !year?.price || month.currencyCode !== year.currencyCode) return null;
+  const pct = Math.floor((1 - year.price / (month.price * 12)) * 100);
+  return pct >= 5 && pct < 100 ? pct : null;
+}
 
 /** ISO 8601 süre ("P1Y", "P1M", "P7D", "P1W") → plan dönemi / gün. */
 export function periodOf(iso: string | null | undefined): PlanPeriod | null {

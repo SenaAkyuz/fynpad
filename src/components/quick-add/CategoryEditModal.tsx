@@ -65,6 +65,15 @@ export const CATEGORY_ICON_OPTIONS: IconName[] = [
   'shield',
   'star',
   'target',
+  'pill',
+  'stethoscope',
+  'paw-print',
+  'baby',
+  'shirt',
+  'fuel',
+  'bus',
+  'wifi',
+  'scissors',
   'more-horizontal',
 ];
 

@@ -1,17 +1,27 @@
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
+import Animated, {
+  useAnimatedProps,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
 
 import { AmountText } from '@/components/ui/AmountText';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
+import { paceWarning } from '@/lib/budgets';
 import { categoryLabel } from '@/lib/categories';
 import { InfoButton } from '@/components/ui/InfoButton';
 import { formatCurrency, formatCurrencyWhole } from '@/lib/format';
 import { categoryHue } from '@/theme/tones';
 import { useTheme } from '@/theme/useTheme';
 import type { BudgetStatus, Category, Locale } from '@/types';
-import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
+import { EASE_OUT, MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
+
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 export type BudgetTileProps = {
   status: BudgetStatus;
@@ -40,12 +50,20 @@ function BudgetRing({ percent, color, category }: { percent: number; color: stri
   const r = (RING - STROKE) / 2;
   const c = 2 * Math.PI * r;
   const p = Math.min(Math.max(percent, 0), 100);
+  // Halka veri gelince ve oran değişince sıfırdan değil, önceki değerinden dolar (UI thread).
+  const reduceMotion = useReducedMotion();
+  const target = p > 0 ? Math.max(p, 3) / 100 : 0;
+  const fill = useSharedValue(reduceMotion ? target : 0);
+  useEffect(() => {
+    fill.set(reduceMotion ? target : withTiming(target, { duration: 560, easing: EASE_OUT }));
+  }, [target, reduceMotion, fill]);
+  const ringProps = useAnimatedProps(() => ({ strokeDashoffset: c * (1 - fill.get()) }));
   return (
     <View style={styles.ring}>
       <Svg width={RING} height={RING} style={styles.ringSvg}>
         <Circle cx={RING / 2} cy={RING / 2} r={r} stroke={colors.surfaceContainer} strokeWidth={STROKE} fill="none" />
         {p > 0 ? (
-          <Circle
+          <AnimatedCircle
             cx={RING / 2}
             cy={RING / 2}
             r={r}
@@ -54,7 +72,7 @@ function BudgetRing({ percent, color, category }: { percent: number; color: stri
             fill="none"
             strokeLinecap="round"
             strokeDasharray={`${c} ${c}`}
-            strokeDashoffset={c * (1 - Math.max(p, 3) / 100)}
+            animatedProps={ringProps}
           />
         ) : null}
       </Svg>
@@ -98,11 +116,15 @@ export function BudgetTile({ status, category, locale, onPress }: BudgetTileProp
   const spentOf =
     (converted ? '≈ ' : '') +
     t('analytics.budgetItem.spentOf', { spent: money(spent), total: money(budget.amount) });
+  // Tempo: henüz aşılmadı ama bu hızla ay sonunda aşılacak → tek satır tahmin.
+  const projected = paceWarning(status);
+  const paceText =
+    projected !== null ? t('analytics.budgetItem.pace', { amount: formatCurrencyWhole(projected, budget.currency, locale) }) : null;
 
   return (
     <MotionPressable scaleTo={PRESS_SCALE.card}
       accessibilityRole="button"
-      accessibilityLabel={[name, statusWord, `${formatCurrency(figure, budget.currency, locale)} ${figureLabel}`, spentOf]
+      accessibilityLabel={[name, statusWord, `${formatCurrency(figure, budget.currency, locale)} ${figureLabel}`, spentOf, paceText]
         .filter(Boolean)
         .join(', ')}
       onPress={onPress}
@@ -155,6 +177,16 @@ export function BudgetTile({ status, category, locale, onPress }: BudgetTileProp
           </Text>
           {info ? <InfoButton title={name} body={info} size={13} /> : null}
         </View>
+        {paceText ? (
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+            style={[styles.sub, { color: colors.tertiary }]}
+          >
+            {paceText}
+          </Text>
+        ) : null}
       </View>
     </MotionPressable>
   );

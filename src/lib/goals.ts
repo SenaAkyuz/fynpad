@@ -414,3 +414,29 @@ export function computeProgressColorTier(goal: Goal, today: Date = new Date()): 
 
   return actualProgress >= expectedProgress ? 'on-track' : 'behind';
 }
+
+/** Hedef projeksiyonunun baktığı geçmiş pencere (gün). */
+export const GOAL_PACE_WINDOW_DAYS = 90;
+
+/**
+ * Hedef projeksiyonu: son 90 günün elle yapılan net katkı hızı sürerse hedefe ulaşılacak tarih
+ * (YYYY-MM-DD). Başlangıç tutarı (initial) hıza sayılmaz; hedef 14 günden yeniyse, hız sıfır ya
+ * da eksiyse veya tarih 50 yıldan uzaksa null (yanıltıcı tahmin gösterilmez).
+ */
+export function projectGoalDate(p: {
+  remaining: number;
+  createdAt: string;
+  contributions: readonly Pick<GoalContribution, 'amount' | 'kind'>[];
+  today?: Date;
+}): string | null {
+  if (p.remaining <= 0) return null;
+  const today = p.today ?? new Date();
+  const ageDays = Math.floor((today.getTime() - new Date(p.createdAt).getTime()) / MS_DAY);
+  if (!Number.isFinite(ageDays) || ageDays < 14) return null;
+  const windowDays = Math.min(GOAL_PACE_WINDOW_DAYS, ageDays);
+  const net = p.contributions.filter((c) => c.kind !== 'initial').reduce((s, c) => s + c.amount, 0);
+  if (net <= 0) return null;
+  const daysToGo = Math.ceil(p.remaining / (net / windowDays));
+  if (daysToGo > 365 * 50) return null;
+  return toISODate(new Date(today.getFullYear(), today.getMonth(), today.getDate() + daysToGo));
+}

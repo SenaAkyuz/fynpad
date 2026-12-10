@@ -19,6 +19,7 @@ import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Category, Locale, Transaction } from '@/types';
 import { useRouter } from '@/lib/navigation';
+import { SwipeableTransactionRow } from '@/components/dashboard/SwipeableTransactionRow';
 
 export type RecentTransactionsListProps = {
   items: Transaction[];
@@ -88,12 +89,14 @@ export function RecentTransactionsList({
             {day.items.map((tx, i) => (
               <Animated.View key={tx.id} entering={rowEntering} exiting={rowExiting} layout={rowLayout}>
                 {i > 0 ? <RowDivider /> : null}
-                <TransactionItem
-                  transaction={tx}
-                  category={categoryById.get(tx.categoryId)}
-                  locale={locale}
-                  onPress={() => openItem(tx)}
-                />
+                <SwipeableTransactionRow transaction={tx} onEdit={() => openItem(tx)}>
+                  <TransactionItem
+                    transaction={tx}
+                    category={categoryById.get(tx.categoryId)}
+                    locale={locale}
+                    onPress={() => openItem(tx)}
+                  />
+                </SwipeableTransactionRow>
               </Animated.View>
             ))}
           </Fragment>

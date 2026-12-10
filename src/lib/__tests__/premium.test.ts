@@ -180,3 +180,33 @@ describe('resolvePremium', () => {
     expect(resolvePremium(null, { ...server(now), expiresAt: now - 1 }, 'u1', now)).toBe(false);
   });
 });
+
+describe('yearlySavingsPercent', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { yearlySavingsPercent } = require('@/lib/premium') as typeof import('@/lib/premium');
+
+  it('mağaza fiyatlarından gerçek tasarruf (aşağı yuvarlanır)', () => {
+    expect(
+      yearlySavingsPercent([
+        { period: 'month', price: 99.99, currencyCode: 'TRY' },
+        { period: 'year', price: 799.99, currencyCode: 'TRY' },
+      ])
+    ).toBe(33);
+  });
+
+  it('eksik fiyat, farklı para birimi ya da %5 altı → gösterilmez', () => {
+    expect(yearlySavingsPercent([{ period: 'year', price: 100, currencyCode: 'USD' }])).toBeNull();
+    expect(
+      yearlySavingsPercent([
+        { period: 'month', price: 10, currencyCode: 'USD' },
+        { period: 'year', price: 100, currencyCode: 'EUR' },
+      ])
+    ).toBeNull();
+    expect(
+      yearlySavingsPercent([
+        { period: 'month', price: 10, currencyCode: 'USD' },
+        { period: 'year', price: 118, currencyCode: 'USD' },
+      ])
+    ).toBeNull();
+  });
+});

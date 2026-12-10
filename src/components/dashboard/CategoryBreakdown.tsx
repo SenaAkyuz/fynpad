@@ -11,7 +11,7 @@ import { InfoButton } from '@/components/ui/InfoButton';
 import { SectionTitle } from '@/components/ui/ListGroup';
 import { Text } from '@/components/ui/Text';
 import { categoryLabel } from '@/lib/categories';
-import { formatCompactCurrency } from '@/lib/format';
+import { formatCompactCurrency, formatCurrency } from '@/lib/format';
 import type { BreakdownSegment } from '@/lib/transactions';
 import { CHART_SEQUENCE, chartColor, getTone, toneNameForColor, type Tone, type ToneName } from '@/theme/tones';
 import { spacing } from '@/theme/tokens';
@@ -83,7 +83,9 @@ export function CategoryBreakdown({
     : '';
 
   const sliceColors = useMemo(() => segments.map((_, i) => chartColor(i, dark)), [segments, dark]);
-  const totalText = formatCompactCurrency(total, currency, locale);
+  // Ortadaki toplam, satırlarla aynı tam tutar (€512,50); yalnız çok büyük tutar kısaltılır.
+  const totalText =
+    Math.abs(total) < 100_000 ? formatCurrency(total, currency, locale) : formatCompactCurrency(total, currency, locale);
 
   return (
     <View style={styles.section}>

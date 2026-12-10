@@ -150,7 +150,8 @@
     "card": {
       "remainingLabel": "Kalan",
       "remainingShort": "kaldı",
-      "targetShort": "hedef"
+      "targetShort": "hedef",
+      "pace": "Bu hızla {{date}}"
     },
     "list": {
       "activeTitle": "Hedeflerin",
@@ -245,7 +246,8 @@
       "netByCurrency": "Net, para birimine göre",
       "otherCurrencies_one": "{{count}} işlem başka para biriminde; özete eklenmedi",
       "otherCurrencies_other": "{{count}} işlem başka para biriminde; özete eklenmedi"
-    }
+    },
+    "swipeEdit": "Düzenle"
   },
   "quickAdd": {
     "title": "Yeni işlem",
@@ -528,7 +530,8 @@
       "overLimit": "Aşıldı",
       "convertedNote": "Bu kategorideki diğer para birimlerindeki harcamalar, işlem tarihindeki kurla {{currency}} olarak bütçeye eklendi.",
       "otherCurrency_one": "Başka para birimindeki {{count}} harcama bu bütçeye eklenmedi.",
-      "otherCurrency_other": "Başka para birimindeki {{count}} harcama bu bütçeye eklenmedi."
+      "otherCurrency_other": "Başka para birimindeki {{count}} harcama bu bütçeye eklenmedi.",
+      "pace": "Bu hızla ay sonu {{amount}}"
     },
     "budgetEdit": {
       "createTitle": "Yeni bütçe",
@@ -1640,7 +1643,8 @@
           "body": "Bugün harcayabileceğin tutarı ana ekranda görmek için Premium'a geç."
         }
       }
-    }
+    },
+    "savePercent": "%{{percent}} tasarruf"
   },
   "iconNames": {
     "activity": "Aktivite",
@@ -1687,7 +1691,16 @@
     "user": "Kişi",
     "utensils": "Çatal bıçak",
     "wallet": "Cüzdan",
-    "zap": "Şimşek"
+    "zap": "Şimşek",
+    "pill": "İlaç",
+    "stethoscope": "Sağlık",
+    "paw-print": "Evcil hayvan",
+    "baby": "Bebek",
+    "shirt": "Giyim",
+    "fuel": "Yakıt",
+    "bus": "Toplu taşıma",
+    "wifi": "İnternet",
+    "scissors": "Kuaför"
   },
   "setup": {
     "skip": "Atla",

@@ -7,6 +7,7 @@ import {
   createGoal,
   listGoalContributions,
   listGoalContributionsBetween,
+  GOAL_PACE_WINDOW_DAYS,
   listGoals,
   type GoalPatch,
 } from '@/lib/goals';
@@ -60,6 +61,22 @@ export function useMonthGoalContributions() {
   const to = toISODate(new Date(now.getFullYear(), now.getMonth() + 1, 0));
   return useQuery({
     queryKey: [...goalContributionsKey, userId, 'month', from],
+    queryFn: () => listGoalContributionsBetween(from, to),
+    enabled: !!userId,
+  });
+}
+
+/**
+ * Son 90 günün hedef katkıları (tüm hedefler) → hedef kartındaki "bu hızla" projeksiyonu.
+ * goalContributionsKey önekli: katkı ekleme/çıkarma sonrası kendiliğinden yenilenir.
+ */
+export function useRecentGoalContributions() {
+  const userId = useAuthStore((s) => s.user?.id);
+  const now = new Date();
+  const from = toISODate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - GOAL_PACE_WINDOW_DAYS));
+  const to = toISODate(now);
+  return useQuery({
+    queryKey: [...goalContributionsKey, userId, 'recent', from],
     queryFn: () => listGoalContributionsBetween(from, to),
     enabled: !!userId,
   });

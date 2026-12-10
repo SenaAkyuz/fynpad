@@ -31,6 +31,7 @@ import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { CategoryKind, Currency, Transaction } from '@/types';
 import { useRouter } from '@/lib/navigation';
+import { SwipeableTransactionRow } from '@/components/dashboard/SwipeableTransactionRow';
 
 type KindFilter = 'all' | CategoryKind;
 type DateRange = 'all' | 'thisMonth' | 'thisYear' | 'last30days';
@@ -277,17 +278,22 @@ export default function TransactionsScreen() {
                 index === section.data.length - 1 && styles.rowLast,
               ]}
             >
-              <TransactionItem
+              <SwipeableTransactionRow
                 transaction={item}
-                category={categoryById.get(item.categoryId)}
-                locale={locale}
-                onPress={() =>
-                  router.push({
-                    pathname: '/transaction-edit',
-                    params: { id: item.id },
-                  })
-                }
-              />
+                onEdit={() => router.push({ pathname: '/transaction-edit', params: { id: item.id } })}
+              >
+                <TransactionItem
+                  transaction={item}
+                  category={categoryById.get(item.categoryId)}
+                  locale={locale}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/transaction-edit',
+                      params: { id: item.id },
+                    })
+                  }
+                />
+              </SwipeableTransactionRow>
             </View>
           )}
           ItemSeparatorComponent={RowDivider}
