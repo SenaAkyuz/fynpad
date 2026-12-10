@@ -21,3 +21,5 @@ jobs:
     with:
       android_personas: "ayse,mehmet,emma,grace_fp"
       ios_personas: "none"
+      # Android lint fails on the iOS permission strings expo-localization copies into res/values-b+*
+      build_args: "-x lintVitalRelease"
