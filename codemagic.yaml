@@ -51,7 +51,8 @@ workflows:
         script: |
           xcode-project build-ipa \
             --workspace "$CM_BUILD_DIR/ios/$XCODE_WORKSPACE" \
-            --scheme "$XCODE_SCHEME"
+            --scheme "$XCODE_SCHEME" \
+          || { echo "---- xcodebuild hataları ----"; grep -h -E "error:|requires a provisioning profile|doesn't (match|include)" /tmp/xcodebuild_logs/*.log | sort -u | head -60; exit 1; }
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
