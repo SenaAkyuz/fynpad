@@ -39,7 +39,9 @@ workflows:
       - name: CocoaPods
         script: cd ios && pod install
       - name: İmzalama ayarlarını projeye uygula
-        script: xcode-project use-profiles
+        # Yalnız uygulama projesi: varsayılan desen (**/*.xcodeproj) node_modules içindeki kütüphane
+        # projelerini de imzalamaya çalışıp hata veriyor (ör. RNDateTimePicker.xcodeproj).
+        script: xcode-project use-profiles --project "ios/*.xcodeproj"
       - name: Build numarası (son TestFlight + 1)
         script: |
           cd "$CM_BUILD_DIR/ios"
