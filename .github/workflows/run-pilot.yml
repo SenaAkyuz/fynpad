@@ -19,5 +19,5 @@ jobs:
     uses: ./.github/workflows/agent-testers.yml
     secrets: inherit
     with:
-      android_personas: "none"   # batch 1: ayse,mehmet,emma,grace_fp,can
-      ios_personas: "none"   # batch 1: burak,leyla,kerem,sophia,ece
+      android_personas: "ayse,mehmet,emma,grace_fp"
+      ios_personas: "none"
