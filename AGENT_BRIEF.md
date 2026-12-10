@@ -45,7 +45,7 @@ Web (the site in the phone's browser)
 Track income/expenses in several currencies, analytics, savings goals, subscriptions,
 PDF/CSV export, Premium (RevenueCat). Turkish and English UI, light/dark theme.
 
-### Sign in (shared test account, never sign up)
+### Sign in (the owner's REAL account with real financial data, never sign up)
 - Sign-up needs an e-mailed 8-digit code you cannot read: do NOT create accounts.
 - On the login screen tap the e-mail field and run `python3 scripts/<platform>/type_secret.py email`
   (`android` or `ios`), then tap the password field and run
@@ -54,10 +54,13 @@ PDF/CSV export, Premium (RevenueCat). Turkish and English UI, light/dark theme.
 - Skip "Continue with Google" and "Sign in with Apple" (no such account on the phone).
 - If the app offers fingerprint/PIN lock, skip it ("Not now"); never enable a PIN.
 
-### Forbidden (shared real backend)
-- Do NOT delete the account, change the password or e-mail, or sign out other devices.
-- Do NOT delete data you did not create in this run. Name everything you add with your
-  persona id (e.g. note "ayse test") so it can be cleaned up.
+### Forbidden (this is the owner's real account and real money records)
+- Do NOT delete the account, change the password or e-mail, sign out other devices,
+  change the default currency, or enable PIN / fingerprint lock.
+- Never edit or delete a record you did not create in this run. Everything you add must
+  contain your persona id in its note or name (e.g. "ayse test"); before you finish,
+  delete every record you added, and report any you could not delete.
+- If you change a setting (language, theme), set it back before you finish.
 
 ### Premium / purchases
 Not tested in this run: the store is not configured ("store unavailable" is expected).
