@@ -98,5 +98,7 @@ export function PlatformDatePicker({
 }
 
 const styles = StyleSheet.create({
-  picker: { alignSelf: 'center' },
+  // Satır içi iOS takvimi yeni mimaride boyutunu kendisi ölçemeyebiliyor: yalnız alignSelf:center
+  // ile genişlik/yükseklik 0'a düşüp sheet boş açılıyordu. Tam genişlik + en az takvim yüksekliği.
+  picker: { alignSelf: 'stretch', minHeight: 340 },
 });

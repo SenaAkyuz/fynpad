@@ -1,6 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text as RNText, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, Text as RNText, StyleSheet, TextInput } from 'react-native';
+import Animated, {
+  FadeIn,
+  cancelAnimation,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withRepeat,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
 
 import { currencyDecimals, limitDecimals, roundForCurrency } from '@/lib/currencies';
 import { currencySymbol } from '@/lib/format';
@@ -22,6 +33,19 @@ export type AmountInputProps = {
   /** İşaretin rengi (verilmezse soluk renk). */
   signColor?: string;
 };
+
+/**
+ * Klavyeden gelen metni temizler: yalnız rakam ve tek ondalık ayraç kalır (harf, boşluk, eksi
+ * yapıştırılsa da), ayraç dilin ayracına çevrilir ("12.5" → "12,5" TR), baştaki sıfırlar atılır
+ * ("007" → "7", "0,5" kalır) ve tam kısım 12 haneyle sınırlanır.
+ */
+export function sanitizeAmountText(raw: string, sep: ',' | '.'): string {
+  const s = raw.replace(/[^0-9.,]/g, '');
+  const i = s.search(/[.,]/);
+  const int = (i < 0 ? s : s.slice(0, i)).replace(/^0+(?=\d)/, '').slice(0, 12);
+  if (i < 0) return int;
+  return `${int || '0'}${sep}${s.slice(i + 1).replace(/[.,]/g, '')}`;
+}
 
 /** Metin → sayı. Hem ',' hem '.' ondalık ayraç kabul; geçersiz → 0. */
 function parseAmount(text: string): number {
@@ -55,6 +79,34 @@ export function AmountInput({
   const [text, setText] = useState(value > 0 ? String(value).replace('.', sep) : '');
   const [focused, setFocused] = useState(false);
   const decimals = currencyDecimals(currency);
+  const reduceMotion = useReducedMotion();
+
+  // Hareket: her tuşta rakamlar çok kısa "nefes alır" (1 → 1.04 → 1); imleç yavaşça yanıp söner.
+  const pulse = useSharedValue(1);
+  const bump = () => {
+    if (reduceMotion) return;
+    pulse.set(withSequence(withTiming(1.04, { duration: 70 }), withTiming(1, { duration: 140 })));
+  };
+  const pulseStyle = useAnimatedStyle(() => ({ transform: [{ scale: pulse.get() }] }));
+  const blink = useSharedValue(1);
+  useEffect(() => {
+    if (!focused || reduceMotion) {
+      cancelAnimation(blink);
+      blink.set(1);
+      return;
+    }
+    blink.set(
+      withRepeat(
+        withSequence(
+          withDelay(450, withTiming(0, { duration: 180 })),
+          withDelay(250, withTiming(1, { duration: 180 }))
+        ),
+        -1
+      )
+    );
+    return () => cancelAnimation(blink);
+  }, [focused, reduceMotion, blink]);
+  const caretStyle = useAnimatedStyle(() => ({ opacity: blink.get() }));
 
   // Küsuratsız para birimine geçilirse (ör. TRY → JPY) tutar tam sayıya yuvarlanır.
   const onChangeRef = useRef(onChange);
@@ -95,9 +147,16 @@ export function AmountInput({
   const mainColor = empty ? dim : strong;
 
   return (
-    <View style={styles.wrap}>
-      <View
-        style={styles.row}
+    // iOS, opaklığı 0 olan görünüme dokunuşu iletmez: gizli girdiye dokunmak klavyeyi açmazdı.
+    // Bütün alan dokunulabilir; dokununca gizli girdi odaklanır (Android'de girdi zaten alır).
+    <Pressable
+      style={styles.wrap}
+      onPress={() => inputRef.current?.focus()}
+      accessible={false}
+      importantForAccessibility="no"
+    >
+      <Animated.View
+        style={[styles.row, pulseStyle]}
         importantForAccessibility="no-hide-descendants"
         accessibilityElementsHidden
         pointerEvents="none"
@@ -125,20 +184,23 @@ export function AmountInput({
           </RNText>
         </RNText>
         {focused ? (
-          <View
+          <Animated.View
+            entering={reduceMotion ? undefined : FadeIn.duration(120)}
             style={[
               styles.caret,
+              caretStyle,
               { height: Math.round(size * 0.8), backgroundColor: hero ? colors.accent : colors.onSurface },
             ]}
           />
         ) : null}
-      </View>
+      </Animated.View>
 
       <TextInput
         ref={inputRef}
         value={text}
         onChangeText={(raw) => {
-          const next = limitDecimals(raw, decimals);
+          const next = limitDecimals(sanitizeAmountText(raw, sep), decimals);
+          if (next !== textRef.current) bump();
           setText(next);
           onChange(parseAmount(next));
         }}
@@ -154,7 +216,7 @@ export function AmountInput({
         accessibilityValue={{ text: empty ? t('quickAdd.amountPlaceholder') : `${text} ${currency}` }}
         style={[StyleSheet.absoluteFill, styles.hiddenInput]}
       />
-    </View>
+    </Pressable>
   );
 }
 

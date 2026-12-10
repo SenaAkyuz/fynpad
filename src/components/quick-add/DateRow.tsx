@@ -1,7 +1,12 @@
 import { PlatformDatePicker } from '@/components/ui/PlatformDatePicker';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
+import Animated, { LinearTransition, useReducedMotion } from 'react-native-reanimated';
+
+import { InlineDatePicker } from '@/components/ui/InlineDatePicker';
+
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { Icon } from '@/components/ui/Icon';
@@ -37,17 +42,24 @@ export type DateRowProps = {
 export function DateRow({ value, onChange, locale, label, minimumDate, grouped = false, tone }: DateRowProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const reduceMotion = useReducedMotion();
   const [show, setShow] = useState(false);
+  // iOS: takvim satırın altında açılır (Takvim uygulaması gibi). Ekleme ekranı zaten bir modal;
+  // üstüne ikinci bir modal (sheet) açmak bazı iPhone'larda takvimi hiç göstermiyordu.
+  const inlineIos = Platform.OS === 'ios';
 
   const title = label ?? t('quickAdd.date');
 
   return (
-    <View style={[styles.row, !grouped && [styles.standalone, { backgroundColor: colors.surfaceContainer }]]}>
-      <Pressable
+    <Animated.View layout={reduceMotion ? undefined : LinearTransition.duration(220)}>
+      <View style={[styles.row, !grouped && [styles.standalone, { backgroundColor: colors.surfaceContainer }]]}>
+      <MotionPressable
+        scaleTo={PRESS_SCALE.row}
         accessibilityRole="button"
         accessibilityLabel={`${title}, ${formatAbsoluteDate(value, locale)}`}
         style={({ pressed }) => [styles.press, pressed && styles.pressed]}
-        onPress={() => setShow(true)}
+        accessibilityState={inlineIos ? { expanded: show } : undefined}
+        onPress={() => setShow((v) => (inlineIos ? !v : true))}
       >
         {tone ? (
           <CategoryIcon icon="calendar" tone={tone} size={34} shape="square" />
@@ -60,18 +72,34 @@ export function DateRow({ value, onChange, locale, label, minimumDate, grouped =
         <Text variant="bodyMd" color="onSurfaceVariant" numberOfLines={1}>
           {formatAbsoluteDate(value, locale)}
         </Text>
-        <Icon name="chevron-right" size={18} color={colors.outline} strokeWidth={1.9} />
-      </Pressable>
+        <Icon
+          name={inlineIos && show ? 'chevron-down' : 'chevron-right'}
+          size={18}
+          color={colors.outline}
+          strokeWidth={1.9}
+        />
+      </MotionPressable>
 
-      <PlatformDatePicker
-        visible={show}
-        title={title}
-        value={value}
-        minimumDate={minimumDate}
-        onChange={onChange}
-        onClose={() => setShow(false)}
-      />
-    </View>
+      {inlineIos ? null : (
+        <PlatformDatePicker
+          visible={show}
+          title={title}
+          value={value}
+          minimumDate={minimumDate}
+          onChange={onChange}
+          onClose={() => setShow(false)}
+        />
+      )}
+      </View>
+      {inlineIos && show ? (
+        <InlineDatePicker
+          value={value}
+          minimumDate={minimumDate}
+          onChange={onChange}
+          onDone={() => setShow(false)}
+        />
+      ) : null}
+    </Animated.View>
   );
 }
 

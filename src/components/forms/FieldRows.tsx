@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
+import Animated, { LinearTransition, useReducedMotion } from 'react-native-reanimated';
 
 import { Icon, type IconName } from '@/components/ui/Icon';
+import { InlineDatePicker } from '@/components/ui/InlineDatePicker';
 import { PlatformDatePicker } from '@/components/ui/PlatformDatePicker';
 import { Switch } from '@/components/ui/Switch';
 import { Text } from '@/components/ui/Text';
@@ -9,6 +11,7 @@ import { formatAbsoluteDate } from '@/lib/format';
 import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Locale } from '@/types';
+import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 /**
  * Kâğıt grup (PaperGroup) içindeki alan satırları: 56pt, 16 yatay boşluk, solda 18pt soluk ikon.
@@ -27,15 +30,19 @@ export type SheetDateRowProps = {
 /** Tarih satırı: ikon + etiket + değer + chevron; dokununca platform tarih seçicisi açılır. */
 export function SheetDateRow({ label, value, onChange, locale, minimumDate }: SheetDateRowProps) {
   const { colors } = useTheme();
+  const reduceMotion = useReducedMotion();
   const [show, setShow] = useState(false);
   const formatted = formatAbsoluteDate(value, locale);
+  // iOS: takvim satırın altında açılır; modal ekranın üstüne ikinci modal açılmaz (bkz. InlineDatePicker).
+  const inlineIos = Platform.OS === 'ios';
 
   return (
-    <View>
-      <Pressable
+    <Animated.View layout={reduceMotion ? undefined : LinearTransition.duration(220)}>
+      <MotionPressable scaleTo={PRESS_SCALE.row}
         accessibilityRole="button"
         accessibilityLabel={`${label}, ${formatted}`}
-        onPress={() => setShow(true)}
+        accessibilityState={inlineIos ? { expanded: show } : undefined}
+        onPress={() => setShow((v) => (inlineIos ? !v : true))}
         style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surfaceContainer }]}
       >
         <Icon name="calendar" size={18} color={colors.onSurfaceVariant} strokeWidth={1.9} />
@@ -45,17 +52,33 @@ export function SheetDateRow({ label, value, onChange, locale, minimumDate }: Sh
         <Text variant="bodyMd" color="onSurfaceVariant">
           {formatted}
         </Text>
-        <Icon name="chevron-right" size={18} color={colors.outline} strokeWidth={1.9} />
-      </Pressable>
-      <PlatformDatePicker
-        visible={show}
-        title={label}
-        value={value}
-        minimumDate={minimumDate}
-        onChange={onChange}
-        onClose={() => setShow(false)}
-      />
-    </View>
+        <Icon
+          name={inlineIos && show ? 'chevron-down' : 'chevron-right'}
+          size={18}
+          color={colors.outline}
+          strokeWidth={1.9}
+        />
+      </MotionPressable>
+      {inlineIos ? (
+        show ? (
+          <InlineDatePicker
+            value={value}
+            minimumDate={minimumDate}
+            onChange={onChange}
+            onDone={() => setShow(false)}
+          />
+        ) : null
+      ) : (
+        <PlatformDatePicker
+          visible={show}
+          title={label}
+          value={value}
+          minimumDate={minimumDate}
+          onChange={onChange}
+          onClose={() => setShow(false)}
+        />
+      )}
+    </Animated.View>
   );
 }
 
