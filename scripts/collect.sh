@@ -13,7 +13,7 @@ PRIV=${2:-$HOME/.mobile-agent-testers/${REPO//\//_}.pem}; OUT=${3:-runs/$1}
 rm -rf "$OUT/enc"; mkdir -p "$OUT/enc"
 # only the testers' results, one folder each (not the app, which is large, nor the build log)
 for art in $(gh api "repos/$REPO/actions/runs/$RUN/artifacts" --paginate -q '.artifacts[] | select(.expired | not) | .name | select(startswith("results-") or startswith("build-log-"))'); do
-  gh run download "$RUN" -n "$art" -D "$OUT/enc/$art"
+  gh run download "$RUN" -n "$art" -D "$OUT/enc/$art" || ls "$OUT/enc/$art"/*.key.bin >/dev/null 2>&1 || { echo "::error::could not download $art"; exit 1; }
 done
 for key in "$OUT"/enc/*/*.key.bin; do
   [ -f "$key" ] || { echo "No results or build logs to decrypt in run $RUN (expired, or the run is still going)"; exit 1; }
