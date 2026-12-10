@@ -35,8 +35,8 @@ export type ChipProps = {
 };
 
 const HEIGHT = 38;
-/** 38pt hap + 3pt hitSlop → 44pt dokunma alanı. */
-const HIT_SLOP = 3;
+/** 38pt hap + 5pt hitSlop → 48pt dokunma alanı (Android önerisi; iOS 44pt'yi de karşılar). */
+const HIT_SLOP = 5;
 
 /**
  * Uygulamanın tek seçim hapı (form seçimleri ve ekran filtreleri). Devre dışıyken `disabled`

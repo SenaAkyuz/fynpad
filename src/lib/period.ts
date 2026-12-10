@@ -1,8 +1,7 @@
-import { formatAbsoluteDate, formatMonthYear, fromISODate, toISODate } from '@/lib/format';
+import { formatAbsoluteDate, formatMonthYear, fromISODate, intlDateLocale, toISODate } from '@/lib/format';
 import type { Locale } from '@/types';
 import type { PeriodFilter, PeriodRange, PeriodType } from '@/types/period';
 
-const intlLocale = (locale: Locale): string => (locale === 'tr' ? 'tr-TR' : 'en-US');
 
 const MS_DAY = 86_400_000;
 
@@ -115,12 +114,12 @@ function formatRangeLabel(from: string, to: string, locale: Locale): string {
   const start = fromISODate(from);
   const end = fromISODate(to);
   const sameYear = start.getFullYear() === end.getFullYear();
-  const startFmt = new Intl.DateTimeFormat(intlLocale(locale), {
+  const startFmt = new Intl.DateTimeFormat(intlDateLocale(locale), {
     day: 'numeric',
     month: 'long',
     ...(sameYear ? {} : { year: 'numeric' }),
   });
-  const endFmt = new Intl.DateTimeFormat(intlLocale(locale), {
+  const endFmt = new Intl.DateTimeFormat(intlDateLocale(locale), {
     day: 'numeric',
     month: 'long',
     year: 'numeric',

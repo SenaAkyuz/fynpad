@@ -129,7 +129,7 @@ export function HeroPeriodNav({ controls }: { controls: PeriodControls }) {
       <MotionPressable scaleTo={PRESS_SCALE.icon}
         accessibilityRole="button"
         accessibilityLabel={t('period.previous', { defaultValue: 'Önceki dönem' })}
-        hitSlop={13}
+        hitSlop={15}
         onPress={goPrevious}
         style={({ pressed }) => pressed && styles.pressed}
       >
@@ -150,7 +150,7 @@ export function HeroPeriodNav({ controls }: { controls: PeriodControls }) {
       <MotionPressable scaleTo={PRESS_SCALE.icon}
         accessibilityRole="button"
         accessibilityLabel={t('period.next', { defaultValue: 'Sonraki dönem' })}
-        hitSlop={13}
+        hitSlop={15}
         onPress={goNext}
         style={({ pressed }) => pressed && styles.pressed}
       >

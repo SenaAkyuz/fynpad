@@ -37,6 +37,7 @@ import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Currency } from '@/types';
 import { useRouter } from '@/lib/navigation';
+import { netTrendPercent } from '@/lib/analytics';
 import { EASE_OUT, MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 export default function DashboardScreen() {
@@ -90,7 +91,7 @@ export default function DashboardScreen() {
     () => getTotals(cv.scope(prevTransactions), currency).net,
     [cv, prevTransactions, currency]
   );
-  const trendPercent = prevNet !== 0 ? ((totals.net - prevNet) / Math.abs(prevNet)) * 100 : null;
+  const trendPercent = netTrendPercent(totals.net, prevNet);
   const hasTransactions = transactions.length > 0;
   const hasCurrencyTransactions =
     cv.view === 'ALL' ? hasTransactions : filterByCurrency(scoped, currency).length > 0;

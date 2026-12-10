@@ -23,6 +23,12 @@ export type SmartEntryRowProps = {
   liveText?: string | null;
   /** Cihaz içi tanıma yok: mikrofon soluk görünür, dokununca kısa bilgi balonu açılır. */
   voiceUnavailable?: boolean;
+  /**
+   * İsteğe bağlı kontrollü metin: ekran yazılmış ama uygulanmamış metni bilir; "Kaydet"e
+   * basılınca önce onu uygular (kullanıcı ayrıca ✓'ye basmak zorunda kalmaz).
+   */
+  value?: string;
+  onChangeValue?: (text: string) => void;
 };
 
 /**
@@ -37,10 +43,17 @@ export function SmartEntryRow({
   listening,
   liveText,
   voiceUnavailable,
+  value: controlled,
+  onChangeValue,
 }: SmartEntryRowProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const [text, setText] = useState('');
+  const [own, setOwn] = useState('');
+  const text = controlled ?? own;
+  const setText = (v: string) => {
+    if (onChangeValue) onChangeValue(v);
+    else setOwn(v);
+  };
   const [missed, setMissed] = useState(false);
 
   const apply = () => {
@@ -55,7 +68,7 @@ export function SmartEntryRow({
     <View style={styles.wrap}>
       <View style={[styles.row, { backgroundColor: colors.surfaceContainer }]}>
         <Icon name="edit-3" size={17} color={colors.onSurfaceVariant} strokeWidth={1.9} />
-        <RNTextInput
+        <RNTextInput maxFontSizeMultiplier={1.4}
           accessibilityLabel={t('quickAdd.smartLabel')}
           accessibilityHint={t('quickAdd.smartHint')}
           placeholder={t(listening ? 'quickAdd.voiceListening' : 'quickAdd.smartPlaceholder')}

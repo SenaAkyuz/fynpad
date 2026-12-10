@@ -134,11 +134,14 @@ export function TotalBalanceCard({
 }
 
 const styles = StyleSheet.create({
+  // Büyük yazıda etiket ve dönem birbirini "…" ile kesmesin: sığmazsa dönem alt satıra iner.
   labelRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: spacing.md,
+    columnGap: spacing.md,
+    rowGap: 4,
   },
   label: {
     fontFamily: 'Geist_400Regular',

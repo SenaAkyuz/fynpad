@@ -40,7 +40,7 @@ export type InfoButtonProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-const HIT = 44;
+const HIT = 48;
 const EDGE = 16;
 const GAP = 6;
 const MAX_W = 300;

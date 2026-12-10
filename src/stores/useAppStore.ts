@@ -1,3 +1,4 @@
+import { Appearance } from 'react-native';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
@@ -69,7 +70,8 @@ export type AppState = {
 export const useAppStore = create<AppState>()(
   persist(
     (set, get) => ({
-      themeMode: 'light',
+      // İlk açılışta (kayıtlı tercih yok) cihazın temasıyla başla; kayıtlı tercih varsa o geri yüklenir.
+      themeMode: Appearance.getColorScheme() === 'dark' ? 'dark' : 'light',
       locale: (i18n.language as Locale) ?? 'en',
       dailyExpenseRemindersEnabled: false,
       remindersUserId: null,

@@ -243,7 +243,7 @@ function AccountEditForm({
           <InfoButton title={t(DEFAULT_ACCOUNT_NAME_KEY)} body={t('accounts.edit.defaultHint')} />
         </View>
       ) : (
-        <TextInput
+        <TextInput maxFontSizeMultiplier={1.4}
           label={t('accounts.edit.name')}
           placeholder={t('accounts.edit.namePlaceholder')}
           value={name}
@@ -312,7 +312,7 @@ function AccountEditForm({
             />
           </View>
           <View style={styles.days}>
-            <TextInput
+            <TextInput maxFontSizeMultiplier={1.4}
               label={t('accounts.edit.statementDay')}
               placeholder={t('accounts.edit.dayPlaceholder')}
               value={statementDay}
@@ -320,7 +320,7 @@ function AccountEditForm({
               keyboardType="number-pad"
               containerStyle={styles.dayField}
             />
-            <TextInput
+            <TextInput maxFontSizeMultiplier={1.4}
               label={t('accounts.edit.dueDay')}
               placeholder={t('accounts.edit.dayPlaceholder')}
               value={dueDay}

@@ -34,8 +34,8 @@ import { useRouter } from '@/lib/navigation';
 import { useMainCurrency } from '@/hooks/useMainCurrency';
 
 /**
- * Transfer oluÅŸtur / dÃ¼zenle / sil. `?id=` ile dÃ¼zenleme. Kart Ã¶demesi iÃ§in
- * `?toAccountId=&amount=` ile hedef hesap ve tutar Ã¶nceden doldurulur.
+ * Transfer oluştur / düzenle / sil. `?id=` ile düzenleme. Kart ödemesi için
+ * `?toAccountId=&amount=` ile hedef hesap ve tutar önceden doldurulur.
  */
 export default function TransferEditScreen() {
   const { id, toAccountId, amount } = useLocalSearchParams<{
@@ -65,7 +65,7 @@ export default function TransferEditScreen() {
     );
   }
 
-  // DÃ¼zenlemede arÅŸivlenmiÅŸ uÃ§ hesaplar da seÃ§enek listesinde kalÄ±r (geÃ§miÅŸ bozulmasÄ±n).
+  // Düzenlemede arşivlenmiş uç hesaplar da seçenek listesinde kalır (geçmiş bozulmasın).
   const selectable = accounts.filter(
     (a) => !a.archivedAt || a.id === editing?.fromAccountId || a.id === editing?.toAccountId
   );
@@ -123,7 +123,7 @@ function TransferForm({
   const initialFrom = useMemo(() => {
     if (editing) return editing.fromAccountId;
     if (prefillTo) {
-      // Kart Ã¶demesi: aynÄ± para biriminde kart olmayan (tercihen varsayÄ±lan) hesaptan.
+      // Kart ödemesi: aynı para biriminde kart olmayan (tercihen varsayılan) hesaptan.
       const candidates = accounts.filter(
         (a) => a.id !== prefillTo.id && a.currency === prefillTo.currency && a.type !== 'credit_card'
       );
@@ -148,7 +148,7 @@ function TransferForm({
   const [note, setNote] = useState(editing?.note ?? '');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  // Form Ã¶mrÃ¼ boyunca sabit istemci kimliÄŸi â†’ Ã§ift dokunma / Ã§evrimdÄ±ÅŸÄ± tekrar tek transfer.
+  // Form ömrü boyunca sabit istemci kimliği → çift dokunma / çevrimdışı tekrar tek transfer.
   const [newId] = useState(() => Crypto.randomUUID());
 
   const from = accounts.find((a) => a.id === fromId)!;
@@ -228,7 +228,7 @@ function TransferForm({
   };
 
   const pickFrom = (a: Account) => {
-    // AynÄ± hesabÄ± iki uca koymak yerine uÃ§larÄ± yer deÄŸiÅŸtir.
+    // Aynı hesabı iki uca koymak yerine uçları yer değiştir.
     if (a.id === toId) setToId(fromId);
     setFromId(a.id);
   };
@@ -272,7 +272,7 @@ function TransferForm({
         </>
       }
     >
-      {/* Tek akÄ±ÅŸ: gÃ¶nderen hesap ve gÃ¶nderilen tutar â†’ yÃ¶n oku â†’ alan hesap ve alÄ±nan tutar. */}
+      {/* Tek akış: gönderen hesap ve gönderilen tutar → yön oku → alan hesap ve alınan tutar. */}
       <View style={[styles.flowGroup, { backgroundColor: colors.background }]}>
         <AccountRow
           accounts={accounts}
@@ -288,7 +288,7 @@ function TransferForm({
             locale={locale}
             size={48}
           />
-          {/* "Gelir/gider sayÄ±lmaz" bilgisi (i) iÃ§inde; tutarÄ±n simetrisi bozulmasÄ±n diye kenarda. */}
+          {/* "Gelir/gider sayılmaz" bilgisi (i) içinde; tutarın simetrisi bozulmasın diye kenarda. */}
           <View style={styles.amountInfo} pointerEvents="box-none">
             <InfoButton title={t('transfer.notCountedTitle')} body={t('transfer.notCounted')} size={16} />
           </View>
@@ -318,7 +318,7 @@ function TransferForm({
             />
             <Text variant="labelSm" color="onSurfaceVariant" style={styles.centered}>
               {rate
-                ? `${t('transfer.receivedAmount', { currency: to.currency })} Â· ${t('transfer.rate', { from: from.currency, rate, to: to.currency })}`
+                ? `${t('transfer.receivedAmount', { currency: to.currency })} · ${t('transfer.rate', { from: from.currency, rate, to: to.currency })}`
                 : t('transfer.receivedAmount', { currency: to.currency })}
             </Text>
           </View>
@@ -333,14 +333,14 @@ function TransferForm({
   );
 }
 
-/** Quick Add'deki kÃ¢ÄŸÄ±t grup ile aynÄ±: satÄ±rlar arasÄ± ince Ã§izgi ikon hizasÄ±ndan. */
+/** Quick Add'deki kâğıt grup ile aynı: satırlar arası ince çizgi ikon hizasından. */
 const styles = StyleSheet.create({
   centered: { textAlign: 'center' },
-  // Yatay boÅŸluk (i) ile uzun tutarÄ±n Ã§akÄ±ÅŸmasÄ±nÄ± Ã¶nler; tutar zaten sÄ±ÄŸacak kadar kÃ¼Ã§Ã¼lÃ¼r.
+  // Yatay boşluk (i) ile uzun tutarın çakışmasını önler; tutar zaten sığacak kadar küçülür.
   flowGroup: { borderRadius: 18, overflow: 'hidden' },
   amountBlock: { alignItems: 'center', paddingBottom: spacing.sm, paddingHorizontal: 44 },
   amountInfo: { position: 'absolute', top: 0, bottom: spacing.sm, right: spacing.sm, justifyContent: 'center' },
-  // GÃ¶nderen ile alan arasÄ±ndaki Ã§izgi ve ortadaki yÃ¶n oku.
+  // Gönderen ile alan arasındaki çizgi ve ortadaki yön oku.
   flow: { height: 32, alignItems: 'center', justifyContent: 'center' },
   flowLine: { position: 'absolute', left: 0, right: 0, top: 15.5, height: 1 },
   flowArrow: {

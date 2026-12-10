@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SHEET_PADDING_X, SheetHeader } from '@/components/ui/BottomSheet';
 import { OfflineBanner } from '@/components/ui/OfflineBanner';
 import { spacing } from '@/theme/tokens';
+import { KeyboardSpacer } from '@/components/ui/KeyboardSpacer';
 import { useTheme } from '@/theme/useTheme';
 import { useRouter } from '@/lib/navigation';
 
@@ -50,6 +51,8 @@ export function SheetScreen({
       ) : null}
       <SheetHeader title={title} subtitle={subtitle} onClose={onClose ?? (() => router.back())} />
       <OfflineBanner />
+      {/* iOS: KeyboardAvoidingView. Android: uçtan uca düzende pencere klavyeyle küçülmüyor; alttaki
+          KeyboardSpacer klavye kadar yer açar, alt buton ve odaktaki alan klavyenin üstünde kalır. */}
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {scroll ? (
           <ScrollView
@@ -78,6 +81,7 @@ export function SheetScreen({
             {footer}
           </View>
         ) : null}
+        <KeyboardSpacer offset={footer ? insets.bottom : 0} />
       </KeyboardAvoidingView>
       {!footer ? <View style={{ height: insets.bottom }} /> : null}
     </View>

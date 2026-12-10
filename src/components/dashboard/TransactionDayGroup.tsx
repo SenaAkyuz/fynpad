@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { TRANSACTION_ROW_INSET, TransactionItem } from '@/components/dashboard/TransactionItem';
 import { AmountText } from '@/components/ui/AmountText';
 import { Text } from '@/components/ui/Text';
-import { fromISODate, intlLocale, toISODate } from '@/lib/format';
+import { fromISODate, intlDateLocale, toISODate } from '@/lib/format';
 import { useTheme } from '@/theme/useTheme';
 import type { Category, Currency, Locale, Transaction } from '@/types';
 
@@ -38,7 +38,7 @@ export function formatDayLabel(date: string, locale: Locale): string {
   if (date === toISODate(y)) return locale === 'tr' ? 'Dün' : 'Yesterday';
   const target = fromISODate(date);
   const sameYear = target.getFullYear() === new Date().getFullYear();
-  return new Intl.DateTimeFormat(intlLocale(locale), {
+  return new Intl.DateTimeFormat(intlDateLocale(locale), {
     day: 'numeric',
     month: 'long',
     weekday: 'long',

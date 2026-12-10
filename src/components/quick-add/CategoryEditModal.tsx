@@ -247,7 +247,7 @@ export function CategoryEditModal({
             style={styles.preview}
           />
           <View style={styles.flex}>
-            <TextInput
+            <TextInput maxFontSizeMultiplier={1.4}
               label={t('categoryEdit.nameLabel')}
               placeholder={t('categoryEdit.namePlaceholder')}
               value={name}

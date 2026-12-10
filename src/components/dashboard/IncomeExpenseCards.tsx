@@ -66,7 +66,6 @@ export function IncomeExpenseCards({
                 size={lines.length > 1 ? 16 : 19}
                 color={colors.onHero}
                 dimColor={colors.onHeroVariant}
-                hideDecimals
                 shrinkToFit
               />
             ))
@@ -78,7 +77,6 @@ export function IncomeExpenseCards({
             size={19}
             color={colors.onHero}
             dimColor={colors.onHeroVariant}
-            hideDecimals
             shrinkToFit
           />
           )}

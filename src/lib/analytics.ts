@@ -1,11 +1,10 @@
 import { filterByCurrency } from '@/lib/currencyScope';
-import { fromISODate, toISODate } from '@/lib/format';
+import { fromISODate, intlDateLocale, toISODate } from '@/lib/format';
 import { computeGoalProgress } from '@/lib/goals';
 import { getPeriodRange, periodDayCount } from '@/lib/period';
 import type { Currency, Goal, Locale, Transaction } from '@/types';
 import type { PeriodFilter } from '@/types/period';
 
-const intlLocale = (locale: Locale): string => (locale === 'tr' ? 'tr-TR' : 'en-US');
 
 const MS_DAY = 86_400_000;
 
@@ -67,7 +66,7 @@ export function cashFlowSeries(
   const monthly = filter.type === 'year' || totalDays > 31;
 
   if (monthly) {
-    const monthFmt = new Intl.DateTimeFormat(intlLocale(locale), { month: 'short' });
+    const monthFmt = new Intl.DateTimeFormat(intlDateLocale(locale), { month: 'short' });
     const months: { key: string; label: string }[] = [];
     let cursor = new Date(start.getFullYear(), start.getMonth(), 1);
     const lastMonth = new Date(end.getFullYear(), end.getMonth(), 1);
@@ -319,4 +318,16 @@ export function topCategories(
     }))
     .sort((a, b) => b.total - a.total)
     .slice(0, limit);
+}
+
+/**
+ * Dönem neti (gelir − gider) için önceki döneme göre yüzde değişim. Yalnız iki net aynı
+ * işaretteyken anlamlıdır: artıdan eksiye geçişte (ör. geçen ay +€4.000, bu ay −€512)
+ * "−%112,8" gibi −%100'ün altında, yanıltıcı bir yüzde çıkıyordu. Önceki net 0 ise ya da
+ * işaret değiştiyse yüzde gösterilmez (null).
+ */
+export function netTrendPercent(current: number, previous: number): number | null {
+  if (previous === 0) return null;
+  if (current !== 0 && Math.sign(current) !== Math.sign(previous)) return null;
+  return ((current - previous) / Math.abs(previous)) * 100;
 }

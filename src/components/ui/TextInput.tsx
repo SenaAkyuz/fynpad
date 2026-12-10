@@ -85,7 +85,7 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(function TextIn
         ]}
       >
         {leftIcon ? <View style={styles.leftIcon}>{leftIcon}</View> : null}
-        <RNTextInput
+        <RNTextInput maxFontSizeMultiplier={1.4}
           ref={ref}
           editable={editable}
           secureTextEntry={hidden}

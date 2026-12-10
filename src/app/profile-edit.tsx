@@ -87,7 +87,7 @@ export default function ProfileEditScreen() {
         </View>
       </View>
 
-      <TextInput
+      <TextInput maxFontSizeMultiplier={1.4}
         label={t('profileEdit.nameLabel')}
         placeholder={t('profileEdit.namePlaceholder')}
         value={name}

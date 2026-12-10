@@ -402,7 +402,7 @@ function SubscriptionEditForm({
         control={control}
         name="serviceName"
         render={({ field: { value, onChange } }) => (
-          <TextInput
+          <TextInput maxFontSizeMultiplier={1.4}
             label={t('subscriptions.form.serviceName')}
             placeholder={t('subscriptions.form.serviceNamePlaceholder')}
             value={value}
@@ -417,7 +417,7 @@ function SubscriptionEditForm({
         control={control}
         name="planName"
         render={({ field: { value, onChange } }) => (
-          <TextInput
+          <TextInput maxFontSizeMultiplier={1.4}
             label={t('subscriptions.form.planName')}
             placeholder={t('subscriptions.form.planNamePlaceholder')}
             value={value ?? ''}

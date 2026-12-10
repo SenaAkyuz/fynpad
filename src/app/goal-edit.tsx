@@ -244,7 +244,7 @@ function GoalEditForm({ editing }: { editing: Goal | null }) {
         control={control}
         name="name"
         render={({ field: { value, onChange } }) => (
-          <TextInput
+          <TextInput maxFontSizeMultiplier={1.4}
             label={t('goals.form.nameLabel')}
             placeholder={t('goals.form.namePlaceholder')}
             value={value}
@@ -259,7 +259,7 @@ function GoalEditForm({ editing }: { editing: Goal | null }) {
         control={control}
         name="description"
         render={({ field: { value, onChange } }) => (
-          <TextInput
+          <TextInput maxFontSizeMultiplier={1.4}
             label={t('goals.form.descriptionLabel')}
             placeholder={t('goals.form.descriptionPlaceholder')}
             value={value ?? ''}

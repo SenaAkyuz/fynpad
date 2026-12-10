@@ -31,7 +31,7 @@ export function Switch({ value, onValueChange, accessibilityLabel, disabled = fa
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ checked: value, disabled }}
       disabled={disabled}
-      hitSlop={8}
+      hitSlop={9}
       onPress={() => onValueChange(!value)}
       style={[styles.track, { backgroundColor: track }, disabled && styles.disabled]}
     >

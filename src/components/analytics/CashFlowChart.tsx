@@ -1,7 +1,16 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withTiming,
+  type SharedValue,
+} from 'react-native-reanimated';
 
 import { ON_INK_POSITIVE } from '@/components/analytics/HeroStatTile';
+import { EASE_OUT } from '@/components/ui/MotionPressable';
 import { Text } from '@/components/ui/Text';
 import type { CashFlowBucket } from '@/lib/analytics';
 import { useTheme } from '@/theme/useTheme';
@@ -15,7 +24,36 @@ export type CashFlowChartProps = {
 
 const MAX_LABELS = 6;
 const LABEL_W = 40;
-const STUB_H = 3;
+const STUB_H = 2;
+/**
+ * Sıfırdan büyük çubuğun en az yüksekliği (grafik yüksekliğinin %10'u, en az 8 pt). Gelir çok
+ * büyükken gider çubukları boş günlerin köküyle karışıp kayboluyordu; artık her zaman seçilir.
+ */
+const minBarH = (height: number) => Math.max(8, Math.round(height * 0.1));
+
+/** Çubuk: veri gelince ve dönem değişince tabandan yükselir (transform, UI thread). */
+function Bar({
+  progress,
+  width,
+  height,
+  radius,
+  color,
+}: {
+  progress: SharedValue<number>;
+  width: number;
+  height: number;
+  radius: number;
+  color: string;
+}) {
+  const style = useAnimatedStyle(() => ({
+    transform: [{ translateY: (1 - progress.get()) * height }],
+  }));
+  return (
+    <View style={{ width, height, borderRadius: radius, overflow: 'hidden' }}>
+      <Animated.View style={[{ flex: 1, borderRadius: radius, backgroundColor: color }, style]} />
+    </View>
+  );
+}
 
 /** Hangi etiket index'lerinin gösterileceği (kalabalıksa seyreltilir). */
 function visibleLabelIndices(n: number): Set<number> {
@@ -34,7 +72,19 @@ function visibleLabelIndices(n: number): Set<number> {
  */
 export function CashFlowChart({ data, height = 84, title }: CashFlowChartProps) {
   const { colors } = useTheme();
+  const reduceMotion = useReducedMotion();
   const [width, setWidth] = useState(0);
+  // Giriş hareketi: veri imzası değişince (dönem değişti) çubuklar tabandan yeniden yükselir.
+  const progress = useSharedValue(reduceMotion ? 1 : 0);
+  const signature = data.map((d) => `${d.date}:${d.income}:${d.expense}`).join('|');
+  useEffect(() => {
+    if (reduceMotion) {
+      progress.set(1);
+      return;
+    }
+    progress.set(0);
+    progress.set(withDelay(60, withTiming(1, { duration: 480, easing: EASE_OUT })));
+  }, [signature, reduceMotion, progress]);
 
   const n = data.length;
   const max = Math.max(0, ...data.map((d) => Math.max(d.income, d.expense)));
@@ -44,7 +94,7 @@ export function CashFlowChart({ data, height = 84, title }: CashFlowChartProps) 
   const radius = Math.min(barW / 2, 4);
   const labelVisible = visibleLabelIndices(n);
 
-  const barH = (v: number) => (v > 0 && max > 0 ? Math.max(STUB_H + 1, (v / max) * height) : STUB_H);
+  const barH = (v: number) => (v > 0 && max > 0 ? Math.max(minBarH(height), (v / max) * height) : STUB_H);
 
   return (
     <View
@@ -57,21 +107,19 @@ export function CashFlowChart({ data, height = 84, title }: CashFlowChartProps) 
         {slot > 0
           ? data.map((b) => (
               <View key={b.date} style={[styles.slot, { gap: pairGap }]}>
-                <View
-                  style={{
-                    width: barW,
-                    height: barH(b.income),
-                    borderRadius: radius,
-                    backgroundColor: b.income > 0 ? ON_INK_POSITIVE : colors.heroContainer,
-                  }}
+                <Bar
+                  progress={progress}
+                  width={barW}
+                  height={barH(b.income)}
+                  radius={radius}
+                  color={b.income > 0 ? ON_INK_POSITIVE : colors.heroContainer}
                 />
-                <View
-                  style={{
-                    width: barW,
-                    height: barH(b.expense),
-                    borderRadius: radius,
-                    backgroundColor: b.expense > 0 ? colors.accent : colors.heroContainer,
-                  }}
+                <Bar
+                  progress={progress}
+                  width={barW}
+                  height={barH(b.expense)}
+                  radius={radius}
+                  color={b.expense > 0 ? colors.accent : colors.heroContainer}
                 />
               </View>
             ))

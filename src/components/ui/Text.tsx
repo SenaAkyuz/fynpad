@@ -16,7 +16,20 @@ export type TextProps = RNTextProps & {
  * Tema-farkındalıklı Text. fontFamily / lineHeight / letterSpacing tokendan gelir.
  * Hiçbir komponent doğrudan fontFamily yazmasın — hep bunun üzerinden.
  */
-export function Text({ variant = 'bodyMd', color = 'onSurface', style, ...rest }: TextProps) {
+/**
+ * Sistem yazı ölçeğinin üst sınırı. Büyük yazı açık kullanıcı metni büyük görür (1,4 kata kadar),
+ * ama %200'de başlık, sekme ve tutarlar "…" ile kesilmez. Tek tek bileşen daha düşük bir sınır
+ * verebilir (ör. dar hap içindeki etiket).
+ */
+export const MAX_FONT_SCALE = 1.4;
+
+export function Text({ variant = 'bodyMd', color = 'onSurface', style, maxFontSizeMultiplier, ...rest }: TextProps) {
   const { colors } = useTheme();
-  return <RNText style={[typography[variant], { color: colors[color] }, style]} {...rest} />;
+  return (
+    <RNText
+      maxFontSizeMultiplier={maxFontSizeMultiplier ?? MAX_FONT_SCALE}
+      style={[typography[variant], { color: colors[color] }, style]}
+      {...rest}
+    />
+  );
 }

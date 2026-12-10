@@ -240,7 +240,7 @@ function DebtForm({
         />
       )}
 
-      <TextInput
+      <TextInput maxFontSizeMultiplier={1.4}
         label={t('debts.person')}
         placeholder={t('debts.personPlaceholder')}
         value={person}

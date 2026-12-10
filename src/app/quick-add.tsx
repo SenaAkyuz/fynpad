@@ -416,6 +416,38 @@ export default function QuickAddScreen() {
     return filled || !!parsed.subscription;
   };
 
+  // Yazarak giriş satırındaki, henüz ✓ ile uygulanmamış metin.
+  const [smartText, setSmartText] = useState('');
+
+  /**
+   * Kaydet: yazarak giriş satırında uygulanmamış metin varsa önce o forma işlenir, sonra kaydedilir
+   * (eskiden önce küçük ✓'ye, sonra ikinci kez Kaydet'e basmak gerekiyordu). Metin bir abonelik
+   * önerisi açtıysa kayıt yapılmaz; kullanıcı öneriyi yanıtlar.
+   */
+  const onSavePress = () => {
+    const pending = smartText.trim();
+    if (pending) {
+      const parsed = parseTransactionText(pending, {
+        locale: locale === 'tr' ? 'tr' : 'en',
+        today: toISODate(new Date()),
+        accounts: activeAccounts.map((a) => ({
+          id: a.id,
+          name: accountName(a, t),
+          type: a.type,
+          currency: a.currency,
+        })),
+      });
+      const filled = applyParsed(parsed, pending);
+      setSmartText('');
+      if (parsed.subscription && parsed.kind !== 'income') {
+        offerSubscription(parsed);
+        return;
+      }
+      if (!filled) return;
+    }
+    void handleSubmit(onSubmit)();
+  };
+
   /**
    * "Netflix aboneliği 250 lira" gibi bir abonelik söylendi: Abonelikler kategorisi hızlı eklemede
    * seçilemez (abonelik ayrı düzenleyicide tutulur). Kullanıcıya sorulur: abonelik olarak ekle
@@ -637,9 +669,9 @@ export default function QuickAddScreen() {
                   createRecurringRule.isPending ||
                   createInstallmentPlan.isPending)
               }
-              disabled={!isValid || submitting}
+              disabled={(!isValid && !smartText.trim()) || submitting}
               disabledHint={submitting ? undefined : saveHint}
-              onPress={handleSubmit(onSubmit)}
+              onPress={onSavePress}
             />
             {!isOnline ? (
               <Text variant="bodyMd" color="onSurfaceVariant" style={[styles.centered, styles.footNote]}>
@@ -672,6 +704,8 @@ export default function QuickAddScreen() {
         />
 
         <SmartEntryRow
+          value={smartText}
+          onChangeValue={setSmartText}
           onApply={applySmartEntry}
           onScan={scanReceipt}
           scanning={scanning}

@@ -57,7 +57,7 @@ export function HeroCurrencyPills({
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
             accessibilityLabel={isAll ? t('currencies.all') : c}
-            hitSlop={{ top: 8, bottom: 8 }}
+            hitSlop={{ top: 10, bottom: 10 }}
             onPress={() => {
               if (isAll && allLocked) {
                 onLockedAll?.();

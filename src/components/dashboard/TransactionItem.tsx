@@ -7,7 +7,7 @@ import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { categoryLabel } from '@/lib/categories';
-import { intlLocale, toISODate } from '@/lib/format';
+import { intlDateLocale, toISODate } from '@/lib/format';
 import { radii } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Category, Locale, Transaction } from '@/types';
@@ -43,7 +43,7 @@ function formatEntryTime(tx: Transaction, locale: Locale): string {
   if (!tx.createdAt || tx.recurringRuleId) return '';
   const created = new Date(tx.createdAt);
   if (Number.isNaN(created.getTime()) || toISODate(created) !== tx.date) return '';
-  return new Intl.DateTimeFormat(intlLocale(locale), { hour: '2-digit', minute: '2-digit' }).format(created);
+  return new Intl.DateTimeFormat(intlDateLocale(locale), { hour: '2-digit', minute: '2-digit' }).format(created);
 }
 
 /**

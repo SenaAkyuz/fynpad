@@ -99,3 +99,18 @@ describe('AmountText hideDecimals ile compact gösterim aynı tam sayıyı verir
     expect(wholeAmountText(2253.72, 'USD', 'en')).toBe('$2,254');
   });
 });
+
+describe('para birimi sembolü tek kural', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { formatCurrency, formatCurrencyWhole } = require('@/lib/format') as typeof import('@/lib/format');
+
+  it('en dilinde TRY kodla değil sembolle yazılır (kısaltılmış gösterimle aynı)', () => {
+    expect(formatCurrency(2050, 'TRY', 'en')).toBe('₺2,050.00');
+    expect(formatCurrencyWhole(-2050, 'TRY', 'en')).toBe('-₺2,050');
+  });
+
+  it('sembolü olmayan para birimi kodla kalır; tr biçimi değişmez', () => {
+    expect(formatCurrency(5, 'CHF', 'en')).toContain('CHF');
+    expect(formatCurrency(12347.5, 'TRY', 'tr')).toBe('₺12.347,50');
+  });
+});

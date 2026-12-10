@@ -29,7 +29,7 @@ export function NoteInput({ value, onChange, error, inline = false, tone }: Note
 
   if (!inline) {
     return (
-      <TextInput
+      <TextInput maxFontSizeMultiplier={1.4}
         label={t('quickAdd.note')}
         placeholder={t('quickAdd.notePlaceholder')}
         value={value}
@@ -48,7 +48,7 @@ export function NoteInput({ value, onChange, error, inline = false, tone }: Note
         ) : (
           <Icon name="file-text" size={18} color={colors.onSurfaceVariant} strokeWidth={1.9} />
         )}
-        <RNTextInput
+        <RNTextInput maxFontSizeMultiplier={1.4}
           accessibilityLabel={t('quickAdd.note')}
           placeholder={t('quickAdd.notePlaceholder')}
           placeholderTextColor={colors.outline}

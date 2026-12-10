@@ -4,6 +4,29 @@ import type { Currency, Locale } from '@/types';
 /** Uygulama locale'i → Intl/ECMA-402 etiketi. Büyük-küçük harf dönüşümü de bunu kullanmalı. */
 export const intlLocale = (locale: Locale): string => (locale === 'tr' ? 'tr-TR' : 'en-US');
 
+/** Cihazın İngilizce bölge etiketi (en-GB, en-AU…); yoksa null. Bir kez okunur. */
+let deviceEnglishTag: string | null | undefined;
+function deviceEnglish(): string | null {
+  if (deviceEnglishTag !== undefined) return deviceEnglishTag;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { getLocales } = require('expo-localization') as typeof import('expo-localization');
+    const tag = getLocales().find((l) => l.languageCode === 'en')?.languageTag ?? null;
+    deviceEnglishTag = tag && /^en-[A-Z]{2}$/.test(tag) ? tag : null;
+  } catch {
+    deviceEnglishTag = null;
+  }
+  return deviceEnglishTag;
+}
+
+/**
+ * Tarih/saat biçimi için Intl etiketi. İngilizcede cihazın bölgesi izlenir: en-GB'de
+ * "10 Dec 2026" ve 24 saat, en-US'de "Dec 10, 2026" ve 12 saat. Para ve sayı biçimi bundan
+ * etkilenmez (intlLocale; tutar girişindeki ondalık ayraçla tutarlı kalsın diye).
+ */
+export const intlDateLocale = (locale: Locale): string =>
+  locale === 'tr' ? 'tr-TR' : (deviceEnglish() ?? 'en-US');
+
 /**
  * Locale-aware para formatı.
  *   TRY + tr → "₺12.347,50"
@@ -12,12 +35,27 @@ export const intlLocale = (locale: Locale): string => (locale === 'tr' ? 'tr-TR'
  * Intl.NumberFormat Hermes (Expo SDK 54) ile çalışır.
  */
 export function formatCurrency(amount: number, currency: Currency, locale: Locale = 'tr'): string {
-  return new Intl.NumberFormat(intlLocale(locale), {
-    style: 'currency',
-    currency,
-    minimumFractionDigits: currencyDecimals(currency),
-    maximumFractionDigits: currencyDecimals(currency),
-  }).format(amount);
+  return unifySymbol(
+    new Intl.NumberFormat(intlLocale(locale), {
+      style: 'currency',
+      currency,
+      minimumFractionDigits: currencyDecimals(currency),
+      maximumFractionDigits: currencyDecimals(currency),
+    }).format(amount),
+    currency
+  );
+}
+
+/**
+ * Tek para birimi biçimi kuralı: kısa sembolü olan para birimi her yerde sembolle yazılır.
+ * en-US Intl bazılarını ISO koduyla yazar ("TRY 2,050.00"); kısaltılmış gösterim ise sembol
+ * kullanır ("₺2,465"). Aynı kartta ikisi birden görünmesin diye kod sembole çevrilir
+ * ("₺2,050.00"). Sembolü olmayanlarda (CHF, SEK…) kod kalır.
+ */
+function unifySymbol(formatted: string, currency: Currency): string {
+  const sym = symbolOf(currency);
+  if (sym.trim() === currency || !formatted.includes(currency)) return formatted;
+  return formatted.replace(new RegExp(`${currency}[\\s\\u00a0]*`), sym);
 }
 
 /**
@@ -38,12 +76,15 @@ export function roundToWholeUnits(amount: number, currency: Currency): number {
  * kuralla (roundToWholeUnits) yuvarlanır; hesaplanan/saklanan değere dokunulmaz.
  */
 export function formatCurrencyWhole(amount: number, currency: Currency, locale: Locale = 'tr'): string {
-  return new Intl.NumberFormat(intlLocale(locale), {
-    style: 'currency',
-    currency,
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(roundToWholeUnits(amount, currency));
+  return unifySymbol(
+    new Intl.NumberFormat(intlLocale(locale), {
+      style: 'currency',
+      currency,
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    }).format(roundToWholeUnits(amount, currency)),
+    currency
+  );
 }
 
 /** Para birimi sembolü (compact gösterim + amount input prefix için). */
@@ -110,7 +151,7 @@ export function formatRelativeDate(date: string, locale: Locale = 'tr'): string 
     return locale === 'tr' ? `${days} gün önce` : `${days} days ago`;
   }
   // 7 günden eski → kısa absolute ("12 Eki" / "Oct 12")
-  return new Intl.DateTimeFormat(intlLocale(locale), {
+  return new Intl.DateTimeFormat(intlDateLocale(locale), {
     day: 'numeric',
     month: 'short',
   }).format(then);
@@ -134,7 +175,7 @@ export function formatRelativeFuture(date: string, locale: Locale = 'tr'): strin
   if (days < 7) {
     return locale === 'tr' ? `${days} gün sonra` : `in ${days} days`;
   }
-  return new Intl.DateTimeFormat(intlLocale(locale), {
+  return new Intl.DateTimeFormat(intlDateLocale(locale), {
     day: 'numeric',
     month: 'short',
   }).format(target);
@@ -162,7 +203,7 @@ export function formatTransactionDate(date: string, locale: Locale = 'tr'): stri
   }
   // 7+ gün önce veya gelecek tarih → kısa absolute (aynı yılsa yıl gizli)
   const sameYear = target.getFullYear() === today.getFullYear();
-  return new Intl.DateTimeFormat(intlLocale(locale), {
+  return new Intl.DateTimeFormat(intlDateLocale(locale), {
     day: 'numeric',
     month: 'short',
     ...(sameYear ? {} : { year: 'numeric' }),
@@ -172,7 +213,7 @@ export function formatTransactionDate(date: string, locale: Locale = 'tr'): stri
 /** Ay başlığı "Mayıs 2026" / "May 2026" (Tüm İşlemler ekranı ay gruplaması). */
 export function formatMonthYear(monthKey: string, locale: Locale = 'tr'): string {
   // monthKey 'YYYY-MM' veya 'YYYY-MM-DD' — fromISODate eksik günü 1 sayar.
-  return new Intl.DateTimeFormat(intlLocale(locale), {
+  return new Intl.DateTimeFormat(intlDateLocale(locale), {
     month: 'long',
     year: 'numeric',
   }).format(fromISODate(monthKey));
@@ -182,7 +223,7 @@ export function formatMonthYear(monthKey: string, locale: Locale = 'tr'): string
 export function formatAbsoluteDate(date: string, locale: Locale = 'tr'): string {
   // `new Date('YYYY-MM-DD')` UTC gece yarısı olarak parse edilir → negatif UTC offset'li
   // cihazlarda bir gün geriye kayar. fromISODate yerel gece yarısı verir (off-by-one yok).
-  return new Intl.DateTimeFormat(intlLocale(locale), {
+  return new Intl.DateTimeFormat(intlDateLocale(locale), {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
@@ -191,7 +232,7 @@ export function formatAbsoluteDate(date: string, locale: Locale = 'tr'): string 
 
 /** Kısa tarih "15 Ara" / "Dec 15" (yıl yok; ekstre/taksit satırları için). */
 export function formatShortDate(date: string, locale: Locale = 'tr'): string {
-  return new Intl.DateTimeFormat(intlLocale(locale), { day: 'numeric', month: 'short' }).format(
+  return new Intl.DateTimeFormat(intlDateLocale(locale), { day: 'numeric', month: 'short' }).format(
     fromISODate(date)
   );
 }

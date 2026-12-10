@@ -24,6 +24,7 @@ import { Text } from '@/components/ui/Text';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { useScreenStatusBar } from '@/hooks/useScreenStatusBar';
+import { KeyboardSpacer } from '@/components/ui/KeyboardSpacer';
 
 /** Tablet: içerik sütunu üst genişliği (Screen varsayılanıyla aynı). */
 const MAX_WIDTH = 600;
@@ -111,6 +112,8 @@ export function AuthShell({ title, subtitle, children }: AuthShellProps) {
             <View style={[styles.column, styles.sheetContent]}>{children}</View>
           </View>
         </ScrollView>
+        {/* Android: klavye şifre alanını ve "Giriş yap"ı örtmesin (bkz. KeyboardSpacer). */}
+        <KeyboardSpacer />
       </KeyboardAvoidingView>
     </View>
   );
@@ -171,7 +174,7 @@ export const AuthTextInput = forwardRef<RNTextInput, AuthTextInputProps>(functio
     <View style={styles.fieldWrap}>
       {label ? <Text variant="labelMd">{label}</Text> : null}
       <View style={[styles.field, { backgroundColor: colors.background, borderColor }]}>
-        <RNTextInput
+        <RNTextInput maxFontSizeMultiplier={1.4}
           ref={ref}
           secureTextEntry={hidden}
           placeholderTextColor={colors.outline}
@@ -190,7 +193,8 @@ export const AuthTextInput = forwardRef<RNTextInput, AuthTextInputProps>(functio
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={hidden ? t('common.showPassword') : t('common.hidePassword')}
-            hitSlop={12}
+            // 20pt ikon + 2×14 iç boşluk = 48pt dokunma alanı; negatif kenar boşluğu yerleşimi korur.
+            style={styles.eyeHit}
             onPress={() => setHidden((h) => !h)}
           >
             <Icon name={hidden ? 'eye' : 'eye-off'} size={20} color={colors.onSurfaceVariant} />
@@ -226,7 +230,7 @@ export function ConsentCheckbox({
       accessibilityRole="checkbox"
       accessibilityState={{ checked: value }}
       accessibilityLabel={accessibilityLabel}
-      hitSlop={8}
+      hitSlop={13}
       onPress={() => onValueChange(!value)}
       style={[
         styles.check,
@@ -272,9 +276,9 @@ export function AuthLink({
       accessibilityState={{ disabled: !!disabled }}
       onPress={onPress}
       disabled={disabled}
-      // 20pt satır + 2×12 = 44pt dokunma alanı (yerleşimi büyütmeden).
-      hitSlop={12}
-      style={({ pressed }) => [pressed && styles.pressed, disabled && styles.disabled]}
+      // 20pt satır + 2×14 iç boşluk = 48pt dokunma alanı; negatif kenar boşluğu yerleşimi korur.
+      hitSlop={{ left: 8, right: 8 }}
+      style={({ pressed }) => [styles.linkHit, pressed && styles.pressed, disabled && styles.disabled]}
     >
       <Text variant="labelMd" color="onSurface" style={[styles.linkText, style]}>
         {label}
@@ -476,7 +480,7 @@ export function OtpCodeInput({
             );
           })}
         </View>
-        <RNTextInput
+        <RNTextInput maxFontSizeMultiplier={1.4}
           ref={inputRef}
           value={digits}
           onChangeText={(v) => onChangeText(v.replace(/\D/g, '').slice(0, maxLength))}
@@ -505,6 +509,8 @@ export function OtpCodeInput({
 }
 
 const styles = StyleSheet.create({
+  eyeHit: { padding: 14, margin: -14 },
+  linkHit: { paddingVertical: 14, marginVertical: -14 },
   root: { flex: 1 },
   flex: { flex: 1 },
   scroll: {

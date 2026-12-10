@@ -15,7 +15,7 @@ import { useMainCurrency } from '@/hooks/useMainCurrency';
 import { dominantCurrency } from '@/hooks/useCurrencyView';
 import { useTransactions } from '@/hooks/useTransactions';
 import { ExportError, exportTransactions, type ExportFormat, type QuickPick } from '@/lib/export';
-import { fromISODate, intlLocale, toISODate } from '@/lib/format';
+import { fromISODate, intlDateLocale, toISODate } from '@/lib/format';
 import {
   grantExportUnlock,
   isExportUnlocked,
@@ -61,7 +61,7 @@ const BAR_COUNT = 12;
 
 /** Kısa tarih "1 Oca 2026" / "Jan 1, 2026". */
 function formatShortDate(iso: string, locale: Locale): string {
-  return new Intl.DateTimeFormat(intlLocale(locale), { day: 'numeric', month: 'short', year: 'numeric' }).format(
+  return new Intl.DateTimeFormat(intlDateLocale(locale), { day: 'numeric', month: 'short', year: 'numeric' }).format(
     fromISODate(iso)
   );
 }

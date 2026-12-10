@@ -47,6 +47,16 @@ export function sanitizeAmountText(raw: string, sep: ',' | '.'): string {
   return `${int || '0'}${sep}${s.slice(i + 1).replace(/[.,]/g, '')}`;
 }
 
+/**
+ * Kayıtlı tutar → düzenlenebilir metin. Küsuratlı tutar para biriminin hane sayısıyla yazılır
+ * (12.5 EUR → "12,50"; düzenleme ekranında "€12,5" görünmesin), tam tutar küsuratsız kalır ("12").
+ */
+export function amountToText(value: number, sep: ',' | '.', decimals: number): string {
+  if (!Number.isFinite(value) || value <= 0) return '';
+  const text = Number.isInteger(value) || decimals === 0 ? String(Math.round(value)) : value.toFixed(decimals);
+  return text.replace('.', sep);
+}
+
 /** Metin → sayı. Hem ',' hem '.' ondalık ayraç kabul; geçersiz → 0. */
 function parseAmount(text: string): number {
   const normalized = text.replace(/[^0-9.,]/g, '').replace(',', '.');
@@ -76,9 +86,9 @@ export function AmountInput({
   const { colors } = useTheme();
   const inputRef = useRef<TextInput>(null);
   const sep = locale === 'tr' ? ',' : '.';
-  const [text, setText] = useState(value > 0 ? String(value).replace('.', sep) : '');
-  const [focused, setFocused] = useState(false);
   const decimals = currencyDecimals(currency);
+  const [text, setText] = useState(() => amountToText(value, sep, decimals));
+  const [focused, setFocused] = useState(false);
   const reduceMotion = useReducedMotion();
 
   // Hareket: her tuşta rakamlar çok kısa "nefes alır" (1 → 1.04 → 1); imleç yavaşça yanıp söner.
@@ -130,9 +140,9 @@ export function AmountInput({
     lastValue.current = value;
     const safe = Number.isFinite(value) ? value : 0;
     if (parseAmount(textRef.current) !== safe) {
-      setText(safe > 0 ? String(safe).replace('.', sep) : '');
+      setText(amountToText(safe, sep, decimals));
     }
-  }, [value, sep]);
+  }, [value, sep, decimals]);
 
   const hero = tone === 'hero';
   const empty = text.length === 0;
@@ -184,18 +194,20 @@ export function AmountInput({
           </RNText>
         </RNText>
         {focused ? (
-          <Animated.View
-            entering={reduceMotion ? undefined : FadeIn.duration(120)}
-            style={[
-              styles.caret,
-              caretStyle,
-              { height: Math.round(size * 0.8), backgroundColor: hero ? colors.accent : colors.onSurface },
-            ]}
-          />
+          // Giriş (FadeIn) dış katmanda, yanıp sönme iç katmanda: ikisi aynı opacity'yi ezmesin.
+          <Animated.View entering={reduceMotion ? undefined : FadeIn.duration(120)}>
+            <Animated.View
+              style={[
+                styles.caret,
+                caretStyle,
+                { height: Math.round(size * 0.8), backgroundColor: hero ? colors.accent : colors.onSurface },
+              ]}
+            />
+          </Animated.View>
         ) : null}
       </Animated.View>
 
-      <TextInput
+      <TextInput maxFontSizeMultiplier={1.4}
         ref={inputRef}
         value={text}
         onChangeText={(raw) => {

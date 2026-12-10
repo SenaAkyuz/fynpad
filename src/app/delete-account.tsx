@@ -106,7 +106,7 @@ export default function DeleteAccountScreen() {
         </View>
       </View>
 
-      <TextInput
+      <TextInput maxFontSizeMultiplier={1.4}
         label={t('deleteAccount.confirmPrompt', { keyword })}
         placeholder={t('deleteAccount.confirmPlaceholder')}
         value={confirmText}

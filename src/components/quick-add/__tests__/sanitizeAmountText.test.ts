@@ -30,3 +30,24 @@ describe('sanitizeAmountText', () => {
     expect(sanitizeAmountText('12345678901234', '.')).toBe('123456789012');
   });
 });
+
+describe('amountToText', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { amountToText } = require('@/components/quick-add/AmountInput') as typeof import('@/components/quick-add/AmountInput');
+
+  it('küsuratlı tutarı para biriminin hanesiyle yazar', () => {
+    expect(amountToText(12.5, ',', 2)).toBe('12,50');
+    expect(amountToText(37.5, '.', 2)).toBe('37.50');
+    expect(amountToText(0.05, ',', 2)).toBe('0,05');
+  });
+
+  it('tam tutar ve küsuratsız para birimi küsuratsız kalır', () => {
+    expect(amountToText(12, ',', 2)).toBe('12');
+    expect(amountToText(1500, '.', 0)).toBe('1500');
+  });
+
+  it('boş/geçersiz değer boş metin', () => {
+    expect(amountToText(0, ',', 2)).toBe('');
+    expect(amountToText(Number.NaN, ',', 2)).toBe('');
+  });
+});

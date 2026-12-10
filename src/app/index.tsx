@@ -160,7 +160,7 @@ function WelcomeContent() {
                 { color: colors.onHeroVariant, marginTop: compact ? 24 : 40 },
               ]}
             >
-              {t('dashboard.totalBalance')}
+              {t('dashboard.periodNet')}
             </Text>
 
             <View style={[styles.bigRow, { marginTop: 10 }]}>

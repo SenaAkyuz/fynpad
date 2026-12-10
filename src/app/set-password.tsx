@@ -132,7 +132,7 @@ export default function SetPasswordScreen() {
           control={control}
           name="currentPassword"
           render={({ field: { onChange, onBlur, value } }) => (
-            <TextInput
+            <TextInput maxFontSizeMultiplier={1.4}
               label={t('setPassword.currentPasswordLabel')}
               value={value}
               onChangeText={onChange}
@@ -152,7 +152,7 @@ export default function SetPasswordScreen() {
           control={control}
           name="password"
           render={({ field: { onChange, onBlur, value } }) => (
-            <TextInput
+            <TextInput maxFontSizeMultiplier={1.4}
               label={t('setPassword.passwordLabel')}
               placeholder={t('setPassword.passwordPlaceholder')}
               value={value}
@@ -171,7 +171,7 @@ export default function SetPasswordScreen() {
           control={control}
           name="confirmPassword"
           render={({ field: { onChange, onBlur, value } }) => (
-            <TextInput
+            <TextInput maxFontSizeMultiplier={1.4}
               label={t('setPassword.confirmPasswordLabel')}
               value={value}
               onChangeText={onChange}

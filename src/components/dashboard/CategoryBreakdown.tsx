@@ -139,7 +139,6 @@ export function CategoryBreakdown({
                     weight="500"
                     color={colors.onSurface}
                     dimColor={colors.onSurface}
-                    hideDecimals
                     shrinkToFit
                     style={styles.legendAmount}
                   />

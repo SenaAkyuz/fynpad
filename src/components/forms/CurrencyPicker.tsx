@@ -88,7 +88,7 @@ export function CurrencyPicker({
     >
       <View style={[styles.search, { backgroundColor: colors.surfaceContainer }]}>
         <Icon name="search" size={18} color={colors.onSurfaceVariant} strokeWidth={2} />
-        <TextInput
+        <TextInput maxFontSizeMultiplier={1.4}
           value={query}
           onChangeText={setQuery}
           placeholder={t('currencies.searchPlaceholder')}
