@@ -206,7 +206,7 @@ export default function PlanningScreen() {
                 <ValueRow
                   label={t('planning.upcomingAll')}
                   hint={t('planning.hintToMonthEnd')}
-                  value={money(allUpcomingCents)}
+                  value={money(allUpcomingCents + safe.scheduledTxCents)}
                 />
                 <ValueRow
                   label={t(

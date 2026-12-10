@@ -1194,7 +1194,7 @@
     "upcomingAll": "Yaklaşan ödemeler (tümü)",
     "upcomingInBudget": "Bütçeye dahil olanlar",
     "upcomingInCalc": "Hesaba dahil olanlar",
-    "hintRecurringInstallments": "Tekrarlayanlar ve taksitler",
+    "hintRecurringInstallments": "Tekrarlayanlar, taksitler ve ileri tarihli işlemler",
     "monthLeft": "Kalan",
     "basisBudget": "Bütçe koyduğun her kategorinin bugünkü payının toplamı. Her kategoride kalan bütçe, ay sonuna kadarki planlı ödemeler düşüldükten sonra kalan günlere bölünür. Bir kategorideki aşım diğerlerinin payını azaltmaz. Bütçesiz kategoriler ve transferler sayılmaz.",
     "hintBudgeted": "Bütçeli kategoriler",

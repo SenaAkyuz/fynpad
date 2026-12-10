@@ -263,6 +263,8 @@ export type SafeToSpend = {
   todayLeftCents: number;
   /** Bugünkü payı aşılan tutar (bütçe temelinde aşan kategorilerin toplamı); yoksa 0. */
   overTodayCents: number;
+  /** Bu ay ileri tarihli, elle girilmiş giderlerin toplamı (yaklaşan'a dahil; kapsam fark etmez). */
+  scheduledTxCents: number;
   /** Bütçe temelinde kategori kategori bugünkü pay (bütçe sırasıyla); gelir temelinde boş. */
   byCategory: CategoryDaily[];
   /** Ay için kalan: limit − tüm harcama − yaklaşan. Negatif → aşım. */
@@ -304,9 +306,18 @@ export function computeSafeToSpend(params: {
   let spentBeforeTodayCents = 0;
   let spentTodayCents = 0;
   let outsideSpentCents = 0;
+  // Bu ay içinde ileri tarihli, elle girilmiş giderler planlı ödeme gibi "yaklaşan"a sayılır: bütçe
+  // kartı onları harcanmış sayar; günlük pay da saymazsa kart "₺2.400 kaldı" derken pay ₺2.500'den
+  // hesaplanırdı. Tekrarlayan/taksit kaynaklı işlemler zaten kural/plan olarak yaklaşan'da → atlanır.
+  const futureTx: { categoryId: string; cents: number }[] = [];
   for (const tx of params.transactions) {
-    if (tx.currency !== params.currency || tx.date.slice(0, 7) !== ym || tx.date > todayISO)
+    if (tx.currency !== params.currency || tx.date.slice(0, 7) !== ym) continue;
+    if (tx.date > todayISO) {
+      if (tx.kind === 'expense' && !tx.recurringRuleId && !tx.installmentPlanId) {
+        futureTx.push({ categoryId: tx.categoryId, cents: toCents(tx.amount) });
+      }
       continue;
+    }
     const cents = toCents(tx.amount);
     if (tx.kind === 'income') {
       incomeCents += cents;
@@ -341,6 +352,12 @@ export function computeSafeToSpend(params: {
       upcomingCents += item.amountCents;
       add(upcomingBy, categoryId, item.amountCents);
     } else outsideUpcomingCents += item.amountCents;
+  }
+  for (const f of futureTx) {
+    if (counts(f.categoryId)) {
+      upcomingCents += f.cents;
+      add(upcomingBy, f.categoryId, f.cents);
+    } else outsideUpcomingCents += f.cents;
   }
 
   const forTodayCents = limitCents - spentBeforeTodayCents - upcomingCents;
@@ -393,6 +410,7 @@ export function computeSafeToSpend(params: {
     dailyAllowanceCents,
     todayLeftCents,
     overTodayCents,
+    scheduledTxCents: futureTx.reduce((s, f) => s + f.cents, 0),
     byCategory,
     monthLeftCents: forTodayCents - spentTodayCents,
   };

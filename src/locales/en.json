@@ -1194,7 +1194,7 @@
     "upcomingAll": "Upcoming payments (all)",
     "upcomingInBudget": "Counted in budget",
     "upcomingInCalc": "Counted here",
-    "hintRecurringInstallments": "Recurring and installments",
+    "hintRecurringInstallments": "Recurring, installments and future-dated entries",
     "monthLeft": "Left",
     "basisBudget": "The sum of today’s share from each budgeted category. In each category, what’s left of the budget after planned payments until month end is split over the remaining days. Going over in one category doesn’t reduce the others. Categories without a budget and transfers aren’t counted.",
     "hintBudgeted": "Budgeted categories",

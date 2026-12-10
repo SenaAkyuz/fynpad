@@ -357,6 +357,40 @@ describe('kategori bazında bugünkü pay', () => {
     expect(s.overTodayCents).toBe(5000);
   });
 
+  it('bu ayın ileri tarihli gideri yaklaşan sayılır (kart ile günlük pay tutarlı)', () => {
+    const s = computeSafeToSpend({
+      currency: 'TRY',
+      budgets: [budget('transport', 2300)],
+      transactions: [
+        tx({ categoryId: 'transport', amount: 100, date: '2026-12-11' }), // yarın, elle girilmiş
+        tx({ categoryId: 'transport', amount: 999, date: '2027-01-02' }), // gelecek ay → sayılmaz
+        tx({ categoryId: 'rent', amount: 50, date: '2026-12-20' }), // bütçesiz → dışarıda
+      ],
+      rules: [],
+      today: TODAY,
+    })!;
+    const c = s.byCategory[0];
+    expect(c.upcomingCents).toBe(10000);
+    expect(c.spentBeforeTodayCents).toBe(0);
+    // (230000 − 10000) / 22 = 10000
+    expect(c.dailyAllowanceCents).toBe(10000);
+    expect(s.outsideUpcomingCents).toBe(5000);
+    expect(s.scheduledTxCents).toBe(15000);
+  });
+
+  it('tekrarlayan kurala bağlı ileri tarihli işlem iki kez sayılmaz', () => {
+    const s = computeSafeToSpend({
+      currency: 'TRY',
+      budgets: [budget('bills', 1000)],
+      transactions: [
+        { ...tx({ categoryId: 'bills', amount: 250, date: '2026-12-20' }), recurringRuleId: 'r1' },
+      ],
+      rules: [{ ...rule({ categoryId: 'bills', dayOfMonth: 20, amount: 250 }), id: 'r1' }],
+      today: TODAY,
+    })!;
+    expect(s.upcomingCents).toBe(25000);
+  });
+
   it('gelir temelinde kategori kırılımı yoktur', () => {
     const s = computeSafeToSpend({
       currency: 'EUR',

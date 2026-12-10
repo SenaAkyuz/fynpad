@@ -1,11 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams } from 'expo-router';
 import { Controller, useForm } from 'react-hook-form';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
-import { CurrencyChoices } from '@/components/forms/CurrencyChoices';
+import { CurrencyPicker } from '@/components/forms/CurrencyPicker';
 import { AmountInput } from '@/components/quick-add/AmountInput';
+import { CurrencyChip } from '@/components/quick-add/CurrencyChip';
 import { SubmitButton } from '@/components/quick-add/SubmitButton';
 import { AmountText } from '@/components/ui/AmountText';
 import { Button } from '@/components/ui/Button';
@@ -70,6 +72,7 @@ function BudgetEditForm({ editing }: { editing: CategoryBudget | null }) {
   const monthFrom = startOfMonthISO();
   const { data: monthTransactions = [] } = useTransactions({ from: monthFrom });
 
+  const [showCurrencyPicker, setShowCurrencyPicker] = useState(false);
   const upsertBudget = useUpsertBudget();
   const deleteBudget = useDeleteBudget();
 
@@ -202,9 +205,50 @@ function BudgetEditForm({ editing }: { editing: CategoryBudget | null }) {
         </>
       }
     >
+      {/* Tutar en üstte, Yeni işlem ekranıyla aynı düzen: ortalı büyük tutar, altında kompakt para
+          birimi hapı (ortak aranabilir seçici), sonra tek satır hazır tutarlar. Eskiden hazır tutarlar
+          ve para birimleri iki eş görünümlü çip satırıydı; hangisinin ne olduğu karışıyordu. */}
+      <View style={styles.amountBlock}>
+        <View style={styles.amountLabel}>
+          <Text variant="labelMd" color="onSurfaceVariant" style={styles.regular}>
+            {t('analytics.budgetEdit.amountLabel')}
+          </Text>
+          <InfoButton
+            title={t('analytics.budgetEdit.amountLabel')}
+            body={t('analytics.budgetEdit.amountInfo')}
+            size={14}
+          />
+        </View>
+        <Controller
+          control={control}
+          name="amount"
+          render={({ field: { value, onChange } }) => (
+            <AmountInput value={value} onChange={onChange} currency={currency} locale={locale} size={56} />
+          )}
+        />
+        <CurrencyChip
+          value={currency}
+          label={t('analytics.budgetEdit.currencyLabel')}
+          onPress={() => setShowCurrencyPicker(true)}
+        />
+        <View style={styles.presetRow}>
+          {PRESETS.map((p) => (
+            <Chip
+              key={p}
+              tone="filled"
+              label={formatCurrency(p, currency, locale).replace(/[.,]00(?=\D*$)/, '')}
+              selected={amount === p}
+              onPress={() => applyPreset(p)}
+            />
+          ))}
+        </View>
+      </View>
+
       {/* Kategori (sadece expense) — 4 sütun ikon grid */}
       <View style={styles.section}>
-        <Text variant="labelMd">{t('analytics.budgetEdit.categoryLabel')}</Text>
+        <Text variant="labelMd" accessibilityRole="header">
+          {t('analytics.budgetEdit.categoryLabel')}
+        </Text>
         {availableCategories.length === 0 ? (
           <Text variant="bodyMd" color="onSurfaceVariant">
             {t('analytics.budgetEdit.noCategories')}
@@ -223,50 +267,6 @@ function BudgetEditForm({ editing }: { editing: CategoryBudget | null }) {
             ))}
           </View>
         )}
-      </View>
-
-      {/* Aylık limit + hazır tutarlar + para birimi: kartsız, Yeni işlem'deki tutar alanı gibi açık. */}
-      <View style={styles.amountCard}>
-        <View style={styles.amountLabel}>
-          <Text variant="labelMd" color="onSurfaceVariant" style={styles.regular}>
-            {t('analytics.budgetEdit.amountLabel')}
-          </Text>
-          <InfoButton
-            title={t('analytics.budgetEdit.amountLabel')}
-            body={t('analytics.budgetEdit.amountInfo')}
-            size={14}
-          />
-        </View>
-        <Controller
-          control={control}
-          name="amount"
-          render={({ field: { value, onChange } }) => (
-            <AmountInput value={value} onChange={onChange} currency={currency} locale={locale} size={56} />
-          )}
-        />
-        <View style={styles.presetRow}>
-          {PRESETS.map((p) => (
-            <Chip
-              key={p}
-              tone="filled"
-              label={formatCurrency(p, currency, locale).replace(/[.,]00(?=\D*$)/, '')}
-              selected={amount === p}
-              onPress={() => applyPreset(p)}
-            />
-          ))}
-        </View>
-        <Controller
-          control={control}
-          name="currency"
-          render={({ field: { value, onChange } }) => (
-            <CurrencyChoices
-              value={value}
-              onChange={onChange}
-              accessibilityLabel={t('analytics.budgetEdit.currencyLabel')}
-              style={styles.chipRow}
-            />
-          )}
-        />
       </View>
 
       {/* Önizleme: "<Kategori>, bu ay" + bu ayki harcama ve ince ilerleme çizgisi; ayrı kart yok.
@@ -289,17 +289,20 @@ function BudgetEditForm({ editing }: { editing: CategoryBudget | null }) {
               dimColor={colors.onSurfaceVariant}
             />
           </View>
-          <View style={[styles.track, { backgroundColor: colors.surfaceContainer }]}>
-            <View
-              style={[
-                styles.fill,
-                {
-                  width: `${fillWidth}%`,
-                  backgroundColor: status?.isOver ? colors.error : colors.onSurface,
-                },
-              ]}
-            />
-          </View>
+          {/* Limit girilmeden dolacak bir çizgi yok → boş çubuk çizilmez. */}
+          {amount > 0 ? (
+            <View style={[styles.track, { backgroundColor: colors.surfaceContainer }]}>
+              <View
+                style={[
+                  styles.fill,
+                  {
+                    width: `${fillWidth}%`,
+                    backgroundColor: status?.isOver ? colors.error : colors.onSurface,
+                  },
+                ]}
+              />
+            </View>
+          ) : null}
           {/* Limit girilmeden yüzde ve kalan anlamsız → satır yok. */}
           {amount > 0 ? (
             <View style={styles.previewMeta}>
@@ -330,6 +333,14 @@ function BudgetEditForm({ editing }: { editing: CategoryBudget | null }) {
           ) : null}
         </View>
       ) : null}
+
+      <CurrencyPicker
+        visible={showCurrencyPicker}
+        title={t('analytics.budgetEdit.currencyLabel')}
+        value={currency}
+        onSelect={(next) => setValue('currency', next, { shouldValidate: true })}
+        onClose={() => setShowCurrencyPicker(false)}
+      />
     </SheetScreen>
   );
 }
@@ -386,19 +397,15 @@ const styles = StyleSheet.create({
   },
   tileLabel: { textAlign: 'center' },
   tileLabelActive: { fontFamily: 'Geist_600SemiBold', fontWeight: '600' },
-  amountCard: {
+  amountBlock: {
     alignItems: 'center',
-    gap: 14,
-    paddingTop: spacing.sm,
+    gap: spacing.md,
   },
   presetRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'center',
     gap: 6,
-  },
-  chipRow: {
-    justifyContent: 'center',
   },
   preview: {
     gap: spacing.md,
