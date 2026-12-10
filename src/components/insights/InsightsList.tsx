@@ -1,17 +1,18 @@
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
-import { InsightCard } from '@/components/insights/InsightCard';
-import { GlassCard } from '@/components/ui/GlassCard';
+import { INSIGHT_ROW_INSET, InsightCard } from '@/components/insights/InsightCard';
 import { Icon } from '@/components/ui/Icon';
+import { ListGroup } from '@/components/ui/ListGroup';
 import { Text } from '@/components/ui/Text';
 import { useInsights } from '@/hooks/useInsights';
 import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 /**
- * Strategic Insights bölümü (Part 9). Tasarım advanced_analytics: başlık + insight kartları.
- * Boşken küçük empty state. Insight'lar useInsights ile on-demand compute (auto-dismiss).
+ * Akıllı uyarılar: bölüm başlığı (sayı rozeti yok) ve beyaz grupta kompakt satırlar — az içerik
+ * büyük karta şişirilmez. Hiç uyarı yokken aynı grupta tek sakin satır (yeşil onay).
+ * useInsights ile on-demand compute.
  */
 export function InsightsList() {
   const { t } = useTranslation();
@@ -19,39 +20,35 @@ export function InsightsList() {
   const { insights } = useInsights();
 
   return (
-    <View style={styles.section}>
-      <Text variant="headlineSm">{t('insights.strategicInsights')}</Text>
-
+    <ListGroup title={t('insights.strategicInsights')} inset={INSIGHT_ROW_INSET}>
       {insights.length === 0 ? (
-        <GlassCard>
-          <View style={styles.empty}>
-            <Icon name="check" size={22} color={colors.secondary} strokeWidth={2} />
-            <Text variant="bodyMd" color="onSurfaceVariant">
-              {t('insights.empty')}
-            </Text>
-          </View>
-        </GlassCard>
-      ) : (
-        <View style={styles.list}>
-          {insights.map((insight) => (
-            <InsightCard key={insight.id} insight={insight} />
-          ))}
+        <View style={styles.empty}>
+          <Icon name="check" size={18} color={colors.secondary} strokeWidth={2.4} />
+          <Text numberOfLines={2} style={[styles.emptyText, { color: colors.onSurfaceVariant }]}>
+            {t('insights.empty')}
+          </Text>
         </View>
+      ) : (
+        insights.map((insight) => <InsightCard key={insight.id} insight={insight} />)
       )}
-    </View>
+    </ListGroup>
   );
 }
 
 const styles = StyleSheet.create({
-  section: {
-    gap: spacing.stackSm,
-  },
-  list: {
-    gap: spacing.md,
-  },
   empty: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
+    gap: 12,
+    minHeight: 52,
+    paddingVertical: 12,
+    paddingHorizontal: spacing.lg,
+  },
+  emptyText: {
+    flex: 1,
+    fontFamily: 'Geist_400Regular',
+    fontWeight: '400',
+    fontSize: 15,
+    lineHeight: 20,
   },
 });

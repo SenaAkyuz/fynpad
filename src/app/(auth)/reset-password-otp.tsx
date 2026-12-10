@@ -1,33 +1,32 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import {
+  AuthLink,
+  AuthShell,
+  AuthTextInput,
+  FormBanner,
+  OtpCodeInput,
+} from '@/components/auth/AuthShell';
 import { Button } from '@/components/ui/Button';
-import { ErrorText } from '@/components/ui/ErrorText';
-import { GlassCard } from '@/components/ui/GlassCard';
-import { Screen } from '@/components/ui/Screen';
 import { Text } from '@/components/ui/Text';
-import { TextInput } from '@/components/ui/TextInput';
+import { useResendCooldown } from '@/hooks/useResendCooldown';
 import { sendPasswordResetEmail, verifyPasswordResetOtp } from '@/lib/auth';
 import { resetPasswordOtpSchema, type ResetPasswordOtpForm } from '@/lib/validation';
 import { useNetworkStore } from '@/stores/useNetworkStore';
-import { spacing } from '@/theme/tokens';
+import { useRouter } from '@/lib/navigation';
 
 export default function ResetPasswordOtpScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { email } = useLocalSearchParams<{ email: string }>();
+  const { email: emailParam } = useLocalSearchParams<{ email?: string }>();
+  const email = typeof emailParam === 'string' ? emailParam.trim() : '';
   const isOnline = useNetworkStore((s) => s.isOnline);
+  const cooldown = useResendCooldown();
 
   const [formError, setFormError] = useState('');
   const [info, setInfo] = useState('');
@@ -43,13 +42,19 @@ export default function ResetPasswordOtpScreen() {
     defaultValues: { token: '', password: '', confirmPassword: '' },
   });
 
+  // E-posta parametresi yoksa (deep link / state kaybı) API'ye '' gönderme → başa dön.
+  useEffect(() => {
+    if (!email) router.replace('/(auth)/forgot-password');
+  }, [email, router]);
+
   const onSubmit = async (values: ResetPasswordOtpForm) => {
+    if (!email) return;
     setFormError('');
     setInfo('');
     setLoading(true);
     // verifyOtp → recovery session → updateUser tek adımda (lib/auth).
     const res = await verifyPasswordResetOtp({
-      email: email ?? '',
+      email,
       token: values.token,
       newPassword: values.password,
     });
@@ -64,182 +69,123 @@ export default function ResetPasswordOtpScreen() {
   };
 
   const handleResend = async () => {
+    if (!email || cooldown.remaining > 0) return;
     setFormError('');
     setInfo('');
     setResending(true);
-    const res = await sendPasswordResetEmail({ email: email ?? '' });
+    const res = await sendPasswordResetEmail({ email });
     setResending(false);
     if (res.success) {
+      cooldown.start();
       setInfo(t('auth.resetPasswordOtp.otpResent'));
     } else {
       setFormError(t(res.errorKey));
     }
   };
 
+  if (!email) return null;
+
   return (
-    <Screen>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <ScrollView
-          contentContainerStyle={styles.scroll}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={styles.header}>
-            <Text variant="headlineSm" style={styles.centerText}>
-              {t('auth.resetPasswordOtp.title')}
-            </Text>
-            <Text variant="bodyMd" color="onSurfaceVariant" style={styles.subtitle}>
-              {t('auth.resetPasswordOtp.subtitle', { email: email ?? '' })}
-            </Text>
-          </View>
+    <AuthShell
+      title={t('auth.resetPasswordOtp.title')}
+      subtitle={t('auth.resetPasswordOtp.subtitle', { email })}
+    >
+      <FormBanner tone="error" message={formError} />
+      <FormBanner tone="info" message={info} />
 
-          <GlassCard style={styles.card}>
-            {formError ? (
-              <View style={styles.banner}>
-                <ErrorText>{formError}</ErrorText>
-              </View>
-            ) : null}
-            {info ? (
-              <View style={styles.banner}>
-                <Text variant="bodyMd" color="primary" style={styles.centerText}>
-                  {info}
-                </Text>
-              </View>
-            ) : null}
+      <Controller
+        control={control}
+        name="token"
+        render={({ field: { onChange, onBlur, value } }) => (
+          <OtpCodeInput
+            label={t('auth.resetPasswordOtp.codeLabel')}
+            value={value}
+            onChangeText={onChange}
+            onBlur={onBlur}
+            error={errors.token?.message ? t(errors.token.message) : undefined}
+          />
+        )}
+      />
 
-            <Controller
-              control={control}
-              name="token"
-              render={({ field: { onChange, onBlur, value } }) => (
-                <TextInput
-                  label={t('auth.resetPasswordOtp.codeLabel')}
-                  placeholder="000000"
-                  value={value}
-                  onChangeText={onChange}
-                  onBlur={onBlur}
-                  keyboardType="number-pad"
-                  maxLength={10}
-                  autoComplete="one-time-code"
-                  textContentType="oneTimeCode"
-                  error={errors.token?.message ? t(errors.token.message) : undefined}
-                />
-              )}
-            />
+      <Controller
+        control={control}
+        name="password"
+        render={({ field: { onChange, onBlur, value } }) => (
+          <AuthTextInput
+            label={t('auth.resetPasswordOtp.newPasswordLabel')}
+            placeholder={t('auth.resetPasswordOtp.newPasswordPlaceholder')}
+            value={value}
+            onChangeText={onChange}
+            onBlur={onBlur}
+            secureTextEntry
+            autoCapitalize="none"
+            autoComplete="password-new"
+            textContentType="newPassword"
+            error={errors.password?.message ? t(errors.password.message) : undefined}
+          />
+        )}
+      />
 
-            <View style={styles.field}>
-              <Controller
-                control={control}
-                name="password"
-                render={({ field: { onChange, onBlur, value } }) => (
-                  <TextInput
-                    label={t('auth.resetPasswordOtp.newPasswordLabel')}
-                    placeholder={t('auth.resetPasswordOtp.newPasswordPlaceholder')}
-                    value={value}
-                    onChangeText={onChange}
-                    onBlur={onBlur}
-                    secureTextEntry
-                    autoCapitalize="none"
-                    error={errors.password?.message ? t(errors.password.message) : undefined}
-                  />
-                )}
-              />
-            </View>
+      <Controller
+        control={control}
+        name="confirmPassword"
+        render={({ field: { onChange, onBlur, value } }) => (
+          <AuthTextInput
+            label={t('auth.resetPasswordOtp.confirmPasswordLabel')}
+            value={value}
+            onChangeText={onChange}
+            onBlur={onBlur}
+            secureTextEntry
+            autoCapitalize="none"
+            autoComplete="password-new"
+            textContentType="newPassword"
+            error={errors.confirmPassword?.message ? t(errors.confirmPassword.message) : undefined}
+          />
+        )}
+      />
 
-            <View style={styles.field}>
-              <Controller
-                control={control}
-                name="confirmPassword"
-                render={({ field: { onChange, onBlur, value } }) => (
-                  <TextInput
-                    label={t('auth.resetPasswordOtp.confirmPasswordLabel')}
-                    placeholder={t('auth.resetPasswordOtp.confirmPasswordPlaceholder')}
-                    value={value}
-                    onChangeText={onChange}
-                    onBlur={onBlur}
-                    secureTextEntry
-                    autoCapitalize="none"
-                    error={
-                      errors.confirmPassword?.message
-                        ? t(errors.confirmPassword.message)
-                        : undefined
-                    }
-                  />
-                )}
-              />
-            </View>
+      {!isOnline ? (
+        <Text variant="labelSm" color="onSurfaceVariant" style={styles.centerText}>
+          {t('auth.offlineLoginUnavailable')}
+        </Text>
+      ) : null}
 
-            {!isOnline ? (
-              <Text variant="labelSm" color="onSurfaceVariant" style={styles.offlineHint}>
-                {t('auth.offlineLoginUnavailable')}
-              </Text>
-            ) : null}
+      <Button
+        label={t('auth.resetPasswordOtp.submit')}
+        loading={loading}
+        disabled={!isOnline}
+        onPress={handleSubmit(onSubmit)}
+      />
 
-            <Button
-              label={t('auth.resetPasswordOtp.submit')}
-              loading={loading}
-              disabled={!isOnline}
-              onPress={handleSubmit(onSubmit)}
-              style={styles.submit}
-            />
-          </GlassCard>
-
-          <Pressable
-            onPress={handleResend}
-            style={styles.resendWrap}
-            hitSlop={8}
-            disabled={!isOnline || resending || loading}
-          >
-            <Text variant="labelMd" color="primary">
-              {resending
-                ? t('auth.resetPasswordOtp.resending')
-                : t('auth.resetPasswordOtp.resend')}
-            </Text>
-          </Pressable>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </Screen>
+      <View style={styles.linkWrap}>
+        <AuthLink
+          label={
+            resending
+              ? t('auth.resetPasswordOtp.resending')
+              : cooldown.remaining > 0
+                ? t('auth.resendIn', { seconds: cooldown.remaining })
+                : t('auth.resetPasswordOtp.resend')
+          }
+          onPress={handleResend}
+          disabled={!isOnline || resending || loading || cooldown.remaining > 0}
+          style={styles.strongLink}
+        />
+      </View>
+    </AuthShell>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  scroll: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    paddingHorizontal: spacing.containerMargin,
-    paddingVertical: spacing.stackLg,
-    gap: spacing.stackMd,
-  },
-  header: {
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
   centerText: {
     textAlign: 'center',
   },
-  subtitle: {
-    textAlign: 'center',
-  },
-  card: {
-    width: '100%',
-  },
-  banner: {
-    marginBottom: spacing.md,
-  },
-  field: {
-    marginTop: spacing.lg,
-  },
-  offlineHint: {
-    marginTop: spacing.lg,
-    textAlign: 'center',
-  },
-  submit: {
-    marginTop: spacing.xl,
-  },
-  resendWrap: {
+  linkWrap: {
     alignSelf: 'center',
+  },
+  strongLink: {
+    fontFamily: 'Geist_600SemiBold',
+    fontWeight: '600',
+    fontSize: 15,
+    lineHeight: 22,
   },
 });

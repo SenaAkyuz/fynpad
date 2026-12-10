@@ -1,7 +1,5 @@
-import { StyleSheet, View } from 'react-native';
-
 import { SubscriptionItem } from '@/components/subscriptions/SubscriptionItem';
-import { spacing } from '@/theme/tokens';
+import { ListGroup } from '@/components/ui/ListGroup';
 import type { Locale, Subscription } from '@/types';
 
 export type SubscriptionListProps = {
@@ -10,23 +8,13 @@ export type SubscriptionListProps = {
   onItemPress: (subscription: Subscription) => void;
 };
 
+/** Aktif abonelikler: tek beyaz grup, satırlar arası ince çizgi (logo hizasından başlar). */
 export function SubscriptionList({ items, locale, onItemPress }: SubscriptionListProps) {
   return (
-    <View style={styles.list}>
+    <ListGroup inset={74}>
       {items.map((sub) => (
-        <SubscriptionItem
-          key={sub.id}
-          subscription={sub}
-          locale={locale}
-          onPress={() => onItemPress(sub)}
-        />
+        <SubscriptionItem key={sub.id} subscription={sub} locale={locale} onPress={() => onItemPress(sub)} />
       ))}
-    </View>
+    </ListGroup>
   );
 }
-
-const styles = StyleSheet.create({
-  list: {
-    gap: spacing.md,
-  },
-});

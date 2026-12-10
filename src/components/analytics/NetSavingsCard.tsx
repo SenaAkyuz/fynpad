@@ -1,10 +1,10 @@
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { GlassCard } from '@/components/ui/GlassCard';
+import { formatPercent } from '@/components/dashboard/CategoryBreakdown';
+import { HeroStatTile, ON_INK_NEGATIVE } from '@/components/analytics/HeroStatTile';
 import { Text } from '@/components/ui/Text';
-import { formatCurrency } from '@/lib/format';
-import { radii, spacing } from '@/theme/tokens';
+import { radii } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Currency, Locale } from '@/types';
 
@@ -12,48 +12,56 @@ export type NetSavingsCardProps = {
   value: number;
   currency: Currency;
   locale: Locale;
-  /** birikim oranı (net/gelir, 0..1); pozitif birikimde tasarımdaki ilerleme çubuğu için */
+  /** birikim oranı (net/gelir, 0..1); pozitif birikimde lime değer + ilerleme çubuğu */
   savingsRate?: number | null;
+  style?: StyleProp<ViewStyle>;
 };
 
 /**
- * Net birikim kartı (brief 4.5). Tasarım advanced_analytics: glass kart, büyük değer + altında
- * ince ilerleme çubuğu. Pozitif → secondary (Emerald), negatif → tertiary (Coral).
+ * Hero istatistik karosu: birikim oranı. Oran varsa lime "%23" + altında lime çubuk (iz: mürekkep);
+ * net negatifse "—" kırmızı (açık hero çipinde tutarıyla gösterilir).
  */
-export function NetSavingsCard({ value, currency, locale, savingsRate }: NetSavingsCardProps) {
+export function NetSavingsCard({ value, locale, savingsRate, style }: NetSavingsCardProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const positive = value >= 0;
-  const barPct = savingsRate != null ? Math.min(Math.max(savingsRate * 100, 0), 100) : null;
+  const pct = savingsRate != null ? Math.min(Math.max(savingsRate * 100, 0), 100) : null;
+  const valueColor = pct != null ? colors.accent : value < 0 ? ON_INK_NEGATIVE : colors.onHeroVariant;
 
   return (
-    <GlassCard>
-      <Text variant="labelMd" color="onSurfaceVariant" style={styles.label}>
-        {t('analytics.netSavings')}
-      </Text>
-      <Text variant="headlineLg" style={{ color: positive ? colors.secondary : colors.tertiary }}>
-        {formatCurrency(value, currency, locale)}
-      </Text>
-      {barPct != null ? (
-        <View style={[styles.track, { backgroundColor: colors.surfaceContainerHighest }]}>
-          <View style={[styles.fill, { width: `${barPct}%`, backgroundColor: colors.secondary }]} />
+    <HeroStatTile
+      label={t('analytics.savingsRateShort')}
+      infoTitle={t('analytics.savingsRate')}
+      info={t('analytics.savingsRateInfo')}
+      style={style}
+      footer={
+        <View style={[styles.track, { backgroundColor: colors.hero }]}>
+          {pct != null && pct > 0 ? (
+            <View style={[styles.fill, { width: `${Math.max(pct, 4)}%`, backgroundColor: colors.accent }]} />
+          ) : null}
         </View>
-      ) : null}
-    </GlassCard>
+      }
+    >
+      <Text style={[styles.value, { color: valueColor }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+        {pct != null ? formatPercent(pct, locale) : '—'}
+      </Text>
+    </HeroStatTile>
   );
 }
 
 const styles = StyleSheet.create({
-  label: {
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-    marginBottom: spacing.xs,
+  value: {
+    fontFamily: 'Geist_600SemiBold',
+    fontWeight: '600',
+    fontSize: 17,
+    lineHeight: 20,
+    letterSpacing: -0.2,
+    fontVariant: ['tabular-nums'],
   },
   track: {
-    height: 8,
+    height: 6,
     borderRadius: radii.full,
     overflow: 'hidden',
-    marginTop: spacing.md,
+    marginTop: 2,
   },
   fill: {
     height: '100%',

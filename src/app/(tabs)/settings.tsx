@@ -1,75 +1,100 @@
 import Constants from 'expo-constants';
-import { useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Platform, StyleSheet, View } from 'react-native';
 
-import { PreferencePicker, type PreferenceOption } from '@/components/settings/PreferencePicker';
-import { ProfileCard } from '@/components/settings/ProfileCard';
+import { useTabAdBand } from '@/components/ads/AdBanner';
+import type { PreferenceOption } from '@/components/settings/PreferencePicker';
+import { SettingsHero } from '@/components/settings/SettingsHero';
 import { SettingsRow } from '@/components/settings/SettingsRow';
 import { SettingsSection } from '@/components/settings/SettingsSection';
 import { SettingsToggle } from '@/components/settings/SettingsToggle';
-import { Icon } from '@/components/ui/Icon';
-import { Screen } from '@/components/ui/Screen';
+import { useSecuritySettings } from '@/components/settings/useSecuritySettings';
+import { HeroScreen } from '@/components/ui/HeroScreen';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { SyncStatusIndicator } from '@/components/ui/SyncStatusIndicator';
-import { Text } from '@/components/ui/Text';
-import { useCategories } from '@/hooks/useCategories';
-import { useProfile, useUpdateProfile } from '@/hooks/useProfile';
-import { showAdPrivacyOptions } from '@/lib/adsConsent';
+import { usePasswordStatus } from '@/hooks/useAuthCapabilities';
+import { useProfile } from '@/hooks/useProfile';
+import { getConsentReady, showAdPrivacyOptions } from '@/lib/adsConsent';
 import { signOut } from '@/lib/auth';
-import { authenticate, canUseBiometric } from '@/lib/biometric';
-import { clearPin } from '@/lib/pin';
 import { useAppStore, type Locale, type ThemeMode } from '@/stores/useAppStore';
 import { useAuthStore } from '@/stores/useAuthStore';
-import { useLockStore } from '@/stores/useLockStore';
-import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Currency } from '@/types';
+import { CurrencyPicker } from '@/components/forms/CurrencyPicker';
+import { useMainCurrency, useSetMainCurrency } from '@/hooks/useMainCurrency';
+import { useIsPremium } from '@/stores/usePremiumStore';
+import { useRouter } from '@/lib/navigation';
 
-type PickerKind = 'language' | 'currency' | 'theme' | null;
+type PickerKind = 'currency' | null;
 
 /**
- * Ayarlar ekranı (Part 10). Profil + tercihler (dil/para birimi/tema) + güvenlik (kilit/biyometrik)
- * + veri (kategoriler/tekrarlayan/dışa aktar) + sürüm + çıkış. Tasarım: DESIGN.md token'larıyla
- * sistem-içi (HTML yok). Veri katmanı değişmez — sadece mevcut hook/mutation'lar.
+ * Ayarlar ekranı: mürekkep hero = soldan hizalı başlık, kompakt profil satırı ve tek marka bloğu
+ * Premium satırı; kâğıt sayfa = gruplu listeler (Tercihler, Finans, Veri, Güvenlik, Hakkında),
+ * en sonda çıkış ve hesabı silme. Veri katmanı ve tüm eylemler değişmez.
  */
 export default function SettingsScreen() {
   const { t } = useTranslation();
-  const { colors, mode, setMode } = useTheme();
+  const { mode, setMode } = useTheme();
   const router = useRouter();
+  const premium = useIsPremium();
+  const ad = useTabAdBand();
 
   const locale = useAppStore((s) => s.locale);
   const setLocale = useAppStore((s) => s.setLocale);
+  const remindersEnabled = useAppStore((s) => s.dailyExpenseRemindersEnabled);
+  const remindersUserId = useAppStore((s) => s.remindersUserId);
+  const sessionUserId = useAuthStore((s) => s.session?.user?.id ?? null);
+  const authEmail = useAuthStore((s) => s.user?.email ?? '');
 
   const { data: profile } = useProfile();
-  const { data: categories = [] } = useCategories();
-  const updateProfile = useUpdateProfile();
 
-  const session = useAuthStore((s) => s.session);
+  const { data: hasPassword = false } = usePasswordStatus();
   // 'email' identity varsa hesabın zaten bir şifresi vardır → "Şifre Değiştir".
   // Yoksa (yalnızca Google OAuth) hesabın şifresi yok → "Şifre Oluştur".
-  const hasPassword = session?.user?.identities?.some((i) => i.provider === 'email') ?? false;
+
+  const security = useSecuritySettings();
 
   const [picker, setPicker] = useState<PickerKind>(null);
+  const [signingOut, setSigningOut] = useState(false);
 
-  const currency: Currency = profile?.defaultCurrency ?? 'TRY';
-  const defaultsCount = categories.filter((c) => c.isDefault).length;
-  const customCount = categories.length - defaultsCount;
+  // Tek para birimi tercihi: ana para birimi (yeni kayıtlar + toplamlar). Kayıtları değiştirmez.
+  const currency: Currency = useMainCurrency();
+  const setMainCurrency = useSetMainCurrency();
   const version = Constants.expoConfig?.version ?? '1.0.0';
+  const email = profile?.email || authEmail;
+  const remindersOn = remindersEnabled && !!sessionUserId && remindersUserId === sessionUserId;
 
+  const statusOn = t('settings.statusOn', { defaultValue: 'Aktif' });
+  const statusOff = t('settings.statusOff', { defaultValue: 'Kapalı' });
+
+  // Diller kendi adlarıyla gösterilir: yanlış dili seçen kullanıcı da kendi dilini tanır.
   const languageOptions: PreferenceOption<Locale>[] = [
-    { value: 'tr', label: t('settings.languageTr') },
-    { value: 'en', label: t('settings.languageEn') },
-  ];
-  const currencyOptions: PreferenceOption<Currency>[] = [
-    { value: 'TRY', label: t('settings.currencyTry') },
-    { value: 'USD', label: t('settings.currencyUsd') },
-    { value: 'EUR', label: t('settings.currencyEur') },
+    { value: 'tr', label: 'Türkçe' },
+    { value: 'en', label: 'English' },
   ];
   const themeOptions: PreferenceOption<ThemeMode>[] = [
     { value: 'light', label: t('settings.themeLight') },
     { value: 'dark', label: t('settings.themeDark') },
   ];
+
+  // "Reklam Tercihleri" satırı YALNIZCA UMP privacy options'ın gerekli olduğu bölgelerde (EU/UK)
+  // gösterilir. Gerekli olmayan bölgede kullanıcı bir şey kaçırmaz — o bölgede tercih yok.
+  const [showAdPreferencesRow, setShowAdPreferencesRow] = useState(false);
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    let mounted = true;
+    void (async () => {
+      // Açılıştaki consent akışını bekle ve sonucundan BESLEN: ayrı bir sorgu yapılmaz
+      // (tek paylaşılan promise). Aksi halde consent bitmeden `false` okunup satır bu mount
+      // boyunca gizli kalıyordu (bkz. lib/adsConsent.ts → getConsentReady).
+      const { privacyOptionsRequired } = await getConsentReady();
+      if (mounted) setShowAdPreferencesRow(privacyOptionsRequired);
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   const onAdPreferences = () => {
     void (async () => {
@@ -82,9 +107,16 @@ export default function SettingsScreen() {
 
   const onSignOut = () => {
     const confirmSignOut = () => {
+      if (signingOut) return;
+      setSigningOut(true);
       void (async () => {
-        await signOut();
-        router.replace('/(auth)/login');
+        try {
+          await signOut();
+          router.replace('/(auth)/login');
+        } catch {
+          setSigningOut(false);
+          Alert.alert(t('settings.signOutFailed'));
+        }
       })();
     };
 
@@ -106,266 +138,176 @@ export default function SettingsScreen() {
   };
 
   return (
-    <Screen edges={['top']}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.titleBlock}>
-          <Text variant="headlineMd" style={styles.title}>
-            {t('settings.title')}
-          </Text>
-          <Text variant="bodyMd" color="onSurfaceVariant">
-            {t('settings.subtitle')}
-          </Text>
-        </View>
-
-        <ProfileCard
+    <HeroScreen
+      hero={
+        <SettingsHero
           name={profile?.fullName ?? ''}
-          email={profile?.email ?? ''}
-          onPress={() => router.push('/profile-edit')}
+          email={email}
+          onEditProfile={() => router.push('/profile-edit')}
+          premiumActive={premium}
+          onOpenPremium={() => router.push('/premium')}
         />
-
-        <SettingsSection title={t('settings.sections.preferences')}>
-          <SettingsRow
-            icon="globe"
-            label={t('settings.language')}
-            value={locale === 'tr' ? t('settings.languageTr') : t('settings.languageEn')}
-            onPress={() => setPicker('language')}
-          />
-          <SettingsRow
-            icon="dollar-sign"
-            label={t('settings.currency')}
+      }
+      gap={24}
+      bottomPadding={ad.contentPaddingBottom}
+      overlay={
+        <>
+          {/* Reklam bandı: alt menünün üstünde sabit (scroll dışında). */}
+          {ad.band}
+          <CurrencyPicker
+            visible={picker === 'currency'}
+            title={t('settings.currency')}
             value={currency}
-            onPress={() => setPicker('currency')}
+            onSelect={setMainCurrency}
+            onClose={() => setPicker(null)}
           />
-          <SettingsRow
-            icon="sun"
-            label={t('settings.theme')}
-            value={mode === 'dark' ? t('settings.themeDark') : t('settings.themeLight')}
-            onPress={() => setPicker('theme')}
-          />
-        </SettingsSection>
+        </>
+      }
+    >
+      <SyncStatusIndicator />
 
-        <SecuritySection />
+      <SettingsSection variant="list" title={t('settings.sections.preferences')}>
+        <SettingsRow
+          icon="dollar-sign"
+          label={t('settings.currency')}
+          value={currency}
+          onPress={() => setPicker('currency')}
+        />
+        {/* İki seçenekli tercihler satırın içinde seçilir: ayrı panel açılmaz. */}
+        <SettingsRow
+          icon={mode === 'dark' ? 'moon' : 'sun'}
+          label={t('settings.theme')}
+          showChevron={false}
+          right={
+            <View style={styles.inlineChoice}>
+              <SegmentedControl
+                tone="filter"
+                surface="sheet"
+                options={themeOptions}
+                value={mode}
+                onChange={(v) => setMode(v as ThemeMode)}
+              />
+            </View>
+          }
+        />
+        <SettingsRow
+          icon="globe"
+          label={t('settings.language')}
+          showChevron={false}
+          right={
+            <View style={styles.inlineChoice}>
+              <SegmentedControl
+                tone="filter"
+                surface="sheet"
+                options={languageOptions}
+                value={locale}
+                onChange={(v) => setLocale(v as Locale)}
+              />
+            </View>
+          }
+        />
+        <SettingsRow
+          icon="bell"
+          label={t('reminders.title')}
+          value={remindersOn ? statusOn : statusOff}
+          onPress={() => router.push('/reminders')}
+        />
+      </SettingsSection>
 
-        <SettingsSection title={t('settings.sections.data')}>
-          <SettingsRow
-            icon="tag"
-            label={t('settings.categories')}
-            value={t('settings.categoriesSubtitle', { defaults: defaultsCount, custom: customCount })}
-            onPress={() => router.push('/categories')}
-          />
-          <SettingsRow
-            icon="repeat"
-            label={t('settings.recurringTransactions')}
-            onPress={() => router.push('/recurring-rules')}
-          />
-          <SettingsRow
-            icon="credit-card"
-            label={t('settings.subscriptions')}
-            onPress={() => router.push('/subscriptions')}
-          />
-          <SettingsRow
-            icon="download"
-            label={t('settings.exportData')}
-            onPress={() => router.push('/export')}
-          />
-        </SettingsSection>
+      <SettingsSection variant="list" title={t('settings.sections.finance')}>
+        <SettingsRow icon="wallet" label={t('accounts.title')} onPress={() => router.push('/accounts')} />
+        <SettingsRow icon="calendar" label={t('settings.planning')} onPress={() => router.push('/planning')} />
+        <SettingsRow
+          icon="credit-card"
+          label={t('settings.subscriptions')}
+          onPress={() => router.push('/subscriptions')}
+        />
+        <SettingsRow
+          icon="repeat"
+          label={t('settings.recurringTransactions')}
+          onPress={() => router.push('/recurring-rules')}
+        />
+        <SettingsRow icon="users" label={t('debts.title')} onPress={() => router.push('/debts')} />
+        <SettingsRow icon="tag" label={t('settings.categories')} onPress={() => router.push('/categories')} />
+      </SettingsSection>
 
-        <SyncStatusIndicator />
+      <SettingsSection variant="list" title={t('settings.sections.data')}>
+        <SettingsRow icon="file-spreadsheet" label={t('settings.importData')} onPress={() => router.push('/import')} />
+        <SettingsRow icon="download" label={t('settings.exportData')} onPress={() => router.push('/export')} />
+      </SettingsSection>
 
-        <SettingsSection title={t('settings.sections.about')}>
+      {/* GÜVENLİK — bu telefondaki uygulama kilidi (yerel PIN + biyometri) ve hesabın giriş şifresi. */}
+      <SettingsSection variant="list" title={t('settings.sections.security')}>
+        <SettingsToggle
+          icon="lock"
+          label={t('settings.appLock')}
+          value={security.lockEnabled}
+          onValueChange={security.onToggleLock}
+        />
+        <SettingsToggle
+          icon="scan-face"
+          label={security.bioLabel}
+          value={security.biometricEnabled}
+          onValueChange={security.onToggleBiometric}
+          disabled={!security.bioAvailable}
+          hint={security.biometricHint}
+        />
+        {security.lockEnabled ? (
           <SettingsRow
-            icon="shield"
-            label={t('settings.privacyPolicy')}
-            onPress={() => router.push('/privacy')}
+            icon="rotate-ccw"
+            label={t('settings.changePin', { defaultValue: "PIN'i değiştir" })}
+            onPress={security.onChangePin}
           />
-          <SettingsRow
-            icon="file-text"
-            label={t('settings.termsOfService')}
-            onPress={() => router.push('/terms')}
-          />
-          {Platform.OS !== 'web' && (
-            <SettingsRow
-              icon="settings"
-              label={t('settings.adPreferences')}
-              onPress={onAdPreferences}
-            />
-          )}
-          <SettingsRow icon="info" label={t('settings.version')} value={version} showChevron={false} />
-        </SettingsSection>
+        ) : null}
+        <SettingsRow
+          icon="key"
+          label={hasPassword ? t('settings.changePassword') : t('settings.setPassword')}
+          onPress={() =>
+            router.push({
+              pathname: '/set-password',
+              params: { mode: hasPassword ? 'change' : 'create' },
+            })
+          }
+        />
+      </SettingsSection>
 
-        <SettingsSection title={t('settings.sections.account')}>
-          <SettingsRow
-            icon="key"
-            label={hasPassword ? t('settings.changePassword') : t('settings.setPassword')}
-            onPress={() =>
-              router.push({
-                pathname: '/set-password',
-                params: { mode: hasPassword ? 'change' : 'create' },
-              })
-            }
-          />
-        </SettingsSection>
+      <SettingsSection variant="list" title={t('settings.sections.about')}>
+        <SettingsRow
+          icon="shield"
+          label={t('settings.privacyPolicy')}
+          onPress={() => router.push('/privacy')}
+        />
+        <SettingsRow
+          icon="file-text"
+          label={t('settings.termsOfService')}
+          onPress={() => router.push('/terms')}
+        />
+        {Platform.OS !== 'web' && showAdPreferencesRow && (
+          <SettingsRow icon="settings" label={t('settings.adPreferences')} onPress={onAdPreferences} />
+        )}
+        <SettingsRow icon="info" label={t('settings.version')} value={version} showChevron={false} />
+      </SettingsSection>
 
-        <Pressable
-          accessibilityRole="button"
+      <SettingsSection variant="list">
+        <SettingsRow
+          icon="log-out"
+          label={signingOut ? t('common.loading') : t('settings.signOut')}
           onPress={onSignOut}
-          style={({ pressed }) => [
-            styles.signOut,
-            { backgroundColor: colors.tertiaryContainer },
-            pressed && styles.pressed,
-          ]}
-        >
-          <Icon name="log-out" size={20} color={colors.onTertiaryContainer} strokeWidth={2} />
-          <Text variant="labelMd" color="onTertiaryContainer">
-            {t('settings.signOut')}
-          </Text>
-        </Pressable>
-
-        <SettingsSection title={t('settings.dangerZone')}>
-          <SettingsRow
-            icon="trash-2"
-            label={t('settings.deleteAccount')}
-            danger
-            onPress={() => router.push('/delete-account')}
-          />
-        </SettingsSection>
-      </ScrollView>
-
-      <PreferencePicker
-        visible={picker === 'language'}
-        title={t('settings.language')}
-        options={languageOptions}
-        selectedValue={locale}
-        onSelect={(v) => setLocale(v)}
-        onClose={() => setPicker(null)}
-      />
-      <PreferencePicker
-        visible={picker === 'currency'}
-        title={t('settings.currency')}
-        options={currencyOptions}
-        selectedValue={currency}
-        onSelect={(v) => updateProfile.mutate({ defaultCurrency: v })}
-        onClose={() => setPicker(null)}
-      />
-      <PreferencePicker
-        visible={picker === 'theme'}
-        title={t('settings.theme')}
-        options={themeOptions}
-        selectedValue={mode}
-        onSelect={(v) => setMode(v)}
-        onClose={() => setPicker(null)}
-      />
-    </Screen>
-  );
-}
-
-/** Güvenlik bölümü: App Lock + Biyometrik toggle'ları (Part 3 mantığı dashboard'dan taşındı). */
-function SecuritySection() {
-  const { t } = useTranslation();
-  const router = useRouter();
-
-  const lockEnabled = useLockStore((s) => s.lockEnabled);
-  const biometricEnabled = useLockStore((s) => s.biometricEnabled);
-  const setLockEnabled = useLockStore((s) => s.setLockEnabled);
-  const setBiometricEnabled = useLockStore((s) => s.setBiometricEnabled);
-
-  const [bioAvailable, setBioAvailable] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    void canUseBiometric().then((ok) => {
-      if (active) {
-        setBioAvailable(ok);
-      }
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const onToggleLock = (next: boolean) => {
-    if (next) {
-      router.push('/pin-setup');
-      return;
-    }
-    Alert.alert(t('settings.lockDisableConfirmTitle'), t('settings.lockDisableConfirmMessage'), [
-      { text: t('settings.lockDisableCancel'), style: 'cancel' },
-      {
-        text: t('settings.lockDisableConfirmAction'),
-        style: 'destructive',
-        onPress: () => {
-          void (async () => {
-            await clearPin();
-            setLockEnabled(false);
-            setBiometricEnabled(false);
-          })();
-        },
-      },
-    ]);
-  };
-
-  const onToggleBiometric = (next: boolean) => {
-    if (!next) {
-      setBiometricEnabled(false);
-      return;
-    }
-    void (async () => {
-      const result = await authenticate(t('lock.biometricPrompt'), t('settings.lockDisableCancel'));
-      if (result.success) {
-        setBiometricEnabled(true);
-      }
-    })();
-  };
-
-  const biometricHint = useMemo(() => {
-    if (!bioAvailable) return t('settings.biometricUnavailable');
-    if (!lockEnabled) return t('settings.biometricRequiresLock');
-    return undefined;
-  }, [bioAvailable, lockEnabled, t]);
-
-  return (
-    <SettingsSection title={t('settings.sections.security')}>
-      <SettingsToggle
-        icon="lock"
-        label={t('settings.appLock')}
-        value={lockEnabled}
-        onValueChange={onToggleLock}
-      />
-      <SettingsToggle
-        icon="shield"
-        label={t('settings.biometric')}
-        value={biometricEnabled}
-        onValueChange={onToggleBiometric}
-        disabled={!lockEnabled || !bioAvailable}
-        hint={biometricHint}
-      />
-    </SettingsSection>
+          busy={signingOut}
+          showChevron={false}
+        />
+        <SettingsRow
+          icon="trash-2"
+          label={t('settings.deleteAccount')}
+          danger
+          onPress={() => router.push('/delete-account')}
+        />
+      </SettingsSection>
+    </HeroScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  content: {
-    paddingHorizontal: spacing.containerMargin,
-    paddingTop: spacing.lg,
-    paddingBottom: 120,
-    gap: spacing.stackMd,
-  },
-  titleBlock: {
-    gap: spacing.xs,
-  },
-  title: {
-    fontWeight: '800',
-  },
-  signOut: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    height: 52,
-    borderRadius: radii.md,
-  },
-  pressed: {
-    opacity: 0.9,
-    transform: [{ scale: 0.99 }],
-  },
+  // Satır içi iki seçenekli seçici: etiketin yanında sabit genişlik, yazı büyüyünce sarılmaz.
+  inlineChoice: { width: 172 },
 });

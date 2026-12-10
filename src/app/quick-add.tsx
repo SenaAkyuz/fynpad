@@ -1,63 +1,174 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import * as Crypto from 'expo-crypto';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
+import Animated, { FadeIn, ZoomIn, useReducedMotion } from 'react-native-reanimated';
 
+import { AccountRow } from '@/components/accounts/AccountRow';
+import { CurrencyPicker } from '@/components/forms/CurrencyPicker';
+import { PaperGroup } from '@/components/forms/PaperGroup';
+import { accountName } from '@/components/accounts/accountMeta';
 import { AmountInput } from '@/components/quick-add/AmountInput';
 import { CategoryEditModal } from '@/components/quick-add/CategoryEditModal';
 import { CategoryPicker } from '@/components/quick-add/CategoryPicker';
-import { CurrencyRow } from '@/components/quick-add/CurrencyRow';
+import { CurrencyChip } from '@/components/quick-add/CurrencyChip';
 import { DateRow } from '@/components/quick-add/DateRow';
 import { KindToggle } from '@/components/quick-add/KindToggle';
 import { NoteInput } from '@/components/quick-add/NoteInput';
 import { RecurringConfig, defaultRecurringRule } from '@/components/quick-add/RecurringConfig';
 import { RecurringToggle } from '@/components/quick-add/RecurringToggle';
-import { Button } from '@/components/ui/Button';
+import { SmartEntryRow } from '@/components/quick-add/SmartEntryRow';
+import { SubmitButton } from '@/components/quick-add/SubmitButton';
+import { AmountText } from '@/components/ui/AmountText';
+import { Chip } from '@/components/ui/Chip';
 import { ErrorText } from '@/components/ui/ErrorText';
 import { Icon } from '@/components/ui/Icon';
-import { Screen } from '@/components/ui/Screen';
+import { SheetScreen } from '@/components/ui/SheetScreen';
 import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
+import { InstallmentCountRow } from '@/components/quick-add/InstallmentCountRow';
+import { useAccounts } from '@/hooks/useAccounts';
+import { useCreateInstallmentPlan } from '@/hooks/useInstallments';
+import { categoryLabel } from '@/lib/categories';
+import { splitInstallments } from '@/lib/installments';
 import { useCategories } from '@/hooks/useCategories';
 import { useProfile } from '@/hooks/useProfile';
 import { useCreateRecurringRule } from '@/hooks/useRecurringRules';
-import { useCreateTransaction } from '@/hooks/useTransactions';
-import { toISODate } from '@/lib/format';
+import { useCreateTransaction, useTransactions } from '@/hooks/useTransactions';
+import { buildCategoryModel, suggestCategory } from '@/lib/categorySuggest';
+import { captureReceipt, type ReceiptSource } from '@/lib/receiptCapture';
+import { parseReceiptText } from '@/lib/receiptParse';
+import {
+  abortListening,
+  downloadVoiceModel,
+  voiceSupported,
+  listenOnce,
+  stopListening,
+} from '@/lib/voiceCapture';
+import { formatAbsoluteDate, formatCurrency, fromISODate, toISODate } from '@/lib/format';
+import { fromCents, toCents } from '@/lib/money';
+import { countOccurrencesUpTo, nextOccurrenceDate } from '@/lib/recurring';
 import { maybeShowInterstitial } from '@/lib/interstitialAd';
+import { parseTransactionText, type ParsedTransaction } from '@/lib/textParse';
 import { quickAddSchema, type QuickAddForm } from '@/lib/validation';
 import { useAppStore } from '@/stores/useAppStore';
 import { useNetworkStore } from '@/stores/useNetworkStore';
-import { spacing } from '@/theme/tokens';
+import type { Category, CategoryKind, Currency, Locale } from '@/types';
+import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+import { useRequirePremium } from '@/components/premium/PremiumGate';
+import { useRouter } from '@/lib/navigation';
+import { useMainCurrency } from '@/hooks/useMainCurrency';
+
+/** Başarılı kayıttan sonra kısa onay ekranı süresi (ms). */
+const SUCCESS_HOLD_MS = 900;
+
+type SuccessInfo = {
+  amount: number;
+  currency: Currency;
+  kind: CategoryKind;
+  categoryName: string | null;
+};
 
 /**
- * Quick Add modal (design: quick_add_transaction_*.html).
- * Düzen kararları (brief NE > design NASIL):
- *  - Kind toggle aktif renkleri semantik (Gelir yeşil / Gider kırmızı), Transfer disabled. [brief 7.3]
- *  - Tarih / Para Birimi / Not satırları HTML'de yok ama brief/şema gerektiriyor → eklendi.
- *  - Recurring toggle HTML'de var; brief kararı (7.3) gereği GİZLENDİ — Part 6'da etkinleşecek.
+ * Quick Add modal (Design B: QuickAdd / QuickAddRecurring / QuickAddSuccess).
+ * Beyaz sheet: Gider/Gelir anahtarı, büyük ortalanmış tutar + para birimi hapı, 4 sütun nötr
+ * kategori ızgarası, #F2F3F5 grupta Tarih / Not / Tekrarla, yapışkan mürekkep "İşlemi kaydet".
+ * Online başarılı kayıtta
+ * kısa bir onay ekranı gösterilir, ardından eskisiyle AYNI navigasyon (+ reklam) çalışır.
  */
 export default function QuickAddScreen() {
   const { t } = useTranslation();
-  const { colors } = useTheme();
   const router = useRouter();
   const locale = useAppStore((s) => s.locale);
   const isOnline = useNetworkStore((s) => s.isOnline);
 
   const { data: categories, isLoading: categoriesLoading } = useCategories();
   const { data: profile } = useProfile();
+  const mainCurrency = useMainCurrency();
   const createTransaction = useCreateTransaction();
   const createRecurringRule = useCreateRecurringRule();
+  const { data: accounts = [] } = useAccounts();
+  const activeAccounts = useMemo(() => accounts.filter((a) => !a.archivedAt), [accounts]);
+  // null → para biriminin varsayılan hesabı (DB de aynı kuralla bağlar).
+  const [accountId, setAccountId] = useState<string | null>(null);
+  const createInstallmentPlan = useCreateInstallmentPlan();
+  // 1 = tek çekim. Yalnızca kredi kartı giderinde görünür (0019).
+  const [installmentCount, setInstallmentCount] = useState(1);
+  // Taksit planının istemci kimliği: çift dokunma / yeniden deneme tek plan oluşturur.
+  const installmentRequestId = useRef<string | null>(null);
 
   const [showCategoryModal, setShowCategoryModal] = useState(false);
+  // Izgarada kullanıcı kategorisine uzun basınca açılan düzenleme sheet'i (silme yalnız orada, onaylı).
+  const [editingCategory, setEditingCategory] = useState<Category | null>(null);
+  const [showCurrencyPicker, setShowCurrencyPicker] = useState(false);
   const [formError, setFormError] = useState('');
+  // Çevrimdışıyken mutation PAUSED kalır; `isPending` true olsa bile butonun `loading`
+  // prop'u `isOnline` ile kapatıldığı için buton kilitlenmiyordu → çift dokunma iki ayrı
+  // onSubmit çalıştırıyordu. Bu bayrak ağ durumundan BAĞIMSIZ olarak ikinci gönderimi keser.
+  const [submitting, setSubmitting] = useState(false);
+
+  /**
+   * Recurring oluşturmanın idempotency anahtarı (RPC'deki
+   * `recurring_rules(user_id, client_request_id)` partial unique index'iyle eşleşir).
+   *
+   * Gönderim NİYETİNE bağlıdır, çağrıya değil: aynı kayıt için ikinci bir deneme (çift
+   * dokunma, kullanıcı tetikli retry) AYNI anahtarı kullanır → DB ikinci rule'u yaratmaz.
+   * Başarıdan sonra sıfırlanır, böylece sonraki YENİ kayıt taze bir anahtar alır.
+   * (React Query'nin kendi ağ retry'ı zaten aynı `variables`'ı tekrar kullanır.)
+   */
+  const recurringRequestId = useRef<string | null>(null);
+
+  /**
+   * Başarı onay ekranı (yalnızca görsel). Kayıt TAMAMLANDIKTAN sonra gösterilir; süre dolunca
+   * (ya da ekrana dokununca) daha önce doğrudan çalışan adımlar aynı sırayla çalışır:
+   * router.back() → (düz işlemse) maybeShowInterstitial(). Kullanıcı bu sırada sheet'i kendisi
+   * kapatırsa (swipe / geri tuşu) navigasyon zaten olmuştur → yalnızca reklam adımı çalışır.
+   */
+  const [success, setSuccess] = useState<SuccessInfo | null>(null);
+  const successTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const afterSuccess = useRef<{ isRecurring: boolean } | null>(null);
+
+  // Widget'taki "+" ile doğrudan açıldığında arkada ekran olmayabilir: ana sayfaya dön.
+  const closeSheet = () => (router.canGoBack() ? router.back() : router.replace('/'));
+
+  const finishSuccess = () => {
+    const pending = afterSuccess.current;
+    if (!pending) return;
+    afterSuccess.current = null;
+    if (successTimer.current) {
+      clearTimeout(successTimer.current);
+      successTimer.current = null;
+    }
+    closeSheet();
+    // Reklam yalnızca düz işlem eklemede (recurring kural değil) tetiklenir; frequency
+    // cap (her 3 işlem + min 90 sn) interstitialAd servisinde kontrol edilir. Web'de no-op.
+    if (!pending.isRecurring) {
+      void maybeShowInterstitial();
+    }
+  };
+
+  useEffect(
+    () => () => {
+      // Onay ekranı sırasında sheet dışarıdan kapandıysa: zamanlayıcıyı iptal et, navigasyon
+      // tekrarlanmaz (ekran zaten kapandı) ama reklam adımı atlanmaz.
+      if (successTimer.current) clearTimeout(successTimer.current);
+      const pending = afterSuccess.current;
+      afterSuccess.current = null;
+      if (pending && !pending.isRecurring) {
+        void maybeShowInterstitial();
+      }
+    },
+    []
+  );
 
   const {
     control,
     handleSubmit,
     setValue,
+    getValues,
     watch,
     formState: { isValid },
   } = useForm<QuickAddForm>({
@@ -79,22 +190,94 @@ export default function QuickAddScreen() {
   const recurring = watch('recurring');
   const recurringRule = watch('recurringRule');
 
-  // Profil yüklenince default currency'yi uygula (kullanıcı henüz dokunmadıysa).
+  // Profil yüklenince ana para birimini uygula (kullanıcı henüz dokunmadıysa).
   const currencyInitialized = useRef(false);
   useEffect(() => {
-    if (!currencyInitialized.current && profile?.defaultCurrency) {
+    if (!currencyInitialized.current && profile) {
       currencyInitialized.current = true;
-      setValue('currency', profile.defaultCurrency);
+      setValue('currency', mainCurrency);
     }
-  }, [profile?.defaultCurrency, setValue]);
+  }, [profile, mainCurrency, setValue]);
+
+  /**
+   * Başlangıç GELECEKTE mi? Bu, hangi kaydetme yolunun kullanılacağını belirler.
+   *
+   * RPC (`create_recurring_rule_with_initial_transaction`) initial transaction'ı KOŞULSUZ
+   * olarak `p_initial_transaction_date`'e yazar — start_date ile karşılaştırma YAPMAZ. Bu
+   * yüzden "bugün 1 Temmuz, başlangıç 3 Temmuz" durumunda RPC bugüne kayıt atardı. Gelecek
+   * başlangıçta düz insert kullanılır; ilk işlemi scheduler başlangıç tarihinde üretir.
+   */
+  const todayISODate = toISODate(new Date());
+  // Başlangıç TAM BUGÜN mü? Yalnızca bu durumda bugüne bir "ilk ödeme" işlemi yazılır
+  // (kira: "bugün ödedim, her ayın 1'inde tekrarlasın" — kural bugün ateşlemese bile).
+  // Geçmiş/gelecek başlangıçta bugüne kayıt YAZILMAZ; occurrence'lar catch-up/scheduler'dan gelir.
+  const startIsToday = !!recurringRule && recurringRule.startDate === todayISODate;
+  const isPastStart = !!recurringRule && recurringRule.startDate < todayISODate;
+
+  /**
+   * Kaydetmeden önce ne olacağını gösterir:
+   *  - Geçmiş başlangıç → "Geçmiş tarihli başlangıç: N işlem oluşturulacak (X'ten itibaren)".
+   *    N, catch-up'ın gerçekte üreteceği occurrence sayısıdır (DB penceresiyle aynı sınır).
+   *  - Bugün/gelecek başlangıç → "İlk kayıt: X · Sonraki tekrar: Y".
+   * Tarihler scheduler'ın gerçek occurrence'larıyla birebir (nextOccurrenceDate).
+   */
+  const scheduleSummary = useMemo(() => {
+    if (!recurringRule) return '';
+    const shape = {
+      frequency: recurringRule.frequency,
+      dayOfWeek: recurringRule.dayOfWeek ?? null,
+      dayOfMonth: recurringRule.dayOfMonth ?? null,
+      monthOfYear: recurringRule.monthOfYear ?? null,
+      startDate: recurringRule.startDate,
+      endDate: recurringRule.endDate ?? null,
+    };
+
+    if (isPastStart) {
+      const count = countOccurrencesUpTo(shape, new Date());
+      return t('recurring.pastStartSummary', {
+        count,
+        from: formatAbsoluteDate(recurringRule.startDate, locale),
+      });
+    }
+
+    // İlk kayıt: bugün başlıyorsa bugün (initial ödeme); gelecekse ilk occurrence.
+    let firstISO: string | null = todayISODate;
+    if (!startIsToday) {
+      const dayBeforeStart = fromISODate(recurringRule.startDate);
+      dayBeforeStart.setDate(dayBeforeStart.getDate() - 1);
+      firstISO = nextOccurrenceDate(shape, dayBeforeStart);
+    }
+    if (!firstISO) return '';
+
+    const first = formatAbsoluteDate(firstISO, locale);
+    const next = nextOccurrenceDate(shape, fromISODate(firstISO));
+    return next
+      ? t('recurring.scheduleSummary', { first, next: formatAbsoluteDate(next, locale) })
+      : t('recurring.scheduleSummaryNoNext', { first });
+  }, [recurringRule, startIsToday, isPastStart, todayISODate, locale, t]);
 
   const onSubmit = async (values: QuickAddForm) => {
+    // Çift dokunma koruması: offline'da buton `loading` ile kilitlenmediği için burada da
+    // kesilmeli. Recurring tarafında idempotency anahtarı ikinci kaydı DB'de engeller;
+    // bu guard düz işlemlerde de duplicate'i önler.
+    if (submitting) return;
+    setSubmitting(true);
     setFormError('');
     const note = values.note?.trim() ? values.note.trim() : null;
     const isRecurring = !!(values.recurring && values.recurringRule);
+    const isInstallment = !isRecurring && useInstallments;
+
+    // Tek yol: RPC (`create_recurring_rule_with_initial_transaction`) — kural + (koşullu)
+    // ilk işlem atomik oluşur, ardından RPC catch-up'ı (process_recurring_rules) çağırır.
+    // initialTransactionDate YALNIZCA başlangıç bugünse dolu: bugüne bir "ilk ödeme" yazılır
+    // (kira senaryosu). Geçmiş/gelecek başlangıçta null → bugüne kayıt YAZILMAZ; occurrence'lar
+    // yalnızca kuralın gerçek tetiklenme günlerinde (catch-up/scheduler) üretilir.
+    // YALNIZCA recurring dalında kullanılır; düz işlemde recurringRule null olduğundan
+    // `.startDate` okuması TypeError atardı → isRecurring ile kısa devre yaptırılır.
+    const initialDate =
+      isRecurring && values.recurringRule!.startDate === todayISODate ? todayISODate : null;
 
     const runRecurring = () =>
-      // Tekrarlayan kural oluştur (lib içinde backfill için processRecurringRules çağrılır).
       // Abonelik oluşturma artık burada DEĞİL — "Yeni Abonelik Oluştur" butonu subscription-edit'e gider.
       createRecurringRule.mutateAsync({
         categoryId: values.categoryId,
@@ -108,7 +291,23 @@ export default function QuickAddScreen() {
         monthOfYear: values.recurringRule!.monthOfYear ?? null,
         startDate: values.recurringRule!.startDate,
         endDate: values.recurringRule!.endDate ?? null,
+        clientRequestId: (recurringRequestId.current ??= Crypto.randomUUID()),
+        initialTransactionDate: initialDate,
+        accountId: selectedAccount?.currency === values.currency ? selectedAccount.id : null,
       });
+    const runInstallment = () =>
+      createInstallmentPlan.mutateAsync({
+        id: (installmentRequestId.current ??= Crypto.randomUUID()),
+        accountId: effectiveAccount!.id,
+        categoryId: values.categoryId,
+        currency: values.currency,
+        totalAmount: values.amount,
+        installmentCount,
+        purchaseDate: values.date,
+        note,
+      });
+    const run = () =>
+      isRecurring ? runRecurring() : isInstallment ? runInstallment() : runTransaction();
     const runTransaction = () =>
       createTransaction.mutateAsync({
         categoryId: values.categoryId,
@@ -117,6 +316,7 @@ export default function QuickAddScreen() {
         kind: values.kind,
         date: values.date,
         note,
+        accountId: selectedAccount?.currency === values.currency ? selectedAccount.id : null,
       });
 
     // Çevrimdışı: mutation 'online' networkMode ile paused olur → mutateAsync resolve ETMEZ.
@@ -124,60 +324,299 @@ export default function QuickAddScreen() {
     // gösterir, mutation kuyruğa düşer ve bağlantı gelince otomatik gönderilir. Modal hemen
     // kapanır. (Paused promise reddetmediği için catch tetiklenmez — sadece void'le.)
     if (!isOnline) {
-      void (isRecurring ? runRecurring() : runTransaction());
-      router.back();
+      void run();
+      // Kuyruğa alındı → bu gönderim tamamlandı sayılır; sonraki kayıt taze anahtar alsın.
+      recurringRequestId.current = null;
+      installmentRequestId.current = null;
+      closeSheet();
       return;
     }
 
     try {
-      await (isRecurring ? runRecurring() : runTransaction());
-      router.back();
-      // Reklam yalnızca düz işlem eklemede (recurring kural değil) tetiklenir; frequency
-      // cap (her 3 işlem + min 90 sn) interstitialAd servisinde kontrol edilir. Web'de no-op.
-      if (!isRecurring) {
-        void maybeShowInterstitial();
-      }
+      await run();
+      recurringRequestId.current = null;
+      installmentRequestId.current = null;
+      // Kısa onay ekranı → ardından router.back() + (düz işlemse) reklam (bkz. finishSuccess).
+      const category = categories?.find((c) => c.id === values.categoryId);
+      afterSuccess.current = { isRecurring };
+      setSuccess({
+        amount: values.amount,
+        currency: values.currency,
+        kind: values.kind,
+        categoryName: category ? categoryLabel(category, t) : null,
+      });
+      AccessibilityInfo.announceForAccessibility(t('quickAdd.saved', { defaultValue: 'Kaydedildi' }));
+      successTimer.current = setTimeout(finishSuccess, SUCCESS_HOLD_MS);
     } catch {
+      // Anahtar BİLEREK sıfırlanmaz: kullanıcı aynı kaydı yeniden denerse aynı idempotency
+      // anahtarıyla gider ve DB'de ikinci bir rule oluşmaz.
       setFormError(
         values.recurring ? t('errors.recurring.createFailed') : t('errors.transaction.createFailed')
       );
+      setSubmitting(false);
     }
   };
 
+  const currency = watch('currency');
+  const selectedAccount = activeAccounts.find((a) => a.id === accountId) ?? null;
+  const fallbackAccount =
+    activeAccounts.find((a) => a.isDefault && a.currency === currency) ?? null;
+  // Hesap seçimi yalnızca birden fazla hesap varsa görünür (tek hesaplı kullanıcıda kalabalık yok).
+  const showAccountRow = activeAccounts.length > 1;
+  const effectiveAccount =
+    (selectedAccount?.currency === currency ? selectedAccount : null) ?? fallbackAccount;
+  // Cihaz içi kategori önerisi: kullanıcının geçmişi + kategori adları + küçük sözlük.
+  // "Abonelikler" önerilmez (Hızlı Ekle'de abonelik akışını açar).
+  const { data: history } = useTransactions();
+  const categoryModel = useMemo(() => buildCategoryModel(history ?? []), [history]);
+  // Kategori ızgarası sık kullanılanlarla başlar (son 200 işlem yeterli bir örnek).
+  const categoryUsage = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const tx of (history ?? []).slice(0, 200)) {
+      if (tx.categoryId) counts[tx.categoryId] = (counts[tx.categoryId] ?? 0) + 1;
+    }
+    return counts;
+  }, [history]);
+  const suggestable = useMemo(
+    () => (categories ?? []).filter((c) => c.name !== 'dashboard.categories.subscriptions'),
+    [categories]
+  );
+  const suggestFor = (text: string, k: CategoryKind) =>
+    suggestCategory(categoryModel, text, k, suggestable, (c) => categoryLabel(c, t));
+  const note = watch('note');
+  const categoryId = watch('categoryId');
+  const suggestion = useMemo(
+    () => (note?.trim() ? suggestFor(note, kind) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [note, kind, categoryModel, suggestable]
+  );
+  const suggestedCategory =
+    suggestion && suggestion.categoryId !== categoryId
+      ? suggestable.find((c) => c.id === suggestion.categoryId)
+      : undefined;
+
+  /** "dün 250 TL market" → formu ön doldurur. Bir şey tanındıysa true. */
+  const applySmartEntry = (text: string): boolean =>
+    applyParsed(
+      parseTransactionText(text, {
+        locale: locale === 'tr' ? 'tr' : 'en',
+        today: toISODate(new Date()),
+        accounts: activeAccounts.map((a) => ({
+          id: a.id,
+          name: accountName(a, t),
+          type: a.type,
+          currency: a.currency,
+        })),
+      }),
+      text
+    );
+
+  /** Ayrıştırılmış alanları forma yazar (yazı, fiş ve ses ortak). Bir şey tanındıysa true. */
+  const applyParsed = (parsed: ParsedTransaction, text: string): boolean => {
+    let nextKind = getValues('kind');
+    if (parsed.kind && parsed.kind !== nextKind) {
+      nextKind = parsed.kind;
+      setValue('kind', nextKind, { shouldValidate: true });
+      setValue('categoryId', '', { shouldValidate: true });
+    }
+    if (parsed.amount) setValue('amount', parsed.amount, { shouldValidate: true });
+    const account = parsed.accountId
+      ? activeAccounts.find((a) => a.id === parsed.accountId)
+      : undefined;
+    if (account) {
+      // Hesap para birimi işlemin para birimidir.
+      setAccountId(account.id);
+      setValue('currency', account.currency, { shouldValidate: true });
+    } else if (parsed.currency) {
+      setValue('currency', parsed.currency, { shouldValidate: true });
+    }
+    if (parsed.date && !getValues('recurring')) {
+      setValue('date', parsed.date, { shouldValidate: true });
+    }
+    if (parsed.note) setValue('note', parsed.note, { shouldValidate: true });
+    // Kategori seçilmemişse öneriyi doğrudan uygula; kullanıcı ızgaradan değiştirebilir.
+    const picked = !getValues('categoryId') ? suggestFor(parsed.note || text, nextKind) : null;
+    if (picked) setValue('categoryId', picked.categoryId, { shouldValidate: true });
+    return !!(parsed.amount || parsed.date || parsed.kind || account || parsed.currency || picked);
+  };
+
+  // Fiş tarama: fotoğraf cihazda okunur (ML Kit / Vision), yalnızca form ön doldurulur.
+  const [scanning, setScanning] = useState(false);
+  const requireReceipt = useRequirePremium('capture.receiptOcr');
+  const requireVoice = useRequirePremium('capture.voice');
+  const runScan = async (source: ReceiptSource) => {
+    setScanning(true);
+    try {
+      const res = await captureReceipt(source);
+      if (res.status === 'cancelled') return;
+      if (res.status !== 'ok') {
+        const key =
+          res.status === 'updateRequired'
+            ? 'common.updateRequired'
+            : `quickAdd.receipt_${res.status}`;
+        Alert.alert(t('quickAdd.receiptTitle'), t(key));
+        return;
+      }
+      const parsed = parseReceiptText(res.blocks, {
+        locale: locale === 'tr' ? 'tr' : 'en',
+        today: toISODate(new Date()),
+      });
+      applyParsed(parsed, parsed.note);
+      if (!parsed.amount) Alert.alert(t('quickAdd.receiptTitle'), t('quickAdd.receipt_noAmount'));
+      else if (parsed.amountUncertain) {
+        // Toplam doğrulanamadı: kesinmiş gibi gösterme; kullanıcı fişle karşılaştırsın.
+        Alert.alert(
+          t('quickAdd.receiptTitle'),
+          t('quickAdd.receipt_uncertain', {
+            amount: formatCurrency(parsed.amount, parsed.currency ?? currency, locale),
+          })
+        );
+      } else AccessibilityInfo.announceForAccessibility(t('quickAdd.receiptFilled'));
+    } finally {
+      setScanning(false);
+    }
+  };
+  // Sesle ekleme: cihaz içi tanıma; metin "yazarak ekle" ayrıştırıcısından geçer.
+  const [listening, setListening] = useState(false);
+  const [liveText, setLiveText] = useState<string | null>(null);
+  useEffect(() => () => abortListening(), []);
+  // Destek ekran açılırken bir kez sorulur (izin istenmez): yoksa mikrofon baştan pasif görünür.
+  const [voiceUnavailable, setVoiceUnavailable] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void voiceSupported().then((ok) => {
+      if (alive) setVoiceUnavailable(ok === false);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const lang = locale === 'tr' ? 'tr' : 'en';
+  const toggleVoice = async () => {
+    if (listening) {
+      stopListening();
+      return;
+    }
+    if (!requireVoice()) return;
+    setListening(true);
+    setLiveText('');
+    try {
+      const res = await listenOnce(lang, setLiveText);
+      if (res.status === 'ok' && res.text) {
+        if (applySmartEntry(res.text)) {
+          AccessibilityInfo.announceForAccessibility(t('quickAdd.voiceFilled'));
+        } else {
+          Alert.alert(t('quickAdd.voice'), t('quickAdd.voiceNothing', { text: res.text }));
+        }
+      } else if (res.status === 'noModel' && Platform.OS === 'android') {
+        Alert.alert(t('quickAdd.voice'), t('quickAdd.voice_noModel'), [
+          { text: t('common.cancel'), style: 'cancel' },
+          { text: t('quickAdd.voiceDownload'), onPress: () => void downloadVoiceModel(lang) },
+        ]);
+      } else if (res.status !== 'cancelled' && res.status !== 'ok') {
+        const key =
+          res.status === 'updateRequired'
+            ? 'common.updateRequired'
+            : `quickAdd.voice_${res.status === 'noModel' ? 'unsupported' : res.status}`;
+        Alert.alert(t('quickAdd.voice'), t(key));
+      }
+    } finally {
+      setListening(false);
+      setLiveText(null);
+    }
+  };
+
+  const scanReceipt = () =>
+    requireReceipt() &&
+    Alert.alert(t('quickAdd.receiptTitle'), t('quickAdd.receiptBody'), [
+      { text: t('quickAdd.receiptCamera'), onPress: () => void runScan('camera') },
+      { text: t('quickAdd.receiptLibrary'), onPress: () => void runScan('library') },
+      { text: t('common.cancel'), style: 'cancel' },
+    ]);
+
+  // Taksit: yalnızca kredi kartından tek seferlik gider.
+  const canInstall = kind === 'expense' && !recurring && effectiveAccount?.type === 'credit_card';
+  const useInstallments = canInstall && installmentCount >= 2;
+  const installmentAmount = watch('amount');
+  const installmentSummary = useInstallments
+    ? t('installments.quickSummary', {
+        count: installmentCount,
+        amount: formatCurrency(
+          fromCents(splitInstallments(toCents(installmentAmount || 0), installmentCount)[1] ?? 0),
+          currency,
+          locale
+        ),
+      })
+    : '';
+  // Kaydet devre dışıyken nedeni (yalnızca belirgin olanlar: tutar / kategori eksik).
+  const saveHint = !(installmentAmount > 0)
+    ? t('common.saveHint.amount')
+    : !categoryId
+      ? t('common.saveHint.category')
+      : undefined;
+
   return (
-    <Screen edges={['top', 'bottom']}>
-      <View style={styles.header}>
-        <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.back()}>
-          <Icon name="x" size={26} color={colors.primary} strokeWidth={2} />
-        </Pressable>
-        <Text variant="headlineMd">{t('quickAdd.title')}</Text>
-        <View style={styles.headerSpacer} />
-      </View>
-
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    <View style={styles.flex}>
+      <SheetScreen
+        title={t('quickAdd.title')}
+        onClose={closeSheet}
+        footer={
+          <>
+            {formError ? <ErrorText style={styles.centered}>{formError}</ErrorText> : null}
+            <SubmitButton
+              label={t('quickAdd.submit')}
+              loading={
+                isOnline &&
+                (createTransaction.isPending ||
+                  createRecurringRule.isPending ||
+                  createInstallmentPlan.isPending)
+              }
+              disabled={!isValid || submitting}
+              disabledHint={submitting ? undefined : saveHint}
+              onPress={handleSubmit(onSubmit)}
+            />
+            {!isOnline ? (
+              <Text variant="bodyMd" color="onSurfaceVariant" style={[styles.centered, styles.footNote]}>
+                {t('common.offlineSavedSyncLater')}
+              </Text>
+            ) : null}
+          </>
+        }
       >
-        <ScrollView
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          <Controller
-            control={control}
-            name="kind"
-            render={({ field: { value, onChange } }) => (
-              <KindToggle
-                value={value}
-                onChange={(next) => {
-                  onChange(next);
-                  // kind değişince kategori seçimi sıfırlanır (liste kind'a göre filtreli)
-                  setValue('categoryId', '', { shouldValidate: true });
-                }}
-              />
-            )}
-          />
+        <Controller
+          control={control}
+          name="kind"
+          render={({ field: { value, onChange } }) => (
+            <KindToggle
+              value={value}
+              onChange={(next) => {
+                onChange(next);
+                // kind değişince kategori seçimi sıfırlanır (liste kind'a göre filtreli)
+                setValue('categoryId', '', { shouldValidate: true });
+              }}
+              onTransferPress={
+                activeAccounts.length >= 2
+                  ? () => {
+                      router.switchTo('/transfer-edit');
+                    }
+                  : undefined
+              }
+            />
+          )}
+        />
 
+        <SmartEntryRow
+          onApply={applySmartEntry}
+          onScan={scanReceipt}
+          scanning={scanning}
+          onVoice={() => void toggleVoice()}
+          voiceUnavailable={voiceUnavailable}
+          listening={listening}
+          liveText={liveText}
+        />
+
+        {/* Büyük ortalanmış tutar + para birimi hapı (maket: işaretsiz, soluk sembol ve ondalık). */}
+        <View style={styles.amountBlock}>
           <Controller
             control={control}
             name="amount"
@@ -185,112 +624,132 @@ export default function QuickAddScreen() {
               <AmountInput
                 value={value}
                 onChange={onChange}
-                currency={watch('currency')}
+                currency={currency}
                 locale={locale}
+                size={60}
               />
             )}
           />
 
-          <View style={styles.section}>
-            <Text variant="labelSm" color="onSurfaceVariant" style={styles.sectionLabel}>
+          {/* Kompakt para birimi seçici — tutarın hemen altında; varsayılan ana para birimi. */}
+          <CurrencyChip
+            value={currency}
+            label={t('quickAdd.currency')}
+            onPress={() => setShowCurrencyPicker(true)}
+          />
+        </View>
+
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Text variant="labelMd" accessibilityRole="header">
               {t('quickAdd.category')}
             </Text>
-            {categoriesLoading || !categories ? (
-              <View style={styles.loading}>
-                <Spinner />
-              </View>
-            ) : (
-              <Controller
-                control={control}
-                name="categoryId"
-                render={({ field: { value, onChange } }) => (
-                  <CategoryPicker
-                    categories={categories}
-                    kind={kind}
-                    value={value}
-                    onChange={onChange}
-                    onAddPress={() => setShowCategoryModal(true)}
-                    onSubscriptionPress={() => {
-                      // "Abonelikler" kategorisi → Quick Add'i kapat, subscription-edit'i aç.
-                      // İki modal arası geçiş: router.replace modal→modal'da tutarsız → dismiss + push.
-                      router.dismiss();
-                      router.push('/subscription-edit');
-                    }}
-                  />
-                )}
-              />
-            )}
-          </View>
-
-          <View style={styles.rows}>
-            {/* Recurring ON iken "Tarih" gizlenir; yerine config'in "Başlangıç"ı geçer. */}
-            {!recurring ? (
-              <Controller
-                control={control}
-                name="date"
-                render={({ field: { value, onChange } }) => (
-                  <DateRow value={value} onChange={onChange} locale={locale} />
-                )}
+            {suggestedCategory ? (
+              <Chip
+                tone="filled"
+                icon="zap"
+                label={t('quickAdd.suggested', { name: categoryLabel(suggestedCategory, t) })}
+                onPress={() =>
+                  setValue('categoryId', suggestedCategory.id, { shouldValidate: true })
+                }
               />
             ) : null}
+          </View>
+          {categoriesLoading || !categories ? (
+            <View style={styles.loading}>
+              <Spinner />
+            </View>
+          ) : (
             <Controller
               control={control}
-              name="currency"
+              name="categoryId"
               render={({ field: { value, onChange } }) => (
-                <CurrencyRow value={value} onChange={onChange} />
-              )}
-            />
-            <Controller
-              control={control}
-              name="note"
-              render={({ field: { value, onChange } }) => (
-                <NoteInput value={value ?? ''} onChange={onChange} />
-              )}
-            />
-
-            <Controller
-              control={control}
-              name="recurring"
-              render={({ field: { value, onChange } }) => (
-                <RecurringToggle
-                  value={!!value}
-                  onChange={(next) => {
-                    onChange(next);
-                    // Açılırken makul varsayılan kural (transaction tarihinden); kapanırken temizle.
-                    setValue('recurringRule', next ? defaultRecurringRule(watch('date')) : null, {
-                      shouldValidate: true,
-                    });
+                <CategoryPicker
+                  categories={categories}
+                  kind={kind}
+                  value={value}
+                  onChange={onChange}
+                  onAddPress={() => setShowCategoryModal(true)}
+                  onEditPress={setEditingCategory}
+                  limit={8}
+                  usage={categoryUsage}
+                  onSubscriptionPress={() => {
+                    // "Abonelikler" kategorisi → Quick Add'i kapat, subscription-edit'i aç.
+                    router.switchTo('/subscription-edit');
                   }}
                 />
               )}
             />
+          )}
+        </View>
 
-            {recurring && recurringRule ? (
-              <RecurringConfig
-                value={recurringRule}
-                onChange={(next) => setValue('recurringRule', next, { shouldValidate: true })}
-                locale={locale}
-              />
-            ) : null}
-          </View>
-
-          <ErrorText style={styles.error}>{formError}</ErrorText>
-
-          <Button
-            label={t('quickAdd.submit')}
-            loading={isOnline && (createTransaction.isPending || createRecurringRule.isPending)}
-            disabled={!isValid}
-            onPress={handleSubmit(onSubmit)}
-            style={styles.submit}
-          />
-
-          {!isOnline ? (
-            <Text variant="labelSm" color="onSurfaceVariant" style={styles.offlineHint}>
-              {t('common.offlineSavedSyncLater')}
-            </Text>
+        {/* Tarih / Not / Tekrarla: #F2F3F5 grup, 18pt soluk ikonlar, ikon hizasından ayırıcı. */}
+        <PaperGroup>
+          {/* Recurring ON iken "Tarih" gizlenir; yerine config'in "Başlangıç"ı geçer. */}
+          {!recurring ? (
+            <Controller
+              control={control}
+              name="date"
+              render={({ field: { value, onChange } }) => (
+                <DateRow grouped value={value} onChange={onChange} locale={locale} />
+              )}
+            />
           ) : null}
-        </ScrollView>
-      </KeyboardAvoidingView>
+          {showAccountRow ? (
+            <AccountRow
+              accounts={activeAccounts}
+              value={selectedAccount?.currency === currency ? accountId : null}
+              fallback={fallbackAccount}
+              onChange={(a) => {
+                setAccountId(a.id);
+                // Hesap para birimi işlemin para birimidir (DB de bunu zorunlu kılar).
+                setValue('currency', a.currency, { shouldValidate: true });
+              }}
+            />
+          ) : null}
+          {canInstall ? (
+            <InstallmentCountRow value={installmentCount} onChange={setInstallmentCount} />
+          ) : null}
+          <Controller
+            control={control}
+            name="note"
+            render={({ field: { value, onChange } }) => (
+              <NoteInput inline value={value ?? ''} onChange={onChange} />
+            )}
+          />
+          <Controller
+            control={control}
+            name="recurring"
+            render={({ field: { value, onChange } }) => (
+              <RecurringToggle
+                grouped
+                value={!!value}
+                onChange={(next) => {
+                  onChange(next);
+                  // Açılırken makul varsayılan kural (transaction tarihinden); kapanırken temizle.
+                  setValue('recurringRule', next ? defaultRecurringRule(watch('date')) : null, {
+                    shouldValidate: true,
+                  });
+                }}
+              />
+            )}
+          />
+        </PaperGroup>
+
+        {installmentSummary ? <ScheduleSummary text={installmentSummary} /> : null}
+
+        {recurring && recurringRule ? (
+          <>
+            <RecurringConfig
+              value={recurringRule}
+              onChange={(next) => setValue('recurringRule', next, { shouldValidate: true })}
+              locale={locale}
+            />
+            {/* Kullanıcının asıl sorusunu cevaplar: ilk kayıt ne zaman, sonraki ne zaman. */}
+            {scheduleSummary ? <ScheduleSummary text={scheduleSummary} /> : null}
+          </>
+        ) : null}
+      </SheetScreen>
 
       <CategoryEditModal
         visible={showCategoryModal}
@@ -301,50 +760,173 @@ export default function QuickAddScreen() {
           setValue('categoryId', category.id, { shouldValidate: true });
         }}
       />
-    </Screen>
+
+      {editingCategory ? (
+        <CategoryEditModal
+          visible
+          kind={editingCategory.kind}
+          category={editingCategory}
+          onClose={() => setEditingCategory(null)}
+          onUpdated={() => setEditingCategory(null)}
+          onDeleted={() => {
+            if (getValues('categoryId') === editingCategory.id) {
+              setValue('categoryId', '', { shouldValidate: true });
+            }
+            setEditingCategory(null);
+          }}
+        />
+      ) : null}
+
+      {/* Para birimi seçimi: uygulamanın ortak aranabilir seçicisi. */}
+      <CurrencyPicker
+        visible={showCurrencyPicker}
+        title={t('quickAdd.currency')}
+        value={currency}
+        onSelect={(next) => setValue('currency', next, { shouldValidate: true })}
+        onClose={() => setShowCurrencyPicker(false)}
+      />
+
+      {success ? <SuccessOverlay info={success} locale={locale} onPress={finishSuccess} /> : null}
+    </View>
+  );
+}
+
+/** #F2F3F5 satır grubu (r18); satırlar arası ince çizgi ikon hizasından (16 + 18 + 12) başlar. */
+/**
+ * Tekrar / taksit özeti ("İlk kayıt … · sonraki tekrar …", taksit tutarı): açıklama değil, girilen
+ * değerlerden hesaplanan veri; bu yüzden görünür kalır. Nötr kâğıt kutu, süs ikonu yok (lime yalnız
+ * seçim ve ana eylem için).
+ */
+function ScheduleSummary({ text }: { text: string }) {
+  const { colors } = useTheme();
+  return (
+    <View style={[styles.summary, { backgroundColor: colors.background }]} accessibilityLiveRegion="polite">
+      <Text variant="bodyMd" color="onSurface" style={styles.summaryText}>
+        {text}
+      </Text>
+    </View>
+  );
+}
+
+/**
+ * Kaydedildi onayı (QuickAddSuccess): tam sheet lime zemin, mürekkep daire içinde lime tik,
+ * işaretli tutar ve "<Kategori> harcaması kaydedildi"; ekran kendiliğinden kapanır.
+ * Hareket azaltılmışsa ölçek animasyonu yok, yalnızca belirir. Dokunma bekleme süresini kısaltır
+ * (aynı kapanış adımlarını hemen çalıştırır).
+ */
+function SuccessOverlay({ info, locale, onPress }: { info: SuccessInfo; locale: Locale; onPress: () => void }) {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const reduceMotion = useReducedMotion();
+  const savedLabel = t('quickAdd.saved', { defaultValue: 'Kaydedildi' });
+  const message = info.categoryName
+    ? info.kind === 'expense'
+      ? t('quickAdd.savedExpenseNamed', {
+          name: info.categoryName,
+          defaultValue: '{{name}} harcaması kaydedildi',
+        })
+      : t('quickAdd.savedIncomeNamed', { name: info.categoryName, defaultValue: '{{name}} geliri kaydedildi' })
+    : savedLabel;
+
+  return (
+    <Animated.View
+      entering={reduceMotion ? undefined : FadeIn.duration(150)}
+      style={[StyleSheet.absoluteFill, styles.successRoot, { backgroundColor: colors.accent }]}
+      accessibilityViewIsModal
+    >
+      <Pressable
+        style={styles.successContent}
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={message}
+      >
+        <Animated.View
+          entering={reduceMotion ? undefined : ZoomIn.duration(260)}
+          style={[styles.successCircle, { backgroundColor: colors.onAccent }]}
+        >
+          <Icon name="check" size={40} color={colors.accent} strokeWidth={3} />
+        </Animated.View>
+        <AmountText
+          amount={info.kind === 'expense' ? -info.amount : info.amount}
+          signed
+          currency={info.currency}
+          locale={locale}
+          size={48}
+          color={colors.onAccent}
+          dimColor={colors.onPrimaryFixedVariant}
+          style={styles.successAmount}
+        />
+        <Text variant="bodyLg" style={[styles.successLabel, { color: colors.onPrimaryFixedVariant }]}>
+          {message}
+        </Text>
+      </Pressable>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  header: {
-    flexDirection: 'row',
+  footNote: {
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  // 60pt tutarın satır yüksekliği üstte ~13pt boşluk bırakır; -8 ile giriş satırı→tutar ve
+  // para birimi→"Kategori" aralıkları gözle eşitlenir (~28pt).
+  amountBlock: {
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.containerMargin,
-    paddingVertical: spacing.md,
-  },
-  headerSpacer: {
-    width: 26,
-  },
-  content: {
-    paddingHorizontal: spacing.containerMargin,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.stackLg,
-    gap: spacing.stackMd,
+    gap: spacing.md,
+    marginTop: -8,
   },
   section: {
     gap: spacing.md,
   },
-  sectionLabel: {
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-  },
-  rows: {
-    gap: spacing.md,
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    minHeight: 32,
   },
   loading: {
-    paddingVertical: spacing.stackMd,
+    paddingVertical: spacing.xl,
     alignItems: 'center',
   },
-  error: {
+  centered: {
     textAlign: 'center',
   },
-  submit: {
-    marginTop: spacing.sm,
+  summary: {
+    paddingVertical: spacing.md + 2,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radii.lg,
   },
-  offlineHint: {
+  summaryText: {
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  successRoot: {
+    zIndex: 10,
+  },
+  successContent: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.lg + 2,
+    paddingHorizontal: spacing.xl,
+  },
+  successCircle: {
+    width: 84,
+    height: 84,
+    borderRadius: 42,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  successAmount: {
     textAlign: 'center',
-    marginTop: spacing.xs,
+  },
+  successLabel: {
+    fontFamily: 'Geist_500Medium',
+    fontWeight: '500',
+    fontSize: 16,
+    textAlign: 'center',
   },
 });

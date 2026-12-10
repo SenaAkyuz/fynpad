@@ -1,65 +1,34 @@
-import { useRouter } from 'expo-router';
-import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { useTabAdBand } from '@/components/ads/AdBanner';
 import { GoalList } from '@/components/goals/GoalList';
-import { MonthlySavingsGoalCard } from '@/components/goals/MonthlySavingsGoalCard';
-import { NewGoalCTACard } from '@/components/goals/NewGoalCTACard';
+import { GoalsHero } from '@/components/goals/GoalsHero';
 import { SavingsInsightsSection } from '@/components/goals/SavingsInsightsSection';
-import { TotalGoalProgressCard } from '@/components/goals/TotalGoalProgressCard';
-import { Screen } from '@/components/ui/Screen';
-import { Text } from '@/components/ui/Text';
-import { spacing } from '@/theme/tokens';
+import { HeroScreen } from '@/components/ui/HeroScreen';
 import type { Goal } from '@/types';
+import { useRouter } from '@/lib/navigation';
 
 /**
- * Finansal Hedefler (Part 14, brief v1.2 #13 + tasarım revizyonu). Tasarıma göre stacked full-width:
- * Toplam Birikim → Aylık Birikim → "Yeni Hedef" CTA kartı → hedef listesi → birikim önerileri.
- * Ekleme dashed CTA kartı (header "+"/FAB yok) ya da boş liste durumundaki kart ile → goal-edit.
+ * Finansal Hedefler (tur 4, ana sayfa dili). Mürekkep hero: toplam birikim + lime yüzde halkası,
+ * tamamlanan / aylık birikim karoları ve lime "+" (Yeni hedef). Kâğıt sayfa: hedefler (en yakın
+ * hedef mürekkep öne çıkan kart, kalanlar ızgara), tamamlananlar ve yatay birikim önerileri.
+ * Ekleme ("+" ya da boş durum kartı) → goal-edit; karta dokunma → goal-edit?id.
  */
 export default function GoalsScreen() {
-  const { t } = useTranslation();
   const router = useRouter();
+  const ad = useTabAdBand();
 
   const openCreate = () => router.push('/goal-edit');
   const openEdit = (goal: Goal) => router.push(`/goal-edit?id=${goal.id}`);
 
   return (
-    <Screen edges={['top']}>
-      <View style={styles.header}>
-        <Text variant="headlineMd">{t('goals.title')}</Text>
-      </View>
-
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text variant="bodyMd" color="onSurfaceVariant">
-          {t('goals.subtitle')}
-        </Text>
-
-        <TotalGoalProgressCard />
-        <MonthlySavingsGoalCard />
-        <NewGoalCTACard onPress={openCreate} />
-
-        <GoalList onItemPress={openEdit} onAddPress={openCreate} />
-
-        <SavingsInsightsSection />
-      </ScrollView>
-    </Screen>
+    <HeroScreen
+      hero={<GoalsHero onAdd={openCreate} />}
+      bottomPadding={ad.contentPaddingBottom}
+      // Reklam bandı: alt menünün üstünde sabit (scroll dışında).
+      overlay={ad.band}
+    >
+      <GoalList onItemPress={openEdit} onAddPress={openCreate} />
+      <SavingsInsightsSection />
+    </HeroScreen>
   );
 }
-
-const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.containerMargin,
-    paddingVertical: spacing.md,
-  },
-  content: {
-    paddingHorizontal: spacing.containerMargin,
-    paddingTop: spacing.sm,
-    // Floating bottom nav clearance (dashboard/settings ile tutarlı).
-    paddingBottom: 120,
-    gap: spacing.stackMd,
-  },
-});

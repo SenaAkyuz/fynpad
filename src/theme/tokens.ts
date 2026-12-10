@@ -1,167 +1,192 @@
 /**
- * FynPad design tokens.
- *
- * Light değerleri Lumina Wealth `DESIGN.md` YAML'inden AYNEN gelir.
- * Dark değerleri `*_1` HTML dosyalarından çıkarıldı; eşleşmeyenler MD3 dark tonal
- * mantığıyla türetildi. Tam köken ve gerekçe: ../../DESIGN_TOKENS_EXTRACTED.md
+ * MoneyPad design tokens — "kâğıt ve mürekkep" + tek lime vurgu.
+ * Koyu bakiye alanı (hero) her iki temada koyu; içerik beyaz/kâğıt yüzeylerde.
  */
 import type { TextStyle } from 'react-native';
 
 export const lightColors = {
-  // surfaces
-  background: '#f8f9fc',
-  surface: '#f8f9fc',
-  surfaceDim: '#d9dadd',
-  surfaceBright: '#f8f9fc',
+  // surfaces — kâğıt: soğuk açık gri zemin, beyaz yüzeyler
+  background: '#f2f3f5',
+  surface: '#f2f3f5',
+  surfaceDim: '#d9dade',
+  surfaceBright: '#ffffff',
   surfaceContainerLowest: '#ffffff',
-  surfaceContainerLow: '#f2f3f6',
-  surfaceContainer: '#edeef1',
-  surfaceContainerHigh: '#e7e8eb',
-  surfaceContainerHighest: '#e1e2e5',
-  surfaceVariant: '#e1e2e5',
-  surfaceTint: '#6d3bd7',
-  inverseSurface: '#2e3133',
-  inverseOnSurface: '#f0f1f4',
+  surfaceContainerLow: '#f7f7f8',
+  surfaceContainer: '#edeef0',
+  surfaceContainerHigh: '#e6e7ea',
+  surfaceContainerHighest: '#dedfe3',
+  surfaceVariant: '#e6e7ea',
+  surfaceTint: '#17181b',
+  inverseSurface: '#17181b',
+  inverseOnSurface: '#f2f3f5',
 
-  // text on surfaces
-  onBackground: '#191c1e',
-  onSurface: '#191c1e',
-  onSurfaceVariant: '#494454',
+  // text on surfaces — mürekkep
+  onBackground: '#17181b',
+  onSurface: '#17181b',
+  onSurfaceVariant: '#686b73',
 
   // borders
-  outline: '#7b7486',
-  outlineVariant: '#cbc3d7',
+  outline: '#9a9da5',
+  outlineVariant: '#e1e2e6',
 
-  // primary (Electric Violet)
-  primary: '#6b38d4',
+  // primary — mürekkep (ana eylemler siyah dolgu, beyaz metin)
+  primary: '#17181b',
   onPrimary: '#ffffff',
-  primaryContainer: '#8455ef',
-  onPrimaryContainer: '#fffbff',
-  inversePrimary: '#d0bcff',
-  primaryFixed: '#e9ddff',
-  primaryFixedDim: '#d0bcff',
-  onPrimaryFixed: '#23005c',
-  onPrimaryFixedVariant: '#5516be',
+  // primaryContainer — açık lime tonu (seçili chip, avatar)
+  primaryContainer: '#e6f7b0',
+  onPrimaryContainer: '#2e3a06',
+  inversePrimary: '#c9f24a',
+  primaryFixed: '#e6f7b0',
+  primaryFixedDim: '#c9f24a',
+  onPrimaryFixed: '#1f2704',
+  onPrimaryFixedVariant: '#3d4a0c',
 
-  // secondary (Emerald — success / income)
-  secondary: '#006c49',
+  // accent — lime; yalnızca "ekle" gibi tek vurgu noktalarında
+  accent: '#c9f24a',
+  onAccent: '#17181b',
+
+  // secondary (gelir)
+  secondary: '#1e8a4c',
   onSecondary: '#ffffff',
-  secondaryContainer: '#6cf8bb',
-  onSecondaryContainer: '#00714d',
-  secondaryFixed: '#6ffbbe',
-  secondaryFixedDim: '#4edea3',
-  onSecondaryFixed: '#002113',
-  onSecondaryFixedVariant: '#005236',
+  secondaryContainer: '#ddf3e4',
+  onSecondaryContainer: '#0e5a2e',
+  secondaryFixed: '#ddf3e4',
+  secondaryFixedDim: '#9fd9b3',
+  onSecondaryFixed: '#06311a',
+  onSecondaryFixedVariant: '#0e5a2e',
 
-  // tertiary (Coral — danger / expense)
-  tertiary: '#b90538',
+  // tertiary (gider)
+  tertiary: '#c93a30',
   onTertiary: '#ffffff',
-  tertiaryContainer: '#dc2c4f',
-  onTertiaryContainer: '#fffbff',
-  tertiaryFixed: '#ffdadb',
-  tertiaryFixedDim: '#ffb2b7',
-  onTertiaryFixed: '#40000d',
-  onTertiaryFixedVariant: '#92002a',
+  tertiaryContainer: '#fbe3e0',
+  onTertiaryContainer: '#8a1e17',
+  tertiaryFixed: '#fbe3e0',
+  tertiaryFixedDim: '#f2a9a2',
+  onTertiaryFixed: '#4a0b07',
+  onTertiaryFixedVariant: '#8a1e17',
 
   // error
-  error: '#ba1a1a',
+  error: '#c4302b',
   onError: '#ffffff',
-  errorContainer: '#ffdad6',
-  onErrorContainer: '#93000a',
+  errorContainer: '#fbe3e0',
+  onErrorContainer: '#7a1712',
 
-  // glass (DESIGN.md prose)
-  glassBackground: 'rgba(255, 255, 255, 0.7)',
-  glassBorder: 'rgba(255, 255, 255, 0.5)',
-  // Floating bottom nav — blur Android'de zayıf, içerik geçmesin diye daha opak (~85%).
-  glassBackgroundStrong: 'rgba(255, 255, 255, 0.85)',
+  // koyu bakiye alanı (dashboard üstü) — her iki temada koyu
+  hero: '#17181b',
+  onHero: '#f2f3f5',
+  onHeroVariant: '#8d9098',
+  heroContainer: '#232428',
+  // hero üstü anlamsal tonlar (zemin iki temada koyu): olumlu fark/gelir, aşım/hata/gider
+  onHeroPositive: '#5bd68b',
+  onHeroNegative: '#ff8a7e',
+
+  // alt menü (koyu hap)
+  navBackground: '#17181b',
+  navIcon: '#8d9098',
+  navActive: '#ffffff',
+  navActiveIcon: '#17181b',
+
+  // marka: karşılama zemini üstündeki kırık beyaz
+  offWhite: '#f4f4f0',
+
+  // devre dışı kontroller (buton/hap): opaklık yerine sabit, okunur zemin + metin çifti
+  disabled: '#e3e4e8',
+  onDisabled: '#8a8d95',
 } as const;
 
 /** Renk değerleri string'e genişletilir ki dark paleti aynı şekle uysun. */
 export type ThemeColors = { [K in keyof typeof lightColors]: string };
 
-/**
- * Dark tokens — `_1` HTML'lerden çıkarılan değerler + MD3 dark inferred.
- * Aynı key isimleri korunur ki ThemeProvider iki paleti birebir değiştirebilsin.
- */
 export const darkColors: ThemeColors = {
-  // surfaces — body bg #0b1326, glass tabanı slate-800 (#1e293b)
-  background: '#0b1326',
-  surface: '#0b1326',
-  surfaceDim: '#070d1c',
-  surfaceBright: '#1e293b',
-  surfaceContainerLowest: '#0b1326',
-  surfaceContainerLow: '#141d33',
-  surfaceContainer: '#1e293b',
-  surfaceContainerHigh: '#27324a',
-  surfaceContainerHighest: '#313c56',
-  surfaceVariant: '#27324a',
-  surfaceTint: '#d0bcff',
-  inverseSurface: '#dae2fd',
-  inverseOnSurface: '#2e3133',
+  background: '#16171a',
+  surface: '#16171a',
+  surfaceDim: '#101113',
+  surfaceBright: '#2a2c31',
+  surfaceContainerLowest: '#1c1d21',
+  surfaceContainerLow: '#1f2024',
+  surfaceContainer: '#24262a',
+  surfaceContainerHigh: '#2b2d32',
+  surfaceContainerHighest: '#33353b',
+  surfaceVariant: '#2b2d32',
+  surfaceTint: '#f2f3f5',
+  inverseSurface: '#f2f3f5',
+  inverseOnSurface: '#17181b',
 
-  // text on surfaces — body text #dae2fd
-  onBackground: '#dae2fd',
-  onSurface: '#dae2fd',
-  onSurfaceVariant: '#aab4d4',
+  onBackground: '#f2f3f5',
+  onSurface: '#f2f3f5',
+  onSurfaceVariant: '#9a9da5',
 
-  // borders
-  outline: '#8a93b2',
-  outlineVariant: '#3a455f',
+  outline: '#6c6f77',
+  outlineVariant: '#313338',
 
-  // primary — screenshot parlak violet (light primary-container tonuna yükseltildi)
-  primary: '#8455ef',
-  onPrimary: '#ffffff',
-  primaryContainer: '#5516be',
-  onPrimaryContainer: '#e9ddff',
-  inversePrimary: '#6b38d4',
-  primaryFixed: '#e9ddff',
-  primaryFixedDim: '#d0bcff',
-  onPrimaryFixed: '#23005c',
-  onPrimaryFixedVariant: '#5516be',
+  primary: '#f2f3f5',
+  onPrimary: '#17181b',
+  primaryContainer: '#34401a',
+  onPrimaryContainer: '#ddf5a0',
+  inversePrimary: '#17181b',
+  primaryFixed: '#e6f7b0',
+  primaryFixedDim: '#c9f24a',
+  onPrimaryFixed: '#1f2704',
+  onPrimaryFixedVariant: '#3d4a0c',
 
-  // secondary (income) — screenshot parlak emerald
-  secondary: '#4edea3',
-  onSecondary: '#002113',
-  secondaryContainer: '#005236',
-  onSecondaryContainer: '#6ffbbe',
-  secondaryFixed: '#6ffbbe',
-  secondaryFixedDim: '#4edea3',
-  onSecondaryFixed: '#002113',
-  onSecondaryFixedVariant: '#005236',
+  accent: '#c9f24a',
+  onAccent: '#17181b',
 
-  // tertiary (expense) — screenshot parlak coral
-  tertiary: '#ffb2b7',
-  onTertiary: '#40000d',
-  tertiaryContainer: '#92002a',
-  onTertiaryContainer: '#ffdadb',
-  tertiaryFixed: '#ffdadb',
-  tertiaryFixedDim: '#ffb2b7',
-  onTertiaryFixed: '#40000d',
-  onTertiaryFixedVariant: '#92002a',
+  secondary: '#5bd68b',
+  onSecondary: '#06311a',
+  secondaryContainer: '#123a24',
+  onSecondaryContainer: '#a6ebc0',
+  secondaryFixed: '#ddf3e4',
+  secondaryFixedDim: '#9fd9b3',
+  onSecondaryFixed: '#06311a',
+  onSecondaryFixedVariant: '#0e5a2e',
 
-  // error — MD3 dark
-  error: '#ffb4ab',
-  onError: '#690005',
-  errorContainer: '#93000a',
-  onErrorContainer: '#ffdad6',
+  tertiary: '#ff7a6e',
+  onTertiary: '#4a0b07',
+  tertiaryContainer: '#4a1a16',
+  onTertiaryContainer: '#ffc9c2',
+  tertiaryFixed: '#fbe3e0',
+  tertiaryFixedDim: '#f2a9a2',
+  onTertiaryFixed: '#4a0b07',
+  onTertiaryFixedVariant: '#8a1e17',
 
-  // glass (dark, HTML'den): rgba(30,41,59,0.6) + rgba(255,255,255,0.15)
-  glassBackground: 'rgba(30, 41, 59, 0.6)',
-  glassBorder: 'rgba(255, 255, 255, 0.15)',
-  // Floating bottom nav — blur Android'de zayıf, içerik geçmesin diye daha opak (~85%).
-  glassBackgroundStrong: 'rgba(30, 41, 59, 0.85)',
+  error: '#ff8a80',
+  onError: '#4a0b07',
+  errorContainer: '#4a1a16',
+  onErrorContainer: '#ffc9c2',
+
+  hero: '#0f1012',
+  onHero: '#f2f3f5',
+  onHeroVariant: '#8d9098',
+  heroContainer: '#1f2024',
+  onHeroPositive: '#5bd68b',
+  onHeroNegative: '#ff8a7e',
+
+  navBackground: '#2a2c31',
+  navIcon: '#8d9098',
+  navActive: '#f2f3f5',
+  navActiveIcon: '#17181b',
+
+  offWhite: '#f4f4f0',
+
+  disabled: '#2c2e33',
+  onDisabled: '#7c7f87',
 };
 
 export const typography = {
-  headlineXl: { fontFamily: 'Inter_800ExtraBold', fontSize: 40, fontWeight: '800', lineHeight: 48, letterSpacing: -0.8 },
-  headlineXlMobile: { fontFamily: 'Inter_800ExtraBold', fontSize: 32, fontWeight: '800', lineHeight: 40, letterSpacing: -0.64 },
-  headlineLg: { fontFamily: 'Inter_700Bold', fontSize: 32, fontWeight: '700', lineHeight: 40, letterSpacing: -0.64 },
-  headlineMd: { fontFamily: 'Inter_600SemiBold', fontSize: 24, fontWeight: '600', lineHeight: 32 },
-  headlineSm: { fontFamily: 'Inter_600SemiBold', fontSize: 20, fontWeight: '600', lineHeight: 28 },
-  bodyLg: { fontFamily: 'Inter_400Regular', fontSize: 18, fontWeight: '400', lineHeight: 28 },
-  bodyMd: { fontFamily: 'Inter_400Regular', fontSize: 16, fontWeight: '400', lineHeight: 24 },
-  labelMd: { fontFamily: 'Inter_600SemiBold', fontSize: 14, fontWeight: '600', lineHeight: 20, letterSpacing: 0.14 },
-  labelSm: { fontFamily: 'Inter_500Medium', fontSize: 12, fontWeight: '500', lineHeight: 16 },
+  headlineXl: { fontFamily: 'Geist_600SemiBold', fontSize: 40, fontWeight: '600', lineHeight: 44, letterSpacing: -1.6 },
+  headlineXlMobile: { fontFamily: 'Geist_600SemiBold', fontSize: 34, fontWeight: '600', lineHeight: 40, letterSpacing: -1.2 },
+  headlineLg: { fontFamily: 'Geist_600SemiBold', fontSize: 28, fontWeight: '600', lineHeight: 34, letterSpacing: -0.7 },
+  headlineMd: { fontFamily: 'Geist_600SemiBold', fontSize: 22, fontWeight: '600', lineHeight: 28, letterSpacing: -0.4 },
+  headlineSm: { fontFamily: 'Geist_600SemiBold', fontSize: 18, fontWeight: '600', lineHeight: 24, letterSpacing: -0.2 },
+  bodyLg: { fontFamily: 'Geist_400Regular', fontSize: 17, fontWeight: '400', lineHeight: 26 },
+  bodyMd: { fontFamily: 'Geist_400Regular', fontSize: 15, fontWeight: '400', lineHeight: 22 },
+  /** Liste/kart satır başlığı (ayarlar, seçiciler, kartlar): 15/600. */
+  titleSm: { fontFamily: 'Geist_600SemiBold', fontSize: 15, fontWeight: '600', lineHeight: 20, letterSpacing: -0.1 },
+  labelMd: { fontFamily: 'Geist_500Medium', fontSize: 14, fontWeight: '500', lineHeight: 20 },
+  /** Satır açıklaması / ipucu: 13/400. */
+  caption: { fontFamily: 'Geist_400Regular', fontSize: 13, fontWeight: '400', lineHeight: 18 },
+  labelSm: { fontFamily: 'Geist_500Medium', fontSize: 12, fontWeight: '500', lineHeight: 16 },
 } satisfies Record<string, TextStyle>;
 
 export type TypographyVariant = keyof typeof typography;
@@ -194,24 +219,16 @@ export const radii = {
 } as const;
 
 export const shadows = {
-  // 0px 10px 30px rgba(15, 23, 42, 0.08) (light) — dark için opacity nav'da artırılır
+  // Yalnızca gerçekten yüzen öğeler (alt menü, toast) için.
+  // Yüzen alt menü ve toast: zeminden ayrılacak kadar, ağır değil.
   floating: {
-    shadowColor: '#0f172a',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.08,
-    shadowRadius: 30,
-    elevation: 8,
-  },
-  // primary outer glow (#6b38d4 @ 15%)
-  primaryGlow: {
-    shadowColor: '#6b38d4',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.15,
-    shadowRadius: 20,
-    elevation: 0,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 5,
   },
 } as const;
 
-export const blur = {
-  glass: 20, // expo-blur BlurView intensity (approx)
-} as const;
+/** Tüm alttan açılan menü ve diyalogların arka plan karartması (iki temada aynı). */
+export const SCRIM = 'rgba(15, 16, 18, 0.55)';

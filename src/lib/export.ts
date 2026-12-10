@@ -2,10 +2,12 @@ import { File, Paths } from 'expo-file-system';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 
-import { listCategories } from '@/lib/categories';
-import { formatAbsoluteDate, formatCurrency } from '@/lib/format';
+import { categoryLabel, listCategories } from '@/lib/categories';
+import { formatAbsoluteDate, formatCurrency, toISODate } from '@/lib/format';
 import { getTotals, listTransactions } from '@/lib/transactions';
+import { distinctCurrencies } from '@/lib/currencyScope';
 import type { Category, Currency, Locale, Transaction } from '@/types';
+import { withExternalActivity } from '@/lib/externalActivity';
 
 /** Çağıran taraftan gelen çevirici (react-i18next `t`). */
 export type Translate = (key: string, options?: Record<string, unknown>) => string;
@@ -20,6 +22,13 @@ export type ExportParams = {
   format: ExportFormat;
   locale: Locale;
   t: Translate;
+  /**
+   * Özet satırlarının (gelir/gider/net) hesaplanacağı para birimi — profilin varsayılanı.
+   * Eskiden toplam, ilk işlemin currency'siyle ETİKETLENİYOR ama tüm para birimleri
+   * ham olarak toplanıyordu. Artık toplamlar bu currency'ye filtreli; işlem satırları
+   * kendi para birimini göstermeye devam eder.
+   */
+  currency: Currency;
 };
 
 /** Sebebi koda göre ayırt edilebilen export hatası (UI mesajı için). */
@@ -30,25 +39,40 @@ export class ExportError extends Error {
   }
 }
 
-/** Kategori adı: default'larda i18n anahtarı, custom'da düz metin → her ikisi de t() ile çözülür. */
+/** Kategori adı: default'larda i18n anahtarı çevrilir, kullanıcının adı olduğu gibi yazılır. */
 function categoryName(tx: Transaction, byId: Map<string, Category>, t: Translate): string {
   const cat = byId.get(tx.categoryId);
-  return cat ? t(cat.name) : t('dashboard.categories.other');
+  return cat ? categoryLabel(cat, t) : t('dashboard.categories.other');
 }
 
-/** RFC 4180: virgül/çift tırnak/yeni satır içeren alanları tırnakla, iç tırnağı ikiye katla. */
-function csvCell(value: string): string {
-  if (/[",\n\r]/.test(value)) {
+/** RFC 4180: ayraç/çift tırnak/yeni satır içeren alanları tırnakla, iç tırnağı ikiye katla. */
+function csvCell(value: string, delimiter: string): string {
+  if (value.includes(delimiter) || /["\n\r]/.test(value)) {
     return `"${value.replace(/"/g, '""')}"`;
   }
   return value;
 }
 
+/**
+ * Excel, CSV'yi Windows'un liste ayırıcısına göre sütunlara böler: tr-TR'de ';', en-US'te ','.
+ * Ondalık ayraç da aynı locale'i izlemeli — tr-TR'de '.' binlik ayırıcı sayıldığı için
+ * "150.75" tutarı 15075 veya düz metin olarak okunur.
+ */
+function csvSyntax(locale: Locale): { delimiter: string; amount: (value: number) => string } {
+  if (locale === 'tr') {
+    return { delimiter: ';', amount: (v) => v.toFixed(2).replace('.', ',') };
+  }
+  return { delimiter: ',', amount: (v) => v.toFixed(2) };
+}
+
 function buildCsv(
   transactions: Transaction[],
   byId: Map<string, Category>,
-  t: Translate
+  t: Translate,
+  locale: Locale
 ): string {
+  const { delimiter, amount } = csvSyntax(locale);
+
   const header = [
     t('export.columns.date'),
     t('export.columns.kind'),
@@ -63,13 +87,15 @@ function buildCsv(
     tx.date,
     tx.kind === 'income' ? t('export.kindIncome') : t('export.kindExpense'),
     categoryName(tx, byId, t),
-    tx.amount.toFixed(2),
+    amount(tx.amount),
     tx.currency,
     tx.note ?? '',
     tx.recurringRuleId ? t('export.yes') : t('export.no'),
   ]);
 
-  return [header, ...rows].map((cols) => cols.map(csvCell).join(',')).join('\r\n');
+  return [header, ...rows]
+    .map((cols) => cols.map((col) => csvCell(col, delimiter)).join(delimiter))
+    .join('\r\n');
 }
 
 function escapeHtml(value: string): string {
@@ -86,58 +112,129 @@ function buildHtml(
   params: ExportParams
 ): string {
   const { from, to, locale, t } = params;
-  const totals = getTotals(transactions);
-  // Toplamlar kullanıcının ilk işleminin para birimine göre etiketlenir (MVP, brief: tek toplam).
-  const currency: Currency = transactions[0]?.currency ?? 'TRY';
+  // Para birimleri ASLA tek toplama karışmaz. Ana özet ana para biriminde (o dönemde kaydı yoksa
+  // en çok kaydı olan para biriminde); diğer her para biriminin toplamı ayrı satırda.
+  const present = distinctCurrencies(transactions);
+  const currency =
+    present.length === 0 || present.includes(params.currency)
+      ? params.currency
+      : (dominantOf(transactions) ?? params.currency);
+  const totals = getTotals(transactions, currency);
+  const otherLines = present
+    .filter((c) => c !== currency)
+    .map((c) => {
+      const o = getTotals(transactions, c);
+      return t('export.report.otherCurrencyLine', {
+        currency: c,
+        income: formatCurrency(o.income, c, locale),
+        expense: formatCurrency(o.expense, c, locale),
+        net: formatCurrency(o.net, c, locale),
+      });
+    });
 
   const rows = transactions
     .map((tx) => {
       const sign = tx.kind === 'income' ? '+' : '-';
       const amount = `${sign}${formatCurrency(tx.amount, tx.currency, locale)}`;
       return `<tr>
-        <td>${escapeHtml(formatAbsoluteDate(tx.date, locale))}</td>
-        <td>${escapeHtml(tx.kind === 'income' ? t('export.kindIncome') : t('export.kindExpense'))}</td>
+        <td class="muted">${escapeHtml(formatAbsoluteDate(tx.date, locale))}</td>
+        <td><span class="pill ${tx.kind}">${escapeHtml(tx.kind === 'income' ? t('export.kindIncome') : t('export.kindExpense'))}</span></td>
         <td>${escapeHtml(categoryName(tx, byId, t))}</td>
         <td class="num ${tx.kind}">${escapeHtml(amount)}</td>
-        <td>${escapeHtml(tx.note ?? '')}</td>
-        <td>${escapeHtml(tx.recurringRuleId ? t('export.yes') : t('export.no'))}</td>
+        <td class="muted">${escapeHtml(tx.note ?? '')}</td>
+        <td class="muted">${escapeHtml(tx.recurringRuleId ? t('export.yes') : t('export.no'))}</td>
       </tr>`;
     })
     .join('');
 
   const period = `${formatAbsoluteDate(from, locale)} – ${formatAbsoluteDate(to, locale)}`;
+  const generatedAt = formatAbsoluteDate(toISODate(new Date()), locale);
+  const netClass = totals.net < 0 ? 'neg' : 'pos';
 
+  // Tasarım: uygulamadaki "hero" dili — mürekkep (#17181B) üst blok + lime logo karosu, gelir yeşil
+  // (#1E8A4C / koyu üstünde #5BD68B), gider mercan (#C93A30 / koyu üstünde #FF8A7E). Arka plan
+  // renklerinin yazdırılması için print-color-adjust: exact.
   return `<!DOCTYPE html>
 <html lang="${locale}">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <style>
-    * { box-sizing: border-box; }
+    @page { margin: 28px; }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     body {
-      font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      color: #191c1e;
-      padding: 32px;
+      font-family: -apple-system, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #17181B;
+      margin: 0;
       font-size: 12px;
+      font-variant-numeric: tabular-nums;
     }
-    h1 { font-size: 22px; color: #6b38d4; margin: 0 0 4px; }
-    .period { color: #494454; margin: 0 0 24px; font-size: 13px; }
-    table { width: 100%; border-collapse: collapse; margin-bottom: 24px; }
-    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e1e2e5; }
-    th { background: #f2f3f6; color: #494454; text-transform: uppercase; font-size: 10px; letter-spacing: 0.5px; }
-    td.num { text-align: right; white-space: nowrap; }
-    td.income { color: #006c49; }
-    td.expense { color: #b90538; }
-    .summary { width: 280px; margin-left: auto; }
-    .summary tr td { border: none; padding: 4px 10px; }
-    .summary .label { color: #494454; }
-    .summary .value { text-align: right; font-weight: 600; white-space: nowrap; }
-    .summary .net td { border-top: 2px solid #cbc3d7; padding-top: 8px; }
+    .hero { background: #17181B; color: #F2F3F5; border-radius: 22px; padding: 26px 28px 24px; }
+    .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 26px; }
+    .brand-name { font-size: 17px; font-weight: 700; letter-spacing: -0.3px; }
+    h1 { font-size: 30px; line-height: 1.1; font-weight: 700; letter-spacing: -0.8px; margin: 0 0 6px; }
+    .period { color: #A3A6AD; font-size: 13px; margin: 0; }
+    .stats { display: flex; gap: 10px; margin-top: 22px; }
+    .stat { flex: 1; background: #24262B; border-radius: 16px; padding: 14px 16px; }
+    .stat .label { color: #A3A6AD; font-size: 11px; margin-bottom: 6px; }
+    .stat .value { font-size: 18px; font-weight: 700; letter-spacing: -0.3px; white-space: nowrap; }
+    .stat.income .value { color: #5BD68B; }
+    .stat.expense .value { color: #FF8A7E; }
+    .stat.net { background: #C9F24A; }
+    .stat.net .label { color: #3D4A0C; }
+    .stat.net .value { color: #17181B; }
+    .note { color: #6B6E76; font-size: 11px; margin: 14px 4px 18px; }
+    table { width: 100%; border-collapse: collapse; }
+    thead th {
+      background: #F2F3F5; color: #6B6E76; font-weight: 600; font-size: 11px;
+      text-align: left; padding: 10px 12px;
+    }
+    thead th:first-child { border-radius: 12px 0 0 12px; }
+    thead th:last-child { border-radius: 0 12px 12px 0; }
+    td { padding: 11px 12px; border-bottom: 1px solid #ECEDEF; vertical-align: top; }
+    tr { page-break-inside: avoid; }
+    td.num { text-align: right; white-space: nowrap; font-weight: 600; }
+    td.income { color: #1E8A4C; }
+    td.expense { color: #17181B; }
+    td.muted { color: #6B6E76; }
+    .pill { display: inline-block; border-radius: 999px; padding: 2px 9px; font-size: 10px; font-weight: 600; }
+    .pill.income { background: #E3F3E9; color: #1E8A4C; }
+    .pill.expense { background: #FBE3E0; color: #C93A30; }
+    .footer { display: flex; justify-content: space-between; color: #9A9DA5; font-size: 10px; margin-top: 18px; }
+    .neg { color: #C93A30; }
   </style>
 </head>
 <body>
-  <h1>FynPad — ${escapeHtml(t('export.report.title'))}</h1>
-  <p class="period">${escapeHtml(t('export.report.period'))}: ${escapeHtml(period)}</p>
+  <div class="hero">
+    <div class="brand">
+      <svg width="30" height="30" viewBox="0 0 30 30" xmlns="http://www.w3.org/2000/svg">
+        <rect width="30" height="30" rx="8" fill="#C9F24A"/>
+        <rect x="7" y="9" width="16" height="2.6" rx="1.3" fill="#17181B"/>
+        <rect x="7" y="13.7" width="12" height="2.6" rx="1.3" fill="#17181B"/>
+        <rect x="7" y="18.4" width="8" height="2.6" rx="1.3" fill="#17181B"/>
+      </svg>
+      <span class="brand-name">MoneyPad</span>
+    </div>
+    <h1>${escapeHtml(t('export.report.title'))}</h1>
+    <p class="period">${escapeHtml(period)}</p>
+    <div class="stats">
+      <div class="stat income">
+        <div class="label">${escapeHtml(t('export.report.totalIncome'))}</div>
+        <div class="value">${escapeHtml(formatCurrency(totals.income, currency, locale))}</div>
+      </div>
+      <div class="stat expense">
+        <div class="label">${escapeHtml(t('export.report.totalExpense'))}</div>
+        <div class="value">${escapeHtml(formatCurrency(totals.expense, currency, locale))}</div>
+      </div>
+      <div class="stat net">
+        <div class="label">${escapeHtml(t('export.report.net'))}</div>
+        <div class="value ${netClass}">${escapeHtml(formatCurrency(totals.net, currency, locale))}</div>
+      </div>
+    </div>
+  </div>
+
+  <p class="note">${escapeHtml(t('export.report.summaryIn', { currency }))}</p>
+  ${otherLines.map((l) => `<p class="note">${escapeHtml(l)}</p>`).join('')}
 
   <table>
     <thead>
@@ -153,20 +250,10 @@ function buildHtml(
     <tbody>${rows}</tbody>
   </table>
 
-  <table class="summary">
-    <tr>
-      <td class="label">${escapeHtml(t('export.report.totalIncome'))}</td>
-      <td class="value">${escapeHtml(formatCurrency(totals.income, currency, locale))}</td>
-    </tr>
-    <tr>
-      <td class="label">${escapeHtml(t('export.report.totalExpense'))}</td>
-      <td class="value">${escapeHtml(formatCurrency(totals.expense, currency, locale))}</td>
-    </tr>
-    <tr class="net">
-      <td class="label">${escapeHtml(t('export.report.net'))}</td>
-      <td class="value">${escapeHtml(formatCurrency(totals.net, currency, locale))}</td>
-    </tr>
-  </table>
+  <div class="footer">
+    <span>MoneyPad</span>
+    <span>${escapeHtml(t('export.report.generatedAt'))}: ${escapeHtml(generatedAt)}</span>
+  </div>
 </body>
 </html>`;
 }
@@ -187,7 +274,7 @@ function writeCacheFile(filename: string, content: string): string {
  * Brief 5 madde 2. DB değişmez; sadece okuma + dosya üretimi.
  */
 export async function exportTransactions(params: ExportParams): Promise<void> {
-  const { from, to, format, t } = params;
+  const { from, to, format, locale, t } = params;
 
   if (!(await Sharing.isAvailableAsync())) {
     throw new ExportError('SHARING_UNAVAILABLE');
@@ -203,17 +290,19 @@ export async function exportTransactions(params: ExportParams): Promise<void> {
   }
 
   const byId = new Map(categories.map((c) => [c.id, c]));
-  const base = `fynpad-transactions-${from}-to-${to}`;
+  const base = `moneypad-transactions-${from}-to-${to}`;
 
   if (format === 'csv') {
     // Excel'in TR karakterlerini UTF-8 okuması için BOM ekle.
-    const csv = '﻿' + buildCsv(transactions, byId, t);
+    const csv = '﻿' + buildCsv(transactions, byId, t, locale);
     const uri = writeCacheFile(`${base}.csv`, csv);
-    await Sharing.shareAsync(uri, {
-      mimeType: 'text/csv',
-      UTI: 'public.comma-separated-values-text',
-      dialogTitle: t('export.title'),
-    });
+    await withExternalActivity(() =>
+      Sharing.shareAsync(uri, {
+        mimeType: 'text/csv',
+        UTI: 'public.comma-separated-values-text',
+        dialogTitle: t('export.title'),
+      })
+    );
     return;
   }
 
@@ -227,12 +316,28 @@ export async function exportTransactions(params: ExportParams): Promise<void> {
   }
   new File(printedUri).move(dest);
 
-  await Sharing.shareAsync(dest.uri, {
-    mimeType: 'application/pdf',
-    UTI: 'com.adobe.pdf',
-    dialogTitle: t('export.title'),
-  });
+  await withExternalActivity(() =>
+    Sharing.shareAsync(dest.uri, {
+      mimeType: 'application/pdf',
+      UTI: 'com.adobe.pdf',
+      dialogTitle: t('export.title'),
+    })
+  );
 }
 
 /** Hızlı seçim aralıkları için ISO tarih aralığı üretir. */
 export type QuickPick = 'thisMonth' | 'lastMonth' | 'thisYear' | 'last3Months' | 'allTime';
+
+function dominantOf(transactions: Transaction[]): Currency | null {
+  const counts = new Map<Currency, number>();
+  for (const tx of transactions) counts.set(tx.currency, (counts.get(tx.currency) ?? 0) + 1);
+  let best: Currency | null = null;
+  let max = 0;
+  for (const [c, n] of counts) {
+    if (n > max) {
+      best = c;
+      max = n;
+    }
+  }
+  return best;
+}

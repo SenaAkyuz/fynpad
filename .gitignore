@@ -39,6 +39,13 @@ tablet-*.png
 .env
 .env*.local
 
+# local agent task files
+.claude/settings.local.json
+CLAUDE_*.md
+
+# Supabase CLI local cache
+supabase/.temp/
+
 # typescript
 *.tsbuildinfo
 
@@ -47,3 +54,8 @@ example
 # generated native folders
 /ios
 /android
+
+# Mağaza/tasarım çıktıları (repoya ve build arşivine girmez)
+store-screenshots/
+MoneyPad-design-EN.pdf
+builds/

@@ -30,6 +30,19 @@ function rowToCategory(r: CategoryRow): Category {
   };
 }
 
+/**
+ * Kategorinin görünen adı. Varsayılan kategorilerde `name` bir i18n anahtarıdır
+ * ('dashboard.categories.food') ve çevrilir; kullanıcının oluşturduğu kategorinin adı
+ * OLDUĞU GİBİ döner. Kullanıcı adı asla `t()`'den geçmemeli: "transfer", "import" gibi
+ * adlar çeviri dosyasındaki bir nesne anahtarına denk gelip i18next hata metni üretir.
+ */
+export function categoryLabel(
+  category: Pick<Category, 'name' | 'isDefault'>,
+  t: (key: string) => string
+): string {
+  return category.isDefault ? t(category.name) : category.name;
+}
+
 async function requireUserId(): Promise<string> {
   const { data } = await supabase.auth.getUser();
   const userId = data.user?.id;

@@ -97,17 +97,25 @@ function currentYearMonth(asOf: Date = new Date()): string {
 /**
  * Bu ayki (takvim ayı) expense transaction'lardan kategoriye göre harcamayı toplayıp
  * bütçe durumunu hesaplar. transactions ay dışı kayıt içerse bile burada filtrelenir.
+ *
+ * Para birimi: harcama YALNIZCA bütçenin kendi para birimindeki işlemlerden toplanır.
+ * Bütçe kendi `currency`'sini taşıdığı için ek parametre gerekmez. Bu şart olmadan
+ * 500 TRY'lik bütçeye 50 USD'lik bir gider 50 TRY gibi işleniyordu.
  */
 export function computeBudgetStatus(
   budget: CategoryBudget,
-  transactions: Transaction[]
+  transactions: Transaction[],
+  asOf: Date = new Date()
 ): BudgetStatus {
-  const ym = currentYearMonth();
+  const ym = currentYearMonth(asOf);
   let spent = 0;
+  let otherCurrencyCount = 0;
   for (const tx of transactions) {
-    if (tx.kind === 'expense' && tx.categoryId === budget.categoryId && tx.date.slice(0, 7) === ym) {
-      spent += tx.amount;
+    if (tx.kind !== 'expense' || tx.categoryId !== budget.categoryId || tx.date.slice(0, 7) !== ym) {
+      continue;
     }
+    if (tx.currency === budget.currency) spent += tx.amount;
+    else otherCurrencyCount += 1;
   }
   const remaining = budget.amount - spent;
   const percent = budget.amount > 0 ? (spent / budget.amount) * 100 : 0;
@@ -119,5 +127,6 @@ export function computeBudgetStatus(
     percent,
     isOver,
     overAmount: isOver ? spent - budget.amount : 0,
+    otherCurrencyCount,
   };
 }

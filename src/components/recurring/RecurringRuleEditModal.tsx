@@ -1,8 +1,8 @@
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 
+import { AccountRow } from '@/components/accounts/AccountRow';
 import { AmountInput } from '@/components/quick-add/AmountInput';
 import { CategoryPicker } from '@/components/quick-add/CategoryPicker';
 import { CurrencyRow } from '@/components/quick-add/CurrencyRow';
@@ -11,13 +11,16 @@ import { RecurringConfig } from '@/components/quick-add/RecurringConfig';
 import { Button } from '@/components/ui/Button';
 import { ErrorText } from '@/components/ui/ErrorText';
 import { Icon } from '@/components/ui/Icon';
+import { SheetScreen } from '@/components/ui/SheetScreen';
 import { Text } from '@/components/ui/Text';
+import { useAccounts } from '@/hooks/useAccounts';
 import { useDeleteRecurringRule, useUpdateRecurringRule } from '@/hooks/useRecurringRules';
 import { recurringRuleSchema, type RecurringRuleForm } from '@/lib/validation';
 import { useNetworkStore } from '@/stores/useNetworkStore';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Category, Currency, Locale, RecurringRule } from '@/types';
+import { useRouter } from '@/lib/navigation';
 
 export type RecurringRuleEditModalProps = {
   /** Düzenlenecek kural — yalnızca düzenleme açıkken mount edilir (rule daima dolu). */
@@ -39,16 +42,13 @@ function ruleToForm(rule: RecurringRule): RecurringRuleForm {
 }
 
 /**
- * Tekrarlayan kural düzenleme/silme sheet'i. RecurringConfig + tutar/kategori/para/not
+ * Tekrarlayan kural düzenleme/silme formu. Diğer düzenleme formlarıyla (bütçe, hedef, abonelik)
+ * aynı tam ekran iskelet (SheetScreen): para birimi/hesap/tarih seçicileri bunun üstünde tek
+ * kat açılır, alt panel içinde alt panel açılmaz. RecurringConfig + tutar/kategori/para/not
  * reuse eder. Brief 4.3: kaydet yalnızca ileri tarihli üretimi etkiler (geçmiş işlemler durur);
  * sil → FK ON DELETE SET NULL ile geçmiş işlemler korunur. kind sabittir (oluşturmada belirlenir).
  */
-export function RecurringRuleEditModal({
-  rule,
-  categories,
-  locale,
-  onClose,
-}: RecurringRuleEditModalProps) {
+export function RecurringRuleEditModal({ rule, categories, locale, onClose }: RecurringRuleEditModalProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const router = useRouter();
@@ -62,12 +62,23 @@ export function RecurringRuleEditModal({
   const [note, setNote] = useState(rule.note ?? '');
   const [config, setConfig] = useState<RecurringRuleForm>(() => ruleToForm(rule));
   const [error, setError] = useState('');
+  const { data: accounts = [] } = useAccounts();
+  // Arşivlenmiş olsa da kuralın mevcut hesabı listede kalır.
+  const selectableAccounts = useMemo(
+    () => accounts.filter((a) => !a.archivedAt || a.id === rule.accountId),
+    [accounts, rule.accountId]
+  );
+  const [accountId, setAccountId] = useState<string | null>(rule.accountId);
+  const chosenAccount = selectableAccounts.find((a) => a.id === accountId) ?? null;
+  // Hesap para birimi kuralın para birimidir; uyuşmazsa para biriminin varsayılan hesabı.
+  const effectiveAccountId = chosenAccount?.currency === currency ? chosenAccount.id : null;
 
   // Abonelik metadata'sı (servis adı/ikon/plan) tek editor'de yönetilir: subscription-edit.
   // Bu modal yalnızca temel kural alanlarını düzenler + abonelik editor'üne yönlendirir.
   const openSubscriptionEditor = (params: { id: string } | { fromRecurringId: string }) => {
     onClose();
-    router.push({ pathname: '/subscription-edit', params });
+    // RN Modal kapanırken itilen yerel modal iOS'ta yutulabiliyor: kapanış animasyonundan sonra aç.
+    setTimeout(() => router.push({ pathname: '/subscription-edit', params }), 350);
   };
 
   const onSave = () => {
@@ -98,6 +109,8 @@ export function RecurringRuleEditModal({
         monthOfYear: parsed.data.monthOfYear ?? null,
         startDate: parsed.data.startDate,
         endDate: parsed.data.endDate ?? null,
+        // Yalnızca ileride üretilecek işlemleri etkiler; geçmiş işlemler yerinde kalır.
+        ...(effectiveAccountId !== rule.accountId ? { accountId: effectiveAccountId } : {}),
       },
     };
 
@@ -138,134 +151,128 @@ export function RecurringRuleEditModal({
   const busy = updateRule.isPending || deleteRule.isPending;
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable
-          style={[styles.card, { backgroundColor: colors.surfaceContainerLowest }]}
-          onPress={(e) => e.stopPropagation()}
-        >
-          <View style={styles.header}>
-            <Text variant="headlineSm">{t('recurring.editTitle')}</Text>
-            <Pressable accessibilityRole="button" hitSlop={8} onPress={onClose}>
-              <Icon name="x" size={22} color={colors.onSurfaceVariant} strokeWidth={2} />
-            </Pressable>
-          </View>
-
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.body}>
-            {/* Bu kural zaten abonelik → metadata (servis/ikon/plan) için abonelik editor'üne yönlendir. */}
-            {rule.isSubscription ? (
-              <View style={[styles.banner, { backgroundColor: colors.surfaceContainerHigh }]}>
-                <Icon name="credit-card" size={18} color={colors.primary} strokeWidth={2} />
-                <View style={styles.bannerText}>
-                  <Text variant="labelSm" color="onSurfaceVariant" style={styles.bannerHint}>
-                    {t('recurringEdit.isSubscriptionBanner')}
-                  </Text>
-                  <Pressable
-                    accessibilityRole="button"
-                    hitSlop={6}
-                    onPress={() => openSubscriptionEditor({ id: rule.id })}
-                  >
-                    <Text variant="labelMd" color="primary">
-                      {t('recurringEdit.editAsSubscription')}
-                    </Text>
-                  </Pressable>
-                </View>
-              </View>
-            ) : null}
-
-            <AmountInput value={amount} onChange={setAmount} currency={currency} locale={locale} />
-
-            <View style={styles.section}>
-              <Text variant="labelSm" color="onSurfaceVariant" style={styles.sectionLabel}>
-                {t('quickAdd.category')}
+    <Modal
+      visible
+      animationType="slide"
+      presentationStyle={Platform.OS === 'ios' ? 'pageSheet' : 'fullScreen'}
+      statusBarTranslucent
+      onRequestClose={onClose}
+    >
+    <SheetScreen
+      title={t('recurring.editTitle')}
+      onClose={onClose}
+      contentStyle={styles.body}
+      footer={
+        <>
+          <Button label={t('categoryEdit.save')} loading={updateRule.isPending} onPress={onSave} />
+          <Button
+            label={t('recurring.deleteConfirmAction')}
+            variant="ghostDanger"
+            loading={deleteRule.isPending}
+            disabled={busy}
+            onPress={onDelete}
+          />
+        </>
+      }
+    >
+        {/* Bu kural zaten abonelik → metadata (servis/ikon/plan) için abonelik editor'üne yönlendir. */}
+        {rule.isSubscription ? (
+          <View style={[styles.banner, { backgroundColor: colors.background }]}>
+            <Icon name="credit-card" size={18} color={colors.onSurface} strokeWidth={2} />
+            <View style={styles.bannerText}>
+              <Text variant="bodyMd" color="onSurfaceVariant" style={styles.bannerHint}>
+                {t('recurringEdit.isSubscriptionBanner')}
               </Text>
-              <CategoryPicker
-                categories={categories}
-                kind={rule.kind}
-                value={categoryId}
-                onChange={setCategoryId}
-                onAddPress={() => undefined}
-              />
+              <Pressable
+                accessibilityRole="button"
+                hitSlop={6}
+                onPress={() => openSubscriptionEditor({ id: rule.id })}
+              >
+                <Text variant="labelMd" color="onSurface" style={styles.link}>
+                  {t('recurringEdit.editAsSubscription')}
+                </Text>
+              </Pressable>
             </View>
+          </View>
+        ) : null}
 
-            <CurrencyRow value={currency} onChange={setCurrency} />
-            <NoteInput value={note} onChange={setNote} />
+        <AmountInput value={amount} onChange={setAmount} currency={currency} locale={locale} />
 
-            <RecurringConfig value={config} onChange={setConfig} locale={locale} />
+        <View style={styles.section}>
+          <Text variant="labelMd" color="onSurfaceVariant">
+            {t('quickAdd.category')}
+          </Text>
+          <CategoryPicker
+            categories={categories}
+            kind={rule.kind}
+            value={categoryId}
+            onChange={setCategoryId}
+          />
+        </View>
 
-            {/* Plain recurring (gider) → aboneliğe çevirme girişi (subscription-edit convert mode). */}
-            {rule.kind === 'expense' && !rule.isSubscription ? (
-              <Button
-                label={t('recurringEdit.convertToSubscription')}
-                variant="secondary"
-                onPress={() => openSubscriptionEditor({ fromRecurringId: rule.id })}
-              />
-            ) : null}
-
-            <ErrorText style={styles.error}>{error}</ErrorText>
-
-            <Button label={t('categoryEdit.save')} loading={updateRule.isPending} onPress={onSave} />
-            <Button
-              label={t('recurring.deleteConfirmAction')}
-              variant="secondary"
-              loading={deleteRule.isPending}
-              disabled={busy}
-              onPress={onDelete}
-              style={styles.delete}
+        <CurrencyRow value={currency} onChange={setCurrency} />
+        {selectableAccounts.length > 1 ? (
+          <View style={[styles.accountGroup, { backgroundColor: colors.background }]}>
+            <AccountRow
+              accounts={selectableAccounts}
+              value={effectiveAccountId}
+              fallback={
+                selectableAccounts.find((a) => a.isDefault && a.currency === currency) ?? null
+              }
+              onChange={(a) => {
+                setAccountId(a.id);
+                setCurrency(a.currency);
+              }}
             />
-          </ScrollView>
-        </Pressable>
-      </Pressable>
+          </View>
+        ) : null}
+        <NoteInput value={note} onChange={setNote} />
+
+        <RecurringConfig value={config} onChange={setConfig} locale={locale} />
+
+        {/* Plain recurring (gider) → aboneliğe çevirme girişi (subscription-edit convert mode). */}
+        {rule.kind === 'expense' && !rule.isSubscription ? (
+          <Button
+            label={t('recurringEdit.convertToSubscription')}
+            variant="outline"
+            onPress={() => openSubscriptionEditor({ fromRecurringId: rule.id })}
+          />
+        ) : null}
+
+        <ErrorText style={styles.error}>{error}</ErrorText>
+    </SheetScreen>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'center',
-    paddingHorizontal: spacing.containerMargin,
-  },
-  card: {
-    borderRadius: radii.xl,
-    padding: spacing.stackMd,
-    maxHeight: '88%',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: spacing.lg,
-  },
+  accountGroup: { borderRadius: 18, overflow: 'hidden' },
   body: {
-    gap: spacing.lg,
+    paddingBottom: spacing.xl,
+    gap: 22,
   },
   banner: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: spacing.sm,
+    gap: spacing.md,
     padding: spacing.lg,
-    borderRadius: radii.lg,
+    borderRadius: radii.lg + 4,
   },
   bannerText: {
     flex: 1,
     gap: spacing.sm,
   },
   bannerHint: {
-    lineHeight: 18,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  link: {
+    textDecorationLine: 'underline',
   },
   section: {
     gap: spacing.md,
   },
-  sectionLabel: {
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-  },
   error: {
     textAlign: 'center',
-  },
-  delete: {
-    marginTop: spacing.xs,
   },
 });

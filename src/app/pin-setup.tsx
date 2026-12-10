@@ -1,43 +1,94 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BackHandler, Pressable, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Alert, BackHandler, StyleSheet, View } from 'react-native';
 
-import { Button } from '@/components/ui/Button';
-import { Logo } from '@/components/ui/Logo';
+import {
+  InkButton,
+  InkEmblem,
+  InkFeatureRows,
+  InkHeadline,
+  InkPinShell,
+  useInkCompact,
+} from '@/components/screens/InkPinShell';
+import type { IconName } from '@/components/ui/Icon';
+import { IconButton } from '@/components/ui/IconButton';
 import { PinDots } from '@/components/ui/PinDots';
-import { PinKeypad } from '@/components/ui/PinKeypad';
+import { PinKeypad, usePinKeySize } from '@/components/ui/PinKeypad';
 import { Text } from '@/components/ui/Text';
-import { authenticate, canUseBiometric } from '@/lib/biometric';
+import { useScreenStatusBar } from '@/hooks/useScreenStatusBar';
+import { authenticate, canUseBiometric, getBiometricKind } from '@/lib/biometric';
 import { PIN_LENGTH, setPin } from '@/lib/pin';
 import { useLockStore } from '@/stores/useLockStore';
-import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+import { useRouter } from '@/lib/navigation';
 
 type Stage = 'welcome' | 'create' | 'confirm' | 'biometric' | 'done';
 
 /**
- * PIN kurulum akışı — Expo Router route'u. Dashboard'dan router.push('/pin-setup').
+ * PIN kurulum akışı — Expo Router route'u. router.push('/pin-setup').
  * Tek ekran içinde stage state machine: welcome → create → confirm → (biometric) → done.
+ *
+ * Parametreler (Ayarlar ekranı kullanır):
+ * - `mode=change`: welcome atlanır, "Yeni PIN belirle" → onay → setPin → geri dönülür.
+ *   Kilit zaten açık; lockEnabled/biometricEnabled'a dokunulmaz.
+ * - `then=biometric`: PIN kaydedildikten sonra biyometri aşaması GÖSTERİLMEZ; doğrudan sistem
+ *   biyometrik promptu açılır, başarılıysa biometricEnabled=true. Başarısızlık sessiz (yalnızca
+ *   sistem lockout'unda Ayarlar'daki uyarı). Ardından "Hazır" → kilit açılır → geri dönülür.
  */
 export default function PinSetupScreen() {
+  useScreenStatusBar('light');
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const insets = useSafeAreaInsets();
+  const compact = useInkCompact();
   const router = useRouter();
+  const params = useLocalSearchParams<{ mode?: string; then?: string }>();
+  const changeMode = params.mode === 'change';
+  const thenBiometric = !changeMode && params.then === 'biometric';
+  // Ayarlar'dan parametreli çağrılar geri döner; varsayılan çağrı bugünkü gibi dashboard'a gider.
+  const returnsBack = changeMode || thenBiometric;
 
   const setLockEnabled = useLockStore((s) => s.setLockEnabled);
   const setBiometricEnabled = useLockStore((s) => s.setBiometricEnabled);
 
-  const [stage, setStage] = useState<Stage>('welcome');
+  const [stage, setStage] = useState<Stage>(changeMode ? 'create' : 'welcome');
   const [pin, setPinValue] = useState('');
   const [entered, setEntered] = useState('');
   const [error, setError] = useState(false);
+  const [bioKind, setBioKind] = useState<'face' | 'fingerprint'>('face');
+  const [bioAvailable, setBioAvailable] = useState(false);
 
   const stageRef = useRef<Stage>(stage);
   stageRef.current = stage;
   const busy = useRef(false);
+
+  const keySize = usePinKeySize();
+
+  useEffect(() => {
+    let active = true;
+    // Yalnızca karşılama satırlarının görünümü için (akış kararları aşağıda ayrıca kontrol edilir).
+    void canUseBiometric()
+      .then((ok) => {
+        if (active) setBioAvailable(ok);
+      })
+      .catch(() => undefined);
+    void getBiometricKind()
+      .then((kind) => {
+        if (active && kind === 'fingerprint') setBioKind('fingerprint');
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const goBackOrHome = useCallback(() => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/(tabs)/dashboard');
+    }
+  }, [router]);
 
   const skipBiometric = useCallback(() => {
     setStage('done');
@@ -69,12 +120,53 @@ export default function PinSetupScreen() {
     }
     busy.current = true;
     void (async () => {
-      await setPin(pin);
+      try {
+        // setPin artık ATOMİK ve yazmayı geri okuyarak DOĞRULAR. Başarısızsa fırlatır →
+        // 'done' aşamasına GEÇİLMEZ, kullanıcı "PIN kuruldu" sanmaz.
+        await setPin(pin);
+      } catch {
+        busy.current = false;
+        setPinValue('');
+        setEntered('');
+        setStage('create');
+        Alert.alert(t('pinSetup.saveFailedTitle'), t('pinSetup.saveFailedMessage'));
+        return;
+      }
+
+      if (changeMode) {
+        // PIN değişti; kilit zaten etkin, biyometri tercihi aynen kalır.
+        busy.current = false;
+        goBackOrHome();
+        return;
+      }
+
+      if (thenBiometric) {
+        // Ayarlar'daki biyometri anahtarından gelindi: aşama göstermeden sistem promptu.
+        if (await canUseBiometric()) {
+          const result = await authenticate(
+            t('lock.biometricPrompt'),
+            t('settings.lockDisableCancel')
+          );
+          if (result.success) {
+            try {
+              await setBiometricEnabled(true);
+            } catch {
+              Alert.alert(t('pinSetup.saveFailedTitle'), t('pinSetup.saveFailedMessage'));
+            }
+          } else if (result.failure === 'lockout') {
+            Alert.alert(t('settings.biometricUnavailableTitle'), t('settings.biometricLockedOut'));
+          }
+        }
+        busy.current = false;
+        setStage('done');
+        return;
+      }
+
       const canBio = await canUseBiometric();
       busy.current = false;
       setStage(canBio ? 'biometric' : 'done');
     })();
-  }, [stage, entered, pin]);
+  }, [stage, entered, pin, t, changeMode, thenBiometric, goBackOrHome, setBiometricEnabled]);
 
   // Android donanım geri tuşu.
   useEffect(() => {
@@ -107,272 +199,258 @@ export default function PinSetupScreen() {
   const handleEnableBiometric = () => {
     void (async () => {
       const result = await authenticate(t('lock.biometricPrompt'), t('pinSetup.welcomeCancel'));
-      if (result.success) {
-        setBiometricEnabled(true);
+      if (!result.success) {
+        // Kullanıcı kendisi iptal ettiyse hata gösterme; gerçek başarısızlıkta göster.
+        if (result.failure !== 'cancelled' && result.failure !== 'system') {
+          setError(true);
+        }
+        return;
+      }
+      try {
+        await setBiometricEnabled(true);
         setStage('done');
-      } else {
-        setError(true);
+      } catch {
+        // Tercih diske yazılamadı → biyometri açık GÖSTERİLMEZ; PIN yine çalışır.
+        Alert.alert(t('pinSetup.saveFailedTitle'), t('pinSetup.saveFailedMessage'));
+        setStage('done');
       }
     })();
   };
 
   const handleDone = () => {
-    setLockEnabled(true);
-    router.replace('/(tabs)/dashboard');
+    void (async () => {
+      try {
+        // Kilit AÇILDIĞINI ancak kalıcılaştığını doğruladıktan sonra kabul et ve yönlen.
+        await setLockEnabled(true);
+      } catch {
+        Alert.alert(t('pinSetup.saveFailedTitle'), t('pinSetup.saveFailedMessage'));
+        return; // Yönlendirme YOK — kullanıcı kilidin açıldığını sanmasın.
+      }
+      if (returnsBack) {
+        goBackOrHome();
+        return;
+      }
+      router.replace('/(tabs)/dashboard');
+    })();
   };
 
   const cancelable = stage === 'welcome' || stage === 'create' || stage === 'confirm';
+  const pinStage = stage === 'create' || stage === 'confirm';
+  const bioIcon: IconName = 'scan-face';
+
+  const featureRows: { icon: IconName; label: string }[] = [
+    { icon: 'key', label: t('pinSetup.featurePin', { defaultValue: '6 haneli kişisel PIN' }) },
+    ...(bioAvailable
+      ? [
+          {
+            icon: bioIcon,
+            label:
+              bioKind === 'fingerprint'
+                ? t('pinSetup.featureFingerprint', { defaultValue: 'Parmak iziyle hızlı açılış' })
+                : t('pinSetup.featureBiometric', { defaultValue: 'Yüz tanımayla hızlı açılış' }),
+          },
+        ]
+      : []),
+    {
+      icon: 'shield',
+      label: t('pinSetup.featureAutoLock', { defaultValue: 'Her açılışta otomatik kilit' }),
+    },
+  ];
+
+  const createTitle = changeMode
+    ? t('pinSetup.changeTitle', { defaultValue: 'Yeni PIN belirle' })
+    : t('pinSetup.createTitle');
 
   return (
-    <View
-      style={[
-        styles.root,
-        {
-          backgroundColor: colors.background,
-          paddingTop: insets.top + spacing.lg,
-          paddingBottom: insets.bottom + spacing.xl,
-        },
-      ]}
-    >
-      {cancelable ? (
-        <Pressable
-          accessibilityRole="button"
-          hitSlop={12}
-          onPress={() => router.back()}
-          style={styles.close}
-        >
-          <Text variant="headlineSm" color="onSurfaceVariant">
-            {'✕'}
-          </Text>
-        </Pressable>
-      ) : (
-        <View style={styles.close} />
-      )}
-
-      {stage === 'welcome' ? (
-        <CenteredStage
-          title={t('pinSetup.welcomeTitle')}
-          subtitle={t('pinSetup.welcomeSubtitle')}
-          icon={<LockGlyph color={colors.primary} />}
-        >
-          <Button label={t('pinSetup.welcomeContinue')} onPress={() => setStage('create')} />
-          <Button
-            label={t('pinSetup.welcomeCancel')}
-            variant="secondary"
+    <InkPinShell
+      topRight={
+        cancelable ? (
+          <IconButton
+            icon="x"
+            tone="hero"
+            size={44}
+            accessibilityLabel={t('common.close')}
             onPress={() => router.back()}
           />
-        </CenteredStage>
-      ) : null}
-
-      {stage === 'create' || stage === 'confirm' ? (
-        <View style={styles.pinStage}>
-          <View style={styles.header}>
-            <Logo variant="headlineSm" />
-            <Text variant="headlineMd" style={styles.title}>
-              {stage === 'create' ? t('pinSetup.createTitle') : t('pinSetup.confirmTitle')}
-            </Text>
-            <Text variant="bodyMd" color="onSurfaceVariant" style={styles.subtitle}>
-              {stage === 'create' ? t('pinSetup.createSubtitle') : t('pinSetup.confirmSubtitle')}
-            </Text>
+        ) : null
+      }
+    >
+      {pinStage ? (
+        <View style={styles.flex}>
+          <View style={{ marginTop: compact ? 20 : 36 }}>
+            <StepBars step={stage === 'create' ? 1 : 2} />
+            {/* Alt yazı yok: 6 nokta hane sayısını, adım çubukları onayı zaten anlatıyor. */}
+            <InkHeadline
+              key={stage}
+              title={stage === 'create' ? createTitle : t('pinSetup.confirmTitle')}
+            />
           </View>
 
+          <View style={[styles.flex, { minHeight: compact ? 20 : 32 }]} />
+
           <View style={styles.dotsWrap}>
-            <PinDots length={PIN_LENGTH} current={entered.length} error={error} />
-            <View style={styles.errorSlot}>
+            <PinDots
+              length={PIN_LENGTH}
+              current={entered.length}
+              error={error}
+              tone="dark"
+              size={compact ? 14 : 16}
+            />
+            <View style={[styles.errorSlot, { marginTop: compact ? 10 : 14 }]}>
               {error ? (
-                <Text variant="labelSm" color="error">
+                <Text
+                  accessibilityLiveRegion="polite"
+                  style={[styles.errorText, { color: colors.onHeroNegative }]}
+                >
                   {t('pinSetup.pinMismatch')}
                 </Text>
               ) : null}
             </View>
           </View>
 
-          <View style={styles.keypadWrap}>
-            <PinKeypad onDigit={handleDigit} onDelete={handleDelete} />
+          <View style={{ height: compact ? 12 : Math.round(keySize * 0.3) }} />
+
+          <PinKeypad
+            tone="dark"
+            keySize={keySize}
+            onDigit={handleDigit}
+            onDelete={handleDelete}
+            deleteLabel={t('common.delete')}
+          />
+          {/* Kilit ekranındaki "PIN'imi unuttum" satırıyla aynı alt boşluk → iki ekran aynı oturur. */}
+          <View style={{ height: compact ? 12 : 44 }} />
+        </View>
+      ) : (
+        <View style={styles.flex}>
+          <View style={[styles.stageTop, { marginTop: compact ? 24 : 44 }]}>
+            <InkEmblem
+              icon={stage === 'welcome' ? 'lock' : stage === 'biometric' ? bioIcon : 'check'}
+            />
+            <View style={{ marginTop: compact ? 18 : 26 }}>
+              {stage === 'welcome' ? (
+                // Alt yazı, altındaki özellik satırlarını tekrarlıyordu.
+                <InkHeadline key="welcome" title={t('pinSetup.welcomeTitle')} />
+              ) : null}
+              {stage === 'biometric' ? (
+                <InkHeadline
+                  key="biometric"
+                  title={t('pinSetup.biometricTitle')}
+                  subtitle={
+                    error ? t('pinSetup.biometricFailed') : t('pinSetup.biometricSubtitle')
+                  }
+                  subtitleTone={error ? 'error' : 'muted'}
+                />
+              ) : null}
+              {stage === 'done' ? (
+                <InkHeadline
+                  key="done"
+                  title={t('pinSetup.doneTitle')}
+                  subtitle={t('pinSetup.doneSubtitle')}
+                />
+              ) : null}
+            </View>
+
+            {stage === 'welcome' ? (
+              // Üst kapsayıcı sola hizalı (flex-start): satırlar tam genişliğe yayılmazsa etiketler
+              // sıfır genişlikte kalıp görünmüyordu.
+              <View style={[styles.featureWrap, { marginTop: compact ? 16 : 28 }]}>
+                <InkFeatureRows rows={featureRows} />
+              </View>
+            ) : null}
+          </View>
+
+          <View style={[styles.flex, { minHeight: compact ? 24 : 36 }]} />
+
+          <View style={styles.actions}>
+            {stage === 'welcome' ? (
+              <>
+                <InkButton
+                  label={t('pinSetup.welcomeContinue')}
+                  onPress={() => setStage('create')}
+                />
+                <InkButton
+                  label={t('pinSetup.welcomeCancel')}
+                  variant="secondary"
+                  onPress={() => router.back()}
+                />
+              </>
+            ) : null}
+            {stage === 'biometric' ? (
+              <>
+                <InkButton label={t('pinSetup.biometricEnable')} onPress={handleEnableBiometric} />
+                <InkButton
+                  label={t('pinSetup.biometricSkip')}
+                  variant="secondary"
+                  onPress={skipBiometric}
+                />
+              </>
+            ) : null}
+            {stage === 'done' ? (
+              <InkButton label={t('pinSetup.doneContinue')} onPress={handleDone} />
+            ) : null}
           </View>
         </View>
-      ) : null}
+      )}
+    </InkPinShell>
+  );
+}
 
-      {stage === 'biometric' ? (
-        <CenteredStage
-          title={t('pinSetup.biometricTitle')}
-          subtitle={t('pinSetup.biometricSubtitle')}
-          icon={<BiometricGlyph color={colors.primary} />}
-        >
-          {error ? (
-            <Text variant="labelSm" color="error" style={styles.centerText}>
-              {t('pinSetup.biometricFailed')}
-            </Text>
-          ) : null}
-          <Button label={t('pinSetup.biometricEnable')} onPress={handleEnableBiometric} />
-          <Button label={t('pinSetup.biometricSkip')} variant="secondary" onPress={skipBiometric} />
-        </CenteredStage>
-      ) : null}
-
-      {stage === 'done' ? (
-        <CenteredStage
-          title={t('pinSetup.doneTitle')}
-          subtitle={t('pinSetup.doneSubtitle')}
-          icon={<CheckGlyph color={colors.secondary} />}
-        >
-          <Button label={t('pinSetup.doneContinue')} onPress={handleDone} />
-        </CenteredStage>
-      ) : null}
+/** İki adımlı ilerleme: kısa lime çubuklar (oluştur / onayla). Dekoratif. */
+function StepBars({ step }: { step: 1 | 2 }) {
+  const { colors } = useTheme();
+  return (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={styles.steps}
+    >
+      {[1, 2].map((i) => (
+        <View
+          key={i}
+          style={[
+            styles.stepBar,
+            { backgroundColor: i <= step ? colors.accent : colors.heroContainer },
+          ]}
+        />
+      ))}
     </View>
-  );
-}
-
-function CenteredStage({
-  title,
-  subtitle,
-  icon,
-  children,
-}: {
-  title: string;
-  subtitle: string;
-  icon: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <View style={styles.centered}>
-      <View style={styles.centeredContent}>
-        {icon}
-        <Text variant="headlineMd" style={styles.title}>
-          {title}
-        </Text>
-        <Text variant="bodyMd" color="onSurfaceVariant" style={styles.subtitle}>
-          {subtitle}
-        </Text>
-      </View>
-      <View style={styles.actions}>{children}</View>
-    </View>
-  );
-}
-
-/** Daire içinde büyük glyph — dekoratif stage ikonları (ikon kütüphanesi yok). */
-function IconCircle({ color, children }: { color: string; children: React.ReactNode }) {
-  return (
-    <View style={[styles.iconCircle, { backgroundColor: `${color}1f`, borderColor: color }]}>
-      {children}
-    </View>
-  );
-}
-
-function LockGlyph({ color }: { color: string }) {
-  return (
-    <IconCircle color={color}>
-      <Text style={[styles.glyph, { color }]}>{'🔒'}</Text>
-    </IconCircle>
-  );
-}
-
-function CheckGlyph({ color }: { color: string }) {
-  return (
-    <IconCircle color={color}>
-      <Text style={[styles.glyph, { color }]}>{'✓'}</Text>
-    </IconCircle>
-  );
-}
-
-/** Üç iç içe kemerden parmak izi benzeri ikon. */
-function BiometricGlyph({ color }: { color: string }) {
-  const size = 44;
-  return (
-    <IconCircle color={color}>
-      <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'flex-end' }}>
-        {[0, 1, 2].map((i) => {
-          const s = size - i * 12;
-          return (
-            <View
-              key={i}
-              style={{
-                position: 'absolute',
-                bottom: 6,
-                width: s,
-                height: s,
-                borderColor: color,
-                borderWidth: 2,
-                borderBottomWidth: 0,
-                borderTopLeftRadius: s / 2,
-                borderTopRightRadius: s / 2,
-              }}
-            />
-          );
-        })}
-      </View>
-    </IconCircle>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
+  flex: {
     flex: 1,
-    paddingHorizontal: spacing.containerMargin,
   },
-  close: {
-    height: 32,
-    width: 32,
+  stageTop: {
+    alignItems: 'flex-start',
+  },
+  featureWrap: { alignSelf: 'stretch' },
+  steps: {
+    flexDirection: 'row',
+    gap: 6,
+    marginBottom: 16,
+  },
+  stepBar: {
+    width: 28,
+    height: 4,
+    borderRadius: 2,
+  },
+  dotsWrap: {
     alignItems: 'center',
+  },
+  errorSlot: {
+    minHeight: 20,
     justifyContent: 'center',
   },
-  centered: {
-    flex: 1,
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: spacing['3xl'],
-  },
-  centeredContent: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: spacing.lg,
+  errorText: {
+    textAlign: 'center',
+    fontFamily: 'Geist_500Medium',
+    fontWeight: '500',
+    fontSize: 14,
+    lineHeight: 20,
   },
   actions: {
     width: '100%',
-    maxWidth: 420,
-    gap: spacing.md,
-  },
-  pinStage: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  header: {
-    alignItems: 'center',
-    gap: spacing.sm,
-    marginTop: spacing.lg,
-  },
-  title: {
-    textAlign: 'center',
-  },
-  subtitle: {
-    textAlign: 'center',
-  },
-  centerText: {
-    textAlign: 'center',
-  },
-  dotsWrap: {
-    marginTop: spacing['2xl'],
-    alignItems: 'center',
-    gap: spacing.lg,
-  },
-  errorSlot: {
-    height: 16,
-    justifyContent: 'center',
-  },
-  keypadWrap: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  iconCircle: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  glyph: {
-    fontSize: 44,
-    lineHeight: 52,
+    gap: 10,
   },
 });

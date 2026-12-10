@@ -1,3 +1,4 @@
+import { filterByCurrency } from '@/lib/currencyScope';
 import { fromISODate, toISODate } from '@/lib/format';
 import { computeGoalProgress } from '@/lib/goals';
 import { getPeriodRange, periodDayCount } from '@/lib/period';
@@ -52,10 +53,12 @@ export type CashFlowBucket = {
 export function cashFlowSeries(
   transactions: Transaction[],
   filter: PeriodFilter,
+  currency: Currency,
   locale: Locale = 'tr',
   expenseType: ExpenseType = 'all'
 ): { buckets: CashFlowBucket[] } {
-  transactions = filterByExpenseType(transactions, expenseType);
+  // Para birimi filtresi ÖNCE: bucket'lar asla farklı currency'leri karıştırmaz.
+  transactions = filterByExpenseType(filterByCurrency(transactions, currency), expenseType);
   const { from, to } = getPeriodRange(filter);
   const start = fromISODate(from);
   const end = fromISODate(to);
@@ -113,9 +116,10 @@ export function cashFlowSeries(
 /** Net birikim: gelir - gider (period'a göre filtrelenmiş transactions üzerinden). */
 export function netSavings(
   transactions: Transaction[],
+  currency: Currency,
   expenseType: ExpenseType = 'all'
 ): number {
-  transactions = filterByExpenseType(transactions, expenseType);
+  transactions = filterByExpenseType(filterByCurrency(transactions, currency), expenseType);
   let income = 0;
   let expense = 0;
   for (const tx of transactions) {
@@ -125,30 +129,51 @@ export function netSavings(
   return income - expense;
 }
 
-/** Ortalama günlük harcama: toplam gider / dönemdeki takvim gün sayısı. */
+/**
+ * Ortalama günlük harcama: toplam gider / gün sayısı.
+ *
+ * Gün sayısı: dönem bugünü İÇERİYORSA (devam eden ay/yıl/özel aralık) dönem başından BUGÜNE
+ * kadar geçen gün (dahil); aksi halde dönemin tam takvim gün sayısı. Eskiden her zaman tam
+ * dönem kullanılıyordu → ayın 10'unda 700 harcama "700/31 = 22,6/gün" gibi ~3 kat düşük
+ * görünüyordu.
+ */
 export function avgDailySpend(
   transactions: Transaction[],
   filter: PeriodFilter,
-  expenseType: ExpenseType = 'all'
+  currency: Currency,
+  expenseType: ExpenseType = 'all',
+  today: Date = new Date()
 ): number {
-  transactions = filterByExpenseType(transactions, expenseType);
+  transactions = filterByExpenseType(filterByCurrency(transactions, currency), expenseType);
   let expense = 0;
   for (const tx of transactions) {
     if (tx.kind === 'expense') expense += tx.amount;
   }
-  return expense / periodDayCount(filter);
+  const { from, to } = getPeriodRange(filter);
+  const todayISO = toISODate(today);
+  const days =
+    from <= todayISO && todayISO <= to
+      ? Math.round((fromISODate(todayISO).getTime() - fromISODate(from).getTime()) / MS_DAY) + 1
+      : periodDayCount(filter);
+  return expense / Math.max(1, days);
 }
 
 /**
  * Otomatik aylık birikim hedefi (Part 14, tasarım revizyonu). Kullanıcı manuel hedef SET ETMEZ:
  * gereken aylık birikim, son tarihi olan tamamlanmamış hedeflerin `monthlyNeeded` toplamından
  * (para birimi başına grup) türetilir. Kur dönüşümü YOK — her para birimi ayrı tutulur.
+ *
+ * Son tarihi geçmiş (veya bugün olan) tamamlanmamış hedefler YOK SAYILMAZ: kalan tutarın
+ * tamamı "şimdi vadesi gelmiş" kabul edilip bu ayın gerekenine eklenir. Eskiden bunlar
+ * atlanıyordu; hedefler gecikmişken kart "Hedefi aştı" diyebiliyordu.
  */
 export type MonthlySavingsRequired = {
-  /** Para birimi → o ay gereken toplam birikim. */
+  /** Para birimi → o ay gereken toplam birikim (gecikmiş hedeflerin kalanı dahil). */
   byCurrency: Map<Currency, number>;
   /** Son tarihi olan, tamamlanmamış en az bir hedef var mı (kart/insight görünürlüğü). */
   hasAnyDeadline: boolean;
+  /** Son tarihi geçmiş/bugün olan, kalanı > 0 hedef sayısı. */
+  overdueCount: number;
 };
 
 export function computeMonthlySavingsRequired(
@@ -157,18 +182,31 @@ export function computeMonthlySavingsRequired(
 ): MonthlySavingsRequired {
   const byCurrency = new Map<Currency, number>();
   let hasAnyDeadline = false;
+  let overdueCount = 0;
 
   for (const g of goals) {
     if (!g.targetDate || g.completedAt) continue;
     hasAnyDeadline = true;
 
     const progress = computeGoalProgress(g, today);
-    if (progress.monthlyNeeded === null || progress.monthlyNeeded <= 0) continue;
+    let needed = progress.monthlyNeeded;
+    if (
+      needed === null &&
+      !progress.isCompleted &&
+      progress.daysUntilDeadline !== null &&
+      progress.daysUntilDeadline <= 0 &&
+      progress.remaining > 0
+    ) {
+      // Gecikmiş: kalan tutarın tamamı şimdi gerekli.
+      needed = progress.remaining;
+      overdueCount += 1;
+    }
+    if (needed === null || needed <= 0) continue;
 
-    byCurrency.set(g.currency, (byCurrency.get(g.currency) ?? 0) + progress.monthlyNeeded);
+    byCurrency.set(g.currency, (byCurrency.get(g.currency) ?? 0) + needed);
   }
 
-  return { byCurrency, hasAnyDeadline };
+  return { byCurrency, hasAnyDeadline, overdueCount };
 }
 
 /** Bu ayın gerçek net birikimi (gelir − gider), para birimi başına. Kur dönüşümü yok. */
@@ -181,12 +219,41 @@ export function computeMonthlyNetSavings(
   today: Date = new Date()
 ): MonthlyNetSavings {
   const startOfMonthISO = toISODate(new Date(today.getFullYear(), today.getMonth(), 1));
+  const endOfMonthISO = toISODate(new Date(today.getFullYear(), today.getMonth() + 1, 0));
   const byCurrency = new Map<Currency, number>();
 
   for (const tx of transactions) {
-    if (tx.date < startOfMonthISO) continue;
+    // Üst sınır da şart: çağıranlar TÜM işlemleri verir; ileri ay tarihli (planlanmış) bir
+    // gelir/gider bu ayın birikimine karışmamalı.
+    if (tx.date < startOfMonthISO || tx.date > endOfMonthISO) continue;
     const signed = tx.kind === 'income' ? tx.amount : -tx.amount;
     byCurrency.set(tx.currency, (byCurrency.get(tx.currency) ?? 0) + signed);
+  }
+  return { byCurrency };
+}
+
+/**
+ * Bu ay hedeflere gerçekten eklenen tutar (katkı geçmişinden), hedefin para birimi başına.
+ * Gelir−gider farkı DEĞİLDİR. 'initial' (eski bakiye aktarımı) sayılmaz; çekilen tutarlar
+ * (negatif katkı) düşülür. Silinmiş/bilinmeyen hedefin katkısı yok sayılır. Kur dönüşümü yok.
+ */
+export function computeMonthlyGoalContributions(
+  contributions: readonly { goalId: string; amount: number; kind: string; contributedOn: string }[],
+  goals: readonly Pick<Goal, 'id' | 'currency'>[],
+  today: Date = new Date()
+): MonthlyNetSavings {
+  const startOfMonthISO = toISODate(new Date(today.getFullYear(), today.getMonth(), 1));
+  const endOfMonthISO = toISODate(new Date(today.getFullYear(), today.getMonth() + 1, 0));
+  const currencyOf = new Map(goals.map((g) => [g.id, g.currency] as const));
+  const byCurrency = new Map<Currency, number>();
+  for (const c of contributions) {
+    if (c.kind === 'initial') continue;
+    if (c.contributedOn < startOfMonthISO || c.contributedOn > endOfMonthISO) continue;
+    const currency = currencyOf.get(c.goalId);
+    if (!currency) continue;
+    // Kuruş hassasiyetinde topla (kayan nokta birikimi olmasın).
+    const cents = Math.round((byCurrency.get(currency) ?? 0) * 100) + Math.round(c.amount * 100);
+    byCurrency.set(currency, cents / 100);
   }
   return { byCurrency };
 }
@@ -231,10 +298,11 @@ export type TopCategory = {
 /** En çok harcanan expense kategoriler (top N), toplam + yüzde. */
 export function topCategories(
   transactions: Transaction[],
+  currency: Currency,
   limit: number = 5,
   expenseType: ExpenseType = 'all'
 ): TopCategory[] {
-  transactions = filterByExpenseType(transactions, expenseType);
+  transactions = filterByExpenseType(filterByCurrency(transactions, currency), expenseType);
   let total = 0;
   const byCategory = new Map<string, number>();
   for (const tx of transactions) {

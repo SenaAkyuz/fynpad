@@ -1,9 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Icon, type IconName } from '@/components/ui/Icon';
+import { BrandTile } from '@/components/ui/BrandTile';
+import type { IconName } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
-import { radii, shadows, spacing } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 /**
@@ -28,8 +29,8 @@ export const SERVICE_ICONS: ServiceIconDef[] = [
   { key: 'cloud', label: 'subscriptions.iconLabels.cloud', type: 'icon', icon: 'cloud' },
   { key: 'gamepad', label: 'subscriptions.iconLabels.game', type: 'icon', icon: 'gamepad' },
   { key: 'book', label: 'subscriptions.iconLabels.education', type: 'icon', icon: 'book' },
-  { key: 'gym', label: 'subscriptions.iconLabels.fitness', type: 'icon', icon: 'activity' },
-  { key: 'newspaper', label: 'subscriptions.iconLabels.news', type: 'icon', icon: 'file-text' },
+  { key: 'gym', label: 'subscriptions.iconLabels.fitness', type: 'icon', icon: 'dumbbell' },
+  { key: 'newspaper', label: 'subscriptions.iconLabels.news', type: 'icon', icon: 'newspaper' },
   { key: 'generic', label: 'subscriptions.iconLabels.other', type: 'icon', icon: 'repeat' },
 ];
 
@@ -42,30 +43,17 @@ export function getServiceIcon(key: string | null): ServiceIconDef {
 export type ServiceIconProps = {
   iconKey: string | null;
   size?: number;
+  /** BrandTile zemini; kâğıt kart üstünde 'white'. */
+  surface?: 'paper' | 'white';
 };
 
-/** Bir icon_key'i görsele çevirir (liste item + picker seçili gösterimi için). */
-export function ServiceIcon({ iconKey, size = 48 }: ServiceIconProps) {
-  const { colors } = useTheme();
+/** Bir icon_key'i görsele çevirir: marka logosu / monogram (BrandTile) ya da çizgi ikon. */
+export function ServiceIcon({ iconKey, size = 48, surface }: ServiceIconProps) {
   const def = getServiceIcon(iconKey);
-  const radius = size <= 40 ? radii.md : radii.lg;
-
-  if (def.type === 'brand') {
-    return (
-      <View style={[styles.box, { width: size, height: size, borderRadius: radius, backgroundColor: def.bg }]}>
-        <Text style={[styles.initial, { fontSize: size * 0.42, color: '#ffffff' }]}>{def.initial}</Text>
-      </View>
-    );
-  }
-  return (
-    <View
-      style={[
-        styles.box,
-        { width: size, height: size, borderRadius: radius, backgroundColor: colors.surfaceContainerHighest },
-      ]}
-    >
-      <Icon name={def.icon} size={size * 0.5} color={colors.primary} strokeWidth={2} />
-    </View>
+  return def.type === 'brand' ? (
+    <BrandTile brand={def.key} size={size} surface={surface} />
+  ) : (
+    <BrandTile fallbackIcon={def.icon} size={size} surface={surface} />
   );
 }
 
@@ -74,7 +62,7 @@ export type ServiceIconPickerProps = {
   onChange: (key: string) => void;
 };
 
-/** İkon seçim grid'i (4 sütun). Seçili olan primary outline + glow ile vurgulu. */
+/** İkon seçim grid'i (4 sütun). Seçili olan mürekkep halka ile vurgulu. */
 export function ServiceIconPicker({ value, onChange }: ServiceIconPickerProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -95,17 +83,18 @@ export function ServiceIconPicker({ value, onChange }: ServiceIconPickerProps) {
             <View
               style={[
                 styles.iconWrap,
-                active && {
-                  borderColor: colors.primary,
-                  ...shadows.primaryGlow,
-                  shadowColor: colors.primary,
-                },
+                active && { borderColor: colors.onSurface },
                 !active && { borderColor: 'transparent' },
               ]}
             >
-              <ServiceIcon iconKey={def.key} size={48} />
+              <ServiceIcon iconKey={def.key} size={52} />
             </View>
-            <Text variant="labelSm" color={active ? 'primary' : 'onSurfaceVariant'} numberOfLines={1} style={styles.label}>
+            <Text
+              variant="labelSm"
+              color={active ? 'onSurface' : 'onSurfaceVariant'}
+              numberOfLines={1}
+              style={[styles.label, !active && styles.labelRegular]}
+            >
               {label}
             </Text>
           </Pressable>
@@ -116,32 +105,31 @@ export function ServiceIconPicker({ value, onChange }: ServiceIconPickerProps) {
 }
 
 const styles = StyleSheet.create({
-  box: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  initial: {
-    fontFamily: 'Inter_800ExtraBold',
-    fontWeight: '800',
-  },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'space-between',
     rowGap: spacing.lg,
   },
   cell: {
-    width: '22%',
+    width: '25%',
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: spacing.xs + 2,
   },
+  // Seçili halka (maket: 2pt boşluk + 2pt mürekkep) karonun DIŞINDA; yerleşimi 52pt'te tutmak için
+  // negatif margin.
   iconWrap: {
-    borderRadius: radii.lg,
+    borderRadius: 20,
     borderWidth: 2,
     padding: 2,
+    margin: -4,
   },
   label: {
     textAlign: 'center',
+    fontFamily: 'Geist_600SemiBold',
+    fontWeight: '600',
+  },
+  labelRegular: {
+    fontFamily: 'Geist_400Regular',
+    fontWeight: '400',
   },
 });

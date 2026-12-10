@@ -1,0 +1,268 @@
+import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+
+import { AmountText } from '@/components/ui/AmountText';
+import { CategoryIcon } from '@/components/ui/CategoryIcon';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { Icon } from '@/components/ui/Icon';
+import { IconButton } from '@/components/ui/IconButton';
+import { ListGroup } from '@/components/ui/ListGroup';
+import { Screen } from '@/components/ui/Screen';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { Spinner } from '@/components/ui/Spinner';
+import { Text } from '@/components/ui/Text';
+import { useBottomInsetPadding } from '@/hooks/useBottomInsetPadding';
+import { useDebtPayments, useDebts } from '@/hooks/useDebts';
+import { debtRemainingCents, debtTotalsByCurrency, paidByDebt } from '@/lib/debts';
+import { formatShortDate, toISODate } from '@/lib/format';
+import { fromCents, toCents } from '@/lib/money';
+import { useAppStore } from '@/stores/useAppStore';
+import { radii, spacing } from '@/theme/tokens';
+import { useTheme } from '@/theme/useTheme';
+import type { Locale } from '@/types';
+import type { Debt, DebtDirection } from '@/types/debt';
+import { useRouter } from '@/lib/navigation';
+
+/**
+ * Borç ve alacak: yöne göre (alacaklarım / borçlarım) açık kayıtlar, para birimi başına kalan
+ * toplam ve kapananlar. Gelir/gider değildir; raporlara girmez.
+ */
+export default function DebtsScreen() {
+  const { t } = useTranslation();
+  const bottomPad = useBottomInsetPadding();
+  const { colors } = useTheme();
+  const router = useRouter();
+  const locale = useAppStore((s) => s.locale);
+  const { data: debts = [], isLoading } = useDebts();
+  const { data: payments = [] } = useDebtPayments();
+  const [direction, setDirection] = useState<DebtDirection>('lent');
+  const [showClosed, setShowClosed] = useState(false);
+
+  const paid = useMemo(() => paidByDebt(payments), [payments]);
+  const ofDirection = debts.filter((d) => d.direction === direction);
+  const open = ofDirection
+    .filter((d) => debtRemainingCents(d, paid) > 0)
+    .sort((a, b) => (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999'));
+  const closed = ofDirection.filter((d) => debtRemainingCents(d, paid) === 0);
+  const totals = debtTotalsByCurrency(ofDirection, payments);
+  const today = toISODate(new Date());
+
+  return (
+    <Screen edges={['top']}>
+      <ScrollView
+        contentContainerStyle={[styles.scroll, { paddingBottom: bottomPad }]}
+        showsVerticalScrollIndicator={false}
+      >
+        <ScreenHeader
+          title={t('debts.title')}
+          right={
+            <IconButton
+              icon="plus"
+              accessibilityLabel={t('debts.add')}
+              onPress={() => router.push({ pathname: '/debt-edit', params: { direction } })}
+            />
+          }
+        />
+        <View style={styles.content}>
+          <SegmentedControl
+            tone="filter"
+            options={[
+              { value: 'lent', label: t('debts.lentTab') },
+              { value: 'borrowed', label: t('debts.borrowedTab') },
+            ]}
+            value={direction}
+            onChange={(v) => setDirection(v as DebtDirection)}
+          />
+
+          {isLoading && debts.length === 0 ? (
+            <View style={styles.loading}>
+              <Spinner />
+            </View>
+          ) : open.length === 0 && closed.length === 0 ? (
+            <EmptyState
+              icon="users"
+              body={t(direction === 'lent' ? 'debts.emptyLent' : 'debts.emptyBorrowed')}
+              action={{
+                label: t('debts.add'),
+                icon: 'plus',
+                onPress: () => router.push({ pathname: '/debt-edit', params: { direction } }),
+              }}
+            />
+          ) : (
+            <>
+              {totals.length > 0 ? (
+                // Toplam: Hesaplar ve Planlama ile aynı mürekkep özet kartı (her iki temada koyu).
+                <View style={[styles.hero, { backgroundColor: colors.hero }]}>
+                  {totals.map((tot, i) => (
+                    <View key={tot.currency} style={i > 0 && styles.heroGap}>
+                      <Text variant="labelMd" style={{ color: colors.onHeroVariant }}>
+                        {`${t(direction === 'lent' ? 'debts.totalLent' : 'debts.totalBorrowed')}, ${tot.currency}`}
+                      </Text>
+                      <AmountText
+                        amount={fromCents(
+                          direction === 'lent' ? tot.receivableCents : tot.payableCents
+                        )}
+                        currency={tot.currency}
+                        locale={locale}
+                        size={i === 0 ? 40 : 28}
+                        color={colors.onHero}
+                        dimColor={colors.onHeroVariant}
+                      />
+                    </View>
+                  ))}
+                </View>
+              ) : null}
+
+              {open.length > 0 ? (
+                <ListGroup inset={spacing.lg + 40 + spacing.md}>
+                  {open.map((d) => (
+                    <DebtRow
+                      key={d.id}
+                      debt={d}
+                      remainingCents={debtRemainingCents(d, paid)}
+                      paidCents={paid.get(d.id) ?? 0}
+                      today={today}
+                      locale={locale}
+                      onPress={() => router.push(`/debt-edit?id=${d.id}`)}
+                    />
+                  ))}
+                </ListGroup>
+              ) : null}
+
+              {closed.length > 0 ? (
+                <View style={styles.closed}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded: showClosed }}
+                    onPress={() => setShowClosed((v) => !v)}
+                    style={({ pressed }) => [styles.toggle, pressed && styles.pressed]}
+                  >
+                    <Text variant="labelMd" color="onSurfaceVariant">
+                      {`${t(showClosed ? 'debts.hideClosed' : 'debts.showClosed')} (${closed.length})`}
+                    </Text>
+                    <Icon
+                      name={showClosed ? 'chevron-down' : 'chevron-right'}
+                      size={16}
+                      color={colors.onSurfaceVariant}
+                    />
+                  </Pressable>
+                  {showClosed ? (
+                    <ListGroup inset={spacing.lg + 40 + spacing.md}>
+                      {closed.map((d) => (
+                        <DebtRow
+                          key={d.id}
+                          debt={d}
+                          remainingCents={0}
+                          paidCents={paid.get(d.id) ?? 0}
+                          today={today}
+                          locale={locale}
+                          onPress={() => router.push(`/debt-edit?id=${d.id}`)}
+                        />
+                      ))}
+                    </ListGroup>
+                  ) : null}
+                </View>
+              ) : null}
+
+              <Text variant="labelSm" color="onSurfaceVariant" style={styles.footnote}>
+                {t('debts.notCounted')}
+              </Text>
+            </>
+          )}
+        </View>
+      </ScrollView>
+    </Screen>
+  );
+}
+
+function DebtRow({
+  debt,
+  remainingCents,
+  paidCents,
+  today,
+  locale,
+  onPress,
+}: {
+  debt: Debt;
+  remainingCents: number;
+  paidCents: number;
+  today: string;
+  locale: Locale;
+  onPress: () => void;
+}) {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const settled = remainingCents === 0;
+  const overdue = !settled && !!debt.dueDate && debt.dueDate < today;
+  const parts: string[] = [];
+  if (settled) parts.push(t('debts.settled'));
+  else if (debt.dueDate)
+    parts.push(
+      t(overdue ? 'debts.overdue' : 'debts.dueOn', { date: formatShortDate(debt.dueDate, locale) })
+    );
+  else parts.push(t('debts.noDue'));
+  if (!settled && paidCents > 0) parts.push(t('debts.partiallyPaid'));
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${debt.personName}, ${parts.join(', ')}`}
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+    >
+      <CategoryIcon icon="user" tone="neutral" size={40} />
+      <View style={styles.rowText}>
+        <Text variant="labelMd" numberOfLines={1} style={styles.rowTitle}>
+          {debt.personName}
+        </Text>
+        <Text
+          variant="labelSm"
+          numberOfLines={1}
+          style={{ color: overdue ? colors.tertiary : colors.onSurfaceVariant }}
+        >
+          {parts.join(', ')}
+        </Text>
+      </View>
+      <AmountText
+        amount={fromCents(settled ? toCents(debt.amount) : remainingCents)}
+        currency={debt.currency}
+        locale={locale}
+        size={15}
+        weight="600"
+        color={settled ? colors.onSurfaceVariant : colors.onSurface}
+        dimColor={colors.onSurfaceVariant}
+      />
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  scroll: { paddingBottom: spacing['2xl'] },
+  content: { paddingHorizontal: spacing.lg, paddingTop: 2, gap: spacing.lg },
+  loading: { paddingVertical: spacing.stackLg, alignItems: 'center' },
+  hero: { borderRadius: radii.xl, padding: 20, gap: 4 },
+  heroGap: { marginTop: spacing.md },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: 12,
+    minHeight: 64,
+  },
+  rowText: { flex: 1, gap: 2 },
+  rowTitle: { fontSize: 15 },
+  closed: { gap: spacing.md },
+  toggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: 44,
+    paddingHorizontal: 4,
+    alignSelf: 'flex-start',
+  },
+  footnote: { paddingHorizontal: 4 },
+  pressed: { opacity: 0.7 },
+});

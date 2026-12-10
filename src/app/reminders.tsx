@@ -1,19 +1,23 @@
-import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { SettingsSection } from '@/components/settings/SettingsSection';
 import { SettingsToggle } from '@/components/settings/SettingsToggle';
-import { Icon } from '@/components/ui/Icon';
 import { Screen } from '@/components/ui/Screen';
-import { Text } from '@/components/ui/Text';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import {
   cancelDailyExpenseReminders,
+  requestPermissions,
   scheduleDailyExpenseReminders,
 } from '@/lib/notifications';
+import type { PlanningReminderPrefs } from '@/lib/planningNotifications';
 import { useAppStore } from '@/stores/useAppStore';
+import { useAuthStore } from '@/stores/useAuthStore';
+import { usePlanningPrefsStore } from '@/stores/usePlanningPrefsStore';
+import { useToastStore } from '@/stores/useToastStore';
 import { spacing } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { useRequirePremium } from '@/components/premium/PremiumGate';
+import { useEntitlement } from '@/lib/entitlements';
 
 /**
  * Hatırlatmalar ekranı (dashboard'daki zil ikonundan, izin verilmişken açılır). Kullanıcıya
@@ -22,84 +26,113 @@ import { useTheme } from '@/theme/useTheme';
  */
 export default function RemindersScreen() {
   const { t } = useTranslation();
-  const { colors } = useTheme();
-  const router = useRouter();
 
   const enabled = useAppStore((s) => s.dailyExpenseRemindersEnabled);
   const setEnabled = useAppStore((s) => s.setDailyExpenseRemindersEnabled);
+  // Hatırlatmalar kullanıcıya özel: tercih ve bildirim ID'leri aktif oturumun id'siyle yazılır.
+  const userId = useAuthStore((s) => s.session?.user?.id);
 
   const onToggle = (next: boolean) => {
+    if (!userId) return;
     void (async () => {
       if (next) {
-        const ok = await scheduleDailyExpenseReminders();
-        setEnabled(ok);
+        const ok = await scheduleDailyExpenseReminders(userId);
+        // Tercih diske yazılamadıysa store görünen değeri zaten geri alır; kullanıcı
+        // sessizce yanlış bir duruma bakmasın diye kısa bir hata gösterilir.
+        if (!(await setEnabled(ok))) {
+          useToastStore.getState().show('reminders.saveFailed', 'error');
+        }
       } else {
-        setEnabled(false);
-        await cancelDailyExpenseReminders();
+        const saved = await setEnabled(false);
+        await cancelDailyExpenseReminders(userId);
+        if (!saved) {
+          useToastStore.getState().show('reminders.saveFailed', 'error');
+        }
+      }
+    })();
+  };
+
+  // Paket 2: planlama hatırlatıcıları (zamanlama NotificationsBootstrap'ta tercihe göre kurulur).
+  const planningPrefs = usePlanningPrefsStore((s) => s.prefs);
+  const setPlanningPref = usePlanningPrefsStore((s) => s.setPref);
+  // Premium: ödeme/kart/özet hatırlatıcıları. Abonelik yoksa tercih SAKLANIR ama kapalı
+  // görünür; dokununca abonelik ekranı açılır (abonelik dönünce tercih aynen sürer).
+  const planningAllowed = useEntitlement('planning.paymentReminders');
+  const requirePremium = useRequirePremium('planning.paymentReminders');
+  const onPlanningToggle = (key: keyof PlanningReminderPrefs) => (next: boolean) => {
+    if (!requirePremium()) return;
+    void (async () => {
+      // Açarken izin iste; reddedilirse tercih kapalı kalır.
+      if (next && !(await requestPermissions())) {
+        useToastStore.getState().show('reminders.permissionDenied', 'error');
+        return;
+      }
+      if (!(await setPlanningPref(key, next))) {
+        useToastStore.getState().show('reminders.saveFailed', 'error');
       }
     })();
   };
 
   return (
     <Screen edges={['top', 'bottom']}>
-      <View style={styles.header}>
-        <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.back()}>
-          <Icon name="chevron-left" size={26} color={colors.primary} strokeWidth={2} />
-        </Pressable>
-        <Text variant="headlineMd">{t('reminders.title')}</Text>
-        <View style={styles.headerSpacer} />
-      </View>
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        <ScreenHeader title={t('reminders.title')} />
 
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={[styles.iconBadge, { backgroundColor: colors.primaryContainer }]}>
-          <Icon name="bell" size={28} color={colors.onPrimaryContainer} strokeWidth={2} />
+        {/* Ayarlar listesiyle aynı dil: karosuz glifler, küçük grup başlığı. */}
+        <View style={styles.content}>
+          <SettingsSection variant="list">
+            <SettingsToggle
+              icon="bell"
+              label={t('reminders.toggleLabel')}
+              value={enabled}
+              onValueChange={onToggle}
+              hint={t('reminders.toggleHint')}
+            />
+          </SettingsSection>
+
+          <SettingsSection
+            variant="list"
+            title={
+              planningAllowed
+                ? t('reminders.planningTitle')
+                : `${t('reminders.planningTitle')} · Premium`
+            }
+          >
+            <SettingsToggle
+              icon="calendar"
+              label={t('reminders.payments')}
+              value={planningAllowed && planningPrefs.payments}
+              onValueChange={onPlanningToggle('payments')}
+              hint={t('reminders.paymentsHint')}
+            />
+            <SettingsToggle
+              icon="credit-card"
+              label={t('reminders.cardDue')}
+              value={planningAllowed && planningPrefs.cardDue}
+              onValueChange={onPlanningToggle('cardDue')}
+              hint={t('reminders.cardDueHint')}
+            />
+            <SettingsToggle
+              icon="bar-chart"
+              label={t('reminders.summaries')}
+              value={planningAllowed && planningPrefs.summaries}
+              onValueChange={onPlanningToggle('summaries')}
+              hint={t('reminders.summariesHint')}
+            />
+          </SettingsSection>
         </View>
-
-        <Text variant="bodyLg" color="onSurfaceVariant" style={styles.intro}>
-          {t('reminders.intro')}
-        </Text>
-
-        <SettingsSection>
-          <SettingsToggle
-            icon="bell"
-            label={t('reminders.toggleLabel')}
-            value={enabled}
-            onValueChange={onToggle}
-            hint={t('reminders.toggleHint')}
-          />
-        </SettingsSection>
       </ScrollView>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.containerMargin,
-    paddingVertical: spacing.md,
-  },
-  headerSpacer: {
-    width: 26,
+  scroll: {
+    paddingBottom: spacing.stackLg,
   },
   content: {
-    paddingHorizontal: spacing.containerMargin,
-    paddingTop: spacing.stackMd,
-    paddingBottom: spacing.stackLg,
-    gap: spacing.stackMd,
-  },
-  iconBadge: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
-    alignSelf: 'center',
-    marginTop: spacing.md,
-  },
-  intro: {
-    textAlign: 'center',
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    gap: 22,
   },
 });

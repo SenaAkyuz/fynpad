@@ -1,6 +1,8 @@
+import { currencyDecimals, roundForCurrency, symbolOf } from '@/lib/currencies';
 import type { Currency, Locale } from '@/types';
 
-const intlLocale = (locale: Locale): string => (locale === 'tr' ? 'tr-TR' : 'en-US');
+/** Uygulama locale'i → Intl/ECMA-402 etiketi. Büyük-küçük harf dönüşümü de bunu kullanmalı. */
+export const intlLocale = (locale: Locale): string => (locale === 'tr' ? 'tr-TR' : 'en-US');
 
 /**
  * Locale-aware para formatı.
@@ -13,21 +15,40 @@ export function formatCurrency(amount: number, currency: Currency, locale: Local
   return new Intl.NumberFormat(intlLocale(locale), {
     style: 'currency',
     currency,
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
+    minimumFractionDigits: currencyDecimals(currency),
+    maximumFractionDigits: currencyDecimals(currency),
   }).format(amount);
+}
+
+/**
+ * Ondalıksız (tam birim) gösterim için TEK yuvarlama kuralı: yarım sıfırdan uzağa
+ * (2253,50 → 2254 · −2253,50 → −2254 · 2253,49 → 2253). Tutar önce para biriminin
+ * hassasiyetine (kuruş) yuvarlanır; böylece ekranda "2.253,50" görünen değer her yerde
+ * "2.254" olur ve kayan nokta artığı (2253,4999…) yarımı aşağı çekmez. Tutar ASLA kesilmez.
+ * AmountText `hideDecimals` ve formatCompactCurrency bunu kullanır.
+ */
+export function roundToWholeUnits(amount: number, currency: Currency): number {
+  const abs = Math.round(roundForCurrency(Math.abs(amount), currency));
+  if (abs === 0) return 0;
+  return amount < 0 ? -abs : abs;
+}
+
+/**
+ * Kuruşsuz gösterim (yalnız görsel): kurla çevrilmiş yaklaşık (≈) toplamlar için. Tutar tek
+ * kuralla (roundToWholeUnits) yuvarlanır; hesaplanan/saklanan değere dokunulmaz.
+ */
+export function formatCurrencyWhole(amount: number, currency: Currency, locale: Locale = 'tr'): string {
+  return new Intl.NumberFormat(intlLocale(locale), {
+    style: 'currency',
+    currency,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(roundToWholeUnits(amount, currency));
 }
 
 /** Para birimi sembolü (compact gösterim + amount input prefix için). */
 export function currencySymbol(currency: Currency): string {
-  switch (currency) {
-    case 'TRY':
-      return '₺';
-    case 'USD':
-      return '$';
-    case 'EUR':
-      return '€';
-  }
+  return symbolOf(currency);
 }
 
 /**
@@ -41,23 +62,26 @@ export function formatCompactCurrency(
 ): string {
   const sym = currencySymbol(currency);
   const abs = Math.abs(amount);
-  const sign = amount < 0 ? '-' : '';
   const sep = locale === 'tr' ? ',' : '.';
 
   const withUnit = (value: number, unit: string): string => {
     // tek ondalık, gereksiz ",0" kırp
     const fixed = value.toFixed(1).replace('.', sep);
     const clean = fixed.endsWith(`${sep}0`) ? fixed.slice(0, -2) : fixed;
-    return `${sign}${sym}${clean}${unit}`;
+    return `${amount < 0 ? '-' : ''}${sym}${clean}${unit}`;
   };
 
+  // Küçük tutarlar tam yazılır (₺2.465); "B" (bin) kısaltması milyar sanılıyordu. Yalnızca
+  // milyon ve üstü kısaltılır: tr "₺1,2 mn", en "$1.2M".
   if (abs >= 1_000_000) {
-    return withUnit(abs / 1_000_000, locale === 'tr' ? 'M' : 'M');
+    return withUnit(abs / 1_000_000, locale === 'tr' ? ' mn' : 'M');
   }
-  if (abs >= 1_000) {
-    return withUnit(abs / 1_000, locale === 'tr' ? 'B' : 'K');
-  }
-  return `${sign}${sym}${abs.toFixed(0)}`;
+  const whole = roundToWholeUnits(amount, currency);
+  const grouped = Math.abs(whole)
+    .toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, locale === 'tr' ? '.' : ',');
+  // −0,40 → "₺0" (işaretsiz): yuvarlanınca sıfır olan tutar negatif görünmez.
+  return `${whole < 0 ? '-' : ''}${sym}${grouped}`;
 }
 
 const MS_HOUR = 3_600_000;
@@ -163,6 +187,13 @@ export function formatAbsoluteDate(date: string, locale: Locale = 'tr'): string 
     month: 'long',
     year: 'numeric',
   }).format(fromISODate(date));
+}
+
+/** Kısa tarih "15 Ara" / "Dec 15" (yıl yok; ekstre/taksit satırları için). */
+export function formatShortDate(date: string, locale: Locale = 'tr'): string {
+  return new Intl.DateTimeFormat(intlLocale(locale), { day: 'numeric', month: 'short' }).format(
+    fromISODate(date)
+  );
 }
 
 /** JS Date → 'YYYY-MM-DD' (yerel saat). DB `date` kolonu için. */

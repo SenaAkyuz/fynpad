@@ -1,47 +1,23 @@
-import { useTranslation } from 'react-i18next';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg';
 
-import { GlassCard } from '@/components/ui/GlassCard';
+import { ON_INK_POSITIVE } from '@/components/analytics/HeroStatTile';
 import { Text } from '@/components/ui/Text';
 import type { CashFlowBucket } from '@/lib/analytics';
-import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 export type CashFlowChartProps = {
   data: CashFlowBucket[];
   height?: number;
+  /** Grafiğin erişilebilirlik etiketi (ör. "Nakit akışı · sabit giderler"). */
+  title?: string;
 };
 
-// Dahili viewBox koordinatları (preserveAspectRatio="none" ile genişliğe esner).
-const VB_W = 320;
-const VB_H = 180;
-const PAD_X = 6;
-const PAD_Y = 14;
-const MAX_LABELS = 7;
+const MAX_LABELS = 6;
+const LABEL_W = 40;
+const STUB_H = 3;
 
-type Pt = { x: number; y: number };
-
-/** Catmull-Rom → cubic bezier ile yumuşak çizgi (tasarım: smooth area chart). */
-function smoothPath(points: Pt[]): string {
-  if (points.length === 0) return '';
-  if (points.length === 1) return `M ${points[0].x},${points[0].y}`;
-  let d = `M ${points[0].x},${points[0].y}`;
-  for (let i = 0; i < points.length - 1; i++) {
-    const p0 = points[i - 1] ?? points[i];
-    const p1 = points[i];
-    const p2 = points[i + 1];
-    const p3 = points[i + 2] ?? p2;
-    const cp1x = p1.x + (p2.x - p0.x) / 6;
-    const cp1y = p1.y + (p2.y - p0.y) / 6;
-    const cp2x = p2.x - (p3.x - p1.x) / 6;
-    const cp2y = p2.y - (p3.y - p1.y) / 6;
-    d += ` C ${cp1x},${cp1y} ${cp2x},${cp2y} ${p2.x},${p2.y}`;
-  }
-  return d;
-}
-
-/** Hangi label index'lerinin gösterileceği (kalabalıksa seyreltilir). */
+/** Hangi etiket index'lerinin gösterileceği (kalabalıksa seyreltilir). */
 function visibleLabelIndices(n: number): Set<number> {
   if (n <= MAX_LABELS) return new Set(Array.from({ length: n }, (_, i) => i));
   const step = (n - 1) / (MAX_LABELS - 1);
@@ -51,184 +27,102 @@ function visibleLabelIndices(n: number): Set<number> {
 }
 
 /**
- * Nakit akışı grafiği — tasarım advanced_analytics: glass kart içinde alan dolgulu (gradient)
- * çift çizgi. Gelir = secondary (Emerald) düz çizgi + glow; gider = tertiary (Coral) kesik çizgi
- * (FynPad'in app-geneli gelir/gider renk semantiğiyle tutarlı). Subtle dikey grid + X ekseni.
+ * Nakit akışı — koyu hero üstünde çift çubuk grafik: her dönem dilimi için yeşil gelir + lime gider
+ * çubuğu. Veri olmayan dilimler ince heroContainer kökü olarak görünür (boş dönem de tasarlanmış durur).
+ * Lejant hero'daki etiket noktalarıdır (lime "Toplam harcama", yeşil "Gelir"). Genişlik ölçülerek
+ * çubuk kalınlığı dilim sayısına göre ayarlanır (31 gün → ince, 12 ay → kalın).
  */
-export function CashFlowChart({ data, height = 200 }: CashFlowChartProps) {
-  const { t } = useTranslation();
+export function CashFlowChart({ data, height = 84, title }: CashFlowChartProps) {
   const { colors } = useTheme();
+  const [width, setWidth] = useState(0);
 
-  const rawMax = Math.max(0, ...data.map((d) => Math.max(d.income, d.expense)));
-  const isEmpty = data.length === 0 || rawMax <= 0;
+  const n = data.length;
+  const max = Math.max(0, ...data.map((d) => Math.max(d.income, d.expense)));
+  const slot = n > 0 && width > 0 ? width / n : 0;
+  const barW = Math.max(2, Math.min(10, Math.floor(slot * 0.34)));
+  const pairGap = slot >= 14 ? 2 : 1;
+  const radius = Math.min(barW / 2, 4);
+  const labelVisible = visibleLabelIndices(n);
 
-  const buildPoints = (key: 'income' | 'expense'): Pt[] => {
-    const max = rawMax * 1.1 || 1;
-    const baseY = VB_H - PAD_Y;
-    const plotH = VB_H - PAD_Y * 2;
-    const xAt = (i: number) =>
-      data.length > 1 ? PAD_X + (i / (data.length - 1)) * (VB_W - PAD_X * 2) : VB_W / 2;
-    const yAt = (v: number) => baseY - (v / max) * plotH;
-
-    if (data.length === 1) {
-      const y = yAt(data[0][key]);
-      // tek bucket (day) → düz çizgi olarak göster
-      return [
-        { x: PAD_X, y },
-        { x: VB_W - PAD_X, y },
-      ];
-    }
-    return data.map((d, i) => ({ x: xAt(i), y: yAt(d[key]) }));
-  };
-
-  const incomePts = isEmpty ? [] : buildPoints('income');
-  const expensePts = isEmpty ? [] : buildPoints('expense');
-  const baseY = VB_H - PAD_Y;
-
-  const incomeLine = smoothPath(incomePts);
-  const expenseLine = smoothPath(expensePts);
-  const incomeArea =
-    incomePts.length > 1
-      ? `${incomeLine} L ${incomePts[incomePts.length - 1].x},${baseY} L ${incomePts[0].x},${baseY} Z`
-      : '';
-  const expenseArea =
-    expensePts.length > 1
-      ? `${expenseLine} L ${expensePts[expensePts.length - 1].x},${baseY} L ${expensePts[0].x},${baseY} Z`
-      : '';
-
-  const gridCount = Math.min(Math.max(data.length, 2), 7);
-  const labelVisible = visibleLabelIndices(data.length);
-  const lastIncome = incomePts[incomePts.length - 1];
+  const barH = (v: number) => (v > 0 && max > 0 ? Math.max(STUB_H + 1, (v / max) * height) : STUB_H);
 
   return (
-    <GlassCard>
-      <View style={styles.header}>
-        <View style={styles.legend}>
-          <View style={styles.legendItem}>
-            <View style={[styles.dot, { backgroundColor: colors.secondary }]} />
-            <Text variant="labelSm" color="onSurfaceVariant">
-              {t('analytics.income')}
-            </Text>
-          </View>
-          <View style={styles.legendItem}>
-            <View style={[styles.dot, { backgroundColor: colors.tertiary }]} />
-            <Text variant="labelSm" color="onSurfaceVariant">
-              {t('analytics.expense')}
-            </Text>
-          </View>
-        </View>
+    <View
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={title}
+      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+    >
+      <View style={[styles.plot, { height }]}>
+        {slot > 0
+          ? data.map((b) => (
+              <View key={b.date} style={[styles.slot, { gap: pairGap }]}>
+                <View
+                  style={{
+                    width: barW,
+                    height: barH(b.income),
+                    borderRadius: radius,
+                    backgroundColor: b.income > 0 ? ON_INK_POSITIVE : colors.heroContainer,
+                  }}
+                />
+                <View
+                  style={{
+                    width: barW,
+                    height: barH(b.expense),
+                    borderRadius: radius,
+                    backgroundColor: b.expense > 0 ? colors.accent : colors.heroContainer,
+                  }}
+                />
+              </View>
+            ))
+          : null}
       </View>
 
-      {isEmpty ? (
-        <View style={[styles.empty, { height }]}>
-          <Text variant="bodyMd" color="onSurfaceVariant">
-            {t('analytics.empty.noTransactions')}
-          </Text>
-        </View>
-      ) : (
-        <>
-          <Svg width="100%" height={height} viewBox={`0 0 ${VB_W} ${VB_H}`} preserveAspectRatio="none">
-            <Defs>
-              <LinearGradient id="cfIncome" x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0" stopColor={colors.secondary} stopOpacity={0.25} />
-                <Stop offset="1" stopColor={colors.secondary} stopOpacity={0} />
-              </LinearGradient>
-              <LinearGradient id="cfExpense" x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0" stopColor={colors.tertiary} stopOpacity={0.18} />
-                <Stop offset="1" stopColor={colors.tertiary} stopOpacity={0} />
-              </LinearGradient>
-            </Defs>
-
-            {/* subtle dikey grid */}
-            {Array.from({ length: gridCount }, (_, i) => {
-              const x = PAD_X + (i / (gridCount - 1)) * (VB_W - PAD_X * 2);
+      <View style={styles.labels}>
+        {slot > 0
+          ? data.map((b, i) => {
+              if (!labelVisible.has(i)) return null;
+              const x = slot * (i + 0.5);
+              const left = Math.min(Math.max(x - LABEL_W / 2, 0), width - LABEL_W);
               return (
-                <Line
-                  key={i}
-                  x1={x}
-                  y1={0}
-                  x2={x}
-                  y2={VB_H}
-                  stroke={colors.onSurfaceVariant}
-                  strokeOpacity={0.06}
-                  strokeWidth={1}
-                />
-              );
-            })}
-
-            {expenseArea ? <Path d={expenseArea} fill="url(#cfExpense)" /> : null}
-            {incomeArea ? <Path d={incomeArea} fill="url(#cfIncome)" /> : null}
-
-            {/* gider — kesik çizgi */}
-            <Path
-              d={expenseLine}
-              fill="none"
-              stroke={colors.tertiary}
-              strokeWidth={2.5}
-              strokeDasharray="7 4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            {/* gelir — glow underlay + düz çizgi */}
-            <Path d={incomeLine} fill="none" stroke={colors.secondary} strokeOpacity={0.25} strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" />
-            <Path
-              d={incomeLine}
-              fill="none"
-              stroke={colors.secondary}
-              strokeWidth={2.5}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            {lastIncome ? <Circle cx={lastIncome.x} cy={lastIncome.y} r={4} fill={colors.secondary} /> : null}
-          </Svg>
-
-          <View style={styles.labels}>
-            {data.map((b, i) => (
-              <View key={b.date} style={styles.labelSlot}>
-                {labelVisible.has(i) ? (
-                  <Text variant="labelSm" color="onSurfaceVariant" numberOfLines={1}>
+                <View key={b.date} style={[styles.labelSlot, { left }]}>
+                  <Text numberOfLines={1} style={[styles.labelText, { color: colors.onHeroVariant }]}>
                     {b.label}
                   </Text>
-                ) : null}
-              </View>
-            ))}
-          </View>
-        </>
-      )}
-    </GlassCard>
+                </View>
+              );
+            })
+          : null}
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  header: {
+  plot: {
     flexDirection: 'row',
-    justifyContent: 'flex-end',
-    marginBottom: spacing.sm,
+    alignItems: 'flex-end',
   },
-  legend: {
+  slot: {
+    flex: 1,
     flexDirection: 'row',
-    gap: spacing.lg,
-  },
-  legendItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  dot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-  },
-  empty: {
-    alignItems: 'center',
+    alignItems: 'flex-end',
     justifyContent: 'center',
   },
   labels: {
-    flexDirection: 'row',
-    marginTop: spacing.sm,
+    height: 16,
+    marginTop: 8,
   },
   labelSlot: {
-    flex: 1,
+    position: 'absolute',
+    top: 0,
+    width: LABEL_W,
     alignItems: 'center',
+  },
+  labelText: {
+    fontFamily: 'Geist_400Regular',
+    fontWeight: '400',
+    fontSize: 11,
+    lineHeight: 14,
   },
 });

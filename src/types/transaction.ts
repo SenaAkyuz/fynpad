@@ -1,12 +1,15 @@
 export type CategoryKind = 'income' | 'expense';
 
-export type Currency = 'TRY' | 'USD' | 'EUR';
+import type { SupportedCurrency } from '@/lib/currencies';
+
+/** 0021: ECB'nin 30 para birimi (eski kayıtlar TRY/USD/EUR). Bkz. lib/currencies. */
+export type Currency = SupportedCurrency;
 
 /**
  * Kategori — Part 5'te DB-driven. `name`:
  *   - default kategoriler için i18n anahtarı (örn. 'dashboard.categories.salary')
  *   - kullanıcı oluşturduğu kategoriler için direkt string
- * Render'da `t(name)` kullanılır; custom isimler key bulunamayınca aynen döner.
+ * Render'da `categoryLabel(category, t)` kullanılır (lib/categories): yalnız default'lar çevrilir.
  */
 export type Category = {
   id: string; // uuid
@@ -36,6 +39,18 @@ export type Transaction = {
   note: string | null;
   /** Part 6'da kullanılacak */
   recurringRuleId: string | null;
+  /**
+   * Bağlı hesap (0017). null → henüz sunucuda çözülmemiş (ör. çevrimdışı eklendi); DB trigger'ı
+   * o para birimindeki varsayılan hesaba bağlar, bakiye hesabı da aynı kuralı izler.
+   */
+  accountId: string | null;
+  /** 0019: kredi kartı taksit planı (sunucu üretir). Eski kayıtlarda yok. */
+  installmentPlanId?: string | null;
+  /** 0019: kaçıncı taksit (1'den başlar). */
+  installmentNo?: number | null;
+  /** 0020: içe aktarma partisi ve çift kayıt anahtarı (yalnızca sunucu yazar). */
+  importBatchId?: string | null;
+  importHash?: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -72,6 +87,8 @@ export type RecurringRule = {
   planName: string | null;
   /** ServiceIconPicker key'i (örn. 'netflix', 'tv') */
   iconKey: string | null;
+  /** 0017: kuralın hesabı; null → para biriminin varsayılan hesabı (eski kayıtlar). */
+  accountId: string | null;
   createdAt: string;
   updatedAt: string;
 };

@@ -1,3 +1,4 @@
+import { filterByCurrency } from '@/lib/currencyScope';
 import { supabase } from '@/lib/supabase';
 import type { Category, CategoryKind, Currency, Transaction } from '@/types';
 
@@ -12,6 +13,11 @@ type TransactionRow = {
   date: string;
   note: string | null;
   recurring_rule_id: string | null;
+  account_id?: string | null; // 0017 öncesi şemada yok
+  installment_plan_id?: string | null; // 0019 öncesi şemada yok
+  installment_no?: number | null;
+  import_batch_id?: string | null; // 0020 öncesi şemada yok
+  import_hash?: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -27,6 +33,11 @@ function rowToTransaction(r: TransactionRow): Transaction {
     date: r.date,
     note: r.note,
     recurringRuleId: r.recurring_rule_id,
+    accountId: r.account_id ?? null,
+    installmentPlanId: r.installment_plan_id ?? null,
+    installmentNo: r.installment_no ?? null,
+    importBatchId: r.import_batch_id ?? null,
+    importHash: r.import_hash ?? null,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
   };
@@ -71,6 +82,8 @@ export async function createTransaction(input: {
   kind: CategoryKind;
   date: string;
   note?: string | null;
+  /** Boş → DB varsayılan hesaba bağlar. Hesabın para birimi `currency` ile aynı olmalı. */
+  accountId?: string | null;
 }): Promise<Transaction> {
   const userId = await requireUserId();
   const { data, error } = await supabase
@@ -83,6 +96,7 @@ export async function createTransaction(input: {
       kind: input.kind,
       date: input.date,
       note: input.note ?? null,
+      ...(input.accountId ? { account_id: input.accountId } : {}),
     })
     .select('*')
     .single();
@@ -101,6 +115,7 @@ export async function updateTransaction(
     kind: CategoryKind;
     date: string;
     note: string | null;
+    accountId: string;
   }>
 ): Promise<Transaction> {
   const dbPatch: Record<string, unknown> = {};
@@ -110,6 +125,7 @@ export async function updateTransaction(
   if (patch.kind !== undefined) dbPatch.kind = patch.kind;
   if (patch.date !== undefined) dbPatch.date = patch.date;
   if (patch.note !== undefined) dbPatch.note = patch.note;
+  if (patch.accountId !== undefined) dbPatch.account_id = patch.accountId;
 
   const { data, error } = await supabase
     .from('transactions')
@@ -137,13 +153,18 @@ export type Totals = {
   byCategory: Record<string, { total: number; categoryId: string }>;
 };
 
-/** Dashboard için app-level aggregate (DB view yerine). Sadece expense byCategory'de. */
-export function getTotals(transactions: Transaction[]): Totals {
+/**
+ * Dashboard için app-level aggregate (DB view yerine). Sadece expense byCategory'de.
+ *
+ * `currency` ZORUNLU: yalnızca o para birimindeki işlemler toplanır. Farklı para
+ * birimli kayıtlar ham olarak eklenmez (bkz. lib/currencyScope.ts).
+ */
+export function getTotals(transactions: Transaction[], currency: Currency): Totals {
   let income = 0;
   let expense = 0;
   const byCategory: Record<string, { total: number; categoryId: string }> = {};
 
-  for (const tx of transactions) {
+  for (const tx of filterByCurrency(transactions, currency)) {
     if (tx.kind === 'income') {
       income += tx.amount;
     } else {
@@ -158,7 +179,9 @@ export function getTotals(transactions: Transaction[]): Totals {
 
 export type BreakdownSegment = {
   categoryId: string;
+  /** Varsayılan kategoride i18n anahtarı, kullanıcının kategorisinde düz ad (bkz. categoryLabel). */
   name: string;
+  isDefault: boolean;
   color: string;
   total: number;
   percent: number;
@@ -174,9 +197,10 @@ export const REST_BUCKET_ID = '__rest__';
 /** Donut + legend için: en büyük 5 expense kategorisi + kalan "Diğer" altında. */
 export function getBreakdown(
   transactions: Transaction[],
-  categories: Category[]
+  categories: Category[],
+  currency: Currency
 ): { segments: BreakdownSegment[]; total: number } {
-  const { expense, byCategory } = getTotals(transactions);
+  const { expense, byCategory } = getTotals(transactions, currency);
   const catById = new Map(categories.map((c) => [c.id, c]));
   const pct = (v: number) => (expense > 0 ? (v / expense) * 100 : 0);
 
@@ -187,6 +211,8 @@ export function getBreakdown(
     return {
       categoryId: c.categoryId,
       name: cat?.name ?? 'dashboard.categories.other',
+      // Kategori bulunamazsa ad "Diğer" anahtarıdır → çevrilmeli.
+      isDefault: cat ? cat.isDefault : true,
       color: cat?.color ?? '#494454',
       total: c.total,
       percent: pct(c.total),
@@ -198,6 +224,7 @@ export function getBreakdown(
     top.push({
       categoryId: REST_BUCKET_ID,
       name: 'dashboard.categories.other',
+      isDefault: true,
       color: '#494454',
       total: restTotal,
       percent: pct(restTotal),

@@ -1,16 +1,35 @@
 {
   "common": {
+    "expandSheet": "Expand page",
+    "collapseSheet": "Collapse page",
     "save": "Save",
     "cancel": "Cancel",
     "apply": "Apply",
     "delete": "Delete",
     "offline": "Offline — changes will sync when reconnected",
-    "syncing": "Syncing {{count}} change(s)...",
-    "queuedOffline": "{{count}} change(s) queued for sync",
+    "syncing_one": "Syncing {{count}} change...",
+    "syncing_other": "Syncing {{count}} changes...",
+    "queuedOffline_one": "{{count}} change queued for sync",
+    "queuedOffline_other": "{{count}} changes queued for sync",
     "offlineSavedSyncLater": "You're offline — saved and will sync when online",
+    "loading": "Loading...",
     "errorTitle": "Something went wrong",
     "errorMessage": "An unexpected error occurred. You can try again.",
-    "errorRetry": "Try again"
+    "errorRetry": "Try again",
+    "back": "Back",
+    "close": "Close",
+    "updateRequired": "This feature needs the latest version of the app.",
+    "retry": "Try again",
+    "saveHint": {
+      "amount": "Enter an amount to save",
+      "name": "Enter a name to save",
+      "category": "Choose a category to save",
+      "accounts": "Choose two different accounts to save"
+    },
+    "clear": "Clear",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "infoAbout": "Info: {{concept}}"
   },
   "period": {
     "goToCurrent": {
@@ -19,25 +38,29 @@
       "year": "Back to this year"
     },
     "customRange": {
-      "title": "Select Date Range",
+      "title": "Select date range",
       "from": "From",
       "to": "To"
-    }
+    },
+    "previous": "Previous period",
+    "next": "Next period"
   },
   "welcome": {
-    "title": "FynPad",
-    "subtitle": "See, test, and control your finances.",
-    "signIn": "Sign In",
-    "createAccount": "Create Account"
+    "title": "MoneyPad",
+    "subtitle": "Income, spending, subscriptions and goals in one place.",
+    "signIn": "Sign in",
+    "createAccount": "Create account",
+    "headline": "Your money.\nYour plan.\nYou're in control.",
+    "savingsRate": "Savings rate"
   },
   "placeholder": {
-    "login": "Login (Part 2)",
-    "register": "Register (Part 2)",
-    "dashboard": "Dashboard (Part 4)",
+    "login": "Login (part 2)",
+    "register": "Register (part 2)",
+    "dashboard": "Dashboard (part 4)",
     "back": "Back",
-    "subscriptions": "Subscriptions (Part 7)",
-    "analytics": "Analytics (Part 8)",
-    "settings": "Settings (Part 10)"
+    "subscriptions": "Subscriptions (part 7)",
+    "analytics": "Analytics (part 8)",
+    "settings": "Settings (part 10)"
   },
   "tabs": {
     "dashboard": "Home",
@@ -47,33 +70,41 @@
     "settings": "Settings"
   },
   "goals": {
-    "title": "Financial Goals",
-    "subtitle": "Track your savings goals",
-    "addGoal": "New Goal",
+    "title": "Goals",
+    "addGoal": "New goal",
     "totalProgress": {
-      "label": "Total Savings",
+      "label": "Total savings",
       "ofTarget": "/ {{target}}"
     },
-    "newGoalCta": "New Goal",
+    "newGoalCta": "New goal",
     "completedCount": "{{completed}} / {{total}} completed",
     "monthlySavings": {
-      "label": "Monthly Savings Goal",
-      "thisMonth": "This month: {{actual}}",
+      "label": "Monthly savings goal",
+      "thisMonth": "Added this month: {{actual}}",
+      "addedShort": "{{actual}} added",
       "status": {
-        "over": "Exceeded",
-        "on-track": "On track",
-        "behind": "Behind"
+        "met": "Covered",
+        "missing": "{{amount}} short"
       }
     },
     "savingsInsights": {
-      "title": "Savings Insights"
+      "title": "Savings insights",
+      "byDate": "By {{date}}",
+      "met": "Covered",
+      "monthlyNeeded": "needed monthly",
+      "progressShort": "saved",
+      "thisMonthIn": "This month's {{currency}} savings",
+      "addedOfRequired": "{{actual}} added of {{required}}",
+      "shortLabel": "short",
+      "savedThisMonth": "Added to goals this month"
     },
-    "targetDateShort": "Target Date",
+    "targetDateShort": "Target date",
     "empty": "No goals yet",
-    "emptyHint": "Tap to create your first savings goal",
     "completed": "Completed",
-    "daysLeft": "{{count}} days left",
-    "daysOverdue": "{{count}} days overdue",
+    "daysLeft_one": "{{count}} day left",
+    "daysLeft_other": "{{count}} days left",
+    "daysOverdue_one": "{{count}} day overdue",
+    "daysOverdue_other": "{{count}} days overdue",
     "noDeadline": "No deadline",
     "monthlyNeeded": "Save {{amount}} / month",
     "progressLabel": "{{current}} / {{target}}",
@@ -83,24 +114,24 @@
       "subtitle": "{{remaining}} left to reach your goal"
     },
     "form": {
-      "createTitle": "New Goal",
-      "editTitle": "Edit Goal",
-      "nameLabel": "Goal Name",
-      "namePlaceholder": "e.g. Vacation, New phone",
+      "createTitle": "New goal",
+      "editTitle": "Edit goal",
+      "nameLabel": "Goal name",
+      "namePlaceholder": "e.g. vacation, new phone",
       "descriptionLabel": "Description",
-      "descriptionPlaceholder": "e.g. Downpayment for coastal estate",
+      "descriptionPlaceholder": "e.g. downpayment for coastal estate",
       "iconLabel": "Icon",
-      "targetLabel": "Target Amount",
+      "targetLabel": "Target amount",
       "currencyLabel": "Currency",
-      "deadlineLabel": "Target Date",
+      "deadlineLabel": "Target date",
       "deadlineToggle": "Set a date",
       "noDeadline": "No deadline",
-      "currentLabel": "Current Savings",
-      "addProgress": "+ Add",
-      "subtractProgress": "- Subtract",
+      "currentLabel": "Current savings",
+      "addProgress": "+ add",
+      "subtractProgress": "- subtract",
       "progressDialogTitle": "Enter amount",
       "save": "Save",
-      "delete": "Delete Goal",
+      "delete": "Delete goal",
       "deleteCancel": "Cancel",
       "deleteConfirmAction": "Delete",
       "deleteConfirmTitle": "Delete goal",
@@ -111,18 +142,46 @@
       "amountRequired": "Target amount is required",
       "amountPositive": "Amount must be greater than 0",
       "descriptionTooLong": "Description can be at most 200 characters",
+      "targetDateInPast": "Target date cannot be in the past",
       "saveFailed": "Could not save goal",
       "deleteFailed": "Could not delete goal"
+    },
+    "reachedCaption": "Goal reached",
+    "card": {
+      "remainingLabel": "Remaining",
+      "remainingShort": "left",
+      "targetShort": "target"
+    },
+    "list": {
+      "activeTitle": "Your goals",
+      "completedTitle": "Completed"
+    },
+    "hero": {
+      "completedLabel": "Completed",
+      "activeLabel": "Active goals"
+    },
+    "history": {
+      "title": "Contribution history",
+      "initial": "Starting amount",
+      "adjustment": "Amount edited",
+      "added": "Contribution",
+      "withdrawn": "Withdrawal",
+      "showAll": "Show all ({{count}})",
+      "showLess": "Show less"
     }
   },
   "dashboard": {
-    "totalBalance": "Total Net Worth",
+    "totalBalance": "Total net worth",
+    "periodNet": "Income − expenses",
+    "periodNetApprox": "Income − expenses · ≈ {{currency}}",
     "income": "Income",
     "expense": "Expense",
-    "spendingBreakdown": "Spending Breakdown",
-    "recentTransactions": "Recent Transactions",
-    "viewAll": "View All",
+    "spendingBreakdown": "Spending breakdown",
+    "recentTransactions": "Recent transactions",
+    "viewAll": "View all",
     "total": "Total",
+    "currencyNote": "Summaries are calculated using {{currency}} transactions only. Other currencies are excluded from totals.",
+    "noCurrencyTransactions": "There are no {{currency}} transactions in this period.",
     "noTransactions": "No transactions in this period",
     "period": {
       "day": "Day",
@@ -131,10 +190,10 @@
       "custom": "Custom"
     },
     "trend": {
-      "day": "today",
-      "month": "this month",
-      "year": "this year",
-      "custom": "this period"
+      "day": "vs yesterday",
+      "month": "vs last month",
+      "year": "vs last year",
+      "custom": "vs previous period"
     },
     "categories": {
       "salary": "Salary",
@@ -142,36 +201,54 @@
       "groceries": "Groceries",
       "rent": "Rent",
       "transport": "Transport",
-      "food": "Food & Drink",
+      "food": "Food & drink",
       "subscriptions": "Subscriptions",
       "other": "Other"
     },
     "emptyState": {
-      "title": "No transactions yet",
-      "subtitle": "Tap + to add your first transaction"
+      "title": "No transactions yet"
     },
-    "emptyChart": "No spending in this period"
+    "emptyChart": "No spending in this period",
+    "viewAllShort": "All",
+    "topCategory": "Top: {{name}} {{percent}}",
+    "currencyNoteShort": "Only {{currency}} transactions"
   },
   "transactions": {
-    "title": "All Transactions",
+    "title": "All transactions",
     "filters": {
       "all": "All",
       "income": "Income",
       "expense": "Expense",
       "category": "Category",
-      "allCategories": "All Categories",
+      "allCategories": "All categories",
       "dateRange": "Date",
-      "allDates": "All Dates",
-      "thisMonth": "This Month",
-      "thisYear": "This Year",
-      "last30days": "Last 30 Days"
+      "allDates": "All dates",
+      "thisMonth": "This month",
+      "thisYear": "This year",
+      "last30days": "Last 30 days",
+      "currency": "Currency",
+      "allCurrencies": "All currencies",
+      "account": "Account",
+      "allAccounts": "All accounts",
+      "more": "Filter",
+      "none": "no filters",
+      "allKinds": "Income & expense",
+      "type": "Type"
     },
     "empty": "No transactions match these filters",
-    "clearFilters": "Clear Filters",
-    "count": "{{count}} transactions"
+    "clearFilters": "Clear filters",
+    "count_one": "{{count}} transaction",
+    "count_other": "{{count}} transactions",
+    "summary": {
+      "net": "Net, {{currency}}",
+      "netApprox": "Net, ≈ {{currency}}",
+      "netByCurrency": "Net by currency",
+      "otherCurrencies_one": "{{count}} transaction is in another currency and isn't included",
+      "otherCurrencies_other": "{{count}} transactions are in other currencies and aren't included"
+    }
   },
   "quickAdd": {
-    "title": "New Transaction",
+    "title": "New transaction",
     "kindIncome": "Income",
     "kindExpense": "Expense",
     "kindTransfer": "Transfer",
@@ -179,22 +256,55 @@
     "amountPlaceholder": "0.00",
     "category": "Category",
     "addCategory": "New category",
+    "allCategories": "All",
+    "fewerCategories": "Fewer",
     "date": "Date",
     "currency": "Currency",
     "note": "Note (optional)",
     "notePlaceholder": "Add a note...",
-    "submit": "Save Transaction",
+    "submit": "Save transaction",
     "cancel": "Cancel",
-    "saving": "Saving..."
+    "saving": "Saving...",
+    "saved": "Saved",
+    "savedExpenseNamed": "{{name}} expense saved",
+    "savedIncomeNamed": "{{name}} income saved",
+    "smartLabel": "Type to add",
+    "smartHint": "Fills in the amount, date, currency and note",
+    "smartPlaceholder": "Type: amount, date, note",
+    "smartApply": "Fill in the form",
+    "smartNothing": "Couldn't find an amount, date or category. Try: 250 groceries yesterday",
+    "suggested": "Suggested: {{name}}",
+    "receipt": "Scan receipt",
+    "receiptTitle": "Scan receipt",
+    "receiptBody": "The receipt is read on your device. The photo isn't uploaded and is deleted after reading.",
+    "receiptCamera": "Take photo",
+    "receiptLibrary": "Choose from library",
+    "receiptFilled": "Amount and date filled from the receipt. Check them before saving.",
+    "receipt_uncertain": "We couldn't confirm the total. We filled in {{amount}}; compare it with the receipt's total before saving.",
+    "receipt_noAmount": "Couldn't find a total on the receipt. You can enter the amount yourself.",
+    "receipt_denied": "Camera access is off. Allow it in Settings, or choose a photo from your library.",
+    "receipt_unsupported": "This device can't read receipts.",
+    "receipt_failed": "Couldn't read the receipt. Try again in better light with the receipt flat.",
+    "voice": "Add by voice",
+    "voiceStop": "Stop listening",
+    "voiceListening": "Listening… e.g. \"250 groceries yesterday\"",
+    "voiceFilled": "Form filled from what you said. Check it before saving.",
+    "voiceNothing": "Couldn't find an amount, date or category in \"{{text}}\".",
+    "voiceDownload": "Download voice pack",
+    "voice_noModel": "The English voice pack isn't on this phone. Download it and try again.",
+    "voice_denied": "Microphone access is off. You can allow it for MoneyPad in your phone settings.",
+    "voice_unsupported": "This phone doesn't support adding by voice. You can type the transaction instead.",
+    "voice_noSpeech": "Didn't catch that. Move a little closer and try again.",
+    "voice_failed": "Couldn't start voice entry right now. Try again."
   },
   "recurringEdit": {
-    "isSubscriptionBanner": "This is marked as a subscription. Use Subscription Editor for service name, icon, and plan info.",
+    "isSubscriptionBanner": "This is a subscription.",
     "editAsSubscription": "Edit as subscription",
-    "convertToSubscription": "Convert to Subscription"
+    "convertToSubscription": "Convert to subscription"
   },
   "categoryEdit": {
-    "createTitle": "New Category",
-    "editTitle": "Edit Category",
+    "createTitle": "New category",
+    "editTitle": "Edit category",
     "nameLabel": "Name",
     "namePlaceholder": "Category name",
     "iconLabel": "Icon",
@@ -208,6 +318,10 @@
   },
   "recurring": {
     "toggle": "Recurring",
+    "scheduleSummary": "First record: {{first}} · next: {{next}}",
+    "scheduleSummaryNoNext": "First record: {{first}} · no next occurrence",
+    "pastStartSummary_one": "Past start date: {{count}} transaction will be created (from {{from}})",
+    "pastStartSummary_other": "Past start date: {{count}} transactions will be created (from {{from}})",
     "frequency": "Frequency",
     "freqDaily": "Daily",
     "freqWeekly": "Weekly",
@@ -220,7 +334,7 @@
     "startDate": "Start",
     "endDate": "End",
     "noEndDate": "No end date",
-    "editTitle": "Edit Recurrence",
+    "editTitle": "Edit recurrence",
     "weekdays": {
       "0": "Sun",
       "1": "Mon",
@@ -249,24 +363,31 @@
     "summaryMonthly": "Day {{day}} every month",
     "summaryMonthlyLast": "Last day every month",
     "summaryYearly": "{{month}} {{day}} every year",
-    "listTitle": "Recurring Transactions",
+    "listTitle": "Recurring transactions",
     "listEmpty": "You don't have any recurring rules yet. Turn on Recurring in Quick Add to create one.",
     "deleteConfirmTitle": "Delete recurring rule",
     "deleteConfirmMessage": "If you delete this rule, no new transactions will be generated. Past transactions stay as they are.",
     "deleteConfirmAction": "Delete",
-    "deleteCancel": "Cancel"
+    "deleteCancel": "Cancel",
+    "overview": {
+      "title": "Automatic every month",
+      "remaining": "After fixed payments, {{amount}} is left each month",
+      "deficit": "Fixed payments exceed your income by {{amount}} a month",
+      "onlyCurrency": "Only {{currency}} rules are counted; other currencies aren't included here."
+    },
+    "upcoming": "Upcoming",
+    "groupIncome": "Income",
+    "groupExpense": "Expenses",
+    "subscriptionBadge": "Subscription"
   },
   "subscriptions": {
     "title": "Subscriptions",
-    "subtitle": "Recurring monthly payments",
-    "totalMonthly": "Monthly Subscription Spend",
-    "activeSubs": "Active Subs",
+    "totalMonthly": "Monthly subscription spend",
     "activeCount": "{{count}} active subscriptions",
-    "active": "Active Subscriptions",
-    "growth": "Subscription Growth",
-    "addSubscription": "New Subscription",
+    "active": "Active subscriptions",
+    "growth": "Subscription growth",
+    "addSubscription": "New subscription",
     "empty": "You don't have any subscriptions yet",
-    "emptyHint": "Use the + button at the bottom to add subscriptions",
     "perMonth": "/mo",
     "nextShort": "Next",
     "nextDueLabel": "Next",
@@ -289,14 +410,15 @@
       "news": "News",
       "other": "Other"
     },
-    "notificationChannel": "Subscription Renewals",
+    "notificationChannel": "Subscription renewals",
     "renewalNotificationTitle": "{{name}} renews in 2 days",
     "renewalNotificationBody": "{{amount}} — {{date}}",
     "form": {
-      "editTitle": "Edit Subscription",
-      "convertTitle": "Convert to Subscription",
-      "convertHint": "Prefilled from your existing recurring rule. Add a service name and icon, then save.",
-      "serviceName": "Service Name",
+      "editTitle": "Edit subscription",
+      "convertTitle": "Convert to subscription",
+      "convertHint": "Fields were filled from your recurring transaction; complete what's missing and save.",
+      "convertHintTitle": "Prefilled",
+      "serviceName": "Service name",
       "serviceNamePlaceholder": "e.g. Netflix",
       "planName": "Plan",
       "planNamePlaceholder": "e.g. Premium (optional)",
@@ -312,9 +434,9 @@
       "endDate": "End",
       "noEndDate": "No end date",
       "note": "Note (optional)",
-      "submitCreate": "Add Subscription",
+      "submitCreate": "Add subscription",
       "submitUpdate": "Save",
-      "delete": "Delete Subscription",
+      "delete": "Delete subscription",
       "deleteConfirmTitle": "Delete subscription",
       "deleteConfirmMessage": "If you delete this subscription, no new transactions will be generated. Past transactions stay as they are.",
       "deleteConfirmAction": "Delete",
@@ -322,7 +444,7 @@
     },
     "permissions": {
       "denied": "Notification permission denied. Renewal reminders won't work. You can enable it later in device settings.",
-      "openSettings": "Open Settings"
+      "openSettings": "Open settings"
     },
     "errors": {
       "serviceNameRequired": "Service name is required",
@@ -331,29 +453,47 @@
       "createFailed": "Couldn't create the subscription",
       "updateFailed": "Couldn't update the subscription",
       "deleteFailed": "Couldn't delete the subscription"
-    }
+    },
+    "add": "Add subscription"
   },
   "notifications": {
-    "dailyChannel": "Daily Reminders",
-    "dailyMorningTitle": "FynPad",
+    "dailyChannel": "Daily reminders",
+    "dailyMorningTitle": "MoneyPad",
     "dailyMorningBody": "Don't forget to log your expenses.",
-    "dailyEveningTitle": "FynPad",
-    "dailyEveningBody": "Did you track today's activity?"
+    "dailyEveningTitle": "MoneyPad",
+    "dailyEveningBody": "Did you track today's activity?",
+    "planningChannel": "Payment and summary reminders",
+    "paymentTitle": "Payment due tomorrow: {{name}}",
+    "paymentBody": "Check your upcoming payment.",
+    "paymentBodyAmount": "Amount: {{amount}}",
+    "cardDueTitle": "Card payment due tomorrow: {{name}}",
+    "weeklySummaryTitle": "Your weekly summary is ready",
+    "weeklySummaryBody": "Take a look at last week's income and expenses.",
+    "monthlySummaryTitle": "Your monthly summary is ready",
+    "monthlySummaryBody": "Take a look at last month's income and expenses.",
+    "debtDueLentTitle": "{{name}} is due to pay today",
+    "debtDueBorrowedTitle": "Your debt to {{name}} is due today"
   },
   "reminders": {
     "title": "Reminders",
-    "intro": "We send you two daily reminders to check back in and log your spending.",
     "toggleLabel": "Daily reminders",
-    "toggleHint": "You can turn these off here anytime.",
+    "toggleHint": "Every day at 10:00 and 20:00",
     "enabledToast": "Notifications enabled.",
-    "permissionDenied": "Notification permission denied. You can enable it in your device settings."
+    "permissionDenied": "Notification permission denied. You can enable it in your device settings.",
+    "saveFailed": "Preference could not be saved. Please try again.",
+    "planningTitle": "Payments and summaries",
+    "payments": "Upcoming payments",
+    "paymentsHint": "1 day before recurring expenses",
+    "cardDue": "Card payment due",
+    "cardDueHint": "1 day before a credit card's due date",
+    "summaries": "Weekly and monthly summary",
+    "summariesHint": "Monday and the 1st of the month, in the morning"
   },
   "analytics": {
     "title": "Analytics",
-    "subtitle": "Insights into your financial flow",
-    "cashFlow": "Cash Flow",
-    "cashFlowFixed": "Cash Flow · Fixed Expenses",
-    "cashFlowVariable": "Cash Flow · Variable Expenses",
+    "cashFlow": "Cash flow",
+    "cashFlowFixed": "Cash flow · fixed expenses",
+    "cashFlowVariable": "Cash flow · variable expenses",
     "expenseTypeFilter": {
       "all": "All",
       "fixed": "Fixed",
@@ -361,43 +501,61 @@
     },
     "income": "Income",
     "expense": "Expense",
-    "netSavings": "Net Savings",
-    "avgDailySpend": "Avg Daily Spend",
-    "topCategories": "Top Spending Categories",
-    "budgets": "Monthly Budgets",
-    "addBudget": "Add Budget",
+    "netSavings": "Net savings",
+    "avgDailySpend": "Avg daily spend",
+    "topCategories": "Top spending categories",
+    "budgets": "Monthly budgets",
+    "addBudget": "Add budget",
+    "manageBudgets": "Manage budgets",
     "budgetItem": {
       "spentOf": "{{spent}} / {{total}}",
       "overBy": "Over by {{amount}}",
       "remaining": "{{amount}} remaining",
-      "noSpend": "No spending yet"
+      "noSpend": "No spending yet",
+      "leftShort": "left",
+      "overShort": "over",
+      "overAmountShort": "over",
+      "nearLimit": "Near limit",
+      "overLimit": "Over limit",
+      "convertedNote": "Spending in other currencies in this category is added to the budget in {{currency}} at the rate on each transaction date.",
+      "otherCurrency_one": "{{count}} expense in another currency not included",
+      "otherCurrency_other": "{{count}} expenses in other currencies not included"
     },
     "budgetEdit": {
-      "createTitle": "New Budget",
-      "editTitle": "Edit Budget",
+      "createTitle": "New budget",
+      "editTitle": "Edit budget",
       "categoryLabel": "Category",
       "categoryPlaceholder": "Select a category",
       "noCategories": "All expense categories already have a budget.",
-      "amountLabel": "Monthly Limit",
+      "amountLabel": "Monthly limit",
       "currencyLabel": "Currency",
       "save": "Save",
-      "delete": "Delete Budget",
+      "delete": "Delete budget",
       "deleteConfirmTitle": "Delete budget",
       "deleteConfirmMessage": "Are you sure you want to delete this budget?",
       "deleteConfirmAction": "Delete",
-      "deleteCancel": "Cancel"
+      "deleteCancel": "Cancel",
+      "previewTitle": "{{category}}, this month",
+      "previewUsed": "{{percent}}% used"
     },
     "empty": {
       "noTransactions": "No data for this period",
-      "noBudgets": "You don't have any budgets yet",
-      "noBudgetsHint": "Tap + to create your first budget"
-    }
+      "noBudgets": "You don't have any budgets yet"
+    },
+    "savingsRateCaption": "Savings rate {{percent}}%",
+    "totalSpending": "Total spending",
+    "netChip": "{{amount}} net",
+    "savingsRate": "Savings rate",
+    "avgDailyShort": "Daily avg.",
+    "currencyNoteShort": "{{currency}} transactions only",
+    "savingsRateInfo": "The share of this period's income you didn't spend: (income − expenses) ÷ income.",
+    "savingsRateShort": "Savings"
   },
   "insights": {
-    "strategicInsights": "Strategic Insights",
-    "subtitle": "Patterns from your spending",
+    "strategicInsights": "Strategic insights",
     "empty": "No insights right now",
     "viewBudget": "View budget",
+    "viewTransactions": "View transactions",
     "viewAnalytics": "View analytics",
     "viewSubscription": "View subscription",
     "budgetExceeded": {
@@ -421,31 +579,43 @@
       "desc": "Save {{amount}} per month to reach it by {{deadline}}"
     },
     "monthlySavingsCheck": {
-      "titlePositive": "Your monthly savings goal is on track",
-      "titleNegative": "You're behind your monthly savings goal",
-      "desc": "This month {{actual}} net savings · Required {{required}} · {{diff}}% off"
+      "titlePositive": "This month's goal contributions cover the need",
+      "titleNegative": "This month's goal contributions fall short",
+      "desc": "{{actual}} added to goals this month · {{required}} needed"
     },
-    "viewGoals": "View goals"
+    "viewGoals": "View goals",
+    "short": {
+      "budgetExceeded": "{{amount}} over",
+      "aboveAverage": "{{pct}}% above average",
+      "subscriptionReview": "Active for {{months}} months",
+      "goalDeadline": "{{days}} days left · {{percent}}%",
+      "requiredMonthlySavings": "{{amount}} per month",
+      "monthlySavingsCheck": "{{actual}} / {{required}}"
+    }
   },
   "auth": {
     "offlineLoginUnavailable": "Internet connection required to sign in",
+    "completingGoogle": "Finishing Google sign-in…",
     "or": "or",
     "continueWithGoogle": "Continue with Google",
     "login": {
-      "title": "Welcome Back",
-      "subtitle": "Sign in to your account",
+      "title": "Welcome back",
       "emailLabel": "Email",
       "emailPlaceholder": "example@email.com",
       "passwordLabel": "Password",
       "passwordPlaceholder": "Enter your password",
       "forgotPassword": "Forgot password",
-      "submit": "Sign In",
+      "submit": "Sign in",
       "noAccount": "Don't have an account?",
-      "signUp": "Sign up"
+      "signUp": "Sign up",
+      "socialConsentPrefix": "By continuing, you agree to the ",
+      "socialConsentTerms": "Terms of Use",
+      "socialConsentAnd": " and ",
+      "socialConsentPrivacy": "Privacy Policy",
+      "socialConsentSuffix": "."
     },
     "register": {
-      "title": "Create Account",
-      "subtitle": "Take control of your finances",
+      "title": "Create account",
       "emailLabel": "Email",
       "emailPlaceholder": "example@email.com",
       "passwordLabel": "Password",
@@ -453,58 +623,58 @@
       "passwordHint": "At least 8 characters, with a letter and a number",
       "confirmPasswordLabel": "Confirm password",
       "confirmPasswordPlaceholder": "Re-enter your password",
-      "submit": "Create Account",
+      "submit": "Create account",
       "haveAccount": "Already have an account?",
       "signIn": "Sign in"
     },
     "forgotPassword": {
-      "title": "Forgot Password",
+      "title": "Forgot password",
       "subtitle": "Enter your email and we'll send a reset code",
       "emailLabel": "Email",
       "emailPlaceholder": "example@email.com",
-      "submit": "Send Reset Code",
-      "backToLogin": "Back to Sign In",
+      "submit": "Send reset code",
+      "backToLogin": "Back to sign in",
       "successTitle": "Check your email",
       "successMessage": "We sent a reset code to {{email}}."
     },
     "resetPassword": {
-      "title": "New Password",
-      "subtitle": "Set your new password",
-      "newPasswordLabel": "New Password",
+      "title": "New password",
+      "newPasswordLabel": "New password",
       "newPasswordPlaceholder": "Enter your new password",
-      "confirmPasswordLabel": "Confirm New Password",
+      "confirmPasswordLabel": "Confirm new password",
       "confirmPasswordPlaceholder": "Re-enter your new password",
-      "submit": "Update Password",
+      "submit": "Update password",
       "invalidLink": "This link is invalid or has expired.",
       "requestNew": "Request new link"
     },
     "resetPasswordOtp": {
-      "title": "Reset Password",
+      "title": "Reset password",
       "subtitle": "Enter the code we sent to {{email}} and your new password.",
-      "codeLabel": "Reset Code",
-      "newPasswordLabel": "New Password",
+      "codeLabel": "Reset code",
+      "newPasswordLabel": "New password",
       "newPasswordPlaceholder": "At least 8 characters",
-      "confirmPasswordLabel": "Confirm New Password",
+      "confirmPasswordLabel": "Confirm new password",
       "confirmPasswordPlaceholder": "Re-enter your new password",
-      "submit": "Update Password",
+      "submit": "Update password",
       "resend": "Resend code",
-      "resending": "Sending...",
-      "otpResent": "A new code has been sent"
+      "resending": "Sending…",
+      "otpResent": "A new code has been sent."
     },
-    "signOut": "Sign Out",
+    "signOut": "Sign out",
     "loggedInAs": "Logged in as {{email}}",
+    "resendIn": "Resend in {{seconds}}s",
     "verifyEmailOtp": {
-      "title": "Verify Your Email",
-      "subtitle": "Enter the 6-digit code sent to {{email}}.",
-      "codeLabel": "Verification Code",
+      "title": "Verify your email",
+      "subtitle": "Enter the code sent to {{email}}.",
+      "codeLabel": "Verification code",
       "submit": "Verify",
-      "resend": "Resend Code",
+      "resend": "Resend code",
       "resending": "Sending…",
       "otpResent": "A new code has been sent."
     }
   },
   "lock": {
-    "title": "FynPad",
+    "title": "MoneyPad",
     "subtitle": "Enter your PIN",
     "subtitleBiometric": "Scan your face or enter your PIN",
     "forgotPin": "Forgot PIN",
@@ -515,10 +685,14 @@
     "wrongPin": "Wrong PIN, try again",
     "tooManyAttempts": "Too many attempts. Wait {{seconds}}s.",
     "biometricButtonLabel": "Biometrics",
-    "biometricPrompt": "Unlock FynPad"
+    "biometricPrompt": "Unlock MoneyPad",
+    "forgotPinFailedTitle": "Could not fully clear",
+    "forgotPinFailedMessage": "Some local lock data could not be removed. You will still be signed out.",
+    "welcomeBack": "Welcome back,",
+    "lockedTitle": "MoneyPad is locked"
   },
   "pinSetup": {
-    "welcomeTitle": "Lock FynPad",
+    "welcomeTitle": "Lock MoneyPad",
     "welcomeSubtitle": "Protect your data with a PIN and biometrics.",
     "welcomeContinue": "Continue",
     "welcomeCancel": "Cancel",
@@ -534,11 +708,17 @@
     "biometricFailed": "Biometric authentication failed.",
     "doneTitle": "All set",
     "doneSubtitle": "Device lock is on. You'll be asked for your PIN next time.",
-    "doneContinue": "Continue"
+    "doneContinue": "Continue",
+    "saveFailedTitle": "Could not save PIN",
+    "saveFailedMessage": "Your PIN could not be stored securely on this device. Please try again.",
+    "changeTitle": "Set a new PIN",
+    "featurePin": "Personal 6-digit PIN",
+    "featureBiometric": "Quick unlock with Face ID",
+    "featureFingerprint": "Quick unlock with fingerprint",
+    "featureAutoLock": "Auto-lock on every open"
   },
   "settings": {
     "title": "Settings",
-    "subtitle": "Account, preferences and data",
     "sections": {
       "profile": "Profile",
       "preferences": "Preferences",
@@ -546,87 +726,112 @@
       "notifications": "Notifications",
       "data": "Data",
       "about": "About",
-      "account": "Account"
+      "account": "Account",
+      "finance": "Finance"
     },
     "profile": {
       "editAction": "Edit",
-      "noName": "No name set"
+      "noName": "No name set",
+      "editProfile": "Edit profile"
     },
     "language": "Language",
     "languageTr": "Turkish",
     "languageEn": "English",
-    "currency": "Default Currency",
+    "currency": "Main currency",
     "currencyTry": "Turkish Lira (₺)",
     "currencyUsd": "US Dollar ($)",
     "currencyEur": "Euro (€)",
     "theme": "Theme",
     "themeLight": "Light",
     "themeDark": "Dark",
-    "appLock": "App Lock",
+    "appLock": "App lock (PIN)",
     "biometric": "Biometrics",
-    "biometricRequiresLock": "Enable App Lock first",
+    "biometricRequiresLock": "Turn on app lock (PIN) first",
     "biometricUnavailable": "Set up fingerprint or face recognition in phone settings first.",
+    "biometricUnavailableTitle": "Biometrics unavailable",
+    "biometricLockedOut": "Too many failed attempts. Your device has temporarily disabled biometrics — use your PIN.",
+    "lockSaveFailedTitle": "Could not save",
+    "lockSaveFailedMessage": "Your lock settings could not be saved securely. Please try again.",
     "dailyExpenseReminders": "Daily spending reminders",
-    "dailyExpenseRemindersHint": "Sends a quick check-in every day at 10:00 and 20:00.",
     "notificationPermissionDeniedTitle": "Notifications are off",
-    "notificationPermissionDeniedMessage": "Enable FynPad notifications in device settings to use daily reminders.",
+    "notificationPermissionDeniedMessage": "Enable MoneyPad notifications in device settings to use daily reminders.",
     "categories": "Categories",
-    "categoriesSubtitle": "{{defaults}} default + {{custom}} custom",
-    "recurringTransactions": "Recurring Transactions",
+    "recurringTransactions": "Recurring transactions",
     "subscriptions": "Subscriptions",
-    "exportData": "Export Data",
+    "exportData": "Export data",
     "version": "Version",
-    "signOut": "Sign Out",
+    "signOut": "Sign out",
+    "signOutFailed": "Could not sign out. Please try again.",
     "signOutConfirmTitle": "Are you sure you want to sign out?",
-    "signOutConfirmAction": "Sign Out",
+    "signOutConfirmAction": "Sign out",
     "signOutCancel": "Cancel",
-    "dangerZone": "Danger Zone",
-    "deleteAccount": "Delete Account",
-    "privacyPolicy": "Privacy Policy",
-    "termsOfService": "Terms of Service",
-    "adPreferences": "Ad Preferences",
+    "dangerZone": "Danger zone",
+    "deleteAccount": "Delete account",
+    "privacyPolicy": "Privacy policy",
+    "termsOfService": "Terms of service",
+    "adPreferences": "Ad preferences",
     "adPreferencesUnavailable": "Ad preferences are not available right now.",
-    "setPassword": "Set Password",
-    "changePassword": "Change Password",
+    "setPassword": "Set password",
+    "changePassword": "Change password",
     "lockDisableConfirmTitle": "Turn off lock",
-    "lockDisableConfirmMessage": "Are you sure you want to turn off device lock?",
+    "lockDisableConfirmMessage": "Are you sure you want to turn off app lock?",
     "lockDisableConfirmAction": "Turn off",
-    "lockDisableCancel": "Cancel"
+    "lockDisableCancel": "Cancel",
+    "currencyShort": "Currency",
+    "lockShort": "App lock",
+    "statusOn": "On",
+    "statusOff": "Off",
+    "categoriesCount_one": "{{count}} category",
+    "categoriesCount_other": "{{count}} categories",
+    "recurringCount_one": "{{count}} rule",
+    "recurringCount_other": "{{count}} rules",
+    "subscriptionsCount_one": "{{count}} subscription",
+    "subscriptionsCount_other": "{{count}} subscriptions",
+    "biometricFallbackLabel": "Fingerprint / face",
+    "biometricNeedsPinTitle": "{{name}} needs a PIN first",
+    "biometricNeedsPinMessage": "If {{name}} doesn't work, the app asks for your PIN.",
+    "createPin": "Create PIN",
+    "changePin": "Change PIN",
+    "accountPassword": "Account password",
+    "planning": "Planning",
+    "importData": "Import data"
   },
   "profileEdit": {
-    "title": "Edit Profile",
+    "title": "Edit profile",
     "emailLabel": "Email",
     "emailHelper": "Changing email isn't supported right now",
-    "nameLabel": "Full Name",
+    "nameLabel": "Full name",
     "namePlaceholder": "Your name (optional)",
     "save": "Save",
     "cancel": "Cancel"
   },
   "setPassword": {
-    "createTitle": "Set Password",
-    "changeTitle": "Change Password",
-    "createSubtitle": "Set a password for your account so you can sign in with email and password in addition to Google.",
-    "changeSubtitle": "Choose a new password for your account.",
-    "passwordLabel": "New Password",
+    "createTitle": "Set password",
+    "changeTitle": "Change password",
+    "createSubtitle": "You'll also be able to sign in with email and password, not just Google.",
+    "currentPasswordLabel": "Current password",
+    "currentPasswordPlaceholder": "Enter your current password",
+    "passwordLabel": "New password",
     "passwordPlaceholder": "At least 8 characters",
-    "confirmPasswordLabel": "Confirm New Password",
+    "confirmPasswordLabel": "Confirm new password",
     "confirmPasswordPlaceholder": "Re-enter your new password",
     "submit": "Save",
     "createSuccess": "Your password has been set. You can now also sign in with email and password.",
-    "changeSuccess": "Your password has been updated."
+    "changeSuccess": "Your password has been updated.",
+    "forgotPassword": "I forgot my password"
   },
   "transactionEdit": {
-    "title": "Edit Transaction",
-    "delete": "Delete Transaction",
+    "title": "Edit transaction",
+    "delete": "Delete transaction",
     "deleteConfirmTitle": "Delete transaction",
     "deleteConfirmMessage": "Are you sure you want to delete this transaction? This cannot be undone.",
-    "fromRecurring": "This transaction was created from a recurring rule. Editing does not affect the rule or future occurrences.",
+    "fromRecurring": "Editing changes only this entry; the rule and future occurrences stay the same.",
+    "fromRecurringShort": "From a recurring rule",
     "notFound": "Transaction not found."
   },
   "export": {
-    "title": "Export Data",
-    "subtitle": "Download transactions for the selected period as CSV or PDF",
-    "dateRange": "Date Range",
+    "title": "Export data",
+    "dateRange": "Date range",
     "from": "From",
     "to": "To",
     "quickPicks": {
@@ -638,18 +843,25 @@
     },
     "format": "Format",
     "formatCsv": "CSV (Excel compatible)",
-    "formatPdf": "PDF (Report)",
+    "formatPdf": "PDF (report)",
     "submit": "Export",
     "exporting": "Preparing...",
+    "rewardedTitle": "Watch a short video",
+    "rewardedBody": "Watch a short video to export. You won't be asked again for 30 minutes.",
+    "rewardedWatch": "Watch & export",
     "noData": "No transactions in this range",
-    "transactionCount": "{{count}} transactions",
+    "transactionCount_one": "{{count}} transaction",
+    "transactionCount_other": "{{count}} transactions",
     "report": {
-      "title": "Transaction Report",
+      "title": "Transaction report",
       "period": "Period",
-      "totalIncome": "Total Income",
-      "totalExpense": "Total Expense",
+      "totalIncome": "Total income",
+      "totalExpense": "Total expense",
       "net": "Net",
-      "generatedAt": "Generated"
+      "generatedAt": "Generated",
+      "summaryCurrency": "Summary in {{currency}} (other currencies excluded from totals)",
+      "summaryIn": "Summary in {{currency}}",
+      "otherCurrencyLine": "{{currency}}: income {{income}} · expense {{expense}} · net {{net}}"
     },
     "columns": {
       "date": "Date",
@@ -662,104 +874,118 @@
     },
     "kindIncome": "Income",
     "kindExpense": "Expense",
+    "totalsOnlyCurrency": "Income and expense cover {{currency}} transactions only; the file includes all currencies.",
     "yes": "Yes",
-    "no": "No"
+    "no": "No",
+    "previewTitle": "Report preview",
+    "transactionsUnit_one": "transaction",
+    "transactionsUnit_other": "transactions",
+    "formatCsvHint": "Excel compatible",
+    "formatPdfHint": "Report",
+    "rewardedHint": "A short video plays before exporting"
   },
   "categoriesScreen": {
     "title": "Categories",
     "filterIncome": "Income",
     "filterExpense": "Expense",
-    "addNew": "New Category",
-    "defaultBadge": "Default",
-    "customCount": "{{count}} custom categories",
-    "emptyCustom": "No custom categories yet"
+    "addNew": "New category",
+    "custom": "Custom",
+    "emptyCustom": "No custom categories yet",
+    "defaults": "Default"
   },
   "deleteAccount": {
-    "title": "Delete Account",
+    "title": "Delete account",
     "warningTitle": "You're about to delete your account",
     "warningPoints": [
-      "All your transactions will be permanently deleted",
-      "All your budgets will be deleted",
-      "All your subscriptions will be deleted",
+      "Your transactions, accounts, budgets and subscription records are permanently deleted",
       "This action cannot be undone",
-      "Your email becomes available for a new sign-up"
+      "This doesn't cancel Premium; cancel it in the App Store or Google Play",
+      "If you continue with the same Google account later, a new empty MoneyPad account will be created; deleted data cannot be restored"
     ],
-    "confirmPrompt": "Type {{keyword}} below to continue",
+    "confirmPrompt": "Type {{keyword}} to continue",
     "confirmKeyword": "DELETE",
     "confirmPlaceholder": "Confirmation word",
-    "submit": "Permanently Delete My Account",
+    "submit": "Permanently delete my account",
     "submitting": "Deleting...",
     "offlineHint": "Internet connection required to delete your account",
     "errorAuth": "Your session expired, please sign in again",
     "errorGeneric": "Couldn't delete the account"
   },
   "privacy": {
-    "title": "Privacy Policy",
+    "title": "Privacy policy",
     "effectiveDate": "Effective date: {{date}}",
-    "intro": "At FynPad ('we', 'our', 'the app') we care about your privacy. This policy explains how your personal data is collected, used and protected when you use the FynPad mobile app.",
+    "intro": "At MoneyPad ('we', 'our', 'the app') we care about your privacy. This policy explains how your personal data is collected, used and protected when you use the MoneyPad mobile app.",
     "sections": {
       "collected": {
-        "title": "1. Data We Collect",
-        "body": "Your email address, for account verification and sign-in. When you sign in with Google, we may receive your name, email address, profile photo and Google user ID from your Google account. The financial records you add (income, expense, category, date, amount, note). Your device language and theme preference. The budget limits and subscription details you define in the app. Your biometric data or PIN code is stored locally on your device — it is NOT sent to our servers. For in-app ads, Google AdMob may process your device advertising ID, approximate location and ad interaction data."
+        "title": "1. Data we collect",
+        "body": "Account: your email address (for verification and sign-in). When you sign in with Google or Apple we may receive your name, email address (with Apple this may be a private relay address) and provider user ID. Financial records: the income, expenses, accounts, categories, budgets, goals, debts/receivables, recurring payments and subscriptions you add. Preferences: language, theme, currency and reminder settings. Premium subscription: subscription status, product, store and expiry date; we never see your payment details. Biometric data and your PIN stay on your device and are NOT sent to our servers. Receipt photos and voice entry are processed on your device; photos and audio are not uploaded. Imported files are read on your device and only the transactions you confirm are saved. For ads, Google AdMob may process your device's advertising ID, approximate location and ad interaction data, to the extent you allow."
       },
       "purpose": {
-        "title": "2. How We Use Data",
-        "body": "To create your account, let you sign in with Google or email, manage your profile, store and display your financial records, and provide analytics and budget comparisons. To keep the app free, we show in-app ads via Google AdMob. We do NOT share your FINANCIAL records (income, expenses, transaction data) with third parties for marketing or advertising; ads operate through the device advertising ID and do not access your financial data."
+        "title": "2. How we use data",
+        "body": "To create your account and let you sign in, store and show your financial records, provide insights, budgets, plans and reminders, verify your Premium subscription, and keep the free version available through ads. Premium subscribers see no ads. We do NOT share your FINANCIAL records with third parties for marketing or advertising; ad networks have no access to your financial data. On iOS we ask for permission for personalized ads (App Tracking Transparency); in the European Economic Area and the UK, ad consent is collected through a separate consent screen and can be changed in Settings."
       },
       "thirdParty": {
-        "title": "3. Third-Party Processors",
-        "body": "Database and authentication: Supabase Inc. (USA). Google sign-in: Google LLC. Email delivery: Resend via Supabase (sign-up confirmation, password reset). Advertising: Google AdMob (Google LLC) — serves in-app ads and may use your device advertising ID. These providers act as data processors, ad networks or identity providers and are subject to their own privacy policies."
+        "title": "3. Third-party processors",
+        "body": "Database and authentication: Supabase Inc. (USA). Sign-in: Google LLC and Apple Inc. Email delivery: Resend via Supabase. Subscriptions and payments: Apple App Store and Google Play process payments; RevenueCat Inc. (USA) manages subscription status and receives only your account ID and purchase information. Ads: Google AdMob (Google LLC). Exchange rates: Frankfurter (European Central Bank data); no personal data is sent with these requests. These providers are subject to their own privacy policies."
       },
       "rights": {
-        "title": "4. Your Rights",
-        "body": "You can delete your account and permanently remove all your data from within the app (Settings → Account → Delete Account). This action is irreversible. You can export your data as CSV or PDF (Settings → Export Data)."
+        "title": "4. Your rights",
+        "body": "You can permanently delete your account and all your data from within the app (Settings → Delete account). If you signed in with Apple, your Apple authorization is revoked during deletion. Deleting your account does not cancel your subscription; cancel it in your App Store or Google Play subscription settings. You can export your data as CSV or PDF (Settings → Export)."
       },
       "security": {
         "title": "5. Security",
-        "body": "All data transfer is encrypted over HTTPS. Your password is stored hashed. Your device lock (PIN) never leaves your device."
+        "body": "All data transfer is encrypted over HTTPS. Your password is stored hashed. Each user can access only their own records (row-level security). The server-side Premium record can be updated only by store notifications. Your device lock (PIN) never leaves your device."
       },
       "retention": {
-        "title": "6. Data Retention",
-        "body": "Your data is kept for as long as your account is active. When you delete your account, all your financial records are permanently and immediately deleted."
+        "title": "6. Data retention",
+        "body": "Your data is kept for as long as your account is active. When you delete your account, your financial records and subscription status record are permanently deleted immediately. Apple, Google and RevenueCat may keep purchase records as required by their legal obligations."
       },
       "changes": {
-        "title": "7. Policy Changes",
+        "title": "7. Policy changes",
         "body": "We may update this policy from time to time. We will notify you of significant changes via an in-app notice."
       }
     },
     "contact": "For questions: info@theordino.com"
   },
   "terms": {
-    "title": "Terms of Service",
+    "title": "Terms of service",
     "effectiveDate": "Effective date: {{date}}",
-    "intro": "By using FynPad you agree to the following terms.",
+    "intro": "By using MoneyPad you agree to the following terms.",
     "sections": {
       "use": {
-        "title": "1. Use of the Service",
-        "body": "FynPad is designed for personal finance tracking. You may use it only through your own account and with your own financial data. You agree not to use the service unlawfully or in a way that harms others."
+        "title": "1. Use of the service",
+        "body": "MoneyPad is designed for personal finance tracking. You may use it only through your own account and with your own financial data. You agree not to use the service unlawfully or in a way that harms others."
       },
       "account": {
-        "title": "2. Account Responsibility",
+        "title": "2. Account responsibility",
         "body": "You are responsible for the security of your account. Do not share your password or device lock PIN with anyone. If you suspect unauthorized access, change your password immediately."
       },
       "data": {
-        "title": "3. Data and Content",
-        "body": "The financial data you add belongs to you. FynPad does not use this data other than to provide you the service. When you delete your account, all your data is permanently deleted."
+        "title": "3. Data and content",
+        "body": "The financial data you add belongs to you. MoneyPad does not use this data other than to provide you the service. When you delete your account, all your data is permanently deleted."
       },
       "warranty": {
         "title": "4. Disclaimer",
-        "body": "FynPad does NOT provide financial advice. The analyses and insights provided are for informational purposes. You are solely responsible for your financial decisions. The service is provided 'as is' — it is not guaranteed to be uninterrupted or error-free."
+        "body": "MoneyPad does NOT provide financial advice. The analyses and insights provided are for informational purposes. You are solely responsible for your financial decisions. The service is provided 'as is' — it is not guaranteed to be uninterrupted or error-free."
       },
       "termination": {
-        "title": "5. Account Closure",
+        "title": "5. Account closure",
         "body": "You can delete your account at any time from within the app. We may suspend or close accounts that violate these terms without notice."
       },
+      "subscriptions": {
+        "title": "6. Premium subscription",
+        "body": "Premium is an auto-renewing monthly or yearly subscription. The current price is shown in the store before you buy and is charged to your App Store or Google Play account. Eligible users may get a free trial on the yearly plan; if not cancelled before the trial ends, the paid period starts. The subscription renews for the same period and price unless cancelled at least 24 hours before the end of the current period. You can manage and cancel it in your store's subscription settings; cancellation takes effect at the end of the current period. Refunds follow Apple's or Google's refund policies. When the subscription ends your records are not deleted; free features keep working and only Premium tools are locked."
+      },
+      "ads": {
+        "title": "7. Ads",
+        "body": "The free version shows Google AdMob ads. Premium subscribers see no ads."
+      },
       "changes": {
-        "title": "6. Changes to Terms",
+        "title": "8. Changes to terms",
         "body": "We may update these terms from time to time. We will inform you of significant changes."
       },
       "governing": {
-        "title": "7. Governing Law",
+        "title": "9. Governing law",
         "body": "These terms are governed by the laws of the Republic of Türkiye. Disputes will be resolved in the Istanbul Courts."
       }
     },
@@ -767,14 +993,29 @@
   },
   "signUp": {
     "consentPrefix": "By signing up, I agree to the ",
-    "consentTerms": "Terms of Service",
+    "consentTerms": "Terms of service",
     "consentAnd": " and ",
-    "consentPrivacy": "Privacy Policy",
-    "consentSuffix": "."
+    "consentPrivacy": "Privacy policy",
+    "consentSuffix": ".",
+    "consentRequired": "Please accept the Terms of Service to continue.",
+    "googleContinueHint": "Continuing with Google may sign in to an existing account or create a new one."
   },
   "errors": {
     "auth": {
-      "sessionExpired": "Your session has expired, please log in again"
+      "invalidCredentials": "Invalid email or password. If you created this account with Google, please use 'Sign in with Google'.",
+      "emailAlreadyInUse": "This email is already registered.",
+      "weakPassword": "Password is too weak.",
+      "samePassword": "Your new password must be different from the old one.",
+      "rateLimitEmail": "Too many attempts. Please wait 1 hour and try again.",
+      "resendCooldown": "Please wait a moment before requesting a new code.",
+      "otpExpiredOrInvalid": "The code is invalid or has expired. Request a new one.",
+      "redirectNotAllowed": "Redirect address not allowed. Check Supabase configuration.",
+      "invalidEmail": "Please enter a valid email address.",
+      "network": "Connection error. Check your internet.",
+      "oauthCancelled": "Google sign-in was cancelled.",
+      "unknown": "Something went wrong. Please try again.",
+      "emailNotConfirmed": "Please verify your email address first.",
+      "sessionExpired": "Your session has expired. Please sign in again."
     },
     "profile": {
       "updateFailed": "Couldn't update profile"
@@ -783,7 +1024,8 @@
       "failed": "Export failed",
       "noTransactions": "No transactions in the selected date range",
       "invalidDateRange": "End date can't be before the start date",
-      "sharingUnavailable": "Sharing is not available on this device"
+      "sharingUnavailable": "Sharing is not available on this device",
+      "rewardedIncomplete": "Watch the video to the end to export your data"
     },
     "budget": {
       "categoryRequired": "Category is required",
@@ -813,19 +1055,6 @@
       "updateFailed": "Couldn't update the rule.",
       "deleteFailed": "Couldn't delete the rule."
     },
-    "auth": {
-      "invalidCredentials": "Invalid email or password. If you created this account with Google, please use 'Sign in with Google'.",
-      "emailAlreadyInUse": "This email is already registered.",
-      "weakPassword": "Password is too weak.",
-      "rateLimitEmail": "Too many attempts. Please wait 1 hour and try again.",
-      "otpExpiredOrInvalid": "The code is invalid or has expired. Request a new one.",
-      "redirectNotAllowed": "Redirect address not allowed. Check Supabase configuration.",
-      "invalidEmail": "Please enter a valid email address.",
-      "network": "Connection error. Check your internet.",
-      "oauthCancelled": "Google sign-in was cancelled.",
-      "unknown": "Something went wrong. Please try again.",
-      "emailNotConfirmed": "Please verify your email address first."
-    },
     "validation": {
       "emailInvalid": "Enter a valid email.",
       "emailRequired": "Email is required.",
@@ -834,8 +1063,621 @@
       "passwordNeedsLetter": "Password must contain at least one letter.",
       "passwordNeedsNumber": "Password must contain at least one number.",
       "passwordsDoNotMatch": "Passwords do not match.",
+      "currentPasswordRequired": "Enter your current password.",
       "otpInvalid": "Enter a valid code.",
-      "recurringConfigIncomplete": "Recurrence settings are incomplete"
+      "recurringConfigIncomplete": "Recurrence settings are incomplete",
+      "dateInvalid": "Enter a valid date",
+      "endDateBeforeStart": "End date cannot be before the start date"
     }
+  },
+  "accounts": {
+    "title": "Accounts",
+    "link": "Accounts",
+    "defaultName": "Main Account",
+    "types": {
+      "cash": "Cash",
+      "bank": "Bank account",
+      "credit_card": "Credit card",
+      "savings": "Savings"
+    },
+    "add": "Add account",
+    "transfer": "Transfer",
+    "archivedSection": "Archived accounts",
+    "showArchived": "Show archived",
+    "hideArchived": "Hide archived",
+    "assets": "Assets",
+    "cardDebt": "Card debt",
+    "net": "Net",
+    "debt": "Debt",
+    "available": "{{amount}} available",
+    "overLimit": "Over limit by {{amount}}",
+    "overpaid": "Overpaid",
+    "limitOf": "Limit {{amount}}",
+    "history": "Account history",
+    "noHistory": "No activity in this account yet.",
+    "transferIn": "Transfer in",
+    "transferOut": "Transfer out",
+    "transferFrom": "From {{name}}",
+    "transferTo": "To {{name}}",
+    "account": "Account",
+    "archivedBadge": "Archived",
+    "edit": {
+      "createTitle": "New account",
+      "editTitle": "Edit account",
+      "name": "Account name",
+      "namePlaceholder": "e.g. Salary account",
+      "type": "Type",
+      "currency": "Currency",
+      "currencyLocked": "An account with activity can't change currency.",
+      "openingBalance": "Opening balance",
+      "currentDebt": "Current debt",
+      "creditLimit": "Credit limit",
+      "statementDay": "Statement day",
+      "dueDay": "Payment due day",
+      "dayPlaceholder": "1–31",
+      "icon": "Icon",
+      "save": "Save",
+      "archive": "Archive",
+      "unarchive": "Unarchive",
+      "delete": "Delete account",
+      "defaultHint": "Records in this currency added without an account go here. The main account can't be deleted or archived."
+    },
+    "confirm": {
+      "deleteTitle": "Delete this account?",
+      "deleteMessage": "This account has no activity and will be deleted permanently.",
+      "archiveTitle": "Archive this account?",
+      "archiveMessage": "Past records are kept. The account is hidden from the list and can't be picked for new records."
+    },
+    "errors": {
+      "saveFailed": "Couldn't save the account.",
+      "deleteFailed": "Couldn't delete the account. Accounts with activity can only be archived.",
+      "archiveFailed": "Couldn't archive the account.",
+      "nameRequired": "Enter an account name.",
+      "invalidDay": "Day must be between 1 and 31."
+    },
+    "count_one": "{{count}} account",
+    "count_other": "{{count}} accounts",
+    "balance": "Balance"
+  },
+  "transfer": {
+    "title": "Transfer",
+    "editTitle": "Edit transfer",
+    "from": "From account",
+    "to": "To account",
+    "amount": "Amount",
+    "receivedAmount": "Amount received ({{currency}})",
+    "rate": "1 {{from}} = {{rate}} {{to}}",
+    "note": "Note",
+    "save": "Save transfer",
+    "delete": "Delete transfer",
+    "deleteConfirmTitle": "Delete this transfer?",
+    "deleteConfirmMessage": "Both account balances go back to how they were.",
+    "sameAccount": "Pick two different accounts.",
+    "needTwoAccounts": "You need at least two accounts to make a transfer.",
+    "addAccount": "Add account",
+    "saveFailed": "Couldn't save the transfer.",
+    "deleteFailed": "Couldn't delete the transfer.",
+    "notFound": "Transfer not found.",
+    "notCounted": "Transfers don't count as income or expense.",
+    "notCountedTitle": "Not income or expense"
+  },
+  "planning": {
+    "title": "Planning",
+    "link": "Spendable today {{amount}}",
+    "todayLeft": "Spendable today",
+    "dailyAllowance_one": "Daily allowance {{amount}}, {{count}} day left this month",
+    "dailyAllowance_other": "Daily allowance {{amount}}, {{count}} days left this month",
+    "overToday": "You're {{amount}} over today's allowance",
+    "overMonth": "You're {{amount}} over this month's budget",
+    "thisMonth": "This month",
+    "budgetTotal": "Budget",
+    "incomeTotal": "Income",
+    "spent": "Spent",
+    "upcoming": "Upcoming payments",
+    "upcomingAll": "Upcoming payments (all)",
+    "upcomingInBudget": "Counted in budget",
+    "upcomingInCalc": "Counted here",
+    "hintRecurringInstallments": "Recurring and installments",
+    "monthLeft": "Left",
+    "basisBudget": "What's left of your budget is split over the days to month end. Transfers don't count.",
+    "hintBudgeted": "Budgeted categories",
+    "hintToMonthEnd": "Until month end",
+    "outsideBudget": "Spending in categories without a budget isn't counted in the daily amount.",
+    "outsideBudgetLabel": "Spent outside budgets",
+    "basisIncome": "With no budget, this month's income is the basis; what's left is split over the days to month end. Transfers don't count.",
+    "emptySafe": "No {{currency}} budget or income this month.",
+    "setBudget": "Set a budget",
+    "nextDays_one": "Next {{count}} day",
+    "nextDays_other": "Next {{count}} days",
+    "noUpcoming": "No planned payments in this period.",
+    "cardDue": "{{name}} payment due",
+    "subscription": "Subscription",
+    "recurring": "Recurring",
+    "estimatedDebt": "Current balance owed",
+    "openCalendar": "Financial calendar",
+    "more": "More",
+    "openSummary": "Weekly and monthly summary",
+    "daysLeft_one": "{{count}} day left this month",
+    "daysLeft_other": "{{count}} days left this month"
+  },
+  "calendar": {
+    "title": "Financial calendar",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "legendActual": "Transaction",
+    "legendPlanned": "Planned payment",
+    "legendIncome": "Planned income",
+    "emptyDay": "Nothing on this day."
+  },
+  "summary": {
+    "title": "Summary",
+    "weekly": "Weekly",
+    "monthly": "Monthly",
+    "previous": "Previous period",
+    "next": "Next period",
+    "net": "Net",
+    "income": "Income",
+    "expense": "Expenses",
+    "change": "{{sign}}{{percent}}% vs previous period",
+    "noComparison": "No comparison",
+    "topCategories": "Top spending categories",
+    "otherCategory": "Other",
+    "share": "{{percent}}% of expenses",
+    "byAccount": "By account",
+    "trendWeeks": "Spending, last {{count}} weeks",
+    "trendMonths": "Spending, last {{count}} months",
+    "transfersNote_one": "{{count}} transfer in this period; not counted as income or expense.",
+    "transfersNote_other": "{{count}} transfers in this period; not counted as income or expense.",
+    "empty": "No transactions in this period."
+  },
+  "installments": {
+    "title": "Installment purchase",
+    "progress": "{{no}}/{{count}} installments",
+    "leftShort": "left",
+    "status": {
+      "active": "In progress",
+      "completed": "Completed",
+      "closed": "Paid off early",
+      "cancelled": "Cancelled"
+    },
+    "remaining": "Remaining",
+    "overview": "Overview",
+    "total": "Total amount",
+    "posted": "Posted installments",
+    "refunded": "Refunded",
+    "schedule": "Schedule",
+    "closedEarlyRow": "Early payoff",
+    "nth": "Installment {{no}}",
+    "postedShort": "posted",
+    "needsOnline": "These actions need an internet connection.",
+    "refundHint": "Refund amount (up to {{amount}})",
+    "refundConfirm": "Save refund",
+    "close": "Pay off early",
+    "refund": "Partial refund",
+    "cancelPlan": "Cancel purchase",
+    "closeTitle": "Pay off the remaining installments?",
+    "closeMessage": "The remaining {{amount}} is charged to the card today in one go.",
+    "cancelTitle": "Cancel this purchase?",
+    "cancelMessage": "Posted installments are reversed and upcoming ones removed. The card balance updates accordingly.",
+    "actionFailed": "Couldn't complete the action",
+    "refundTooMuch": "The refund can't be more than the remaining amount.",
+    "single": "Single payment",
+    "countOption": "{{count}} installments",
+    "pickerTitle": "Installments",
+    "quickSummary": "{{count}} installments of {{amount}}. The first one is charged today."
+  },
+  "cards": {
+    "statement": "Statement",
+    "statementAmount": "Statement balance",
+    "closedOn": "Closed on {{date}}",
+    "paidSince": "Paid since statement",
+    "remaining": "Remaining statement balance",
+    "dueOn": "Due {{date}}",
+    "periodSpend": "Spent this period",
+    "nextClosing": "Next closing {{date}}",
+    "pay": "Make a payment",
+    "installmentsBlocked": "Upcoming installments hold {{amount}} of the limit"
+  },
+  "debts": {
+    "title": "Debts and receivables",
+    "add": "Add record",
+    "lentTab": "Owed to me",
+    "borrowedTab": "I owe",
+    "emptyLent": "Nobody owes you money yet.",
+    "emptyBorrowed": "You don't owe anyone yet.",
+    "totalLent": "Total owed to you",
+    "totalBorrowed": "Total you owe",
+    "showClosed": "Show settled",
+    "hideClosed": "Hide settled",
+    "notCountedTitle": "Not income or expense",
+    "notCounted": "Debts and receivables aren't income or expenses. If you picked an account, only its balance changes.",
+    "settled": "Settled",
+    "overdue": "Overdue, {{date}}",
+    "dueOn": "Due {{date}}",
+    "noDue": "No due date",
+    "partiallyPaid": "Partly paid",
+    "dueLent": "{{name}} is due to pay",
+    "dueBorrowed": "Debt to {{name}} is due",
+    "remaining": "Remaining",
+    "flow": {
+      "collected": "{{name}} paid back",
+      "repaid": "Paid back {{name}}",
+      "lent": "Lent to {{name}}",
+      "borrowed": "Borrowed from {{name}}",
+      "note": "Debt/receivable"
+    },
+    "editTitle": "Edit record",
+    "createTitle": "New record",
+    "notFound": "Record not found.",
+    "save": "Save",
+    "delete": "Delete record",
+    "deleteTitle": "Delete this record?",
+    "deleteMessage": "The record and its payment history are deleted. The linked account's balance updates accordingly.",
+    "iLent": "I lent",
+    "iBorrowed": "I borrowed",
+    "person": "Person",
+    "personPlaceholder": "Name or nickname",
+    "amount": "Amount",
+    "fromAccount": "From account",
+    "toAccount": "To account",
+    "startDate": "Date",
+    "hasDue": "Has a due date",
+    "dueDate": "Due date",
+    "lentLabel": "Lent",
+    "borrowedLabel": "Borrowed",
+    "collected": "Collected",
+    "repaid": "Repaid",
+    "collections": "Collections",
+    "payments": "Payments",
+    "viaAccount": "From an account",
+    "noAccount": "No account",
+    "noAccountHint": "Without an account, no balance changes.",
+    "longPressHint": "Long-press a payment to delete it.",
+    "addCollection": "Add collection",
+    "addPayment": "Add payment",
+    "payAll": "All ({{amount}})",
+    "savePayment": "Save",
+    "deletePaymentTitle": "Delete this payment?",
+    "deletePaymentMessage": "The remaining amount and the linked account's balance update accordingly.",
+    "errors": {
+      "saveFailed": "Couldn't save the record.",
+      "deleteFailed": "Couldn't delete the record.",
+      "belowPaid": "The amount can't be less than the {{amount}} already paid.",
+      "overpay": "The payment can't be more than what's left.",
+      "paymentFailed": "Couldn't save the payment."
+    }
+  },
+  "netWorth": {
+    "title": "Net worth",
+    "empty": "Add an account to see your net worth.",
+    "net": "Net worth",
+    "changeUp": "+{{amount}} since last month end",
+    "changeDown": "−{{amount}} since last month end",
+    "assets": "Assets",
+    "accountAssets": "Account balances",
+    "receivables": "Owed to you",
+    "totalAssets": "Total assets",
+    "liabilities": "Liabilities",
+    "accountDebt": "Account debt",
+    "accountDebtHint": "Card debt and negative balances",
+    "installments": "Upcoming installments",
+    "payables": "You owe",
+    "totalLiabilities": "Total liabilities",
+    "history": "Last 6 months",
+    "now": "Now",
+    "allIn": "All ({{currency}})",
+    "fxNote": "Approximate at ECB rate · rate date {{date}}",
+    "fxUnavailable": "Couldn't get exchange rates. Check your connection and try again, or pick a currency.",
+    "fxMissing": "Not included (no rate): {{list}}",
+    "fxHistoryNote": "History is converted at today's rate.",
+    "info": "Account balances and money owed to you, minus debts and upcoming installments. Goals aren't added again; they're already in your balances.",
+    "perCurrency": "Each currency is calculated separately."
+  },
+  "import": {
+    "title": "Import",
+    "formatsShort": "CSV, XLSX, XLS",
+    "howTitle": "How it works",
+    "howBody": "Pick a file, match its columns, then review and add. Up to 5 MB and 5,000 rows.",
+    "privacy": "The file is read on your device; only the transactions you choose are saved to your account.",
+    "pickFile": "Choose file",
+    "notReady": "Import will be available after a server update.",
+    "recent": "Recent imports (can be undone for 7 days)",
+    "rowsCount_one": "{{count}} transaction",
+    "rowsCount_other": "{{count}} transactions",
+    "fileErrorTitle": "Couldn't open the file",
+    "fileError": {
+      "tooLarge": "The file is larger than 5 MB.",
+      "unsupported": "This file type isn't supported. Choose CSV, XLSX or XLS.",
+      "empty": "No transaction rows were found in the file.",
+      "unreadable": "The file couldn't be read. It may be damaged or password protected."
+    },
+    "mapTitle": "Match columns",
+    "account": "Account",
+    "dateColumn": "Date column",
+    "descriptionColumn": "Description column",
+    "dateFormat": "Date format",
+    "dateDMY": "Day.Month.Year",
+    "dateMDY": "Month/Day/Year",
+    "dateYMD": "Year-Month-Day",
+    "singleAmount": "Single amount",
+    "splitAmount": "Debit / Credit",
+    "amountColumn": "Amount column",
+    "debitColumn": "Debit (money out) column",
+    "creditColumn": "Credit (money in) column",
+    "sign": "Expenses are",
+    "signNegative": "Negative amounts",
+    "signPositive": "Positive amounts (card statement)",
+    "typeColumn": "Type column (optional)",
+    "noColumn": "None",
+    "columnN": "Column {{n}}",
+    "sample": "Sample",
+    "noRows": "No rows can be read with this mapping. Check the date and amount columns.",
+    "noDescription": "No description",
+    "preview": "Preview",
+    "tooManyRows": "You can import up to {{max}} rows at once. Try splitting the file.",
+    "reviewTitle": "Preview",
+    "summaryNew_one": "{{count}} new transaction, will be added to {{name}}.",
+    "summaryNew_other": "{{count}} new transactions, will be added to {{name}}.",
+    "summaryDup_one": "{{count}} transaction is already saved.",
+    "summaryDup_other": "{{count}} transactions are already saved.",
+    "unreadable_one": "{{count}} row couldn't be read and was skipped.",
+    "unreadable_other": "{{count}} rows couldn't be read and were skipped.",
+    "status": {
+      "imported": "Imported before",
+      "likely": "Already saved",
+      "possible": "Similar exists, check it"
+    },
+    "needsOnline": "Importing needs an internet connection.",
+    "importN_one": "Import {{count}} transaction",
+    "importN_other": "Import {{count}} transactions",
+    "failed": "Import didn't complete. Nothing was added, you can try again.",
+    "doneTitle": "Imported",
+    "doneInserted_one": "{{count}} transaction added",
+    "doneInserted_other": "{{count}} transactions added",
+    "doneSkipped": "{{count}} were skipped because they're already saved.",
+    "undoHint": "Can be undone for 7 days.",
+    "finish": "Done",
+    "undo": "Undo",
+    "undoTitle": "Undo this import?",
+    "undoMessage_one": "The {{count}} transaction added by this import will be deleted.",
+    "undoMessage_other": "The {{count}} transactions added by this import will be deleted.",
+    "undoFailed": "Couldn't undo the import."
+  },
+  "currencies": {
+    "TRY": "Turkish lira",
+    "USD": "US dollar",
+    "EUR": "Euro",
+    "GBP": "British pound",
+    "CHF": "Swiss franc",
+    "JPY": "Japanese yen",
+    "CAD": "Canadian dollar",
+    "AUD": "Australian dollar",
+    "NZD": "New Zealand dollar",
+    "SEK": "Swedish krona",
+    "NOK": "Norwegian krone",
+    "DKK": "Danish krone",
+    "PLN": "Polish złoty",
+    "CZK": "Czech koruna",
+    "HUF": "Hungarian forint",
+    "RON": "Romanian leu",
+    "ISK": "Icelandic króna",
+    "ILS": "Israeli shekel",
+    "CNY": "Chinese yuan",
+    "HKD": "Hong Kong dollar",
+    "SGD": "Singapore dollar",
+    "KRW": "South Korean won",
+    "INR": "Indian rupee",
+    "IDR": "Indonesian rupiah",
+    "MYR": "Malaysian ringgit",
+    "PHP": "Philippine peso",
+    "THB": "Thai baht",
+    "BRL": "Brazilian real",
+    "MXN": "Mexican peso",
+    "ZAR": "South African rand",
+    "other": "Other",
+    "pickTitle": "Currency",
+    "searchPlaceholder": "Search currency (code or name)",
+    "suggested": "Suggested",
+    "allCurrencies": "All currencies",
+    "noMatch": "No matching currency",
+    "mainBadge": "Main",
+    "all": "All",
+    "allConverted": "All currencies, converted to your main currency",
+    "approxNote": "≈ At ECB rates on each transaction date · latest {{date}}",
+    "approxNoteLatest": "≈ At current ECB rates · {{date}}",
+    "fxLoading": "Fetching exchange rates…",
+    "fxFailedTotal": "Could not fetch rates; pick one currency for totals",
+    "fxFailed": "Could not fetch exchange rates; check your connection",
+    "otherSpend": "Also spent in other currencies: {{list}}",
+    "otherSpendTitle": "Other currencies",
+    "otherSpendBody": "Totals include {{currency}} transactions only. Spending in other currencies this period:",
+    "convertedTitle": "Converted total",
+    "combinedUpsell": "See as one total · Premium"
+  },
+  "widget": {
+    "signedOutTitle": "MoneyPad",
+    "signedOutBody": "Sign in to see your summary",
+    "lockedTitle": "MoneyPad",
+    "lockedBody": "App lock is on. Amounts are hidden.",
+    "safeTitle": "Safe to spend today",
+    "spentTitle": "Spent today",
+    "spentDetail": "Spent today {{amount}}",
+    "premiumTitle": "MoneyPad",
+    "premiumBody": "The widget is available with Premium"
+  },
+  "premium": {
+    "title": "MoneyPad Premium",
+    "seePlans": "See plans",
+    "items": {
+      "calendar": {
+        "title": "Money calendar"
+      },
+      "summaries": {
+        "title": "Weekly and monthly summaries"
+      },
+      "reminders": {
+        "title": "Payment reminders"
+      },
+      "receipt": {
+        "title": "Add from a receipt",
+        "body": "Read on your device"
+      },
+      "voice": {
+        "title": "Add by voice",
+        "body": "On compatible devices; audio stays on-device"
+      },
+      "import": {
+        "title": "CSV/Excel import",
+        "body": "With duplicate checks"
+      },
+      "netWorth": {
+        "title": "Net worth history",
+        "body": "Last 6 months"
+      },
+      "fx": {
+        "title": "Converted totals",
+        "body": "All currencies, at the ECB rate"
+      },
+      "widget": {
+        "title": "Home screen widget"
+      }
+    },
+    "adFree": "All ads removed",
+    "leadTitle": "Every tool unlocked",
+    "plansFailedShort": "Plans can't load right now",
+    "adFreeTitle": "Ad-free",
+    "adFreeBody": "No full-screen, video or app-open ads; export opens without watching a video.",
+    "groups": {
+      "planning": "Planning",
+      "capture": "Quick entry",
+      "money": "Currencies and net worth"
+    },
+    "keepData": "Your records stay even if the subscription ends.",
+    "freeTitle": "Stays free",
+    "freeBody": "Accounts, transfers, cards, installments, debts, budgets, goals and typed entry stay free.",
+    "freeStays": "Accounts, transfers, cards, installments, debts and typed entry stay free. If your subscription ends, your records are never deleted.",
+    "monthly": "Monthly",
+    "yearly": "Yearly",
+    "perMonth": "{{price}}/month",
+    "perYear": "{{price}}/year",
+    "perMonthEquiv": "Works out to {{price}} a month",
+    "trialPill": "{{count}}-day free trial",
+    "cta": "Get Premium",
+    "ctaTrial": "Start {{count}}-day free trial",
+    "disclosureTrial": "{{count}} days free, then {{price}}. Unless you cancel at least 24 hours before the trial ends, the subscription renews automatically each period and is charged to your store account. Cancel anytime in your store's subscription settings.",
+    "disclosure": "{{price}}. Unless you cancel, the subscription renews automatically each period and is charged to your store account. Cancel at least 24 hours before renewal in your store's subscription settings.",
+    "restore": "Restore purchases",
+    "restored": "Your Premium subscription has been restored.",
+    "restoreNone": "No active subscription was found for this account.",
+    "restoreFailed": "Couldn't restore right now. Check your connection and try again.",
+    "thanksTitle": "Premium is on",
+    "thanksBody": "Thank you. All Premium tools are unlocked and ads are gone.",
+    "pending": "Your payment is pending. Premium turns on automatically once it's approved.",
+    "purchaseFailed": "The purchase didn't go through. You weren't charged; you can try again.",
+    "unavailable": "Plans can't be loaded right now. Update the app or try again later.",
+    "loadFailed": "Couldn't load plans. Check your connection and try again.",
+    "active": "Premium active",
+    "activeNoDate": "Your Premium subscription is active.",
+    "renewsOn": "Your subscription renews on {{date}}.",
+    "endsOn": "Auto-renew is off. Premium stays on until {{date}}.",
+    "trialEnds": "Your free trial ends on {{date}}; the subscription starts unless you cancel.",
+    "manage": "Manage subscription",
+    "features": {
+      "planning": {
+        "calendar": {
+          "title": "The money calendar is Premium",
+          "body": "Get Premium to see planned payments, subscriptions and card due dates on a calendar."
+        },
+        "summaries": {
+          "title": "Summaries are Premium",
+          "body": "Weekly and monthly spending summaries come with Premium."
+        },
+        "paymentReminders": {
+          "title": "Payment reminders are Premium",
+          "body": "Bill, card due date and summary notifications come with Premium. The daily reminder stays free."
+        }
+      },
+      "finance": {
+        "netWorthHistory": {
+          "title": "Net worth history is Premium",
+          "body": "Get Premium to see your net worth trend over the last 6 months. Your current net worth is free."
+        }
+      },
+      "fx": {
+        "convertedTotals": {
+          "title": "Converted totals are Premium",
+          "body": "Get Premium to see all currencies in one total at the ECB rate."
+        }
+      },
+      "import": {
+        "files": {
+          "title": "Import is Premium",
+          "body": "Get Premium to import bank statements from CSV or Excel. Transactions you already imported stay in your account."
+        }
+      },
+      "capture": {
+        "receiptOcr": {
+          "title": "Receipt capture is Premium",
+          "body": "Get Premium to read the amount and date from a receipt photo, on your device."
+        },
+        "voice": {
+          "title": "Voice entry is Premium",
+          "body": "Get Premium to add transactions by voice. Typed entry is free."
+        }
+      },
+      "widgets": {
+        "home": {
+          "title": "The widget is Premium",
+          "body": "Get Premium to see what you can spend today on your home screen."
+        }
+      }
+    }
+  },
+  "iconNames": {
+    "activity": "Activity",
+    "award": "Award",
+    "book": "Book",
+    "briefcase": "Briefcase",
+    "car": "Car",
+    "cloud": "Cloud",
+    "coffee": "Coffee",
+    "credit-card": "Credit card",
+    "dollar-sign": "Money",
+    "droplet": "Droplet",
+    "dumbbell": "Dumbbell",
+    "edit-3": "Pencil",
+    "file-text": "Document",
+    "film": "Film",
+    "gamepad": "Game controller",
+    "gift": "Gift",
+    "globe": "Globe",
+    "graduation-cap": "Graduation cap",
+    "heart": "Heart",
+    "home": "Home",
+    "key": "Key",
+    "landmark": "Bank",
+    "more-horizontal": "More",
+    "music": "Music",
+    "navigation": "Navigation arrow",
+    "newspaper": "Newspaper",
+    "piggy-bank": "Piggy bank",
+    "plane": "Plane",
+    "repeat": "Repeat",
+    "shield": "Shield",
+    "shopping-bag": "Shopping bag",
+    "shopping-basket": "Shopping basket",
+    "shopping-cart": "Shopping cart",
+    "smartphone": "Phone",
+    "star": "Star",
+    "sun": "Sun",
+    "tag": "Tag",
+    "target": "Target",
+    "trending-up": "Rising chart",
+    "truck": "Truck",
+    "tv": "TV",
+    "user": "Person",
+    "utensils": "Cutlery",
+    "wallet": "Wallet",
+    "zap": "Lightning"
   }
 }

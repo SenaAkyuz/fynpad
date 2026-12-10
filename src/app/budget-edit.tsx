@@ -1,25 +1,38 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
+import { CurrencyChoices } from '@/components/forms/CurrencyChoices';
 import { AmountInput } from '@/components/quick-add/AmountInput';
-import { CurrencyRow } from '@/components/quick-add/CurrencyRow';
+import { SubmitButton } from '@/components/quick-add/SubmitButton';
+import { AmountText } from '@/components/ui/AmountText';
 import { Button } from '@/components/ui/Button';
-import { Icon, type IconName } from '@/components/ui/Icon';
+import { CategoryIcon } from '@/components/ui/CategoryIcon';
+import { Chip } from '@/components/ui/Chip';
 import { Screen } from '@/components/ui/Screen';
+import { SheetScreen } from '@/components/ui/SheetScreen';
 import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
 import { useBudgets, useDeleteBudget, useUpsertBudget } from '@/hooks/useBudgets';
 import { useCategories } from '@/hooks/useCategories';
-import { useProfile } from '@/hooks/useProfile';
+import { useTransactions } from '@/hooks/useTransactions';
+import { computeBudgetStatus, startOfMonthISO } from '@/lib/budgets';
+import { categoryLabel } from '@/lib/categories';
+import { SUPPORTED_CURRENCIES } from '@/lib/currencies';
+import { formatCurrency } from '@/lib/format';
 import { budgetSchema, type BudgetForm } from '@/lib/validation';
 import { useAppStore } from '@/stores/useAppStore';
 import { useNetworkStore } from '@/stores/useNetworkStore';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
-import type { Category, CategoryBudget } from '@/types';
+import type { Category, CategoryBudget, Currency } from '@/types';
+import { useRouter } from '@/lib/navigation';
+import { useMainCurrency } from '@/hooks/useMainCurrency';
+
+/** Hızlı limit önerileri (tutar alanıyla aynı setValue'yu çağırır). */
+const PRESETS = [1000, 2500, 5000, 10000];
 
 export default function BudgetEditScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -45,9 +58,14 @@ function BudgetEditForm({ editing }: { editing: CategoryBudget | null }) {
   const locale = useAppStore((s) => s.locale);
   const isOnline = useNetworkStore((s) => s.isOnline);
 
-  const { data: profile } = useProfile();
+  const mainCurrency = useMainCurrency();
+  const { currency: currencyParam } = useLocalSearchParams<{ currency?: string }>();
   const { data: categories = [] } = useCategories();
   const { data: budgets = [] } = useBudgets();
+  // Tek canonical işlem listesinden `select` ile türetilir (analytics ile aynı cache) → ek istek yok.
+  // Her render'da hesaplanır: memo'lansaydı ay dönümünde geçen ay takılı kalırdı.
+  const monthFrom = startOfMonthISO();
+  const { data: monthTransactions = [] } = useTransactions({ from: monthFrom });
 
   const upsertBudget = useUpsertBudget();
   const deleteBudget = useDeleteBudget();
@@ -70,11 +88,39 @@ function BudgetEditForm({ editing }: { editing: CategoryBudget | null }) {
     mode: 'onChange',
     defaultValues: editing
       ? { categoryId: editing.categoryId, amount: editing.amount, currency: editing.currency }
-      : { categoryId: '', amount: 0, currency: profile?.defaultCurrency ?? 'TRY' },
+      : {
+          categoryId: '',
+          amount: 0,
+          // Analizde seçili para biriminden açılırsa yeni bütçe o para biriminde başlar.
+          currency: (SUPPORTED_CURRENCIES as readonly string[]).includes(currencyParam ?? '')
+            ? (currencyParam as Currency)
+            : mainCurrency,
+        },
   });
 
   const categoryId = watch('categoryId');
+  const amount = watch('amount');
+  const currency = watch('currency');
   const busy = upsertBudget.isPending || deleteBudget.isPending;
+  const saveHint = !categoryId
+    ? t('common.saveHint.category')
+    : !(amount > 0)
+      ? t('common.saveHint.amount')
+      : undefined;
+
+  // Hazır tutar: yalnızca form değerini günceller. AmountInput dış değer değişimini kendi
+  // metnine yansıtır (yeniden mount YOK → tek tutar metni çizilir, klavye odağı korunur).
+  const applyPreset = (value: number) => {
+    setValue('amount', value, { shouldValidate: true });
+  };
+
+  const selectedCategory = categories.find((c) => c.id === categoryId) ?? null;
+  const status = selectedCategory
+    ? computeBudgetStatus(
+        { ...(editing ?? {}), categoryId, amount, currency } as CategoryBudget,
+        monthTransactions
+      )
+    : null;
 
   const onSubmit = async (values: BudgetForm) => {
     const input = {
@@ -126,138 +172,258 @@ function BudgetEditForm({ editing }: { editing: CategoryBudget | null }) {
     );
   };
 
-  const CategoryChip = ({ category }: { category: Category }) => {
-    const active = category.id === categoryId;
-    return (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ selected: active, disabled: !!editing }}
-        disabled={!!editing}
-        onPress={() => setValue('categoryId', category.id, { shouldValidate: true })}
-        style={[
-          styles.chip,
-          { backgroundColor: active ? colors.primary : colors.surfaceContainerHighest },
-        ]}
-      >
-        <Icon
-          name={(category.icon as IconName) ?? 'more-horizontal'}
-          size={16}
-          color={active ? colors.onPrimary : category.color}
-          strokeWidth={2}
-        />
-        <Text variant="labelMd" style={{ color: active ? colors.onPrimary : colors.onSurfaceVariant }}>
-          {t(category.name)}
-        </Text>
-      </Pressable>
-    );
-  };
+  const percent = status ? Math.round(status.percent) : 0;
+  const fillWidth = status ? Math.min(100, Math.max(0, status.percent)) : 0;
 
   return (
-    <Screen edges={['top', 'bottom']}>
-      <View style={styles.header}>
-        <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.back()}>
-          <Icon name="x" size={26} color={colors.primary} strokeWidth={2} />
-        </Pressable>
-        <Text variant="headlineMd">
-          {t(editing ? 'analytics.budgetEdit.editTitle' : 'analytics.budgetEdit.createTitle')}
-        </Text>
-        <View style={styles.headerSpacer} />
-      </View>
-
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          {/* Kategori (sadece expense) */}
-          <View style={styles.section}>
-            <Text variant="labelSm" color="onSurfaceVariant" style={styles.sectionLabel}>
-              {t('analytics.budgetEdit.categoryLabel')}
-            </Text>
-            {availableCategories.length === 0 ? (
-              <Text variant="bodyMd" color="onSurfaceVariant">
-                {t('analytics.budgetEdit.noCategories')}
-              </Text>
-            ) : (
-              <View style={styles.chips}>
-                {availableCategories.map((c) => (
-                  <CategoryChip key={c.id} category={c} />
-                ))}
-              </View>
-            )}
-          </View>
-
-          {/* Aylık limit */}
-          <View style={styles.section}>
-            <Text variant="labelSm" color="onSurfaceVariant" style={styles.sectionLabel}>
-              {t('analytics.budgetEdit.amountLabel')}
-            </Text>
-            <Controller
-              control={control}
-              name="amount"
-              render={({ field: { value, onChange } }) => (
-                <AmountInput value={value} onChange={onChange} currency={watch('currency')} locale={locale} />
-              )}
-            />
-          </View>
-
-          {/* Para birimi */}
-          <Controller
-            control={control}
-            name="currency"
-            render={({ field: { value, onChange } }) => <CurrencyRow value={value} onChange={onChange} />}
-          />
-
-          <Button
+    <SheetScreen
+      title={t(editing ? 'analytics.budgetEdit.editTitle' : 'analytics.budgetEdit.createTitle')}
+      footer={
+        <>
+          <SubmitButton
             label={t('analytics.budgetEdit.save')}
             loading={upsertBudget.isPending}
             disabled={!isValid || busy}
+            disabledHint={busy ? undefined : saveHint}
             onPress={handleSubmit(onSubmit)}
-            style={styles.submit}
           />
-
           {editing ? (
             <Button
               label={t('analytics.budgetEdit.delete')}
-              variant="secondary"
+              variant="ghostDanger"
               loading={deleteBudget.isPending}
               disabled={busy}
               onPress={onDelete}
             />
           ) : null}
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </Screen>
+        </>
+      }
+    >
+      {/* Kategori (sadece expense) — 4 sütun ikon grid */}
+      <View style={styles.section}>
+        <Text variant="labelMd">{t('analytics.budgetEdit.categoryLabel')}</Text>
+        {availableCategories.length === 0 ? (
+          <Text variant="bodyMd" color="onSurfaceVariant">
+            {t('analytics.budgetEdit.noCategories')}
+          </Text>
+        ) : (
+          <View style={styles.grid} accessibilityRole="radiogroup">
+            {availableCategories.map((c) => (
+              <CategoryTile
+                key={c.id}
+                category={c}
+                label={categoryLabel(c, t)}
+                active={c.id === categoryId}
+                locked={!!editing}
+                onPress={() => setValue('categoryId', c.id, { shouldValidate: true })}
+              />
+            ))}
+          </View>
+        )}
+      </View>
+
+      {/* Aylık limit + hazır tutarlar + para birimi: kartsız, Yeni işlem'deki tutar alanı gibi açık. */}
+      <View style={styles.amountCard}>
+        <Text variant="labelMd" color="onSurfaceVariant" style={styles.regular}>
+          {t('analytics.budgetEdit.amountLabel')}
+        </Text>
+        <Controller
+          control={control}
+          name="amount"
+          render={({ field: { value, onChange } }) => (
+            <AmountInput value={value} onChange={onChange} currency={currency} locale={locale} size={56} />
+          )}
+        />
+        <View style={styles.presetRow}>
+          {PRESETS.map((p) => (
+            <Chip
+              key={p}
+              tone="filled"
+              label={formatCurrency(p, currency, locale).replace(/[.,]00(?=\D*$)/, '')}
+              selected={amount === p}
+              onPress={() => applyPreset(p)}
+            />
+          ))}
+        </View>
+        <Controller
+          control={control}
+          name="currency"
+          render={({ field: { value, onChange } }) => (
+            <CurrencyChoices
+              value={value}
+              onChange={onChange}
+              accessibilityLabel={t('analytics.budgetEdit.currencyLabel')}
+              style={styles.chipRow}
+            />
+          )}
+        />
+      </View>
+
+      {/* Önizleme: "<Kategori>, bu ay" + bu ayki harcama ve ince ilerleme çizgisi; ayrı kart yok.
+          Kategori seçilmeden gösterecek bir şey yok → çizilmez. */}
+      {selectedCategory ? (
+        <View style={[styles.preview, { borderTopColor: colors.outlineVariant }]}>
+          <View style={styles.previewHead}>
+            <Text variant="bodyMd" numberOfLines={1} style={[styles.previewTitle, { color: colors.onSurface }]}>
+              {t('analytics.budgetEdit.previewTitle', {
+                category: categoryLabel(selectedCategory, t),
+                defaultValue: '{{category}}, bu ay',
+              })}
+            </Text>
+            <AmountText
+              amount={status ? status.spent : 0}
+              currency={currency}
+              locale={locale}
+              size={15}
+              color={colors.onSurface}
+              dimColor={colors.onSurfaceVariant}
+            />
+          </View>
+          <View style={[styles.track, { backgroundColor: colors.surfaceContainer }]}>
+            <View
+              style={[
+                styles.fill,
+                {
+                  width: `${fillWidth}%`,
+                  backgroundColor: status?.isOver ? colors.error : colors.onSurface,
+                },
+              ]}
+            />
+          </View>
+          {/* Limit girilmeden yüzde ve kalan anlamsız → satır yok. */}
+          {amount > 0 ? (
+            <View style={styles.previewMeta}>
+              {/* "%0 kullanıldı" gürültü: yüzde yalnız harcama varken. */}
+              {percent > 0 ? (
+                <Text variant="labelSm" style={[styles.previewMetaText, { color: colors.onSurfaceVariant }]}>
+                  {t('analytics.budgetEdit.previewUsed', { percent, defaultValue: '%{{percent}} kullanıldı' })}
+                </Text>
+              ) : null}
+              {status ? (
+                <Text
+                  variant="labelSm"
+                  style={[styles.previewRemaining, { color: status.isOver ? colors.error : colors.onSurface }]}
+                >
+                  {status.isOver
+                    ? t('analytics.budgetItem.overBy', { amount: formatCurrency(status.overAmount, currency, locale) })
+                    : t('analytics.budgetItem.remaining', { amount: formatCurrency(status.remaining, currency, locale) })}
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+    </SheetScreen>
+  );
+}
+
+function CategoryTile({
+  category,
+  label,
+  active,
+  locked,
+  onPress,
+}: {
+  category: Category;
+  label: string;
+  active: boolean;
+  locked: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityLabel={label}
+      accessibilityState={{ checked: active, disabled: locked }}
+      disabled={locked}
+      onPress={onPress}
+      style={({ pressed }) => [styles.tileCell, pressed && styles.pressed]}
+    >
+      <CategoryIcon category={category} size={52} selected={active} />
+      <Text
+        variant="labelSm"
+        color={active ? 'onSurface' : 'onSurfaceVariant'}
+        numberOfLines={1}
+        style={[styles.tileLabel, active && styles.tileLabelActive]}
+      >
+        {label}
+      </Text>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  header: {
+  section: { gap: spacing.md },
+  regular: { fontFamily: 'Geist_400Regular', fontWeight: '400' },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    rowGap: 14,
+  },
+  tileCell: {
+    width: '25%',
+    alignItems: 'center',
+    gap: spacing.xs + 2,
+    paddingHorizontal: 2,
+  },
+  tileLabel: { textAlign: 'center' },
+  tileLabelActive: { fontFamily: 'Geist_600SemiBold', fontWeight: '600' },
+  amountCard: {
+    alignItems: 'center',
+    gap: 14,
+    paddingTop: spacing.sm,
+  },
+  presetRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  chipRow: {
+    justifyContent: 'center',
+  },
+  preview: {
+    gap: spacing.md,
+    paddingTop: spacing.lg,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  previewHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  previewMetaText: {
+    flexShrink: 1,
+    fontFamily: 'Geist_400Regular',
+    fontWeight: '400',
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  previewTitle: {
+    flex: 1,
+    fontFamily: 'Geist_500Medium',
+    fontWeight: '500',
+  },
+  track: {
+    height: 8,
+    borderRadius: radii.full,
+    overflow: 'hidden',
+  },
+  fill: {
+    height: '100%',
+    borderRadius: radii.full,
+  },
+  previewMeta: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: spacing.containerMargin,
-    paddingVertical: spacing.md,
+    gap: spacing.sm,
   },
-  headerSpacer: { width: 26 },
-  content: {
-    paddingHorizontal: spacing.containerMargin,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.stackLg,
-    gap: spacing.stackMd,
+  previewRemaining: {
+    fontFamily: 'Geist_600SemiBold',
+    fontWeight: '600',
+    fontSize: 13,
+    lineHeight: 18,
   },
-  section: { gap: spacing.md },
-  sectionLabel: { textTransform: 'uppercase', letterSpacing: 1 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radii.full,
-  },
-  submit: { marginTop: spacing.sm },
+  pressed: { opacity: 0.8 },
 });

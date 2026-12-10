@@ -1,5 +1,6 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { Screen } from '@/components/ui/Screen';
@@ -8,6 +9,7 @@ import { completeOAuthCallback } from '@/lib/auth';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useToastStore } from '@/stores/useToastStore';
 import { useTheme } from '@/theme/useTheme';
+import { useRouter } from '@/lib/navigation';
 
 /**
  * OAuth callback ekranı. `fynpad://auth/callback?code=...` deep link'i buraya düşer.
@@ -18,6 +20,7 @@ import { useTheme } from '@/theme/useTheme';
  * idempotent + fail-sonrası session re-check ile tolere edilir (yanlış "something went wrong" yok).
  */
 export default function AuthCallbackScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const theme = useTheme();
   const setSession = useAuthStore((s) => s.setSession);
@@ -40,15 +43,24 @@ export default function AuthCallbackScreen() {
     let mounted = true;
 
     void (async () => {
+      const { supabase } = await import('@/lib/supabase');
+
       // Provider hatası (kullanıcı izni reddetti vb.) → login'e dön + bilgilendir.
+      // AMA ÖNCE session kontrol: paralel handler (signInWithGoogle) bu sırada oturumu açmış
+      // olabilir → o durumda hata GÖSTERME, session effect dashboard'a alsın.
       if (providerError) {
+        const onError =
+          useAuthStore.getState().session ?? (await supabase.auth.getSession()).data.session;
         if (!mounted) return;
+        if (onError) {
+          setSession(onError);
+          return;
+        }
         useToastStore.getState().show('errors.auth.unknown', 'error');
         router.replace('/(auth)/login');
         return;
       }
 
-      const { supabase } = await import('@/lib/supabase');
       const existing =
         useAuthStore.getState().session ?? (await supabase.auth.getSession()).data.session;
       if (existing) {
@@ -85,9 +97,12 @@ export default function AuthCallbackScreen() {
   return (
     <Screen>
       <View style={styles.container}>
-        <ActivityIndicator color={theme.colors.primary} />
+        <ActivityIndicator
+          color={theme.colors.primary}
+          accessibilityLabel={t('auth.completingGoogle')}
+        />
         <Text variant="bodyMd" color="onSurfaceVariant" style={styles.text}>
-          Google oturumu tamamlanıyor...
+          {t('auth.completingGoogle')}
         </Text>
       </View>
     </Screen>

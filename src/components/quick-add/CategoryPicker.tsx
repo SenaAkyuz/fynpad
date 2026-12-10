@@ -1,11 +1,13 @@
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
-import { useDeleteCategory } from '@/hooks/useCategories';
-import { radii, shadows, spacing } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
+import { categoryHue } from '@/theme/tones';
 import { useTheme } from '@/theme/useTheme';
+import { categoryLabel } from '@/lib/categories';
 import type { Category, CategoryKind } from '@/types';
 
 /** Seed'deki "Abonelikler" kategorisinin i18n-bağımsız sabit name key'i (bkz. 0002 migration). */
@@ -16,19 +18,33 @@ export type CategoryPickerProps = {
   kind: CategoryKind;
   value: string;
   onChange: (categoryId: string) => void;
-  onAddPress: () => void;
+  /** Verilirse ızgaranın sonunda "+ yeni kategori" hücresi çıkar; verilmezse hücre yok. */
+  onAddPress?: () => void;
   /**
    * Verilirse "Abonelikler" kategorisi normal seçim yerine bu callback'i tetikler (Quick Add'de
    * subscription-edit modal'ını açmak için) ve sağ üstte ↗ rozeti gösterilir. Verilmezse abonelik
    * kategorisi diğerleri gibi normal seçilir (transaction-edit / recurring / filtre ekranları).
    */
   onSubscriptionPress?: () => void;
+  /**
+   * Verilirse kullanıcının oluşturduğu kategoriye uzun basmak bu callback'i çağırır (düzenleme
+   * sheet'ini açmak için). Silme yalnızca o sheet'te, açık onayla yapılır; ızgarada uzun basış
+   * hiçbir zaman kategori silmez. Varsayılan kategorilerde uzun basış bir şey yapmaz.
+   */
+  onEditPress?: (category: Category) => void;
+  /**
+   * Verilirse ızgara kısa başlar: en sık kullanılan kategoriler (usage'a göre) bu kadar hücrede,
+   * son hücre "Tümü". Tümü aynı yerde genişler; ayrı panel açılmaz. Seçili kategori hep görünür.
+   */
+  limit?: number;
+  /** Kategori kimliği → kullanım sayısı (sıralama için). */
+  usage?: Record<string, number>;
 };
 
 /**
- * Kategori grid (design: 4 sütun, ikon kutusu + etiket). Aktif kategori primary
- * glow + dolu ikon kutusu. Son slot "+" (yeni kategori). Custom kategoriler
- * long-press ile silinebilir → işlemleri "Diğer"e taşınır. Default'lar silinemez.
+ * Kategori grid (QuickAdd maketi): 4 sütun, 52pt nötr daire (#EDEEF0 + 22pt kategori hue'sunda ikon) + 12pt
+ * etiket. Seçili kategori lime zemin + kalın mürekkep etiket. Son slot kesik çizgili "+" (yeni
+ * kategori). Custom kategoriye uzun basış (onEditPress verilmişse) düzenleme sheet'ini açar.
  */
 export function CategoryPicker({
   categories,
@@ -37,40 +53,30 @@ export function CategoryPicker({
   onChange,
   onAddPress,
   onSubscriptionPress,
+  onEditPress,
+  limit,
+  usage,
 }: CategoryPickerProps) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
-  const deleteCategory = useDeleteCategory();
+  const { colors, resolved } = useTheme();
+  const dark = resolved === 'dark';
+  const [expanded, setExpanded] = useState(false);
 
-  const items = categories.filter((c) => c.kind === kind);
-
-  const onLongPress = (category: Category) => {
-    if (category.isDefault) {
-      Alert.alert(t('categoryEdit.defaultCannotDelete'));
-      return;
-    }
-    Alert.alert(
-      t('categoryEdit.deleteConfirmTitle'),
-      t('categoryEdit.deleteConfirmMessage', { name: t(category.name) }),
-      [
-        { text: t('categoryEdit.deleteCancel'), style: 'cancel' },
-        {
-          text: t('categoryEdit.delete'),
-          style: 'destructive',
-          onPress: () => {
-            deleteCategory.mutate(category.id, {
-              onSuccess: () => {
-                if (value === category.id) {
-                  onChange('');
-                }
-              },
-              onError: () => Alert.alert(t('errors.category.deleteFailed')),
-            });
-          },
-        },
-      ]
-    );
-  };
+  const all = useMemo(() => categories.filter((c) => c.kind === kind), [categories, kind]);
+  // Kısa görünüm: sık kullanılanlar önce (eşitlikte mevcut sıra), seçili olan dışarıda kalmaz.
+  const collapsible = limit != null && all.length + (onAddPress ? 1 : 0) > limit;
+  const items = useMemo(() => {
+    if (!collapsible || expanded) return all;
+    const ranked = all
+      .map((c, i) => ({ c, i, n: usage?.[c.id] ?? 0 }))
+      .sort((a, b) => b.n - a.n || a.i - b.i)
+      .map((x) => x.c);
+    const room = limit! - 1;
+    const top = ranked.slice(0, room);
+    const sel = all.find((c) => c.id === value);
+    if (sel && !top.includes(sel)) top[room - 1] = sel;
+    return top;
+  }, [all, collapsible, expanded, usage, limit, value]);
 
   return (
     <View style={styles.grid}>
@@ -78,101 +84,156 @@ export function CategoryPicker({
         // Abonelik kategorisi: callback verilmişse seçilmez, subscription-edit'i açan giriş noktasıdır.
         const isSubEntry = !!onSubscriptionPress && category.name === SUBSCRIPTIONS_CATEGORY_NAME;
         const active = !isSubEntry && category.id === value;
+        const editable = !!onEditPress && !category.isDefault;
+        const hue = categoryHue(category.color, {
+          dark,
+          name: category.name,
+          isDefault: category.isDefault,
+          icon: category.icon,
+        });
         return (
           <Pressable
             key={category.id}
             accessibilityRole="button"
             accessibilityState={{ selected: active }}
-            style={styles.cell}
+            accessibilityActions={
+              editable ? [{ name: 'longpress', label: t('categoryEdit.editTitle') }] : undefined
+            }
+            onAccessibilityAction={
+              editable
+                ? (e) => {
+                    if (e.nativeEvent.actionName === 'longpress') onEditPress?.(category);
+                  }
+                : undefined
+            }
+            style={({ pressed }) => [styles.cell, pressed && styles.pressed]}
             onPress={() => (isSubEntry ? onSubscriptionPress!() : onChange(category.id))}
-            onLongPress={() => onLongPress(category)}
+            onLongPress={editable ? () => onEditPress?.(category) : undefined}
           >
-            <View
-              style={[
-                styles.iconBox,
-                {
-                  backgroundColor: active ? colors.primary : colors.surfaceContainerHigh,
-                  borderColor: active ? colors.primary : colors.outlineVariant,
-                },
-                active && { ...shadows.primaryGlow, shadowColor: colors.primary },
-              ]}
-            >
-              <Icon
-                name={(category.icon as IconName) ?? 'more-horizontal'}
-                size={22}
-                color={active ? colors.onPrimary : category.color}
-                strokeWidth={2}
-              />
+            <View style={styles.iconWrap}>
+              <View style={[styles.tile, { backgroundColor: active ? colors.accent : hue.bg }]}>
+                <Icon
+                  name={(category.icon || 'more-horizontal') as IconName}
+                  size={22}
+                  color={active ? colors.onAccent : hue.glyph}
+                  strokeWidth={1.9}
+                />
+              </View>
               {isSubEntry ? (
-                <View style={[styles.entryBadge, { backgroundColor: colors.primaryContainer }]}>
-                  <Icon name="arrow-up-right" size={11} color={colors.onPrimaryContainer} strokeWidth={2.5} />
+                <View style={[styles.entryBadge, { backgroundColor: colors.onSurface }]}>
+                  <Icon name="arrow-up-right" size={12} color={colors.surfaceContainerLowest} strokeWidth={2.5} />
                 </View>
               ) : null}
             </View>
             <Text
               variant="labelSm"
-              color={active ? 'primary' : 'onSurfaceVariant'}
+              color={active ? 'onSurface' : 'onSurfaceVariant'}
               numberOfLines={1}
-              style={styles.label}
+              style={[styles.label, active && styles.labelActive]}
             >
-              {t(category.name)}
+              {categoryLabel(category, t)}
             </Text>
           </Pressable>
         );
       })}
 
-      {/* + yeni kategori */}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t('quickAdd.addCategory')}
-        style={styles.cell}
-        onPress={onAddPress}
-      >
-        <View style={[styles.iconBox, styles.addBox, { borderColor: colors.outlineVariant }]}>
-          <Icon name="plus" size={22} color={colors.primary} strokeWidth={2} />
-        </View>
-        <Text variant="labelSm" color="onSurfaceVariant" numberOfLines={1} style={styles.label}>
-          {t('quickAdd.addCategory')}
-        </Text>
-      </Pressable>
+      {/* Kısa görünümde son hücre: tüm kategorileri aynı yerde aç / geri topla. */}
+      {collapsible ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded }}
+          accessibilityLabel={expanded ? t('quickAdd.fewerCategories') : t('quickAdd.allCategories')}
+          style={({ pressed }) => [styles.cell, pressed && styles.pressed]}
+          onPress={() => setExpanded((v) => !v)}
+        >
+          <View style={[styles.tile, { backgroundColor: colors.surfaceContainer }]}>
+            <Icon
+              name={expanded ? 'chevron-up' : 'chevron-down'}
+              size={20}
+              color={colors.onSurfaceVariant}
+              strokeWidth={1.9}
+            />
+          </View>
+          <Text variant="labelSm" color="onSurfaceVariant" numberOfLines={1} style={styles.label}>
+            {expanded ? t('quickAdd.fewerCategories') : t('quickAdd.allCategories')}
+          </Text>
+        </Pressable>
+      ) : null}
+
+      {/* + yeni kategori (yalnızca ekleme akışı bağlıysa; ölü buton gösterilmez). Kısa görünümde
+          "Tümü" içinde açılır. */}
+      {onAddPress && (!collapsible || expanded) ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('quickAdd.addCategory')}
+          style={({ pressed }) => [styles.cell, pressed && styles.pressed]}
+          onPress={onAddPress}
+        >
+          <View style={[styles.addBox, { borderColor: colors.outline }]}>
+            <Icon name="plus" size={22} color={colors.onSurfaceVariant} strokeWidth={1.9} />
+          </View>
+          <Text variant="labelSm" color="onSurfaceVariant" numberOfLines={1} style={styles.label}>
+            {t('quickAdd.addCategory')}
+          </Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
+
+const ICON_SIZE = 52;
 
 const styles = StyleSheet.create({
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    rowGap: spacing.lg,
+    rowGap: spacing.md + 2,
   },
   cell: {
-    width: '22%',
+    width: '25%',
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: spacing.xs + 2,
+    paddingHorizontal: 2,
   },
-  iconBox: {
-    width: 52,
-    height: 52,
-    borderRadius: radii.md,
-    borderWidth: 1,
+  pressed: {
+    opacity: 0.85,
+    transform: [{ scale: 0.96 }],
+  },
+  iconWrap: {
+    width: ICON_SIZE,
+    height: ICON_SIZE,
+  },
+  tile: {
+    width: ICON_SIZE,
+    height: ICON_SIZE,
+    borderRadius: ICON_SIZE / 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
   addBox: {
+    width: ICON_SIZE,
+    height: ICON_SIZE,
+    borderRadius: ICON_SIZE / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1.5,
     borderStyle: 'dashed',
   },
   entryBadge: {
     position: 'absolute',
-    top: -5,
-    right: -5,
-    width: 18,
-    height: 18,
-    borderRadius: 9,
+    top: -2,
+    right: -2,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
   label: {
     textAlign: 'center',
+  },
+  labelActive: {
+    fontFamily: 'Geist_600SemiBold',
+    fontWeight: '600',
   },
 });

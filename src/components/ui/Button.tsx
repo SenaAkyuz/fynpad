@@ -1,49 +1,77 @@
 import { createElement } from 'react';
-import { Platform, Pressable, StyleSheet, type PressableProps, type ViewStyle } from 'react-native';
+import { Platform, Pressable, StyleSheet, View, type PressableProps, type ViewStyle } from 'react-native';
 
+import { Icon, type IconName } from '@/components/ui/Icon';
 import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
-import { radii, shadows, spacing } from '@/theme/tokens';
+import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
-export type ButtonVariant = 'primary' | 'secondary';
+/**
+ * primary: mürekkep dolgu (dark temada açık), kontrast metin.
+ * secondary: yumuşak gri dolgu.
+ * outline: şeffaf + ince kenar.
+ * danger: gider kırmızısı dolgu.
+ * ghost / ghostDanger: dolgusuz metin butonu (ör. "İşlemi sil").
+ * Devre dışı: `colors.disabled` zemin + `colors.onDisabled` metin (opaklık kullanılmaz).
+ */
+export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'danger' | 'ghost' | 'ghostDanger';
 
 export type ButtonProps = Omit<PressableProps, 'children' | 'style'> & {
   label: string;
   variant?: ButtonVariant;
   /** loading'de Spinner gösterir + devre dışı bırakır */
   loading?: boolean;
+  /** etiketin solunda ikon */
+  icon?: IconName;
   href?: string;
   style?: ViewStyle;
 };
 
-/**
- * Primary: Electric Violet dolgu, beyaz metin, 12px radius, primaryGlow gölge.
- * Secondary: transparan dolgu + outline kenar.
- */
 export function Button({
   label,
   variant = 'primary',
   loading = false,
+  icon,
   href,
   style,
   disabled,
   ...rest
 }: ButtonProps) {
-  const { colors } = useTheme();
-  const isPrimary = variant === 'primary';
+  const { colors, resolved } = useTheme();
   const isDisabled = disabled || loading;
+  // Koyu temada birincil buton beyaz blok yerine lime (uygulamanın vurgu rengi) olur.
+  const dark = resolved === 'dark';
+
+  const palette: Record<ButtonVariant, { bg: string; fg: string; border?: string }> = {
+    primary: dark ? { bg: colors.accent, fg: colors.onAccent } : { bg: colors.primary, fg: colors.onPrimary },
+    secondary: { bg: colors.surfaceContainerHigh, fg: colors.onSurface },
+    outline: { bg: 'transparent', fg: colors.onSurface, border: colors.outlineVariant },
+    danger: { bg: colors.tertiary, fg: colors.onTertiary },
+    ghost: { bg: 'transparent', fg: colors.onSurface },
+    ghostDanger: { bg: 'transparent', fg: colors.tertiary },
+  };
+  const isGhost = variant === 'ghost' || variant === 'ghostDanger';
+  // Devre dışı (yükleniyor hariç): opaklık yerine `disabled` token çifti; dark'ta zeytin tonu oluşmaz.
+  // Dolgusuz varyantlar dolgusuz kalır, yalnızca metin soluklaşır.
+  const p =
+    disabled && !loading
+      ? {
+          bg: isGhost || variant === 'outline' ? 'transparent' : colors.disabled,
+          fg: colors.onDisabled,
+          border: variant === 'outline' ? colors.outlineVariant : undefined,
+        }
+      : palette[variant];
+
   const buttonStyle = [
     styles.base,
-    isPrimary
-      ? { backgroundColor: colors.primary, ...shadows.primaryGlow, shadowColor: colors.primary }
-      : { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.outline },
-    isDisabled && styles.disabled,
+    isGhost && styles.ghost,
+    { backgroundColor: p.bg },
+    p.border ? { borderWidth: 1, borderColor: p.border } : null,
     style,
   ];
 
   if (Platform.OS === 'web' && href && !isDisabled) {
-    const labelColor = isPrimary ? colors.onPrimary : colors.primary;
     return createElement(
       'a',
       {
@@ -54,42 +82,32 @@ export function Button({
           boxSizing: 'border-box',
           cursor: 'pointer',
           display: 'flex',
-          borderStyle: isPrimary ? undefined : 'solid',
+          borderStyle: p.border ? 'solid' : undefined,
           textDecoration: 'none',
         },
       },
-      createElement(
-        'span',
-        {
-          style: {
-            color: labelColor,
-            fontSize: 16,
-            fontWeight: 600,
-            lineHeight: '24px',
-          },
-        },
-        label
-      )
+      createElement('span', { style: { color: p.fg, fontSize: 16, fontWeight: 600, lineHeight: '24px' } }, label)
     );
   }
 
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={label}
       accessibilityState={{ disabled: isDisabled, busy: loading }}
       disabled={isDisabled}
-      style={({ pressed }) => [
-        ...buttonStyle,
-        pressed && styles.pressed,
-      ]}
+      style={({ pressed }) => [...buttonStyle, pressed && styles.pressed]}
       {...rest}
     >
       {loading ? (
-        <Spinner color={isPrimary ? colors.onPrimary : colors.primary} />
+        <Spinner color={p.fg} />
       ) : (
-        <Text variant="labelMd" color={isPrimary ? 'onPrimary' : 'primary'} style={styles.label}>
-          {label}
-        </Text>
+        <View style={styles.content}>
+          {icon ? <Icon name={icon} size={19} color={p.fg} strokeWidth={2} /> : null}
+          <Text variant="labelMd" style={[styles.label, { color: p.fg }]} numberOfLines={1}>
+            {label}
+          </Text>
+        </View>
       )}
     </Pressable>
   );
@@ -97,21 +115,28 @@ export function Button({
 
 const styles = StyleSheet.create({
   base: {
-    height: 52,
-    borderRadius: radii.md,
+    minHeight: 56,
+    borderRadius: radii.full,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.xl,
   },
+  ghost: {
+    minHeight: 48,
+  },
+  content: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
   label: {
+    fontFamily: 'Geist_600SemiBold',
+    fontWeight: '600',
     fontSize: 16,
-    lineHeight: 24,
+    lineHeight: 22,
   },
   pressed: {
-    opacity: 0.9,
+    opacity: 0.88,
     transform: [{ scale: 0.98 }],
-  },
-  disabled: {
-    opacity: 0.5,
   },
 });

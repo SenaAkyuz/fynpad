@@ -1,65 +1,39 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Text } from '@/components/ui/Text';
-import { radii, spacing } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { SegmentedControl, type SegmentOption } from '@/components/ui/SegmentedControl';
 import type { CategoryKind } from '@/types';
 
 export type KindToggleProps = {
   value: CategoryKind;
   onChange: (kind: CategoryKind) => void;
+  /**
+   * Verilirse üçüncü segment olarak "Transfer" görünür. Seçim değeri değiştirmez; yalnızca bu
+   * geri çağrıyı çalıştırır (transfer ayrı ekranda girilir, gelir/gider değildir).
+   */
+  onTransferPress?: () => void;
 };
 
-const PAD = 4;
-
 /**
- * Quick Add kind seçici (design: segmented control). Brief 7.3 gereği aktif segment
- * semantik renkli: Gelir → yeşil (secondary), Gider → kırmızı (tertiary).
+ * Gider / Gelir seçici (form seçimi): ortak SegmentedControl, beyaz sheet üstünde #EDEEF0 ray,
+ * seçili segment lime hap. Sıra tasarımdaki gibi önce Gider (en sık kullanılan).
  */
-export function KindToggle({ value, onChange }: KindToggleProps) {
+export function KindToggle({ value, onChange, onTransferPress }: KindToggleProps) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
 
-  const segment = (kind: CategoryKind, label: string, activeBg: string, activeFg: string) => {
-    const active = value === kind;
-    return (
-      <Pressable
-        key={kind}
-        accessibilityRole="button"
-        accessibilityState={{ selected: active }}
-        style={[styles.segment, active && { backgroundColor: activeBg }]}
-        onPress={() => onChange(kind)}
-      >
-        <Text variant="labelMd" style={{ color: active ? activeFg : colors.onSurfaceVariant }}>
-          {label}
-        </Text>
-      </Pressable>
-    );
-  };
+  const options: SegmentOption[] = [
+    { value: 'expense', label: t('quickAdd.kindExpense') },
+    { value: 'income', label: t('quickAdd.kindIncome') },
+  ];
+  if (onTransferPress) {
+    options.push({ value: 'transfer', label: t('transfer.title') });
+  }
 
   return (
-    <View style={[styles.track, { backgroundColor: colors.surfaceContainer }]}>
-      {segment('income', t('quickAdd.kindIncome'), colors.secondary, colors.onSecondary)}
-      {segment('expense', t('quickAdd.kindExpense'), colors.tertiary, colors.onTertiary)}
-    </View>
+    <SegmentedControl
+      surface="sheet"
+      options={options}
+      value={value}
+      onChange={(next) => (next === 'transfer' ? onTransferPress?.() : onChange(next as CategoryKind))}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  track: {
-    flexDirection: 'row',
-    borderRadius: radii.full,
-    padding: PAD,
-    gap: PAD,
-  },
-  segment: {
-    flex: 1,
-    height: 44,
-    borderRadius: radii.full,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.xs,
-  },
-});

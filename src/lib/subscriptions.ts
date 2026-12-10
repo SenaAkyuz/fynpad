@@ -59,6 +59,8 @@ export type SubscriptionInput = {
   startDate: string;
   endDate?: string | null;
   note?: string | null;
+  /** 0017: aboneliğin ödendiği hesap (para birimiyle aynı); null → varsayılan hesap. */
+  accountId?: string | null;
 };
 
 export async function createSubscription(input: SubscriptionInput): Promise<Subscription> {
@@ -84,6 +86,7 @@ export async function createSubscription(input: SubscriptionInput): Promise<Subs
       service_name: input.serviceName,
       plan_name: input.planName ?? null,
       icon_key: input.iconKey,
+      ...(input.accountId ? { account_id: input.accountId } : {}),
     })
     .select('*')
     .single();
@@ -111,6 +114,7 @@ export type SubscriptionPatch = Partial<{
   startDate: string;
   endDate: string | null;
   note: string | null;
+  accountId: string | null;
 }>;
 
 /**
@@ -130,6 +134,7 @@ export async function updateSubscription(id: string, patch: SubscriptionPatch): 
   if (patch.startDate !== undefined) dbPatch.start_date = patch.startDate;
   if (patch.endDate !== undefined) dbPatch.end_date = patch.endDate;
   if (patch.note !== undefined) dbPatch.note = patch.note;
+  if (patch.accountId !== undefined) dbPatch.account_id = patch.accountId;
 
   const { data, error } = await supabase
     .from('recurring_rules')
@@ -202,17 +207,60 @@ export function nextRenewalDate(sub: Subscription, from: Date = new Date()): str
   return iso;
 }
 
-/** Aylık eşdeğer toplam: monthly→amount, yearly→amount/12. */
-export function totalMonthlySpend(subs: Subscription[]): number {
-  return subs.reduce((sum, s) => sum + (s.frequency === 'monthly' ? s.amount : s.amount / 12), 0);
+/**
+ * Aboneliğin `from`'dan itibaren sonraki `count` yenilenme tarihi (en yakından, tekrarsız).
+ * Sonraki aramaya bir TAKVİM günü ileriden devam edilir. Eskiden `+24 saat` (ms) ekleniyordu:
+ * DST'nin bittiği 25 saatlik günde yerel gece yarısı + 24 saat = aynı gün 23:00 → aynı tarih
+ * iki kez dönüyor, üçüncü yenilenmenin hatırlatması hiç kurulmuyordu.
+ */
+export function upcomingRenewalDates(
+  sub: Subscription,
+  count: number,
+  from: Date = new Date()
+): string[] {
+  const dates: string[] = [];
+  let cursor = from;
+  for (let i = 0; i < count; i++) {
+    const d = nextRenewalDate(sub, cursor);
+    if (!d) {
+      break;
+    }
+    dates.push(d);
+    const day = fromISODate(d);
+    cursor = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1);
+  }
+  return dates;
 }
 
-/** Belirli bir ayda aktif olan aboneliklerin aylık eşdeğer toplamı. */
-function monthTotalAt(subs: Subscription[], year: number, monthIndex: number): number {
+/**
+ * Para birimi güvenliği (bkz. lib/currencyScope.ts): farklı para birimlerindeki abonelikler
+ * ASLA tek toplama karışmaz. Toplam/geçmiş/değişim hesaplayan tüm fonksiyonlar aktif raporlama
+ * para birimine filtreler; `currency` parametresi ZORUNLUDUR (opsiyonel olsaydı unutulan bir
+ * çağrı sessizce eski yanlış davranışa — 500 TRY + 10 USD = "510" — düşerdi).
+ * Abonelik LİSTESİ ve "sıradaki" yenilenme de seçili para birimiyle aynı kapsamdadır.
+ */
+
+/** Aylık eşdeğer toplam (yalnızca `currency`): monthly→amount, yearly→amount/12. */
+export function totalMonthlySpend(subs: Subscription[], currency: Currency): number {
+  return subs
+    .filter((s) => s.currency === currency)
+    .reduce((sum, s) => sum + (s.frequency === 'monthly' ? s.amount : s.amount / 12), 0);
+}
+
+/** Belirli bir ayda aktif olan (ve `currency` eşleşen) aboneliklerin aylık eşdeğer toplamı. */
+function monthTotalAt(
+  subs: Subscription[],
+  year: number,
+  monthIndex: number,
+  currency: Currency
+): number {
   const monthStart = new Date(year, monthIndex, 1);
   const monthEnd = new Date(year, monthIndex + 1, 0);
   let total = 0;
   for (const s of subs) {
+    if (s.currency !== currency) {
+      continue;
+    }
     const start = fromISODate(s.startDate);
     const end = s.endDate ? fromISODate(s.endDate) : null;
     const activeInMonth = start <= monthEnd && (!end || end >= monthStart);
@@ -223,9 +271,10 @@ function monthTotalAt(subs: Subscription[], year: number, monthIndex: number): n
   return total;
 }
 
-/** Son N ay (kronolojik, sonuncusu = bu ay) için aylık abonelik harcaması. */
+/** Son N ay (kronolojik, sonuncusu = bu ay) için `currency` cinsinden aylık abonelik harcaması. */
 export function monthlySpendHistory(
   subs: Subscription[],
+  currency: Currency,
   months: number = 7
 ): { month: string; total: number }[] {
   const now = new Date();
@@ -234,28 +283,36 @@ export function monthlySpendHistory(
     const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
     out.push({
       month: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`,
-      total: monthTotalAt(subs, d.getFullYear(), d.getMonth()),
+      total: monthTotalAt(subs, d.getFullYear(), d.getMonth(), currency),
     });
   }
   return out;
 }
 
-export function thisMonthTotal(subs: Subscription[], asOf: Date = new Date()): number {
-  return monthTotalAt(subs, asOf.getFullYear(), asOf.getMonth());
+export function thisMonthTotal(
+  subs: Subscription[],
+  currency: Currency,
+  asOf: Date = new Date()
+): number {
+  return monthTotalAt(subs, asOf.getFullYear(), asOf.getMonth(), currency);
 }
 
-export function lastMonthTotal(subs: Subscription[], asOf: Date = new Date()): number {
+export function lastMonthTotal(
+  subs: Subscription[],
+  currency: Currency,
+  asOf: Date = new Date()
+): number {
   const d = new Date(asOf.getFullYear(), asOf.getMonth() - 1, 1);
-  return monthTotalAt(subs, d.getFullYear(), d.getMonth());
+  return monthTotalAt(subs, d.getFullYear(), d.getMonth(), currency);
 }
 
-/** Aylık değişim yüzdesi; geçen ay 0 ise null (yeni başlangıç). */
-export function monthOverMonthPct(subs: Subscription[]): number | null {
-  const last = lastMonthTotal(subs);
+/** `currency` cinsinden aylık değişim yüzdesi; geçen ay 0 ise null (yeni başlangıç). */
+export function monthOverMonthPct(subs: Subscription[], currency: Currency): number | null {
+  const last = lastMonthTotal(subs, currency);
   if (last === 0) {
     return null;
   }
-  return ((thisMonthTotal(subs) - last) / last) * 100;
+  return ((thisMonthTotal(subs, currency) - last) / last) * 100;
 }
 
 /** Tüm abonelikler arasında en yakın yenilenme. */
@@ -270,4 +327,17 @@ export function nextDueAcrossAll(
     }
   }
   return best;
+}
+
+/** Yalnızca `currency` cinsindeki abonelikler: liste, sayı ve toplam aynı kapsamı gösterir. */
+export function subscriptionsInCurrency(subs: Subscription[], currency: Currency): Subscription[] {
+  return subs.filter((s) => s.currency === currency);
+}
+
+/** `currency` cinsindeki abonelikler arasında en yakın yenilenme (özet kartıyla aynı kapsam). */
+export function nextDueInCurrency(
+  subs: Subscription[],
+  currency: Currency
+): { subscription: Subscription; date: string } | null {
+  return nextDueAcrossAll(subscriptionsInCurrency(subs, currency));
 }

@@ -1,9 +1,10 @@
-import { createContext, useMemo, type ReactNode } from 'react';
+import { createContext, useEffect, useMemo, type ReactNode } from 'react';
+import { Appearance, Platform } from 'react-native';
+import { requireOptionalNativeModule } from 'expo-modules-core';
 import { StatusBar } from 'expo-status-bar';
 
 import { useAppStore, type ThemeMode } from '@/stores/useAppStore';
 import {
-  blur,
   darkColors,
   lightColors,
   radii,
@@ -25,17 +26,44 @@ export type Theme = {
   spacing: typeof spacing;
   radii: typeof radii;
   shadows: typeof shadows;
-  blur: typeof blur;
   setMode: (mode: ThemeMode) => void;
 };
 
 export const ThemeContext = createContext<Theme | null>(null);
+
+/**
+ * Android sistem gezinme çubuğunun düğmelerini uygulama temasına uydurur. Edge-to-edge'de RN
+ * düğme rengini yalnızca açılışta SİSTEM temasından ayarlar; uygulama içi koyu temada çubuk
+ * açık kalıyordu. Native modül eski build'lerde yoksa sessizce atlanır (çökme olmaz).
+ */
+function useNavigationBarTheme(resolved: ResolvedMode) {
+  useEffect(() => {
+    if (Platform.OS !== 'android' || !requireOptionalNativeModule('ExpoNavigationBar')) return;
+    void import('expo-navigation-bar')
+      .then((NavigationBar) => NavigationBar.setButtonStyleAsync(resolved === 'dark' ? 'light' : 'dark'))
+      .catch(() => undefined);
+  }, [resolved]);
+}
+
+/**
+ * Android native diyalogları (tarih seçici) values-night kaynaklarını sistem temasından okur.
+ * Uygulamanın gece modunu seçili temaya sabitleyerek diyalog renkleri uygulama temasını izler.
+ * Uygulamada sistem-takip modu yok (yalnız açık/koyu); iOS'ta seçici themeVariant ile zaten uyumlu.
+ */
+function useNativeColorScheme(resolved: ResolvedMode) {
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    Appearance.setColorScheme(resolved);
+  }, [resolved]);
+}
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const mode = useAppStore((s) => s.themeMode);
   const setThemeMode = useAppStore((s) => s.setThemeMode);
 
   const resolved: ResolvedMode = mode;
+  useNavigationBarTheme(resolved);
+  useNativeColorScheme(resolved);
 
   const value = useMemo<Theme>(
     () => ({
@@ -46,7 +74,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       spacing,
       radii,
       shadows,
-      blur,
       setMode: setThemeMode,
     }),
     [mode, resolved, setThemeMode]

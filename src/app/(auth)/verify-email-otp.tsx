@@ -1,33 +1,26 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { AuthLink, AuthShell, FormBanner, OtpCodeInput } from '@/components/auth/AuthShell';
 import { Button } from '@/components/ui/Button';
-import { ErrorText } from '@/components/ui/ErrorText';
-import { GlassCard } from '@/components/ui/GlassCard';
-import { Screen } from '@/components/ui/Screen';
 import { Text } from '@/components/ui/Text';
-import { TextInput } from '@/components/ui/TextInput';
+import { useResendCooldown } from '@/hooks/useResendCooldown';
 import { resendSignupOtp, verifySignupOtp } from '@/lib/auth';
 import { verifyEmailOtpSchema, type VerifyEmailOtpForm } from '@/lib/validation';
 import { useNetworkStore } from '@/stores/useNetworkStore';
-import { spacing } from '@/theme/tokens';
+import { useRouter } from '@/lib/navigation';
 
 export default function VerifyEmailOtpScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { email } = useLocalSearchParams<{ email: string }>();
+  const { email: emailParam } = useLocalSearchParams<{ email?: string }>();
+  const email = typeof emailParam === 'string' ? emailParam.trim() : '';
   const isOnline = useNetworkStore((s) => s.isOnline);
+  const cooldown = useResendCooldown();
 
   const [formError, setFormError] = useState('');
   const [info, setInfo] = useState('');
@@ -43,12 +36,21 @@ export default function VerifyEmailOtpScreen() {
     defaultValues: { token: '' },
   });
 
+  // E-posta parametresi yoksa (deep link / state kaybı) API'ye '' gönderme → girişe dön.
+  useEffect(() => {
+    if (!email) router.replace('/(auth)/login');
+  }, [email, router]);
+
   const onSubmit = async (values: VerifyEmailOtpForm) => {
+    if (!email) return;
     setFormError('');
     setInfo('');
     setLoading(true);
     // verifyOtp (type signup) → e-postayı onaylar + full session açar (lib/auth).
-    const res = await verifySignupOtp({ email: email ?? '', token: values.token });
+    const res = await verifySignupOtp({
+      email,
+      token: values.token,
+    });
     setLoading(false);
     if (res.success) {
       // Session açıldı; auth guard da yönlendirir ama açıkça dashboard'a geç.
@@ -59,135 +61,86 @@ export default function VerifyEmailOtpScreen() {
   };
 
   const handleResend = async () => {
+    if (!email || cooldown.remaining > 0) return;
     setFormError('');
     setInfo('');
     setResending(true);
-    const res = await resendSignupOtp({ email: email ?? '' });
+    const res = await resendSignupOtp({ email });
     setResending(false);
     if (res.success) {
+      cooldown.start();
       setInfo(t('auth.verifyEmailOtp.otpResent'));
     } else {
       setFormError(t(res.errorKey));
     }
   };
 
+  if (!email) return null;
+
   return (
-    <Screen>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <ScrollView
-          contentContainerStyle={styles.scroll}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={styles.header}>
-            <Text variant="headlineSm" style={styles.centerText}>
-              {t('auth.verifyEmailOtp.title')}
-            </Text>
-            <Text variant="bodyMd" color="onSurfaceVariant" style={styles.subtitle}>
-              {t('auth.verifyEmailOtp.subtitle', { email: email ?? '' })}
-            </Text>
-          </View>
+    <AuthShell
+      title={t('auth.verifyEmailOtp.title')}
+      subtitle={t('auth.verifyEmailOtp.subtitle', { email })}
+    >
+      <Controller
+        control={control}
+        name="token"
+        render={({ field: { onChange, onBlur, value } }) => (
+          <OtpCodeInput
+            label={t('auth.verifyEmailOtp.codeLabel')}
+            value={value}
+            onChangeText={onChange}
+            onBlur={onBlur}
+            error={errors.token?.message ? t(errors.token.message) : undefined}
+          />
+        )}
+      />
 
-          <GlassCard style={styles.card}>
-            {formError ? (
-              <View style={styles.banner}>
-                <ErrorText>{formError}</ErrorText>
-              </View>
-            ) : null}
-            {info ? (
-              <View style={styles.banner}>
-                <Text variant="bodyMd" color="primary" style={styles.centerText}>
-                  {info}
-                </Text>
-              </View>
-            ) : null}
+      <FormBanner tone="error" message={formError} />
+      <FormBanner tone="info" message={info} />
 
-            <Controller
-              control={control}
-              name="token"
-              render={({ field: { onChange, onBlur, value } }) => (
-                <TextInput
-                  label={t('auth.verifyEmailOtp.codeLabel')}
-                  placeholder="000000"
-                  value={value}
-                  onChangeText={onChange}
-                  onBlur={onBlur}
-                  keyboardType="number-pad"
-                  maxLength={10}
-                  autoComplete="one-time-code"
-                  textContentType="oneTimeCode"
-                  error={errors.token?.message ? t(errors.token.message) : undefined}
-                />
-              )}
-            />
+      {!isOnline ? (
+        <Text variant="labelSm" color="onSurfaceVariant" style={styles.centerText}>
+          {t('auth.offlineLoginUnavailable')}
+        </Text>
+      ) : null}
 
-            {!isOnline ? (
-              <Text variant="labelSm" color="onSurfaceVariant" style={styles.offlineHint}>
-                {t('auth.offlineLoginUnavailable')}
-              </Text>
-            ) : null}
+      <Button
+        label={t('auth.verifyEmailOtp.submit')}
+        loading={loading}
+        disabled={!isOnline}
+        onPress={handleSubmit(onSubmit)}
+      />
 
-            <Button
-              label={t('auth.verifyEmailOtp.submit')}
-              loading={loading}
-              disabled={!isOnline}
-              onPress={handleSubmit(onSubmit)}
-              style={styles.submit}
-            />
-          </GlassCard>
-
-          <Pressable
-            onPress={handleResend}
-            style={styles.resendWrap}
-            hitSlop={8}
-            disabled={!isOnline || resending || loading}
-          >
-            <Text variant="labelMd" color="primary">
-              {resending ? t('auth.verifyEmailOtp.resending') : t('auth.verifyEmailOtp.resend')}
-            </Text>
-          </Pressable>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </Screen>
+      <View style={styles.linkWrap}>
+        <AuthLink
+          label={
+            resending
+              ? t('auth.verifyEmailOtp.resending')
+              : cooldown.remaining > 0
+                ? t('auth.resendIn', { seconds: cooldown.remaining })
+                : t('auth.verifyEmailOtp.resend')
+          }
+          onPress={handleResend}
+          disabled={!isOnline || resending || loading || cooldown.remaining > 0}
+          style={styles.strongLink}
+        />
+      </View>
+    </AuthShell>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  scroll: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    paddingHorizontal: spacing.containerMargin,
-    paddingVertical: spacing.stackLg,
-    gap: spacing.stackMd,
-  },
-  header: {
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
   centerText: {
     textAlign: 'center',
   },
-  subtitle: {
-    textAlign: 'center',
-  },
-  card: {
-    width: '100%',
-  },
-  banner: {
-    marginBottom: spacing.md,
-  },
-  offlineHint: {
-    marginTop: spacing.lg,
-    textAlign: 'center',
-  },
-  submit: {
-    marginTop: spacing.xl,
-  },
-  resendWrap: {
+  linkWrap: {
     alignSelf: 'center',
+  },
+  strongLink: {
+    fontFamily: 'Geist_600SemiBold',
+    fontWeight: '600',
+    fontSize: 15,
+    lineHeight: 22,
   },
 });

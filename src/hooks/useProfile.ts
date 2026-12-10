@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { updateProfile, type ProfilePatch } from '@/lib/profile';
+import { isSupportedCurrency } from '@/lib/currencies';
 import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/stores/useAuthStore';
 import type { Currency } from '@/types';
@@ -9,7 +11,12 @@ export type Profile = {
   id: string;
   email: string;
   fullName: string | null;
+  /** Eski sürümlerle paylaşılan varsayılan (TRY/USD/EUR). */
   defaultCurrency: Currency;
+  /** Ana para birimi (0022). Sütun yoksa/boşsa null → useMainCurrency() düşer. */
+  mainCurrency: Currency | null;
+  /** Profil oluşturulma zamanı (ISO); yeni kullanıcıya bölge önerisi için. */
+  createdAt: string | null;
   locale: Locale;
 };
 
@@ -18,6 +25,8 @@ type ProfileRow = {
   email: string;
   full_name: string | null;
   default_currency: Currency;
+  main_currency?: string | null;
+  created_at?: string | null;
   locale: Locale;
 };
 
@@ -27,6 +36,8 @@ function rowToProfile(r: ProfileRow): Profile {
     email: r.email,
     fullName: r.full_name,
     defaultCurrency: r.default_currency,
+    mainCurrency: r.main_currency && isSupportedCurrency(r.main_currency) ? r.main_currency : null,
+    createdAt: r.created_at ?? null,
     locale: r.locale,
   };
 }
@@ -34,7 +45,8 @@ function rowToProfile(r: ProfileRow): Profile {
 async function fetchProfile(userId: string): Promise<Profile | null> {
   const { data, error } = await supabase
     .from('profiles')
-    .select('id, email, full_name, default_currency, locale')
+    // '*': main_currency (0022) henüz uygulanmamış sunucuda da sorgu bozulmaz.
+    .select('*')
     .eq('id', userId)
     .maybeSingle();
   if (error) {
@@ -52,27 +64,18 @@ export function useProfile() {
   });
 }
 
+/**
+ * Profil güncelleme. Çağıran taraf yalnızca `patch` verir; `ownerUserId` burada
+ * eklenir, böylece offline'da persist edilen payload sahibini taşır ve restart
+ * sonrası başka bir kullanıcının oturumunda çalıştırılamaz (bkz. lib/profile.ts).
+ */
 export function useUpdateProfile() {
   const qc = useQueryClient();
   const userId = useAuthStore((s) => s.user?.id);
   return useMutation({
     mutationKey: ['updateProfile'],
-    mutationFn: async (
-      patch: Partial<{
-        fullName: string;
-        defaultCurrency: Currency;
-        locale: Locale;
-      }>
-    ) => {
-      const dbPatch: Record<string, unknown> = {};
-      if (patch.fullName !== undefined) dbPatch.full_name = patch.fullName;
-      if (patch.defaultCurrency !== undefined) dbPatch.default_currency = patch.defaultCurrency;
-      if (patch.locale !== undefined) dbPatch.locale = patch.locale;
-      const { error } = await supabase.from('profiles').update(dbPatch).eq('id', userId as string);
-      if (error) {
-        throw error;
-      }
-    },
+    mutationFn: (patch: ProfilePatch) =>
+      updateProfile({ ownerUserId: userId as string, patch }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['profile', userId] });
     },

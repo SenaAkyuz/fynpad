@@ -1,18 +1,28 @@
-import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { CategoryEditModal } from '@/components/quick-add/CategoryEditModal';
-import { Icon, type IconName } from '@/components/ui/Icon';
+import { CategoryIcon } from '@/components/ui/CategoryIcon';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { Icon } from '@/components/ui/Icon';
+import { IconButton } from '@/components/ui/IconButton';
+import { ListGroup } from '@/components/ui/ListGroup';
 import { Screen } from '@/components/ui/Screen';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { SegmentedControl, type SegmentOption } from '@/components/ui/SegmentedControl';
 import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
 import { useCategories } from '@/hooks/useCategories';
-import { radii, spacing } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+import { categoryLabel } from '@/lib/categories';
 import type { Category, CategoryKind } from '@/types';
+
+/** İşlem listesiyle aynı 40pt nötr kategori karosu. */
+const ICON_SIZE = 40;
+/** Ayırıcı metin hizasından başlar: satır padding (16) + ikon (40) + boşluk (12). */
+const ROW_INSET = spacing.lg + ICON_SIZE + 12;
 
 /** Modal durumu: kapalı | yeni oluştur | mevcut özel kategoriyi düzenle. */
 type ModalState = { mode: 'closed' } | { mode: 'create' } | { mode: 'edit'; category: Category };
@@ -23,9 +33,6 @@ type ModalState = { mode: 'closed' } | { mode: 'create' } | { mode: 'edit'; cate
  */
 export default function CategoriesScreen() {
   const { t } = useTranslation();
-  const { colors } = useTheme();
-  const router = useRouter();
-
   const { data: categories = [], isLoading } = useCategories();
   const [kind, setKind] = useState<CategoryKind>('expense');
   const [modal, setModal] = useState<ModalState>({ mode: 'closed' });
@@ -33,12 +40,8 @@ export default function CategoriesScreen() {
   const { defaults, custom } = useMemo(() => {
     const ofKind = categories.filter((c) => c.kind === kind);
     return {
-      defaults: ofKind
-        .filter((c) => c.isDefault)
-        .sort((a, b) => a.sortOrder - b.sortOrder),
-      custom: ofKind
-        .filter((c) => !c.isDefault)
-        .sort((a, b) => a.name.localeCompare(b.name)),
+      defaults: ofKind.filter((c) => c.isDefault).sort((a, b) => a.sortOrder - b.sortOrder),
+      custom: ofKind.filter((c) => !c.isDefault).sort((a, b) => a.name.localeCompare(b.name)),
     };
   }, [categories, kind]);
 
@@ -49,27 +52,19 @@ export default function CategoriesScreen() {
 
   return (
     <Screen edges={['top', 'bottom']}>
-      <View style={styles.header}>
-        <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.back()}>
-          <Icon name="chevron-left" size={26} color={colors.primary} strokeWidth={2} />
-        </Pressable>
-        <Text variant="headlineMd">{t('categoriesScreen.title')}</Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('categoriesScreen.addNew')}
-          hitSlop={8}
-          onPress={() => setModal({ mode: 'create' })}
-        >
-          <Icon name="plus" size={26} color={colors.primary} strokeWidth={2} />
-        </Pressable>
-      </View>
+      <ScreenHeader
+        title={t('categoriesScreen.title')}
+        right={
+          <IconButton
+            icon="plus"
+            accessibilityLabel={t('categoriesScreen.addNew')}
+            onPress={() => setModal({ mode: 'create' })}
+          />
+        }
+      />
 
       <View style={styles.filter}>
-        <SegmentedControl
-          options={filterOptions}
-          value={kind}
-          onChange={(v) => setKind(v as CategoryKind)}
-        />
+        <SegmentedControl tone="filter" options={filterOptions} value={kind} onChange={(v) => setKind(v as CategoryKind)} />
       </View>
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
@@ -79,20 +74,17 @@ export default function CategoriesScreen() {
           </View>
         ) : (
           <>
-            <View style={styles.list}>
-              {defaults.map((c) => (
-                <CategoryRow key={c.id} category={c} />
-              ))}
-            </View>
-
-            <Text variant="labelSm" color="onSurfaceVariant" style={styles.customHeader}>
-              {custom.length > 0
-                ? t('categoriesScreen.customCount', { count: custom.length })
-                : t('categoriesScreen.emptyCustom')}
-            </Text>
+            {/* Her satırda "Varsayılan" rozeti yerine tek grup başlığı. */}
+            {defaults.length > 0 ? (
+              <ListGroup title={t('categoriesScreen.defaults')} titleVariant="small" inset={ROW_INSET}>
+                {defaults.map((c) => (
+                  <CategoryRow key={c.id} category={c} />
+                ))}
+              </ListGroup>
+            ) : null}
 
             {custom.length > 0 ? (
-              <View style={styles.list}>
+              <ListGroup title={t('categoriesScreen.custom')} titleVariant="small" inset={ROW_INSET}>
                 {custom.map((c) => (
                   <CategoryRow
                     key={c.id}
@@ -100,8 +92,15 @@ export default function CategoriesScreen() {
                     onPress={() => setModal({ mode: 'edit', category: c })}
                   />
                 ))}
-              </View>
-            ) : null}
+              </ListGroup>
+            ) : (
+              <EmptyState
+                icon="plus"
+                body={t('categoriesScreen.emptyCustom')}
+                accessibilityLabel={t('categoriesScreen.addNew')}
+                onPress={() => setModal({ mode: 'create' })}
+              />
+            )}
           </>
         )}
       </ScrollView>
@@ -121,7 +120,7 @@ export default function CategoriesScreen() {
   );
 }
 
-/** Liste satırı: renkli ikon + ad + (chevron | Varsayılan badge). */
+/** Liste satırı: işlem listesindeki ortak ikon karosu + ad (+ özel kategoride chevron). */
 function CategoryRow({ category, onPress }: { category: Category; onPress?: () => void }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -134,68 +133,45 @@ function CategoryRow({ category, onPress }: { category: Category; onPress?: () =
 
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={onPress ? 'button' : 'text'}
       disabled={!onPress}
       onPress={onPress}
       onLongPress={onLongPress}
       style={({ pressed }) => [
         styles.row,
         {
-          backgroundColor: pressed && onPress ? colors.surfaceContainer : colors.surfaceContainerLow,
+          backgroundColor: pressed && onPress ? colors.surfaceContainer : 'transparent',
         },
       ]}
     >
       <View style={styles.rowLeft}>
-        <View style={[styles.iconBox, { backgroundColor: category.color }]}>
-          <Icon name={category.icon as IconName} size={18} color="#ffffff" strokeWidth={2} />
-        </View>
-        <Text variant="bodyMd" numberOfLines={1} style={styles.rowName}>
-          {t(category.name)}
+        <CategoryIcon category={category} size={ICON_SIZE} />
+        <Text variant="labelMd" numberOfLines={1} style={styles.rowName}>
+          {categoryLabel(category, t)}
         </Text>
       </View>
 
-      {category.isDefault ? (
-        <View style={[styles.badge, { backgroundColor: colors.surfaceContainerHigh }]}>
-          <Text variant="labelSm" color="onSurfaceVariant">
-            {t('categoriesScreen.defaultBadge')}
-          </Text>
-        </View>
-      ) : (
-        <Icon name="chevron-right" size={20} color={colors.onSurfaceVariant} strokeWidth={2} />
+      {category.isDefault ? null : (
+        <Icon name="chevron-right" size={18} color={colors.outline} strokeWidth={1.9} />
       )}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.containerMargin,
-    paddingVertical: spacing.md,
-  },
   filter: {
-    paddingHorizontal: spacing.containerMargin,
-    paddingBottom: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingTop: 2,
+    paddingBottom: spacing.lg + 2,
   },
   content: {
-    paddingHorizontal: spacing.containerMargin,
-    paddingTop: spacing.sm,
+    paddingHorizontal: spacing.lg,
     paddingBottom: spacing.stackLg,
-    gap: spacing.lg,
+    gap: spacing.lg + 2,
   },
   loading: {
     paddingVertical: spacing.stackLg,
     alignItems: 'center',
-  },
-  list: {
-    gap: spacing.sm,
-  },
-  customHeader: {
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-    marginLeft: spacing.xs,
   },
   row: {
     flexDirection: 'row',
@@ -203,29 +179,20 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     minHeight: 56,
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    borderRadius: radii.lg,
+    paddingVertical: 10,
     gap: spacing.md,
   },
   rowLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.lg,
+    gap: 12,
     flex: 1,
-  },
-  iconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: radii.md,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   rowName: {
     flexShrink: 1,
-  },
-  badge: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    borderRadius: radii.full,
+    fontFamily: 'Geist_500Medium',
+    fontWeight: '500',
+    fontSize: 15,
+    lineHeight: 20,
   },
 });

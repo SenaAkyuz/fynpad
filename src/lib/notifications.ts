@@ -3,12 +3,20 @@ import { Platform } from 'react-native';
 
 import i18n from '@/locales/i18n';
 import { formatAbsoluteDate, formatCurrency, fromISODate } from '@/lib/format';
-import { nextRenewalDate } from '@/lib/subscriptions';
+import { upcomingRenewalDates } from '@/lib/subscriptions';
 import { useAppStore } from '@/stores/useAppStore';
 import type { Subscription } from '@/types';
+import { withExternalActivity } from '@/lib/externalActivity';
 
 const ID_PREFIX = 'fynpad.sub.';
+/**
+ * Günlük hatırlatma ID'leri KULLANICIYA ÖZELDİR: `fynpad.daily.<userId>.<morning|evening>`.
+ * Eskiden `fynpad.daily.morning` gibi global idi → bir hesabı kapatmak cihazdaki TÜM hesapların
+ * hatırlatmalarını iptal ediyordu. Sürüm öncesi zamanlanmış global ID'ler `cancelLegacyDailyReminders`
+ * ile bir kez temizlenir (orphan kalmasın).
+ */
 const DAILY_ID_PREFIX = 'fynpad.daily.';
+const dailyPrefix = (userId: string) => `${DAILY_ID_PREFIX}${userId}.`;
 /** Android bildirim kanalı (yenilenme hatırlatmaları). */
 const CHANNEL_ID = 'subscription-renewals';
 const DAILY_CHANNEL_ID = 'daily-expense-reminders';
@@ -47,8 +55,8 @@ export async function getNotificationPermission(): Promise<boolean> {
  * İzni ister; verilirse günde 2 sabit hatırlatmayı (prefix-güvenli) zamanlar. Zil ikonuna
  * ilk basışta çağrılır. Return: izin verildi (ve zamanlandı) mı.
  */
-export async function requestAndScheduleReminders(): Promise<boolean> {
-  return scheduleDailyExpenseReminders();
+export async function requestAndScheduleReminders(userId: string): Promise<boolean> {
+  return scheduleDailyExpenseReminders(userId);
 }
 
 /** Bildirim izni iste; verildi mi döner. İlk subscription oluşturulurken çağrılır. */
@@ -61,7 +69,12 @@ export async function requestPermissions(): Promise<boolean> {
     if (current.granted) {
       return true;
     }
-    const requested = await Notifications.requestPermissionsAsync();
+    // Android 13+: kanallar izin İSTENMEDEN ÖNCE oluşturulmalı (Expo SDK 54 dokümanı). Aksi
+    // halde izin akışı bazı cihazlarda kararsız oluyor ve bildirimler kanalsız kalabiliyor.
+    // Yeni kanal uydurulmuyor — projedeki mevcut iki kanal (CHANNEL_ID, DAILY_CHANNEL_ID).
+    await ensureAndroidChannel();
+    await ensureDailyReminderChannel();
+    const requested = await withExternalActivity(() => Notifications.requestPermissionsAsync());
     if (__DEV__) {
       console.log('[FynPad/notifications] permission status after:', JSON.stringify(requested));
     }
@@ -94,12 +107,14 @@ async function ensureDailyReminderChannel(): Promise<void> {
   });
 }
 
-export async function cancelDailyExpenseReminders(): Promise<void> {
+/** YALNIZCA verilen kullanıcının günlük hatırlatmalarını iptal eder (diğer hesaplarınkine dokunmaz). */
+export async function cancelDailyExpenseReminders(userId: string): Promise<void> {
   try {
+    const prefix = dailyPrefix(userId);
     const all = await Notifications.getAllScheduledNotificationsAsync();
     await Promise.all(
       all
-        .filter((n) => n.identifier.startsWith(DAILY_ID_PREFIX))
+        .filter((n) => n.identifier.startsWith(prefix))
         .map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier))
     );
   } catch {
@@ -107,22 +122,77 @@ export async function cancelDailyExpenseReminders(): Promise<void> {
   }
 }
 
-export async function scheduleDailyExpenseReminders(): Promise<boolean> {
+/**
+ * Bir kullanıcıya ait TÜM zamanlanmış bildirimleri iptal eder (günlük hatırlatma + abonelik
+ * yenilenmesi). Çıkışta ve hesap silmede çağrılır.
+ *
+ * Neden: çıkışta yalnızca cache temizleniyordu; A'nın zamanlamaları cihazda kalıyor ve B
+ * giriş yaptıktan sonra da çalışmaya devam ediyordu (iki hesabın bildirimleri iç içe).
+ *
+ * İki ölçüt: günlük hatırlatmalar ID prefix'inden (`fynpad.daily.<userId>.`), abonelik
+ * hatırlatmaları ise payload'daki `ownerUserId`'den bulunur (ID'leri subscription id taşır,
+ * userId taşımaz). DİĞER hesapların zamanlamalarına dokunulmaz.
+ */
+export async function cancelUserNotifications(userId: string): Promise<void> {
+  try {
+    const prefix = dailyPrefix(userId);
+    const all = await Notifications.getAllScheduledNotificationsAsync();
+    await Promise.all(
+      all
+        .filter(
+          (n) =>
+            n.identifier.startsWith(prefix) ||
+            n.content.data?.ownerUserId === userId
+        )
+        .map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier))
+    );
+  } catch {
+    /* sessiz — çıkış/silme akışı bloklanmamalı */
+  }
+}
+
+/**
+ * Sürüm öncesi global ID'leri (`fynpad.daily.morning|evening` — userId segmenti YOK) temizler.
+ * Yeni ID'ler `fynpad.daily.<userId>.<id>` olduğundan kalan segmentte nokta bulunur.
+ */
+async function cancelLegacyDailyReminders(): Promise<void> {
+  try {
+    const all = await Notifications.getAllScheduledNotificationsAsync();
+    await Promise.all(
+      all
+        .filter(
+          (n) =>
+            n.identifier.startsWith(DAILY_ID_PREFIX) &&
+            !n.identifier.slice(DAILY_ID_PREFIX.length).includes('.')
+        )
+        .map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier))
+    );
+  } catch {
+    /* sessiz */
+  }
+}
+
+export async function scheduleDailyExpenseReminders(userId: string): Promise<boolean> {
   const granted = await requestPermissions();
   if (!granted) {
     return false;
   }
 
-  await cancelDailyExpenseReminders();
+  await cancelDailyExpenseReminders(userId);
+  await cancelLegacyDailyReminders();
   await ensureDailyReminderChannel();
 
   await Promise.all(
     DAILY_REMINDERS.map((reminder) =>
       Notifications.scheduleNotificationAsync({
-        identifier: `${DAILY_ID_PREFIX}${reminder.id}`,
+        identifier: `${dailyPrefix(userId)}${reminder.id}`,
         content: {
           title: i18n.t(reminder.titleKey),
           body: i18n.t(reminder.bodyKey),
+          // Tıklanınca nereye gidileceğini belirler (bkz. _layout.tsx listener'ı).
+          // `ownerUserId`: bildirimi zamanlayan hesap. Tıklama anında aktif oturumla
+          // karşılaştırılır — A'nın bildirimi B oturumdayken yönlendirme YAPMAMALI.
+          data: { type: 'daily_reminder', ownerUserId: userId },
         },
         trigger: {
           type: Notifications.SchedulableTriggerInputTypes.DAILY,
@@ -136,31 +206,17 @@ export async function scheduleDailyExpenseReminders(): Promise<boolean> {
   return true;
 }
 
-export async function syncDailyExpenseReminders(enabled: boolean): Promise<void> {
+export async function syncDailyExpenseReminders(enabled: boolean, userId: string): Promise<void> {
   if (enabled) {
     const perm = await Notifications.getPermissionsAsync();
     if (!perm.granted) {
       return;
     }
-    await scheduleDailyExpenseReminders();
+    await scheduleDailyExpenseReminders(userId);
     return;
   }
-  await cancelDailyExpenseReminders();
-}
-
-function upcomingRenewals(sub: Subscription, count: number): string[] {
-  const dates: string[] = [];
-  let cursor = new Date();
-  for (let i = 0; i < count; i++) {
-    const d = nextRenewalDate(sub, cursor);
-    if (!d) {
-      break;
-    }
-    dates.push(d);
-    // Bir sonraki yenilenmeyi bulmak için günü bir ileri al.
-    cursor = new Date(fromISODate(d).getTime() + 24 * 60 * 60 * 1000);
-  }
-  return dates;
+  await cancelDailyExpenseReminders(userId);
+  await cancelLegacyDailyReminders();
 }
 
 /**
@@ -173,7 +229,7 @@ export async function scheduleRenewalReminders(
 ): Promise<string[]> {
   const locale = useAppStore.getState().locale;
   const scheduled: string[] = [];
-  const renewals = upcomingRenewals(sub, count);
+  const renewals = upcomingRenewalDates(sub, count);
 
   for (let index = 0; index < renewals.length; index++) {
     const renewalISO = renewals[index];
@@ -200,6 +256,11 @@ export async function scheduleRenewalReminders(
             amount: formatCurrency(sub.amount, sub.currency, locale),
             date: formatAbsoluteDate(renewalISO, locale),
           }),
+          data: {
+            type: 'subscription_renewal',
+            ownerUserId: sub.userId,
+            subscriptionId: sub.id,
+          },
         },
         trigger: {
           type: Notifications.SchedulableTriggerInputTypes.DATE,

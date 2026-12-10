@@ -1,12 +1,14 @@
+import { Fragment, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
-import { GlassCard } from '@/components/ui/GlassCard';
-import { Icon, type IconName } from '@/components/ui/Icon';
+import { formatPercent } from '@/components/dashboard/CategoryBreakdown';
+import { AmountText } from '@/components/ui/AmountText';
+import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { Text } from '@/components/ui/Text';
 import type { TopCategory } from '@/lib/analytics';
-import { formatCurrency } from '@/lib/format';
-import { radii, spacing } from '@/theme/tokens';
+import { categoryLabel } from '@/lib/categories';
+import { radii } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Category, Currency, Locale } from '@/types';
 
@@ -14,110 +16,149 @@ export type TopCategoriesListProps = {
   items: TopCategory[];
   categories: Category[];
   currency: Currency;
+  /** Tutarlar kurla çevrilmiş (≈): kuruş gösterilmez. */
+  approx?: boolean;
   locale: Locale;
 };
 
+/** Çubuk genişliği: toplam harcamadaki pay (çok küçük paylar da görünür kalsın). */
+const barWidth = (percent: number) => `${Math.max(Math.min(percent, 100), 3)}%` as const;
+
 /**
- * En çok harcanan kategoriler (brief 4.5). Tasarım advanced_analytics: satır başına ikon + ad
- * (sol), tutar + % (sağ), altında kategori renginde oransal yatay bar.
+ * En çok harcanan kategoriler: 1. kategori mürekkep "öne çıkan" kart (lime ikon, büyük tutar,
+ * lime pay çubuğu + yüzde; sırası kartın kendisinden belli, rozet yok); kalanlar beyaz grupta sıra numaralı satırlar
+ * (numara · ikon · ad · tutar, altında mürekkep pay çubuğu + yüzde).
  */
-export function TopCategoriesList({ items, categories, currency, locale }: TopCategoriesListProps) {
+export function TopCategoriesList({ items, categories, currency, locale, approx = false }: TopCategoriesListProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const byId = new Map(categories.map((c) => [c.id, c]));
+  const byId = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
+  const sorted = useMemo(() => [...items].sort((a, b) => b.total - a.total), [items]);
 
-  if (items.length === 0) {
+  if (sorted.length === 0) {
     return (
-      <GlassCard>
-        <View style={styles.empty}>
-          <Text variant="bodyMd" color="onSurfaceVariant">
-            {t('analytics.empty.noTransactions')}
-          </Text>
-        </View>
-      </GlassCard>
+      <View style={[styles.empty, { backgroundColor: colors.surfaceContainerLowest }]}>
+        <CategoryIcon icon="bar-chart" tone="neutral" size={44} />
+        <Text variant="bodyMd" color="onSurfaceVariant" style={styles.emptyText} numberOfLines={1}>
+          {t('analytics.empty.noTransactions')}
+        </Text>
+      </View>
     );
   }
 
+  // Düzen kategori sayısından ve para biriminden bağımsız hep aynı: 1. kategori öne çıkan kart,
+  // kalanlar sıralı liste (para birimi değişince yalnız rakamlar değişir).
+  const [first, ...rest] = sorted;
+  const firstCat = byId.get(first.categoryId);
+  const nameOf = (cat?: Category) => (cat ? categoryLabel(cat, t) : t('dashboard.categories.other'));
+
   return (
-    <GlassCard>
-      <View style={styles.list}>
-        {items.map((item) => {
-          const cat = byId.get(item.categoryId);
-          const name = cat ? t(cat.name) : t('dashboard.categories.other');
-          const color = cat?.color ?? colors.onSurfaceVariant;
-          return (
-            <View key={item.categoryId} style={styles.row}>
-              <View style={styles.top}>
-                <View style={styles.left}>
-                  <View style={[styles.iconBox, { backgroundColor: colors.surfaceContainerHigh }]}>
-                    <Icon
-                      name={(cat?.icon as IconName) ?? 'more-horizontal'}
-                      size={18}
-                      color={color}
-                      strokeWidth={2}
-                    />
-                  </View>
-                  <Text variant="labelMd" numberOfLines={1} style={styles.name}>
-                    {name}
-                  </Text>
-                </View>
-                <View style={styles.amounts}>
-                  <Text variant="labelMd">{formatCurrency(item.total, currency, locale)}</Text>
-                  <Text variant="labelSm" color="onSurfaceVariant">
-                    {`%${item.percent.toFixed(0)}`}
-                  </Text>
-                </View>
-              </View>
-              <View style={[styles.track, { backgroundColor: colors.surfaceContainerHighest }]}>
-                <View
-                  style={[
-                    styles.fill,
-                    { width: `${Math.min(item.percent, 100)}%`, backgroundColor: color },
-                  ]}
-                />
-              </View>
-            </View>
-          );
-        })}
+    <View style={styles.wrap}>
+      <View style={[styles.feature, { backgroundColor: colors.hero }]}>
+        <View style={styles.featureTop}>
+          <CategoryIcon icon={firstCat?.icon} size={44} selected />
+          <Text numberOfLines={1} style={[styles.featureName, { color: colors.onHero }]}>
+            {nameOf(firstCat)}
+          </Text>
+        </View>
+
+        <AmountText
+          amount={first.total}
+          currency={currency}
+          locale={locale}
+          size={36}
+          color={colors.onHero}
+          dimColor={colors.onHeroVariant}
+          hideDecimals={approx}
+        />
+
+        <View style={styles.barRow}>
+          <View style={[styles.track, { backgroundColor: colors.heroContainer }]}>
+            <View style={[styles.fill, { width: barWidth(first.percent), backgroundColor: colors.accent }]} />
+          </View>
+          <Text style={[styles.featurePct, { color: colors.accent }]} numberOfLines={1}>
+            {formatPercent(first.percent, locale)}
+          </Text>
+        </View>
       </View>
-    </GlassCard>
+
+      {rest.length > 0 ? (
+        <View style={[styles.list, { backgroundColor: colors.surfaceContainerLowest }]}>
+          {rest.map((item, i) => {
+            const cat = byId.get(item.categoryId);
+            return (
+              <Fragment key={item.categoryId}>
+                {i > 0 ? <View style={[styles.divider, { backgroundColor: colors.surfaceContainerHigh }]} /> : null}
+                <View style={styles.row}>
+                  <Text style={[styles.rank, { color: colors.outline }]}>{i + 2}</Text>
+                  <CategoryIcon category={cat} size={40} />
+                  <View style={styles.rowBody}>
+                    <View style={styles.rowTop}>
+                      <Text numberOfLines={1} style={[styles.name, { color: colors.onSurface }]}>
+                        {nameOf(cat)}
+                      </Text>
+                      <AmountText
+                        amount={item.total}
+                        currency={currency}
+                        locale={locale}
+                        size={15}
+                        shrinkToFit
+                        hideDecimals={approx}
+                        style={styles.amount}
+                      />
+                    </View>
+                    <View style={styles.barRow}>
+                      <View style={[styles.track, { backgroundColor: colors.surfaceContainer }]}>
+                        <View
+                          style={[styles.fill, { width: barWidth(item.percent), backgroundColor: colors.onSurface }]}
+                        />
+                      </View>
+                      <Text style={[styles.pct, { color: colors.onSurfaceVariant }]} numberOfLines={1}>
+                        {formatPercent(item.percent, locale)}
+                      </Text>
+                    </View>
+                  </View>
+                </View>
+              </Fragment>
+            );
+          })}
+        </View>
+      ) : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  list: {
-    gap: spacing.lg,
+  wrap: {
+    gap: 10,
   },
-  row: {
-    gap: spacing.sm,
+  feature: {
+    // Kâğıt sayfadaki tüm kartlarla aynı yarıçap (20): bölüm ritmi tek ölçüde.
+    borderRadius: 20,
+    padding: 18,
+    gap: 14,
   },
-  top: {
+  featureTop: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
+    gap: 12,
   },
-  left: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
+  featureName: {
     flex: 1,
+    fontFamily: 'Geist_600SemiBold',
+    fontWeight: '600',
+    fontSize: 17,
+    lineHeight: 22,
+    letterSpacing: -0.3,
   },
-  iconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: radii.md,
+  barRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-  },
-  name: {
-    flexShrink: 1,
-  },
-  amounts: {
-    alignItems: 'flex-end',
+    gap: 10,
   },
   track: {
-    height: 6,
+    flex: 1,
+    height: 8,
     borderRadius: radii.full,
     overflow: 'hidden',
   },
@@ -125,8 +166,77 @@ const styles = StyleSheet.create({
     height: '100%',
     borderRadius: radii.full,
   },
-  empty: {
+  featurePct: {
+    minWidth: 40,
+    textAlign: 'right',
+    fontFamily: 'Geist_600SemiBold',
+    fontWeight: '600',
+    fontSize: 15,
+    lineHeight: 20,
+    fontVariant: ['tabular-nums'],
+  },
+  list: {
+    borderRadius: 20,
+    paddingVertical: 4,
+  },
+  divider: {
+    height: 1,
+    marginLeft: 98,
+  },
+  row: {
+    flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: spacing.md,
+    gap: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+  },
+  rank: {
+    width: 20,
+    textAlign: 'center',
+    fontFamily: 'Geist_600SemiBold',
+    fontWeight: '600',
+    fontSize: 15,
+    lineHeight: 20,
+    fontVariant: ['tabular-nums'],
+  },
+  rowBody: {
+    flex: 1,
+    minWidth: 0,
+    gap: 8,
+  },
+  rowTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  name: {
+    flex: 1,
+    fontFamily: 'Geist_500Medium',
+    fontWeight: '500',
+    fontSize: 15,
+    lineHeight: 20,
+  },
+  amount: {
+    flexShrink: 1,
+    maxWidth: '55%',
+  },
+  pct: {
+    minWidth: 36,
+    textAlign: 'right',
+    fontFamily: 'Geist_500Medium',
+    fontWeight: '500',
+    fontSize: 12,
+    lineHeight: 16,
+    fontVariant: ['tabular-nums'],
+  },
+  empty: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    padding: 16,
+    borderRadius: 20,
+  },
+  emptyText: {
+    flex: 1,
   },
 });

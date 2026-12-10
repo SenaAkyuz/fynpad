@@ -1,15 +1,26 @@
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { GoalIcon } from '@/components/goals/GoalIconPicker';
-import { GlassCard } from '@/components/ui/GlassCard';
+import { getGoalIcon } from '@/components/goals/GoalIconPicker';
+import { AmountText } from '@/components/ui/AmountText';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
-import { formatAbsoluteDate, formatCurrency } from '@/lib/format';
-import { computeProgressColorTier } from '@/lib/goals';
-import { radii, spacing } from '@/theme/tokens';
+import { formatCurrency } from '@/lib/format';
+import { radii } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { GoalProgress, Locale } from '@/types';
+
+/** Yüzde etiketi: TR "%58", EN "58%". */
+export function formatPercent(percent: number, locale: Locale): string {
+  const n = Math.round(percent);
+  // Eksi işareti yüzde işaretinden önce gelir: TR "−%7", EN "−7%".
+  const sign = n < 0 ? '−' : '';
+  const abs = Math.abs(n);
+  return locale === 'tr' ? `${sign}%${abs}` : `${sign}${abs}%`;
+}
+
+/** ListGroup içinde ayırıcının soldan girintisi (16 padding + 36 ikon + 12 boşluk). */
+export const GOAL_ROW_INSET = 64;
 
 export type GoalCardProps = {
   progress: GoalProgress;
@@ -17,181 +28,132 @@ export type GoalCardProps = {
   onPress: () => void;
 };
 
+/** Son tarih metni: "12 gün kaldı" / "3 gün geçti" / "Süre yok"; tamamlananda null. */
+function useDeadline(progress: GoalProgress) {
+  const { t } = useTranslation();
+  const { daysUntilDeadline, isCompleted } = progress;
+  if (isCompleted) return null;
+  if (daysUntilDeadline === null) return { text: t('goals.noDeadline'), overdue: false };
+  return daysUntilDeadline >= 0
+    ? { text: t('goals.daysLeft', { count: daysUntilDeadline }), overdue: false }
+    : { text: t('goals.daysOverdue', { count: Math.abs(daysUntilDeadline) }), overdue: true };
+}
+
 /**
- * Hedef kartı (Part 14, design financial_goals_*.html). Sol ikon + tarih, başlık, ilerleme çubuğu
- * (primary; urgent=Coral; tamamlandı=Emerald + tick) ve meta ("30 gün kaldı · Aylık 1.500 ₺ biriktir").
+ * Hedef satırı (ListGroup içinde, kendi zemini yok). Tek birincil rakam: kalan tutar ("kaldı").
+ * Altında ince ilerleme çubuğu; en altta yüzde + son tarih (geçmişse kırmızı). Tamamlanan hedef:
+ * yeşil onay, dolu yeşil çubuk, hedef tutar. Dokununca goal-edit (davranış değişmedi).
  */
 export function GoalCard({ progress, locale, onPress }: GoalCardProps) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
-  const { goal, percent, isCompleted, isUrgent, daysUntilDeadline, monthlyNeeded } = progress;
+  const { colors, resolved } = useTheme();
+  const { goal, percent, remaining, isCompleted } = progress;
+  const deadline = useDeadline(progress);
+  const iconDef = getGoalIcon(goal.iconKey);
 
-  // Pace-based renk: geride (tempo gerisinde) ya da urgent → Coral; tamamlandı → Emerald; aksi → primary.
-  const tier = computeProgressColorTier(goal);
-  const accent = isCompleted
-    ? colors.secondary
-    : isUrgent || tier === 'behind'
-      ? colors.tertiary
-      : tier === 'ahead'
-        ? colors.secondary
-        : colors.primary;
+  const pct = Math.round(percent);
+  // Ana ilerleme: koyu temada lime, açık temada mürekkep (lime beyaz zeminde okunmaz).
+  const fill = isCompleted ? colors.secondary : resolved === 'dark' ? colors.accent : colors.onSurface;
+  const width = `${Math.max(0, Math.min(isCompleted ? 100 : percent, 100))}%` as const;
 
-  // Son tarih meta metni: gelecek → "N gün kaldı", geçmiş → "N gün geçti".
-  let deadlineText: string | null = null;
-  if (daysUntilDeadline !== null && !isCompleted) {
-    deadlineText =
-      daysUntilDeadline >= 0
-        ? t('goals.daysLeft', { count: daysUntilDeadline })
-        : t('goals.daysOverdue', { count: Math.abs(daysUntilDeadline) });
-  }
-
-  const monthlyText =
-    monthlyNeeded != null
-      ? t('goals.monthlyNeeded', { amount: formatCurrency(monthlyNeeded, goal.currency, locale) })
-      : null;
-
-  // Manuel birikim UX: hedefe ne kadar kaldığını net göster (mental disconnect'i azaltır).
-  const remaining = Math.max(0, goal.targetAmount - goal.currentAmount);
+  const a11y = [
+    goal.name,
+    formatPercent(percent, locale),
+    isCompleted
+      ? t('goals.completed')
+      : t('goals.remaining', { amount: formatCurrency(remaining, goal.currency, locale) }),
+    deadline?.text,
+  ]
+    .filter(Boolean)
+    .join(', ');
 
   return (
-    <Pressable accessibilityRole="button" onPress={onPress}>
-      <GlassCard glow={isUrgent}>
-        <View style={styles.top}>
-          <GoalIcon iconKey={goal.iconKey} size={48} />
-          {goal.targetDate ? (
-            <View style={styles.dateBlock}>
-              <Text variant="labelSm" color="onSurfaceVariant">
-                {t('goals.targetDateShort')}
-              </Text>
-              <Text variant="labelMd">{formatAbsoluteDate(goal.targetDate, locale)}</Text>
-            </View>
-          ) : (
-            <Text variant="labelSm" color="onSurfaceVariant">
-              {t('goals.noDeadline')}
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={a11y}
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surfaceContainerLow }]}
+    >
+      <View style={[styles.icon, { backgroundColor: colors.surfaceContainer }]}>
+        <Icon
+          name={isCompleted ? 'check' : iconDef.icon}
+          size={18}
+          color={isCompleted ? colors.secondary : colors.onSurface}
+          strokeWidth={isCompleted ? 2.6 : 2}
+        />
+      </View>
+
+      <View style={styles.body}>
+        <View style={styles.line}>
+          <Text style={[styles.name, { color: colors.onSurface }]} numberOfLines={1}>
+            {goal.name}
+          </Text>
+          {/* Tutar ve ne olduğu yan yana: "₺15.700 kaldı" — etiket satırın dibinde kopuk kalmaz. */}
+          <View style={styles.amountWrap}>
+            <AmountText
+              amount={isCompleted ? goal.targetAmount : remaining}
+              currency={goal.currency}
+              locale={locale}
+              size={16}
+              hideDecimals
+              shrinkToFit
+            />
+            <Text style={[styles.meta, { color: colors.onSurfaceVariant }]} numberOfLines={1}>
+              {isCompleted
+                ? t('goals.card.targetShort', { defaultValue: 'hedef' })
+                : t('goals.card.remainingShort', { defaultValue: 'kaldı' })}
             </Text>
-          )}
+          </View>
         </View>
 
-        <Text variant="headlineSm" numberOfLines={1} style={goal.description ? undefined : styles.name}>
-          {goal.name}
-        </Text>
-        {goal.description ? (
-          <Text variant="labelSm" color="onSurfaceVariant" numberOfLines={1} style={styles.description}>
-            {goal.description}
-          </Text>
-        ) : null}
-
-        <View style={styles.amountRow}>
-          <Text variant="labelMd" color="onSurfaceVariant" numberOfLines={1} style={styles.flex}>
-            {t('goals.savedAmount', {
-              amount: formatCurrency(goal.currentAmount, goal.currency, locale),
-            })}
-          </Text>
-          <Text variant="labelMd" style={{ color: accent }}>
-            {Math.round(percent)}%
-          </Text>
+        <View style={[styles.track, { backgroundColor: colors.surfaceContainer }]}>
+          <View style={[styles.fill, { width, backgroundColor: fill }]} />
         </View>
 
-        <View style={[styles.track, { backgroundColor: colors.surfaceContainerHighest }]}>
-          <View style={[styles.fill, { width: `${Math.min(percent, 100)}%`, backgroundColor: accent }]} />
-        </View>
-
-        {!isCompleted && remaining > 0 ? (
-          <Text variant="labelSm" color="onSurfaceVariant" style={styles.remaining}>
-            {t('goals.remaining', { amount: formatCurrency(remaining, goal.currency, locale) })}
-          </Text>
-        ) : null}
-
-        <View style={styles.footer}>
-          {isCompleted ? (
-            <View style={styles.completed}>
-              <Icon name="check" size={16} color={colors.secondary} strokeWidth={2.5} />
-              <Text variant="labelSm" color="secondary">
-                {t('goals.completed')}
+        {/* Altta tek satır: solda süre durumu, sağda yüzde (yüzde %0'da da yazılır, hizası sabit). */}
+        <View style={styles.line}>
+          <Text style={[styles.meta, styles.flex]} numberOfLines={1}>
+            {isCompleted ? (
+              <Text style={{ color: colors.secondary }}>{t('goals.completed')}</Text>
+            ) : deadline ? (
+              <Text style={{ color: deadline.overdue ? colors.tertiary : colors.onSurfaceVariant }}>
+                {deadline.text}
               </Text>
-            </View>
-          ) : (
-            <View style={styles.metaRow}>
-              {deadlineText ? (
-                <View style={styles.metaItem}>
-                  <Icon
-                    name="calendar"
-                    size={14}
-                    color={isUrgent ? colors.tertiary : colors.onSurfaceVariant}
-                    strokeWidth={2}
-                  />
-                  <Text variant="labelSm" color={isUrgent ? 'tertiary' : 'onSurfaceVariant'}>
-                    {deadlineText}
-                  </Text>
-                </View>
-              ) : null}
-              {monthlyText ? (
-                <Text variant="labelSm" color="onSurfaceVariant" numberOfLines={1} style={styles.flex}>
-                  {monthlyText}
-                </Text>
-              ) : null}
-            </View>
-          )}
+            ) : null}
+          </Text>
+          {!isCompleted ? (
+            <Text style={[styles.meta, styles.metaStrong, { color: colors.onSurface }]}>
+              {formatPercent(pct, locale)}
+            </Text>
+          ) : null}
         </View>
-      </GlassCard>
+      </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  top: {
+  row: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    marginBottom: spacing.lg,
+    gap: 12,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
   },
-  dateBlock: {
-    alignItems: 'flex-end',
-    gap: 2,
-  },
+  icon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  body: { flex: 1, minWidth: 0, gap: 7 },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   name: {
-    marginBottom: spacing.md,
+    flex: 1,
+    fontFamily: 'Geist_600SemiBold',
+    fontWeight: '600',
+    fontSize: 15,
+    lineHeight: 20,
   },
-  description: {
-    marginTop: 2,
-    marginBottom: spacing.md,
-  },
-  amountRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-    marginBottom: spacing.sm,
-  },
-  track: {
-    height: 10,
-    borderRadius: radii.full,
-    overflow: 'hidden',
-  },
-  fill: {
-    height: '100%',
-    borderRadius: radii.full,
-  },
-  remaining: {
-    marginTop: spacing.sm,
-  },
-  footer: {
-    marginTop: spacing.md,
-  },
-  completed: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  metaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  metaItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
+  amountWrap: { flexShrink: 0, maxWidth: '60%', flexDirection: 'row', alignItems: 'baseline', gap: 5 },
+  track: { height: 6, borderRadius: radii.full, overflow: 'hidden' },
+  fill: { height: '100%', borderRadius: radii.full },
+  meta: { fontFamily: 'Geist_400Regular', fontWeight: '400', fontSize: 12, lineHeight: 16 },
+  metaStrong: { fontFamily: 'Geist_600SemiBold', fontWeight: '600', fontVariant: ['tabular-nums'] },
 });

@@ -144,18 +144,145 @@ export async function deleteGoal(id: string): Promise<void> {
   }
 }
 
-/** Hedefe birikim ekle: current_amount += amount. Mevcut değer resume anında okunur. */
-export async function addToGoal(id: string, amount: number): Promise<Goal> {
+/** Hedefe birikim ekle. `contributionId` verilirse katkı geçmişine yazılır (0018). */
+export async function addToGoal(id: string, amount: number, contributionId?: string): Promise<Goal> {
+  if (contributionId) {
+    return contributeToGoal({ id: contributionId, goalId: id, amount });
+  }
   const row = await getGoalRow(id);
   const next = Number(row.current_amount) + amount;
   return updateGoal({ id, currentAmount: next });
 }
 
-/** Hedeften düş: current_amount = max(0, current - amount). */
-export async function subtractFromGoal(id: string, amount: number): Promise<Goal> {
+/** Hedeften düş (en fazla mevcut tutar kadar). `contributionId` → katkı geçmişine eksi kayıt. */
+export async function subtractFromGoal(
+  id: string,
+  amount: number,
+  contributionId?: string
+): Promise<Goal> {
+  if (contributionId) {
+    return contributeToGoal({ id: contributionId, goalId: id, amount: -amount });
+  }
   const row = await getGoalRow(id);
   const next = Math.max(0, Number(row.current_amount) - amount);
   return updateGoal({ id, currentAmount: next });
+}
+
+// ──────────────────────────────────────────────
+// Katkı geçmişi (0018)
+// ──────────────────────────────────────────────
+
+export type GoalContributionKind = 'manual' | 'initial' | 'adjustment';
+
+export type GoalContribution = {
+  id: string;
+  goalId: string;
+  userId: string;
+  /** İşaretli: + ekleme, − çekme. */
+  amount: number;
+  kind: GoalContributionKind;
+  note: string | null;
+  /** 'YYYY-MM-DD' */
+  contributedOn: string;
+  createdAt: string;
+};
+
+type GoalContributionRow = {
+  id: string;
+  goal_id: string;
+  user_id: string;
+  amount: number | string;
+  kind: GoalContributionKind;
+  note: string | null;
+  contributed_on: string;
+  created_at: string;
+};
+
+function rowToContribution(r: GoalContributionRow): GoalContribution {
+  return {
+    id: r.id,
+    goalId: r.goal_id,
+    userId: r.user_id,
+    amount: Number(r.amount),
+    kind: r.kind,
+    note: r.note,
+    contributedOn: r.contributed_on,
+    createdAt: r.created_at,
+  };
+}
+
+/** Tablo henüz yoksa (0018 uygulanmamış sunucu) PostgREST/Postgres hata kodları. */
+function isMissingTable(error: { code?: string } | null): boolean {
+  return error?.code === 'PGRST205' || error?.code === '42P01';
+}
+
+/**
+ * Katkı ekler; sunucu tetikleyicisi hedef tutarını günceller (çekmede mevcut tutarla sınırlı).
+ * İstemci kimliği sabit → çevrimdışı tekrar/çift dokunma tek katkı (23505 yok sayılır).
+ * 0018 yoksa eski yola (current_amount güncelleme) düşer; veri kaybı olmaz.
+ */
+export async function contributeToGoal(input: {
+  id: string;
+  goalId: string;
+  amount: number;
+  note?: string | null;
+  contributedOn?: string;
+}): Promise<Goal> {
+  const userId = await requireUserId();
+  const { error } = await supabase.from('goal_contributions').insert({
+    id: input.id,
+    goal_id: input.goalId,
+    user_id: userId,
+    amount: input.amount,
+    note: input.note ?? null,
+    contributed_on: input.contributedOn ?? toISODate(new Date()),
+  });
+  if (error && error.code !== '23505') {
+    if (isMissingTable(error)) {
+      return input.amount >= 0
+        ? addToGoal(input.goalId, input.amount)
+        : subtractFromGoal(input.goalId, -input.amount);
+    }
+    throw error;
+  }
+  return rowToGoal(await getGoalRow(input.goalId));
+}
+
+/**
+ * Tarih aralığındaki (dahil) hedef katkıları, tüm hedefler. 'initial' kayıtları dahil değildir:
+ * bunlar 0018 öncesi mevcut bakiyenin tek seferlik aktarımıdır, o ayın birikimi değildir.
+ * 0018 yoksa null: katkı geçmişi bilinmiyor (0 katkı gibi gösterilmemeli).
+ */
+export async function listGoalContributionsBetween(
+  fromISO: string,
+  toISO: string
+): Promise<GoalContribution[] | null> {
+  const { data, error } = await supabase
+    .from('goal_contributions')
+    .select('*')
+    .gte('contributed_on', fromISO)
+    .lte('contributed_on', toISO)
+    .in('kind', ['manual', 'adjustment']);
+  if (error) {
+    if (isMissingTable(error)) return null;
+    throw error;
+  }
+  return (data as GoalContributionRow[]).map(rowToContribution);
+}
+
+/** Hedefin katkı geçmişi, yeniden eskiye. 0018 yoksa boş liste. */
+export async function listGoalContributions(goalId: string): Promise<GoalContribution[]> {
+  const { data, error } = await supabase
+    .from('goal_contributions')
+    .select('*')
+    .eq('goal_id', goalId)
+    .order('contributed_on', { ascending: false })
+    .order('created_at', { ascending: false });
+  if (error) {
+    if (isMissingTable(error)) return [];
+    throw error;
+  }
+  return (data as GoalContributionRow[]).map(rowToContribution);
 }
 
 /** Bir para birimindeki tüm hedeflerin birleşik ilerlemesi. */
@@ -207,6 +334,22 @@ export function computeTotalGoalProgress(goals: Goal[]): TotalGoalProgress {
   };
 }
 
+/**
+ * Bugünden son tarihe kalan TAKVİM ayı sayısı (en az 1); yarım kalan ay tam ay sayılır.
+ *   1 Oca → 1 Şub = 1 · 1 Oca → 31 Ara = 12 · 1 Oca → 1 Tem = 6 · 31 Oca → 28 Şub = 1
+ * Eskiden ceil(gün / 30) kullanılıyordu: 1 Oca → 1 Şub (31 gün) "2 ay" → gereken aylık
+ * birikim YARIYA iniyordu; 1 Oca → 31 Ara (364 gün) 13 ay → ~%8 eksik gösteriyordu.
+ */
+function monthsUntil(today: Date, target: Date): number {
+  let months =
+    (target.getFullYear() - today.getFullYear()) * 12 + (target.getMonth() - today.getMonth());
+  // Hedef günü bugünün gününden ileride → kalan kısmi ay da bir birikim dönemi sayılır.
+  if (target.getDate() > today.getDate()) {
+    months += 1;
+  }
+  return Math.max(1, months);
+}
+
 /** Hedef + türetilmiş ilerleme/durum. today date-only normalize edilir (off-by-one yok). */
 export function computeGoalProgress(goal: Goal, today: Date = new Date()): GoalProgress {
   const percent = goal.targetAmount > 0
@@ -230,9 +373,14 @@ export function computeGoalProgress(goal: Goal, today: Date = new Date()): GoalP
     percent < 50;
 
   let monthlyNeeded: number | null = null;
-  if (!isCompleted && daysUntilDeadline !== null && daysUntilDeadline > 0 && remaining > 0) {
-    const months = Math.max(1, Math.ceil(daysUntilDeadline / 30));
-    monthlyNeeded = remaining / months;
+  if (
+    goal.targetDate &&
+    !isCompleted &&
+    daysUntilDeadline !== null &&
+    daysUntilDeadline > 0 &&
+    remaining > 0
+  ) {
+    monthlyNeeded = remaining / monthsUntil(today, fromISODate(goal.targetDate));
   }
 
   return { goal, percent, remaining, isCompleted, daysUntilDeadline, isUrgent, monthlyNeeded };

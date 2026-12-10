@@ -1,34 +1,61 @@
 {
   "expo": {
-    "name": "FynPad",
+    "name": "MoneyPad",
     "slug": "fynpad",
-    "version": "1.0.1",
-    "orientation": "portrait",
+    "version": "1.1.0",
+    "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "fynpad",
     "userInterfaceStyle": "automatic",
-    "runtimeVersion": {
-      "policy": "appVersion"
-    },
-    "updates": {
-      "url": "https://u.expo.dev/7ba18be2-8775-4724-b5d4-81257a289ad8"
-    },
     "ios": {
-      "icon": "./assets/expo.icon",
       "supportsTablet": false,
       "bundleIdentifier": "com.ordino.fynpad",
+      "appleTeamId": "MQLH34AY3Z",
       "buildNumber": "1",
       "infoPlist": {
-        "NSFaceIDUsageDescription": "FynPad'i Face ID ile açmak için kullanılır."
+        "NSFaceIDUsageDescription": "MoneyPad'i Face ID ile açmak için kullanılır.",
+        "CFBundleAllowMixedLocalizations": true
       },
       "config": {
         "usesNonExemptEncryption": false
+      },
+      "usesAppleSignIn": true,
+      "entitlements": {
+        "com.apple.security.application-groups": ["group.com.ordino.fynpad"]
+      },
+      "privacyManifests": {
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "CA92.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryFileTimestamp",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "C617.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategorySystemBootTime",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "35F9.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryDiskSpace",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "E174.1"
+            ]
+          }
+        ]
       }
     },
     "android": {
       "package": "com.ordino.fynpad",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#17181B",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -38,22 +65,41 @@
         "android.permission.USE_BIOMETRIC",
         "android.permission.USE_FINGERPRINT",
         "android.permission.POST_NOTIFICATIONS"
+      ],
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
       ]
     },
-    "web": {
-      "output": "static",
-      "favicon": "./assets/images/favicon.png"
-    },
+    "platforms": [
+      "ios",
+      "android"
+    ],
     "plugins": [
       "expo-router",
       [
+        "@react-native-community/datetimepicker",
+        {
+          "android": {
+            "datePicker": {
+              "colorAccent": { "light": "#17181B", "dark": "#C9F24A" },
+              "colorControlActivated": { "light": "#17181B", "dark": "#C9F24A" },
+              "colorControlHighlight": { "light": "#EDEEF0", "dark": "#24262A" },
+              "textColorPrimary": { "light": "#17181B", "dark": "#F2F3F5" },
+              "textColorPrimaryInverse": { "light": "#FFFFFF", "dark": "#17181B" },
+              "textColorSecondary": { "light": "#686B73", "dark": "#9A9DA5" },
+              "windowBackground": { "light": "#FFFFFF", "dark": "#1C1D21" }
+            }
+          }
+        }
+      ],
+      [
         "expo-splash-screen",
         {
-          "backgroundColor": "#f8f9fc",
-          "android": {
-            "image": "./assets/images/splash-icon.png",
-            "imageWidth": 76
-          }
+          "backgroundColor": "#17181B",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 88
         }
       ],
       "expo-secure-store",
@@ -61,15 +107,50 @@
       [
         "expo-local-authentication",
         {
-          "faceIDPermission": "FynPad'i Face ID ile açmak için kullanılır."
+          "faceIDPermission": "MoneyPad'i Face ID ile açmak için kullanılır."
         }
       ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Fiş fotoğrafındaki tutarı ve tarihi okumak için seçtiğin fotoğrafa erişilir. Fotoğraf cihazında işlenir, yüklenmez.",
+          "cameraPermission": "Fişin fotoğrafını çekip tutarı ve tarihi cihazında okumak için kullanılır. Fotoğraf yüklenmez.",
+          "microphonePermission": "Sesle işlem eklerken söylediklerini cihazında metne çevirmek için kullanılır. Ses kaydedilmez ve yüklenmez."
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Sesle işlem eklerken söylediklerini cihazında metne çevirmek için kullanılır. Ses kaydedilmez ve yüklenmez.",
+          "speechRecognitionPermission": "Söylediğin tutarı ve açıklamayı cihazında metne çevirmek için kullanılır. Ses Apple'a veya başka bir sunucuya gönderilmez.",
+          "androidSpeechServicePackages": ["com.google.android.googlequicksearchbox", "com.google.android.as"]
+        }
+      ],
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "MoneyPadSummary",
+              "label": "MoneyPad",
+              "description": "Bugün harcayabileceğin tutar ve hızlı ekleme",
+              "minWidth": "250dp",
+              "minHeight": "80dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 1,
+              "resizeMode": "horizontal",
+              "updatePeriodMillis": 1800000
+            }
+          ]
+        }
+      ],
+      "@bacons/apple-targets",
       "@react-native-community/datetimepicker",
       [
         "expo-notifications",
         {
           "icon": "./assets/images/android-icon-monochrome.png",
-          "color": "#6b38d4"
+          "color": "#17181B"
         }
       ],
       [
@@ -87,9 +168,70 @@
         "react-native-google-mobile-ads",
         {
           "androidAppId": "ca-app-pub-5759922022739187~8300988384",
-          "iosAppId": "ca-app-pub-3940256099942544~1458002511"
+          "iosAppId": "ca-app-pub-5759922022739187~6596180895",
+          "delayAppMeasurementInit": true,
+          "userTrackingUsageDescription": "Sana daha alakalı reklamlar gösterebilmek için kullanılır. İzin vermesen de uygulama aynı şekilde çalışır.",
+          "skAdNetworkItems": [
+            "cstr6suwn9.skadnetwork",
+            "4fzdc2evr5.skadnetwork",
+            "2fnua5tdw4.skadnetwork",
+            "ydx93a7ass.skadnetwork",
+            "p78axxw29g.skadnetwork",
+            "v72qych5uu.skadnetwork",
+            "ludvb6z3bs.skadnetwork",
+            "cp8zw746q7.skadnetwork",
+            "3sh42y64q3.skadnetwork",
+            "c6k4g5qg8m.skadnetwork",
+            "s39g8k73mm.skadnetwork",
+            "wg4vff78zm.skadnetwork",
+            "3qy4746246.skadnetwork",
+            "f38h382jlk.skadnetwork",
+            "hs6bdukanm.skadnetwork",
+            "mlmmfzh3r3.skadnetwork",
+            "v4nxqhlyqp.skadnetwork",
+            "wzmmz9fp6w.skadnetwork",
+            "su67r6k2v3.skadnetwork",
+            "yclnxrl5pm.skadnetwork",
+            "t38b2kh725.skadnetwork",
+            "7ug5zh24hu.skadnetwork",
+            "gta9lk7p23.skadnetwork",
+            "vutu7akeur.skadnetwork",
+            "y5ghdn5j9k.skadnetwork",
+            "v9wttpbfk9.skadnetwork",
+            "n38lu8286q.skadnetwork",
+            "47vhws6wlr.skadnetwork",
+            "kbd757ywx3.skadnetwork",
+            "9t245vhmpl.skadnetwork",
+            "a2p9lx4jpn.skadnetwork",
+            "22mmun2rn5.skadnetwork",
+            "44jx6755aq.skadnetwork",
+            "k674qkevps.skadnetwork",
+            "4468km3ulz.skadnetwork",
+            "2u9pt9hc89.skadnetwork",
+            "8s468mfl3y.skadnetwork",
+            "klf5c3l5u5.skadnetwork",
+            "ppxm28t8ap.skadnetwork",
+            "kbmxgpxpgc.skadnetwork",
+            "uw77j35x4d.skadnetwork",
+            "578prtvx9j.skadnetwork",
+            "4dzt52r2t5.skadnetwork",
+            "tl55sbb4fm.skadnetwork",
+            "c3frkrj4fj.skadnetwork",
+            "e5fvkxwrpn.skadnetwork",
+            "8c4e2ghe7u.skadnetwork",
+            "3rd42ekr43.skadnetwork",
+            "97r2b46745.skadnetwork",
+            "3qcr597p9d.skadnetwork"
+          ]
         }
-      ]
+      ],
+      [
+        "expo-tracking-transparency",
+        {
+          "userTrackingPermission": "Sana daha alakalı reklamlar gösterebilmek için kullanılır. İzin vermesen de uygulama aynı şekilde çalışır."
+        }
+      ],
+      "expo-apple-authentication"
     ],
     "experiments": {
       "typedRoutes": true,
@@ -101,6 +243,10 @@
         "projectId": "7ba18be2-8775-4724-b5d4-81257a289ad8"
       }
     },
-    "owner": "senaakyuz"
+    "owner": "senaakyuz",
+    "locales": {
+      "en": "./assets/locales/ios-en.json",
+      "tr": "./assets/locales/ios-tr.json"
+    }
   }
 }

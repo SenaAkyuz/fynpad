@@ -1,9 +1,13 @@
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Icon, type IconName } from '@/components/ui/Icon';
+import { ServiceIcon } from '@/components/subscriptions/ServiceIconPicker';
+import { AmountText } from '@/components/ui/AmountText';
+import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { Text } from '@/components/ui/Text';
-import { formatCurrency } from '@/lib/format';
+import { categoryLabel } from '@/lib/categories';
+import { formatRelativeFuture } from '@/lib/format';
+import { nextOccurrenceDate } from '@/lib/recurring';
 import { describeRecurrence } from '@/lib/recurringFormat';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
@@ -16,70 +20,118 @@ export type RecurringRuleItemProps = {
   onPress: () => void;
 };
 
-/** Tekrarlayan kural satırı: kategori ikonu + ad + sıklık özeti + tutar + chevron. */
+/** Kuralın gösterim adı: abonelikte servis adı, yoksa not, yoksa kategori adı. */
+export function recurringRuleTitle(
+  rule: RecurringRule,
+  category: Category | undefined,
+  t: (key: string) => string
+): string {
+  if (rule.isSubscription && rule.serviceName) return rule.serviceName;
+  if (rule.note) return rule.note;
+  return category ? categoryLabel(category, t) : t('dashboard.categories.other');
+}
+
+/**
+ * Tekrarlayan kural satırı (ListGroup içinde): ikon + ad (+ Abonelik rozeti) + sıklık
+ * özeti, sağda işaretli tutar + sonraki tekrar.
+ */
 export function RecurringRuleItem({ rule, category, locale, onPress }: RecurringRuleItemProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
 
   const income = rule.kind === 'income';
-  const sign = income ? '+' : '-';
-  const amountText = `${sign}${formatCurrency(rule.amount, rule.currency, locale)}`;
+  const next = rule.active ? nextOccurrenceDate(rule) : null;
 
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      style={[styles.card, { backgroundColor: colors.surfaceContainerLowest, borderColor: colors.glassBorder }]}
+      style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surfaceContainer }]}
     >
-      <View style={[styles.iconBox, { backgroundColor: colors.surfaceContainerHigh }]}>
-        <Icon
-          name={(category?.icon as IconName) ?? 'repeat'}
-          size={20}
-          color={category?.color ?? colors.onSurfaceVariant}
-          strokeWidth={2}
-        />
-      </View>
+      {rule.isSubscription && rule.iconKey ? (
+        <ServiceIcon iconKey={rule.iconKey} size={40} />
+      ) : (
+        <CategoryIcon icon={category?.icon ?? 'repeat'} category={category} size={40} />
+      )}
       <View style={styles.texts}>
-        <Text variant="labelMd" numberOfLines={1}>
-          {category ? t(category.name) : t('dashboard.categories.other')}
-        </Text>
-        <Text variant="labelSm" color="onSurfaceVariant" numberOfLines={1}>
+        <View style={styles.titleLine}>
+          <Text variant="labelMd" numberOfLines={1} style={styles.title}>
+            {recurringRuleTitle(rule, category, t)}
+          </Text>
+          {rule.isSubscription ? (
+            <View style={[styles.pill, { backgroundColor: colors.primaryContainer }]}>
+              <Text variant="labelSm" style={{ color: colors.onPrimaryContainer }}>
+                {t('recurring.subscriptionBadge', { defaultValue: 'Abonelik' })}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+        {/* Sıklık özette zaten var ("Her ayın 12. günü"); ayrı "Aylık" hapı tekrar olurdu. */}
+        <Text variant="bodyMd" color="onSurfaceVariant" numberOfLines={1} style={styles.meta}>
           {describeRecurrence(rule, t)}
         </Text>
       </View>
       <View style={styles.right}>
-        <Text variant="labelMd" color={income ? 'secondary' : 'tertiary'}>
-          {amountText}
-        </Text>
-        <Icon name="chevron-right" size={18} color={colors.onSurfaceVariant} strokeWidth={2} />
+        <AmountText
+          amount={income ? rule.amount : -rule.amount}
+          currency={rule.currency}
+          locale={locale}
+          size={15}
+          signed
+          color={income ? colors.secondary : colors.onSurface}
+        />
+        {next ? (
+          <Text variant="labelSm" color="onSurfaceVariant" style={styles.next} numberOfLines={1}>
+            {t('subscriptions.nextShort')}: {formatRelativeFuture(next, locale)}
+          </Text>
+        ) : null}
       </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: spacing.lg,
-    borderRadius: radii.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    gap: spacing.lg,
-  },
-  iconBox: {
-    width: 40,
-    height: 40,
-    borderRadius: radii.md,
-    alignItems: 'center',
-    justifyContent: 'center',
+    gap: 14,
+    paddingVertical: 14,
+    paddingHorizontal: spacing.lg,
   },
   texts: {
     flex: 1,
-    gap: 2,
+    minWidth: 0,
+    gap: 6,
   },
-  right: {
+  titleLine: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 6,
+  },
+  title: {
+    flexShrink: 1,
+    fontSize: 15,
+    lineHeight: 20,
+    fontFamily: 'Geist_600SemiBold',
+    fontWeight: '600',
+  },
+  pill: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 3,
+    borderRadius: radii.full,
+  },
+  meta: {
+    flexShrink: 1,
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  right: {
+    alignItems: 'flex-end',
     gap: spacing.xs,
+    flexShrink: 0,
+  },
+  next: {
+    fontFamily: 'Geist_400Regular',
+    fontWeight: '400',
   },
 });

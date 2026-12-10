@@ -1,60 +1,54 @@
-import { Children, Fragment, type ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Text } from '@/components/ui/Text';
-import { radii, spacing } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { ListGroup, SectionTitle } from '@/components/ui/ListGroup';
+import { spacing } from '@/theme/tokens';
+
+/** 'tile': 36pt nötr ikon karosu (varsayılan). 'glyph': karosuz, ikincil mürekkep glif. */
+export type SettingsIconStyle = 'tile' | 'glyph';
+
+/** Karosuz glifin kutusu; satır ve ayırıcı girintisi bununla hizalanır. */
+export const SETTINGS_GLYPH_SIZE = 22;
+
+const IconStyleContext = createContext<SettingsIconStyle>('tile');
+
+/** Satırın ikon biçimi: içinde bulunduğu SettingsSection'dan gelir. */
+export function useSettingsIconStyle(): SettingsIconStyle {
+  return useContext(IconStyleContext);
+}
 
 export type SettingsSectionProps = {
-  /** Üst başlık (örn. "TERCİHLER"). Verilmezse başlıksız kart. */
+  /** Bölüm başlığı (cümle düzeni, ör. "Güvenlik"). Verilmezse başlıksız grup. */
   title?: string;
+  /** Başlık altında tek satır soluk açıklama. */
+  subtitle?: string;
+  /**
+   * 'section' (varsayılan): 22/600 bölüm başlığı + ikon karolu satırlar.
+   * 'list': küçük soluk bölüm etiketi + karosuz glifli satırlar (Ayarlar ana listesi).
+   */
+  variant?: 'section' | 'list';
   children: ReactNode;
 };
 
-/**
- * Ayarlar bölümü: opsiyonel başlık + içindeki row'ları saran kart.
- * Row'lar arasına 1px hairline ayraç koyar (DESIGN.md outlineVariant).
- */
-export function SettingsSection({ title, children }: SettingsSectionProps) {
-  const { colors } = useTheme();
-  const rows = Children.toArray(children).filter(Boolean);
-
+/** Ayarlar bölümü: başlık + beyaz grup; ayırıcı ikon hizasından sonra (metin hizasında) başlar. */
+export function SettingsSection({ title, subtitle, variant = 'section', children }: SettingsSectionProps) {
+  if (variant === 'list') {
+    return (
+      <IconStyleContext.Provider value="glyph">
+        <ListGroup title={title} titleVariant="small" inset={spacing.lg + SETTINGS_GLYPH_SIZE + 14}>
+          {children}
+        </ListGroup>
+      </IconStyleContext.Provider>
+    );
+  }
   return (
-    <View style={styles.wrapper}>
-      {title ? (
-        <Text variant="labelMd" color="onSurfaceVariant" style={styles.title}>
-          {title}
-        </Text>
-      ) : null}
-      <View style={[styles.card, { backgroundColor: colors.surfaceContainerLow }]}>
-        {rows.map((row, index) => (
-          <Fragment key={index}>
-            {index > 0 ? (
-              <View style={[styles.divider, { backgroundColor: colors.outlineVariant }]} />
-            ) : null}
-            {row}
-          </Fragment>
-        ))}
-      </View>
+    <View style={styles.wrap}>
+      {title ? <SectionTitle title={title} subtitle={subtitle} /> : null}
+      <ListGroup inset={spacing.lg + 36 + 14}>{children}</ListGroup>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrapper: {
-    gap: spacing.md,
-  },
-  title: {
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-    marginLeft: spacing.xs,
-  },
-  card: {
-    borderRadius: radii.xl,
-    overflow: 'hidden',
-  },
-  divider: {
-    height: StyleSheet.hairlineWidth,
-    marginLeft: spacing.lg,
-  },
+  wrap: { gap: spacing.md },
 });

@@ -1,8 +1,9 @@
 import {
   compareMonthlySavings,
-  computeMonthlyNetSavings,
+  computeMonthlyGoalContributions,
   computeMonthlySavingsRequired,
 } from '@/lib/analytics';
+import { categoryLabel } from '@/lib/categories';
 import { computeGoalProgress } from '@/lib/goals';
 import { formatAbsoluteDate, formatCurrency, fromISODate } from '@/lib/format';
 import i18n from '@/locales/i18n';
@@ -11,6 +12,7 @@ import type {
   BudgetStatus,
   Category,
   CategoryBudget,
+  Currency,
   Goal,
   Insight,
   InsightSeverity,
@@ -25,6 +27,11 @@ const MS_DAY = 86_400_000;
 export type GoalInsightContext = {
   transactions: Transaction[];
   goals: Goal[];
+  /**
+   * Bu ayın gerçek hedef katkıları. undefined/null (yüklenmedi ya da hata) → aylık birikim
+   * kontrolü üretilmez; gelir−gider farkı birikim gibi gösterilmez.
+   */
+  goalContributions?: readonly { goalId: string; amount: number; kind: string; contributedOn: string }[] | null;
   profile?: Profile | null;
   locale: Locale;
   today: Date;
@@ -35,6 +42,12 @@ export type GenerateContext = GoalInsightContext & {
   budgets: CategoryBudget[];
   subscriptions: Subscription[];
   budgetStatuses: BudgetStatus[];
+  /**
+   * Ekranda aktif raporlama para birimi (dashboard/analiz seçicisi). Verilmezse profil
+   * varsayılanına düşer. Kullanıcı USD grafiğine bakarken TRY içgörüsü görmesin diye
+   * "ortalamanın üzerinde harcama" kuralı bunu kullanır.
+   */
+  reportingCurrency?: Currency | null;
 };
 
 function severityOrder(s: InsightSeverity): number {
@@ -44,7 +57,7 @@ function severityOrder(s: InsightSeverity): number {
 /** Kategori görünen adı: default ise i18n key çevrilir, custom ise literal. */
 function categoryDisplay(cat: Category | undefined): string {
   if (!cat) return '';
-  return cat.isDefault ? i18n.t(cat.name) : cat.name;
+  return categoryLabel(cat, (k) => i18n.t(k));
 }
 
 /** 'YYYY-MM' anahtarı. */
@@ -61,11 +74,27 @@ function previousMonths(today: Date, count: number): string[] {
   return out;
 }
 
-/** Bir kategorinin belirli ay(lar)daki toplam gideri. */
-function sumExpense(transactions: Transaction[], categoryId: string, months: Set<string>): number {
+/**
+ * Bir kategorinin belirli ay(lar)daki toplam gideri — YALNIZCA verilen para biriminde.
+ *
+ * currency filtresi olmadan aynı kategorideki 500 TRY ve 50 USD toplanıp 550 gibi
+ * davranıyordu; "ortalamanın üzerinde harcama" kuralı da bu bozuk toplamı
+ * karşılaştırdığı için yanlış uyarı üretebiliyordu.
+ */
+function sumExpense(
+  transactions: Transaction[],
+  categoryId: string,
+  months: Set<string>,
+  currency: Currency
+): number {
   let total = 0;
   for (const tx of transactions) {
-    if (tx.kind === 'expense' && tx.categoryId === categoryId && months.has(tx.date.slice(0, 7))) {
+    if (
+      tx.kind === 'expense' &&
+      tx.categoryId === categoryId &&
+      tx.currency === currency &&
+      months.has(tx.date.slice(0, 7))
+    ) {
       total += tx.amount;
     }
   }
@@ -91,8 +120,9 @@ function ruleBudgetExceeded(ctx: GenerateContext): Insight[] {
           amount: formatCurrency(s.overAmount, s.budget.currency, ctx.locale),
           pct: Math.round((s.spent / s.budget.amount - 1) * 100),
         },
+        // Öneriler Analiz'de listelenir: Analiz'e değil, aşan bütçenin kendisine götürür.
         actionLabelKey: 'insights.viewBudget',
-        actionTarget: '/(tabs)/analytics',
+        actionTarget: `/budget-edit?id=${s.budget.id}`,
         iconName: 'alert-triangle',
       };
     });
@@ -106,12 +136,15 @@ function ruleAboveAverageSpending(ctx: GenerateContext): Insight[] {
   const result: Insight[] = [];
   const thisMonth = new Set([yearMonth(ctx.today)]);
   const prev3 = new Set(previousMonths(ctx.today, 3));
+  // Karşılaştırma tek para biriminde yapılır (bkz. lib/currencyScope.ts) ve ekrandaki aktif
+  // raporlama para birimini izler → dashboard/analiz ile tutarlı kalır.
+  const currency: Currency = ctx.reportingCurrency ?? ctx.profile?.defaultCurrency ?? 'TRY';
 
   for (const cat of ctx.categories.filter((c) => c.kind === 'expense')) {
-    const thisMonthSpend = sumExpense(ctx.transactions, cat.id, thisMonth);
+    const thisMonthSpend = sumExpense(ctx.transactions, cat.id, thisMonth, currency);
     if (thisMonthSpend === 0) continue;
 
-    const avgSpend = sumExpense(ctx.transactions, cat.id, prev3) / 3;
+    const avgSpend = sumExpense(ctx.transactions, cat.id, prev3, currency) / 3;
     if (avgSpend === 0) continue; // geçmiş yok → atla
 
     const ratio = thisMonthSpend / avgSpend;
@@ -125,8 +158,9 @@ function ruleAboveAverageSpending(ctx: GenerateContext): Insight[] {
       titleParams: { category: categoryDisplay(cat) },
       descKey: 'insights.aboveAverage.desc',
       descParams: { pct: Math.round((ratio - 1) * 100) },
-      actionLabelKey: 'insights.viewAnalytics',
-      actionTarget: '/(tabs)/analytics',
+      // Analiz'in içinden Analiz'e değil: o kategorinin işlemlerine götürür.
+      actionLabelKey: 'insights.viewTransactions',
+      actionTarget: `/transactions?category=${cat.id}`,
       iconName: 'trending-up',
     });
   }
@@ -236,7 +270,8 @@ function ruleMonthlySavingsCheck(ctx: GoalInsightContext): Insight[] {
   const required = computeMonthlySavingsRequired(ctx.goals, ctx.today);
   if (!required.hasAnyDeadline) return [];
 
-  const actual = computeMonthlyNetSavings(ctx.transactions, ctx.today);
+  if (!ctx.goalContributions) return [];
+  const actual = computeMonthlyGoalContributions(ctx.goalContributions, ctx.goals, ctx.today);
   const comparisons = compareMonthlySavings(required, actual);
 
   return comparisons.map((c): Insight => {
@@ -250,9 +285,12 @@ function ruleMonthlySavingsCheck(ctx: GoalInsightContext): Insight[] {
         : 'insights.monthlySavingsCheck.titleNegative',
       descKey: 'insights.monthlySavingsCheck.desc',
       descParams: {
+        currency: c.currency,
         actual: formatCurrency(c.actual, c.currency, ctx.locale),
         required: formatCurrency(c.required, c.currency, ctx.locale),
         diff: Math.abs(c.percent - 100).toFixed(1),
+        missing: formatCurrency(Math.max(0, c.required - c.actual), c.currency, ctx.locale),
+        met: c.actual >= c.required ? 1 : 0,
       },
       actionLabelKey: 'insights.viewGoals',
       actionTarget: '/(tabs)/goals',

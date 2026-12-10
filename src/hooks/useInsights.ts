@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
 
+import { useMainCurrency } from '@/hooks/useMainCurrency';
 import { useBudgets } from '@/hooks/useBudgets';
 import { useCategories } from '@/hooks/useCategories';
-import { useGoals } from '@/hooks/useGoals';
+import { useGoals, useMonthGoalContributions } from '@/hooks/useGoals';
 import { useProfile } from '@/hooks/useProfile';
 import { useSubscriptions } from '@/hooks/useSubscriptions';
 import { useTransactions } from '@/hooks/useTransactions';
@@ -17,6 +18,7 @@ import type { Insight } from '@/types';
  */
 export function useInsights(): { insights: Insight[]; isLoading: boolean } {
   const locale = useAppStore((s) => s.locale);
+  const reportingCurrency = useMainCurrency();
   const { data: transactions = [], isLoading: lt } = useTransactions();
   const { data: categories = [], isLoading: lc } = useCategories();
   const { data: budgets = [], isLoading: lb } = useBudgets();
@@ -39,10 +41,21 @@ export function useInsights(): { insights: Insight[]; isLoading: boolean } {
         goals,
         budgetStatuses,
         profile,
+        reportingCurrency,
         locale,
         today: new Date(),
       }),
-    [transactions, categories, budgets, subscriptions, goals, budgetStatuses, profile, locale]
+    [
+      transactions,
+      categories,
+      budgets,
+      subscriptions,
+      goals,
+      budgetStatuses,
+      profile,
+      reportingCurrency,
+      locale,
+    ]
   );
 
   return { insights, isLoading: lt || lc || lb || ls || lg };
@@ -57,10 +70,20 @@ export function useGoalInsights(): { insights: Insight[]; isLoading: boolean } {
   const { data: transactions = [], isLoading: lt } = useTransactions();
   const { data: goals = [], isLoading: lg } = useGoals();
   const { data: profile, isLoading: lp } = useProfile();
+  // Hata/yükleme → null: aylık birikim satırı hiç çıkmaz (yanlış rakam yerine boşluk).
+  const { data: contributions } = useMonthGoalContributions();
 
   const insights = useMemo(
-    () => generateGoalInsights({ transactions, goals, profile, locale, today: new Date() }),
-    [transactions, goals, profile, locale]
+    () =>
+      generateGoalInsights({
+        transactions,
+        goals,
+        profile,
+        locale,
+        today: new Date(),
+        goalContributions: contributions ?? null,
+      }),
+    [transactions, goals, profile, locale, contributions]
   );
 
   return { insights, isLoading: lt || lg || lp };

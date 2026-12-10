@@ -1,19 +1,21 @@
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import { BlurView } from 'expo-blur';
-import { useRouter } from 'expo-router';
+import * as Haptics from 'expo-haptics';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/ui/Icon';
-import { Text } from '@/components/ui/Text';
-import { blur, radii, shadows, spacing } from '@/theme/tokens';
+import { shadows, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+import { useRouter } from '@/lib/navigation';
 
 /**
- * DESIGN.md "Bottom Navigation": floating glass bar, kenarlardan boşluklu, full radius.
- * Sıra (tasarım canonical): Dashboard · Analiz · [+ Ekle (yükseltilmiş)] · Hedefler · Ayarlar.
- * Aktif: primary tint + 4px nokta. Ekle: quick-add modal'ını açar.
+ * Alt menü: ortalanmış koyu hap. Sıra değişmedi:
+ * Dashboard · Analiz · [+ Ekle] · Hedefler · Ayarlar.
+ * Aktif sekmenin arkasında açık renkli bir daire yaylanarak kayar; "+" lime ve
+ * quick-add modal'ını açar. Etiketler görsel olarak yok, erişilebilirlik etiketinde duruyor.
  */
 const TAB_ICONS: Record<string, IconName> = {
   dashboard: 'home',
@@ -21,16 +23,39 @@ const TAB_ICONS: Record<string, IconName> = {
   goals: 'target',
   settings: 'settings',
 };
-const LEFT = ['dashboard', 'analytics'];
-const RIGHT = ['goals', 'settings'];
+/** Hap içindeki slot sırası; 'add' sekme değil, eylem. */
+const SLOTS = ['dashboard', 'analytics', 'add', 'goals', 'settings'] as const;
+
+const SLOT = 48;
+const GAP = 6;
+const PAD = 6;
+const slotX = (i: number) => PAD + i * (SLOT + GAP);
+
+/**
+ * Alt menünün ekranın altından kapladığı toplam yükseklik (hap + alt boşluk + güvenli alan).
+ * Hapın yüksekliği sabit (slot + iki pad; metin yok) olduğundan ölçmeye gerek yok; reklam bandı
+ * ve sekme ekranlarının alt boşluğu bunu kullanır (bkz. components/ads/AdBanner → useTabAdBand).
+ */
+export function tabBarHeight(bottomInset: number): number {
+  return bottomInset + spacing.md + SLOT + PAD * 2;
+}
+
+const SPRING = { damping: 20, stiffness: 240, mass: 0.8 };
 
 export function CustomTabBar({ state, navigation }: BottomTabBarProps) {
   const { t } = useTranslation();
-  const { colors, resolved } = useTheme();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
 
   const focusedName = state.routes[state.index]?.name;
+  const activeSlot = Math.max(0, SLOTS.indexOf(focusedName as (typeof SLOTS)[number]));
+
+  const x = useSharedValue(slotX(activeSlot));
+  useEffect(() => {
+    x.value = withSpring(slotX(activeSlot), SPRING);
+  }, [activeSlot, x]);
+  const indicatorStyle = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
 
   const renderTab = (name: string) => {
     const route = state.routes.find((r) => r.name === name);
@@ -38,11 +63,11 @@ export function CustomTabBar({ state, navigation }: BottomTabBarProps) {
       return null;
     }
     const active = focusedName === name;
-    const color = active ? colors.primary : colors.onSurfaceVariant;
 
     const onPress = () => {
       const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
       if (!active && !event.defaultPrevented) {
+        void Haptics.selectionAsync();
         navigation.navigate(route.name);
       }
     };
@@ -50,56 +75,57 @@ export function CustomTabBar({ state, navigation }: BottomTabBarProps) {
     return (
       <Pressable
         key={name}
-        accessibilityRole="button"
+        accessibilityRole="tab"
+        accessibilityLabel={t(`tabs.${name}`)}
         accessibilityState={{ selected: active }}
-        style={styles.tab}
+        hitSlop={4}
+        style={({ pressed }) => [styles.slot, pressed && styles.pressed]}
         onPress={onPress}
       >
-        <Icon name={TAB_ICONS[name]} size={24} color={color} strokeWidth={2} />
-        <Text
-          variant="labelSm"
-          numberOfLines={1}
-          ellipsizeMode="tail"
-          style={[styles.tabLabel, { color }]}
-        >
-          {t(`tabs.${name}`)}
-        </Text>
-        <View style={[styles.dot, active && { backgroundColor: colors.primary }]} />
+        <Icon
+          name={TAB_ICONS[name]}
+          size={22}
+          color={active ? colors.navActiveIcon : colors.navIcon}
+          strokeWidth={2}
+        />
       </Pressable>
     );
   };
 
   return (
     <View style={[styles.wrap, { paddingBottom: insets.bottom + spacing.md }]} pointerEvents="box-none">
-      <View style={[styles.pill, shadows.floating]}>
-        <View style={[styles.blurClip, { borderColor: colors.glassBorder }]}>
-          <BlurView
-            intensity={blur.glass}
-            tint={resolved === 'dark' ? 'dark' : 'light'}
-            style={StyleSheet.absoluteFill}
-          />
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.glassBackgroundStrong }]} />
-        </View>
+      <View
+        accessibilityRole="tablist"
+        style={[styles.pill, shadows.floating, { backgroundColor: colors.navBackground }]}
+      >
+        <Animated.View
+          pointerEvents="none"
+          style={[styles.indicator, { backgroundColor: colors.navActive }, indicatorStyle]}
+        />
 
-        {LEFT.map(renderTab)}
-
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('tabs.add')}
-          style={styles.tab}
-          onPress={() => router.push('/quick-add')}
-        >
-          <View
-            style={[styles.add, shadows.primaryGlow, { backgroundColor: colors.primary, shadowColor: colors.primary }]}
-          >
-            <Icon name="plus" size={26} color={colors.onPrimary} strokeWidth={2.5} />
-          </View>
-          <Text variant="labelSm" color="onSurfaceVariant" style={styles.addLabel}>
-            {t('tabs.add')}
-          </Text>
-        </Pressable>
-
-        {RIGHT.map(renderTab)}
+        {SLOTS.map((slot) =>
+          slot === 'add' ? (
+            <Pressable
+              key="add"
+              accessibilityRole="button"
+              accessibilityLabel={t('tabs.add')}
+              hitSlop={4}
+              style={({ pressed }) => [
+                styles.slot,
+                { backgroundColor: colors.accent },
+                pressed && styles.pressed,
+              ]}
+              onPress={() => {
+                void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                router.push('/quick-add');
+              }}
+            >
+              <Icon name="plus" size={24} color={colors.onAccent} strokeWidth={2.5} />
+            </Pressable>
+          ) : (
+            renderTab(slot)
+          )
+        )}
       </View>
     </View>
   );
@@ -111,48 +137,31 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    paddingHorizontal: spacing.containerMargin,
+    alignItems: 'center',
   },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: 64,
-    borderRadius: radii.full,
+    gap: GAP,
+    padding: PAD,
+    borderRadius: 999,
   },
-  blurClip: {
-    ...StyleSheet.absoluteFillObject,
-    borderRadius: radii.full,
-    borderTopWidth: 1,
-    borderLeftWidth: 1,
-    overflow: 'hidden',
+  indicator: {
+    position: 'absolute',
+    top: PAD,
+    left: 0,
+    width: SLOT,
+    height: SLOT,
+    borderRadius: SLOT / 2,
   },
-  tab: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 2,
-  },
-  // labelSm 12px dar tab'a "Subscriptions" gibi uzun etiketle sığmıyor → 11px + tek satır.
-  tabLabel: {
-    fontSize: 11,
-    textAlign: 'center',
-  },
-  dot: {
-    width: 4,
-    height: 4,
-    borderRadius: 2,
-    marginTop: 1,
-    backgroundColor: 'transparent',
-  },
-  add: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    marginTop: -28,
+  slot: {
+    width: SLOT,
+    height: SLOT,
+    borderRadius: SLOT / 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  addLabel: {
-    marginTop: 1,
+  pressed: {
+    transform: [{ scale: 0.92 }],
   },
 });

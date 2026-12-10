@@ -1,36 +1,49 @@
-import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AdBanner } from '@/components/ads/AdBanner';
+import { useTabAdBand } from '@/components/ads/AdBanner';
 import { CategoryBreakdown } from '@/components/dashboard/CategoryBreakdown';
 import { DashboardHeader } from '@/components/dashboard/DashboardHeader';
+import { CombinedTotalUpsell, linesFor } from '@/components/CurrencyTotalLines';
+import { CurrencySelector } from '@/components/CurrencySelector';
 import { IncomeExpenseCards } from '@/components/dashboard/IncomeExpenseCards';
+import { GoToCurrentLink, HeroPeriodNav, usePeriodControls } from '@/components/dashboard/PeriodControls';
 import { RecentTransactionsList } from '@/components/dashboard/RecentTransactionsList';
 import { TotalBalanceCard } from '@/components/dashboard/TotalBalanceCard';
-import { PeriodSelector } from '@/components/PeriodSelector';
-import { GlassCard } from '@/components/ui/GlassCard';
 import { Icon } from '@/components/ui/Icon';
-import { Screen } from '@/components/ui/Screen';
+import { SheetHandle, useCollapsingSheet } from '@/components/ui/CollapsingSheet';
+import { OfflineBanner } from '@/components/ui/OfflineBanner';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
 import { useCategories } from '@/hooks/useCategories';
-import { useProfile } from '@/hooks/useProfile';
+import { useScreenStatusBar } from '@/hooks/useScreenStatusBar';
+import { useSafeToSpend } from '@/hooks/usePlanning';
 import { useTransactions } from '@/hooks/useTransactions';
-import { getPeriodRange } from '@/lib/period';
+import { formatCurrency } from '@/lib/format';
+import { fromCents } from '@/lib/money';
+import { getPeriodRange, getPreviousPeriod } from '@/lib/period';
+import { useRequirePremium } from '@/components/premium/PremiumGate';
+import { currencyInfo } from '@/components/ui/currencyNote';
+import { useCurrencyView } from '@/hooks/useCurrencyView';
+import { expenseByOtherCurrency, filterByCurrency } from '@/lib/currencyScope';
 import { getBreakdown, getTotals } from '@/lib/transactions';
 import { useAppStore } from '@/stores/useAppStore';
 import { usePeriodStore } from '@/stores/usePeriodStore';
-import { radii, spacing } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Currency } from '@/types';
+import { useRouter } from '@/lib/navigation';
 
 export default function DashboardScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const ad = useTabAdBand();
+  const { colors } = useTheme();
   const locale = useAppStore((s) => s.locale);
   const filter = usePeriodStore((s) => s.filter);
 
@@ -38,66 +51,224 @@ export default function DashboardScreen() {
 
   const { data: categories = [] } = useCategories();
   const { data: transactions = [], isLoading } = useTransactions(range);
-  const { data: profile } = useProfile();
+  const prevRange = useMemo(() => getPeriodRange(getPreviousPeriod(filter)), [filter]);
+  const { data: prevTransactions = [] } = useTransactions(prevRange);
 
-  const currency: Currency = profile?.defaultCurrency ?? 'TRY';
+  // Para birimi görünümü (hooks/useCurrencyView): her para biriminin toplamı ayrı; Premium'da
+  // "Tümü" ana para biriminde, işlem tarihindeki ECB kuruyla.
+  const cv = useCurrencyView(transactions, prevRange.from, range.to);
+  const currency: Currency = cv.currency;
+  const currencies = cv.options;
+  const requireFx = useRequirePremium('fx.convertedTotals');
+  const scoped = useMemo(() => cv.scope(transactions), [cv, transactions]);
 
-  const totals = useMemo(() => getTotals(transactions), [transactions]);
-  const breakdown = useMemo(() => getBreakdown(transactions, categories), [transactions, categories]);
-  const recent = useMemo(() => transactions.slice(0, 10), [transactions]);
+  const totals = useMemo(() => getTotals(scoped, currency), [scoped, currency]);
+  const breakdown = useMemo(
+    () => getBreakdown(scoped, categories, currency),
+    [scoped, categories, currency]
+  );
+  // Ücretsiz görünümde diğer para birimlerinin giderleri ayrı satırda (sessizce dışarıda kalmaz).
+  const otherSpend = useMemo(
+    () => (cv.view === 'ALL' ? [] : expenseByOtherCurrency(transactions, currency)),
+    [cv.view, transactions, currency]
+  );
+  // Son işlemler de seçili para birimi kapsamında; "Tümü"nde (kurla çevrili) hepsi, orijinal tutarla.
+  const recent = useMemo(
+    () =>
+      (cv.view === 'ALL' ? transactions : filterByCurrency(transactions, currency)).slice(0, 10),
+    [cv.view, transactions, currency]
+  );
 
-  const trendPercent = totals.income > 0 ? (totals.net / totals.income) * 100 : 0;
+  // Gerçek trend: bu dönemin neti, bir önceki eşit dönemin netine göre (% değişim). Önceki dönem
+  // neti 0 ise (veri yok) yüzde anlamsızdır → çip gizlenir.
+  // Günlük harcanabilir (Planlama): ana sayfada yalnızca tek satır; dökümü /planning'de.
+  const { value: safe } = useSafeToSpend(currency);
+
+  const prevNet = useMemo(
+    () => getTotals(cv.scope(prevTransactions), currency).net,
+    [cv, prevTransactions, currency]
+  );
+  const trendPercent = prevNet !== 0 ? ((totals.net - prevNet) / Math.abs(prevNet)) * 100 : null;
   const hasTransactions = transactions.length > 0;
+  const hasCurrencyTransactions =
+    cv.view === 'ALL' ? hasTransactions : filterByCurrency(scoped, currency).length > 0;
+  // "Tümü" (ücretsiz): toplamlar para birimi başına ayrı, çevrilmeden.
+  const netLines = useMemo(
+    () => (cv.split ? linesFor(transactions, currencies, currency, (xs, c) => getTotals(xs, c).net) : undefined),
+    [cv.split, transactions, currencies, currency]
+  );
+  const flowLines = useMemo(
+    () =>
+      netLines?.map((l) => {
+        const tot = getTotals(transactions, l.currency);
+        return { currency: l.currency, income: tot.income, expense: tot.expense };
+      }),
+    [netLines, transactions]
+  );
 
   const trendKey = filter.type === 'custom' ? 'custom' : filter.type;
 
+  const period = usePeriodControls();
+  // "Bugün harcanabilir" bu ayın bütçesiyle, tek para biriminde hesaplanır: yalnızca güncel
+  // gün/ay görünümünde ve tek para birimi seçiliyken anlamlıdır; diğer görünümlerde gizlenir.
+  const showSafe =
+    safe != null &&
+    cv.view !== 'ALL' &&
+    period.isCurrent &&
+    (filter.type === 'month' || filter.type === 'day');
+
+  // Koyu hero durum çubuğunun altına uzanır → bu sekme odaktayken açık (light) durum çubuğu.
+  // Sekmeler mount'ta kaldığı için yalnızca odaktayken render edilir; çıkınca kök ayarına döner.
+  useScreenStatusBar('light');
+  // Kâğıt sayfa yukarı kaydırılınca hero'nun üstüne biner; tutamaç açar/kapatır.
+  const sheet = useCollapsingSheet({ topInset: insets.top, sheetRadius: SHEET_RADIUS });
+
   return (
-    <Screen edges={['top']}>
-      <View style={styles.header}>
-        <DashboardHeader />
-      </View>
+    <View style={[styles.root, { backgroundColor: colors.background }]}>
 
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <TotalBalanceCard
-          balance={totals.net}
-          currency={currency}
-          locale={locale}
-          trendPercent={trendPercent}
-          trendLabel={t(`dashboard.trend.${trendKey}`)}
-        />
+      <Animated.ScrollView
+        {...sheet.scrollProps}
+        style={styles.flex}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: ad.contentPaddingBottom }]}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* HERO — koyu, durum çubuğunun altına uzanır. */}
+        <View
+          onLayout={sheet.onHeroLayout}
+          style={[styles.hero, { backgroundColor: colors.hero, paddingTop: insets.top }]}
+        >
+          {/* iOS'ta yukarı çekince (bounce) üstte kâğıt rengi görünmesin. */}
+          <View style={[styles.heroOverscroll, { backgroundColor: colors.hero }]} pointerEvents="none" />
+          <Animated.View style={sheet.heroContentStyle}>
+          <OfflineBanner />
+          <View style={styles.heroInner}>
+            <DashboardHeader />
 
-        <PeriodSelector />
+            <View style={styles.balance}>
+              <TotalBalanceCard
+                balance={totals.net}
+                currency={currency}
+                approx={cv.fx.approx}
+                status={cv.fx.complete ? 'ready' : cv.fx.loading ? 'loading' : 'failed'}
+                locale={locale}
+                trendPercent={trendPercent ?? 0}
+                trendLabel={t(`dashboard.trend.${trendKey}`)}
+                showTrend={!cv.split && hasCurrencyTransactions && trendPercent !== null}
+                periodNav={<HeroPeriodNav controls={period} />}
+                lines={netLines}
+                footer={cv.split ? <CombinedTotalUpsell onPress={() => void requireFx()} /> : null}
+                accessory={
+                  <CurrencySelector tone="hero" options={currencies} value={cv.view} onChange={cv.setView} />
+                }
+              />
+            </View>
 
-        <IncomeExpenseCards
-          income={totals.income}
-          expense={totals.expense}
-          currency={currency}
-          locale={locale}
-        />
+            {/* Bağlantılar tek satırda: geçmiş dönemde "Bu aya dön" de buraya girer; ayrı satır açılıp
+                altındaki düzen aşağı kaymaz. */}
+            <View style={styles.heroLinks}>
+              <GoToCurrentLink controls={period} tone="hero" />
+              {showSafe && safe ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => router.push('/planning')}
+                  hitSlop={{ top: 14, bottom: 14, left: 8, right: 8 }}
+                  style={({ pressed }) => [styles.accountsLink, pressed && styles.accountsLinkPressed]}
+                >
+                  <Text variant="labelSm" style={{ color: colors.onHeroVariant }}>
+                    {t('planning.link', {
+                      amount: formatCurrency(fromCents(Math.max(0, safe.todayLeftCents)), currency, locale),
+                    })}
+                  </Text>
+                  <Icon name="chevron-right" size={14} color={colors.onHeroVariant} strokeWidth={2} />
+                </Pressable>
+              ) : null}
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.push('/accounts')}
+                hitSlop={{ top: 14, bottom: 14, left: 8, right: 8 }}
+                style={({ pressed }) => [styles.accountsLink, pressed && styles.accountsLinkPressed]}
+              >
+                <Text variant="labelSm" style={{ color: colors.onHeroVariant }}>
+                  {t('accounts.link')}
+                </Text>
+                <Icon name="chevron-right" size={14} color={colors.onHeroVariant} strokeWidth={2} />
+              </Pressable>
+            </View>
 
-        <CategoryBreakdown
-          segments={breakdown.segments}
-          total={breakdown.total}
-          currency={currency}
-          locale={locale}
-        />
+            <View style={styles.segment}>
+              <SegmentedControl
+                tone="hero"
+                options={period.options}
+                value={period.filter.type}
+                onChange={period.onChangeType}
+              />
+            </View>
 
-        {isLoading && !hasTransactions ? (
-          <View style={styles.loading}>
-            <Spinner />
+            <IncomeExpenseCards
+              income={totals.income}
+              expense={totals.expense}
+              currency={currency}
+              locale={locale}
+              unknown={!cv.fx.complete}
+              lines={flowLines}
+            />
           </View>
-        ) : hasTransactions ? (
-          <RecentTransactionsList items={recent} categories={categories} locale={locale} />
-        ) : (
-          <DashboardEmptyState onAdd={() => router.push('/quick-add')} />
-        )}
-      </ScrollView>
+          </Animated.View>
+        </View>
 
-      {/* Banner: tab bar'ın üstünde sabit (scroll dışında). */}
-      <View style={[styles.adBanner, { bottom: insets.bottom + 80 }]} pointerEvents="box-none">
-        <AdBanner />
-      </View>
-    </Screen>
+        {/* KÂĞIT SAYFA — hero'nun altına biner. */}
+        <View style={[styles.sheet, sheet.sheetMinHeight, { backgroundColor: colors.background }]}>
+          <SheetHandle onPress={sheet.toggle} expanded={sheet.expanded} />
+
+          <View style={styles.sheetInner}>
+            {/* Kur eksikken dağılım da eksik olur: toplam gibi gizlenir. */}
+            {cv.fx.complete && !cv.split ? (
+            <CategoryBreakdown
+              segments={breakdown.segments}
+              total={breakdown.total}
+              currency={currency}
+              locale={locale}
+              // (i) yalnızca gerçekten dışarıda kalan işlem ya da kurla çevrim varsa çizilir
+              // (bkz. lib/currencyScope.ts); tutarlar (i) içinde satır satır.
+              currencyInfo={currencyInfo({ t, fx: cv.fx, otherSpend, locale, currency })}
+            />
+            ) : null}
+
+            {isLoading && !hasTransactions ? (
+              <View style={styles.loading}>
+                <Spinner />
+              </View>
+            ) : hasTransactions ? (
+              <RecentTransactionsList
+                items={recent}
+                categories={categories}
+                locale={locale}
+                // Seçili para biriminde işlem yoksa boş kart bunu söyler ("Tümü" bağlantısı kalır).
+                emptyText={
+                  hasCurrencyTransactions
+                    ? undefined
+                    : t('dashboard.noCurrencyTransactions', { currency })
+                }
+              />
+            ) : (
+              <DashboardEmptyState onAdd={() => router.push('/quick-add')} />
+            )}
+          </View>
+        </View>
+
+        {period.pickerModal}
+      </Animated.ScrollView>
+
+      {/* Durum çubuğu şeridi: sayfa yukarı kaydırıldığında açık saat/pil ikonları kâğıt zeminde
+          kaybolmasın diye durum çubuğunun arkası her zaman koyu kalır. */}
+      <View
+        pointerEvents="none"
+        style={[styles.statusStrip, { height: insets.top, backgroundColor: colors.hero }]}
+      />
+
+      {/* Reklam bandı: alt menünün üstünde sabit (scroll dışında). */}
+      {ad.band}
+    </View>
   );
 }
 
@@ -106,38 +277,90 @@ function DashboardEmptyState({ onAdd }: { onAdd: () => void }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   return (
-    <Pressable accessibilityRole="button" onPress={onAdd}>
-      <GlassCard style={styles.empty}>
-        <View style={[styles.emptyIcon, { backgroundColor: colors.surfaceContainerHigh }]}>
-          <Icon name="coffee" size={28} color={colors.primary} strokeWidth={2} />
-        </View>
-        <Text variant="headlineSm" style={styles.emptyTitle}>
-          {t('dashboard.emptyState.title')}
-        </Text>
-        <Text variant="bodyMd" color="onSurfaceVariant" style={styles.emptyTitle}>
-          {t('dashboard.emptyState.subtitle')}
-        </Text>
-      </GlassCard>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityHint={t('quickAdd.title')}
+      onPress={onAdd}
+      style={({ pressed }) => [
+        styles.empty,
+        { backgroundColor: colors.surfaceContainerLowest },
+        pressed && styles.pressed,
+      ]}
+    >
+      <View style={[styles.emptyIcon, { backgroundColor: colors.accent }]}>
+        <Icon name="plus" size={26} color={colors.onAccent} strokeWidth={2.5} />
+      </View>
+      <Text style={[styles.emptyTitle, { color: colors.onSurface }]}>{t('dashboard.emptyState.title')}</Text>
     </Pressable>
   );
 }
 
+const SHEET_RADIUS = 28;
+const CONTENT_MAX_WIDTH = 600;
+
 const styles = StyleSheet.create({
-  header: {
-    paddingHorizontal: spacing.containerMargin,
-    paddingVertical: spacing.base,
+  heroLinks: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: 16,
+    rowGap: 6,
+    marginTop: 10,
   },
-  content: {
-    paddingHorizontal: spacing.containerMargin,
-    paddingTop: spacing.base,
-    paddingBottom: 190, // banner + floating tab bar için ekstra pay
-    gap: spacing.stackMd,
+  accountsLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
   },
-  adBanner: {
+  accountsLinkPressed: { opacity: 0.6 },
+  statusStrip: { position: 'absolute', top: 0, left: 0, right: 0 },
+  root: {
+    flex: 1,
+  },
+  flex: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+  },
+  hero: {
+    paddingBottom: 22 + SHEET_RADIUS,
+  },
+  heroOverscroll: {
     position: 'absolute',
     left: 0,
     right: 0,
-    alignItems: 'center',
+    top: -1000,
+    height: 1000,
+  },
+  heroInner: {
+    width: '100%',
+    maxWidth: CONTENT_MAX_WIDTH,
+    alignSelf: 'center',
+    paddingHorizontal: 20,
+    paddingTop: spacing.sm,
+  },
+  balance: {
+    marginTop: 30,
+  },
+  segment: {
+    marginTop: 22,
+    marginBottom: spacing.md,
+  },
+  sheet: {
+    flexGrow: 1,
+    marginTop: -SHEET_RADIUS,
+    borderTopLeftRadius: SHEET_RADIUS,
+    borderTopRightRadius: SHEET_RADIUS,
+    paddingTop: 0,
+  },
+  sheetInner: {
+    width: '100%',
+    maxWidth: CONTENT_MAX_WIDTH,
+    alignSelf: 'center',
+    paddingHorizontal: spacing.lg,
+    paddingTop: 12,
+    gap: 26,
   },
   loading: {
     paddingVertical: spacing.stackLg,
@@ -145,17 +368,26 @@ const styles = StyleSheet.create({
   },
   empty: {
     alignItems: 'center',
-    gap: spacing.md,
+    gap: 10,
+    paddingVertical: 28,
+    paddingHorizontal: 20,
+    borderRadius: 20,
   },
   emptyIcon: {
     width: 56,
     height: 56,
-    borderRadius: radii.full,
+    borderRadius: 28,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: spacing.sm,
   },
   emptyTitle: {
+    fontFamily: 'Geist_600SemiBold',
+    fontWeight: '600',
+    fontSize: 17,
+    lineHeight: 22,
     textAlign: 'center',
+  },
+  pressed: {
+    opacity: 0.8,
   },
 });

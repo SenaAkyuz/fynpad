@@ -1,15 +1,15 @@
-import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { Icon } from '@/components/ui/Icon';
 import { Screen } from '@/components/ui/Screen';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Text } from '@/components/ui/Text';
+import { formatAbsoluteDate } from '@/lib/format';
+import { useAppStore } from '@/stores/useAppStore';
 import { spacing } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
 
 /** Tüm yasal metinlerin yürürlük tarihi (kullanıcı revize edince güncellenmeli). */
-export const LEGAL_EFFECTIVE_DATE = '2026-05-25';
+export const LEGAL_EFFECTIVE_DATE = '2026-12-09';
 
 export type LegalScreenProps = {
   /** i18n namespace: 'privacy' | 'terms'. */
@@ -21,82 +21,73 @@ export type LegalScreenProps = {
 /**
  * Privacy Policy / Terms of Service ortak ekranı (Part 11 — store compliance).
  * İçerik tamamen i18n'den; metin TEMPLATE'tir, kullanıcı production öncesi revize eder.
+ * Okunabilirlik: gövde 15/24, satır genişliği ~70 karakterle sınırlı (tablette).
  */
 export function LegalScreen({ namespace, sectionKeys }: LegalScreenProps) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
-  const router = useRouter();
+  const locale = useAppStore((s) => s.locale);
 
   return (
     <Screen edges={['top', 'bottom']}>
-      <View style={styles.header}>
-        <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.back()}>
-          <Icon name="chevron-left" size={26} color={colors.primary} strokeWidth={2} />
-        </Pressable>
-        <Text variant="headlineMd" numberOfLines={1} style={styles.headerTitle}>
-          {t(`${namespace}.title`)}
-        </Text>
-        <View style={styles.headerSpacer} />
-      </View>
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        <ScreenHeader title={t(`${namespace}.title`)} />
 
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text variant="labelSm" color="onSurfaceVariant">
-          {t(`${namespace}.effectiveDate`, { date: LEGAL_EFFECTIVE_DATE })}
-        </Text>
+        <View style={styles.content}>
+          <Text variant="bodyMd" color="onSurfaceVariant" style={styles.meta}>
+            {t(`${namespace}.effectiveDate`, {
+              // Ham ISO yerine yerel tarih: "9 Aralık 2026" / "December 9, 2026".
+              date: formatAbsoluteDate(LEGAL_EFFECTIVE_DATE, locale),
+            })}
+          </Text>
 
-        <Text variant="bodyMd" color="onSurfaceVariant" style={styles.intro}>
-          {t(`${namespace}.intro`)}
-        </Text>
+          <Text variant="bodyMd" style={styles.body}>
+            {t(`${namespace}.intro`)}
+          </Text>
 
-        {sectionKeys.map((key) => (
-          <View key={key} style={styles.section}>
-            <Text variant="headlineSm">{t(`${namespace}.sections.${key}.title`)}</Text>
-            <Text variant="bodyMd" color="onSurfaceVariant" style={styles.body}>
-              {t(`${namespace}.sections.${key}.body`)}
-            </Text>
-          </View>
-        ))}
+          {sectionKeys.map((key) => (
+            <View key={key} style={styles.section}>
+              <Text variant="headlineSm" accessibilityRole="header">
+                {t(`${namespace}.sections.${key}.title`)}
+              </Text>
+              <Text variant="bodyMd" style={styles.body}>
+                {t(`${namespace}.sections.${key}.body`)}
+              </Text>
+            </View>
+          ))}
 
-        <Text variant="labelSm" color="onSurfaceVariant" style={styles.contact}>
-          {t(`${namespace}.contact`)}
-        </Text>
+          <Text variant="bodyMd" color="onSurfaceVariant" style={styles.contact}>
+            {t(`${namespace}.contact`)}
+          </Text>
+        </View>
       </ScrollView>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.containerMargin,
-    paddingVertical: spacing.md,
-  },
-  headerTitle: {
-    flex: 1,
-    textAlign: 'center',
-  },
-  headerSpacer: {
-    width: 26,
+  scroll: {
+    paddingBottom: spacing.stackLg,
   },
   content: {
-    paddingHorizontal: spacing.containerMargin,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.stackLg,
-    gap: spacing.lg,
+    paddingHorizontal: spacing.containerMargin - 4,
+    gap: 22,
+    maxWidth: 560,
   },
-  intro: {
-    lineHeight: 24,
+  meta: {
+    fontSize: 14,
+    lineHeight: 20,
   },
   section: {
     gap: spacing.sm,
   },
+  // Opaklıkla soldurulmuş gövde metni kontrastı düşürüyordu; tam mürekkep, okuma metni.
   body: {
+    fontSize: 15,
     lineHeight: 24,
   },
   contact: {
-    marginTop: spacing.lg,
+    fontSize: 14,
     lineHeight: 20,
+    marginTop: spacing.sm,
   },
 });
