@@ -2,7 +2,7 @@ import * as Crypto from 'expo-crypto';
 import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { CurrencyChoices } from '@/components/forms/CurrencyChoices';
 import { OptionalAccountRow } from '@/components/accounts/OptionalAccountRow';
@@ -46,6 +46,7 @@ import type { Debt, DebtDirection, DebtPayment } from '@/types/debt';
 import { useRouter } from '@/lib/navigation';
 import { useMainCurrency } from '@/hooks/useMainCurrency';
 import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
+import { appAlert } from '@/lib/appAlert';
 
 /** Borç/alacak oluştur, düzenle; ödeme geçmişi ve kısmi ödeme. `?id=` ile düzenleme. */
 export default function DebtEditScreen() {
@@ -172,7 +173,7 @@ function DebtForm({
 
   const onDelete = () => {
     if (!editing) return;
-    Alert.alert(t('debts.deleteTitle'), t('debts.deleteMessage'), [
+    appAlert(t('debts.deleteTitle'), t('debts.deleteMessage'), [
       { text: t('common.cancel'), style: 'cancel' },
       {
         text: t('common.delete'),
@@ -186,7 +187,7 @@ function DebtForm({
           deleteDebt
             .mutateAsync(editing.id)
             .then(() => router.back())
-            .catch(() => Alert.alert(t('debts.errors.deleteFailed')));
+            .catch(() => appAlert(t('debts.errors.deleteFailed')));
         },
       },
     ]);
@@ -411,7 +412,7 @@ function PaymentsSection({
   };
 
   const confirmDelete = (p: DebtPayment) =>
-    Alert.alert(t('debts.deletePaymentTitle'), t('debts.deletePaymentMessage'), [
+    appAlert(t('debts.deletePaymentTitle'), t('debts.deletePaymentMessage'), [
       { text: t('common.cancel'), style: 'cancel' },
       {
         text: t('common.delete'),

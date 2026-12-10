@@ -1,7 +1,7 @@
 import { PlatformDatePicker } from '@/components/ui/PlatformDatePicker';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { AmountText } from '@/components/ui/AmountText';
 import { Button } from '@/components/ui/Button';
@@ -29,6 +29,7 @@ import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Locale, Transaction } from '@/types';
 import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
+import { appAlert } from '@/lib/appAlert';
 
 /** Hızlı seçim → {from, to} ISO aralığı (yerel saat). */
 function rangeFor(pick: QuickPick): { from: string; to: string } {
@@ -191,7 +192,7 @@ export default function ExportScreen() {
     }
     if (adsAllowed && !isExportUnlocked() && isRewardedReady()) {
       busyRef.current = true;
-      Alert.alert(
+      appAlert(
         t('export.rewardedTitle'),
         t('export.rewardedBody'),
         [

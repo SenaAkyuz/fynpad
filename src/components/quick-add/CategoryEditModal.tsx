@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { SubmitButton } from '@/components/quick-add/SubmitButton';
 import { BottomSheet } from '@/components/ui/BottomSheet';
@@ -19,6 +19,7 @@ import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Category, CategoryKind } from '@/types';
 import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
+import { appAlert } from '@/lib/appAlert';
 
 /** Custom kategori için seçilebilir ikonlar (Icon kütüphanesinden hazır olanlar). */
 export const CATEGORY_ICON_OPTIONS: IconName[] = [
@@ -196,7 +197,7 @@ export function CategoryEditModal({
     if (!category) {
       return;
     }
-    Alert.alert(
+    appAlert(
       t('categoryEdit.deleteConfirmTitle'),
       t('categoryEdit.deleteConfirmMessage', { name: categoryLabel(category, t) }),
       [

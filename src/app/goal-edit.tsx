@@ -5,7 +5,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { GoalContributionHistory } from '@/components/goals/GoalContributionHistory';
 import { GoalIconPicker } from '@/components/goals/GoalIconPicker';
@@ -38,6 +38,7 @@ import type { Goal } from '@/types';
 import { useRouter } from '@/lib/navigation';
 import { useMainCurrency } from '@/hooks/useMainCurrency';
 import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
+import { appAlert } from '@/lib/appAlert';
 
 export default function GoalEditScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -153,7 +154,7 @@ function GoalEditForm({ editing }: { editing: Goal | null }) {
       router.back();
       void maybeShowInterstitial(); // görev tamamlandı → frequency cap servisinde
     } catch {
-      Alert.alert(t('goals.errors.saveFailed'));
+      appAlert(t('goals.errors.saveFailed'));
     }
   };
 
@@ -173,13 +174,13 @@ function GoalEditForm({ editing }: { editing: Goal | null }) {
     }
     mutation.mutate(payload, {
       onSuccess: () => router.back(),
-      onError: () => Alert.alert(t('goals.errors.saveFailed')),
+      onError: () => appAlert(t('goals.errors.saveFailed')),
     });
   };
 
   const onDelete = () => {
     if (!editing) return;
-    Alert.alert(
+    appAlert(
       t('goals.form.deleteConfirmTitle'),
       t('goals.form.deleteConfirmMessage', { name: editing.name }),
       [
@@ -195,7 +196,7 @@ function GoalEditForm({ editing }: { editing: Goal | null }) {
             }
             deleteGoal.mutate(editing.id, {
               onSuccess: () => router.back(),
-              onError: () => Alert.alert(t('goals.errors.deleteFailed')),
+              onError: () => appAlert(t('goals.errors.deleteFailed')),
             });
           },
         },

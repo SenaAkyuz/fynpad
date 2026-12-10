@@ -57,6 +57,7 @@ import { useLockStore } from '@/stores/useLockStore';
 import { usePlanningPrefsStore } from '@/stores/usePlanningPrefsStore';
 import { useToastStore } from '@/stores/useToastStore';
 import { ThemeProvider } from '@/theme/ThemeProvider';
+import { AlertHost } from '@/components/ui/AlertHost';
 import { darkColors, lightColors } from '@/theme/tokens';
 import { useEntitlement } from '@/lib/entitlements';
 import { usePremiumStore } from '@/stores/usePremiumStore';
@@ -571,6 +572,7 @@ export default function RootLayout() {
               <PremiumBootstrap />
               {showLock ? <LockScreen /> : null}
               <Toast />
+              <AlertHost />
             </View>
           </ThemeProvider>
         </PersistQueryClientProvider>

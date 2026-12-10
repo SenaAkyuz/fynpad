@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { Fragment, useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Platform, ScrollView, StatusBar, StyleSheet, View } from 'react-native';
+import { Platform, ScrollView, StatusBar, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/ui/Icon';
@@ -27,6 +27,7 @@ import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { useRouter } from '@/lib/navigation';
 import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
+import { appAlert } from '@/lib/appAlert';
 
 /**
  * Premium'un içeriği, işlevine göre gruplu: her satır gerçek bir araç (entitlements.ts'teki
@@ -127,11 +128,11 @@ export default function PremiumScreen() {
     if (res === 'purchased') {
       // Kullanıcı geldiği araca döner (kilit kalkmıştır); ikinci kez çarpıya basmaz.
       close();
-      Alert.alert(t('premium.thanksTitle'), t('premium.thanksBody'));
+      appAlert(t('premium.thanksTitle'), t('premium.thanksBody'));
     } else if (res === 'pending') {
-      Alert.alert(t('premium.title'), t('premium.pending'));
+      appAlert(t('premium.title'), t('premium.pending'));
     } else if (res === 'failed') {
-      Alert.alert(t('premium.title'), t('premium.purchaseFailed'));
+      appAlert(t('premium.title'), t('premium.purchaseFailed'));
     }
   };
 
@@ -141,7 +142,7 @@ export default function PremiumScreen() {
     const found = await restorePlans();
     setBusy(null);
     if (found) close();
-    Alert.alert(
+    appAlert(
       t('premium.restore'),
       t(
         found == null

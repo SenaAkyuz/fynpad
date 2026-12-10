@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { useTabAdBand } from '@/components/ads/AdBanner';
 import type { PreferenceOption } from '@/components/settings/PreferencePicker';
@@ -25,6 +25,7 @@ import { CurrencyPicker } from '@/components/forms/CurrencyPicker';
 import { useMainCurrency, useSetMainCurrency } from '@/hooks/useMainCurrency';
 import { useIsPremium } from '@/stores/usePremiumStore';
 import { useRouter } from '@/lib/navigation';
+import { appAlert } from '@/lib/appAlert';
 
 type PickerKind = 'currency' | null;
 
@@ -100,7 +101,7 @@ export default function SettingsScreen() {
     void (async () => {
       const shown = await showAdPrivacyOptions();
       if (!shown) {
-        Alert.alert(t('settings.adPreferencesUnavailable'));
+        appAlert(t('settings.adPreferencesUnavailable'));
       }
     })();
   };
@@ -115,7 +116,7 @@ export default function SettingsScreen() {
           router.replace('/(auth)/login');
         } catch {
           setSigningOut(false);
-          Alert.alert(t('settings.signOutFailed'));
+          appAlert(t('settings.signOutFailed'));
         }
       })();
     };
@@ -127,7 +128,7 @@ export default function SettingsScreen() {
       return;
     }
 
-    Alert.alert(t('settings.signOutConfirmTitle'), undefined, [
+    appAlert(t('settings.signOutConfirmTitle'), undefined, [
       { text: t('settings.signOutCancel'), style: 'cancel' },
       {
         text: t('settings.signOutConfirmAction'),

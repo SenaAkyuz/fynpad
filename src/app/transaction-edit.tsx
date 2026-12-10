@@ -3,7 +3,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { AccountRow } from '@/components/accounts/AccountRow';
 import { AmountInput } from '@/components/quick-add/AmountInput';
@@ -29,6 +29,7 @@ import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Transaction } from '@/types';
 import { useRouter } from '@/lib/navigation';
+import { appAlert } from '@/lib/appAlert';
 
 /**
  * İşlem düzenleme/silme modal'ı. Brief diğer tüm entity'ler için edit/delete istiyor;
@@ -148,12 +149,12 @@ function TransactionEditFormView({ transaction }: { transaction: Transaction }) 
       await updateTransaction.mutateAsync({ id: transaction.id, patch: fullPatch });
       router.back();
     } catch {
-      Alert.alert(t('errors.transaction.updateFailed'));
+      appAlert(t('errors.transaction.updateFailed'));
     }
   };
 
   const onDelete = () => {
-    Alert.alert(t('transactionEdit.deleteConfirmTitle'), t('transactionEdit.deleteConfirmMessage'), [
+    appAlert(t('transactionEdit.deleteConfirmTitle'), t('transactionEdit.deleteConfirmMessage'), [
       { text: t('common.cancel'), style: 'cancel' },
       {
         text: t('common.delete'),
@@ -168,7 +169,7 @@ function TransactionEditFormView({ transaction }: { transaction: Transaction }) 
           deleteTransaction
             .mutateAsync(transaction.id)
             .then(() => router.back())
-            .catch(() => Alert.alert(t('errors.transaction.deleteFailed')));
+            .catch(() => appAlert(t('errors.transaction.deleteFailed')));
         },
       },
     ]);

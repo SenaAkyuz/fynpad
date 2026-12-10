@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Platform } from 'react-native';
+import { Platform } from 'react-native';
 
 import { authenticate, canUseBiometric, getBiometricKind } from '@/lib/biometric';
 import { clearLocalSecurityForUser } from '@/lib/lockSecurity';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useLockStore } from '@/stores/useLockStore';
 import { useRouter } from '@/lib/navigation';
+import { appAlert } from '@/lib/appAlert';
 
 /**
  * Ayarlar → güvenlik mantığı (hero "Kilit" karosu ve Güvenlik bölümü aynı akışı paylaşır).
@@ -62,7 +63,7 @@ export function useSecuritySettings() {
       router.push('/pin-setup');
       return;
     }
-    Alert.alert(t('settings.lockDisableConfirmTitle'), t('settings.lockDisableConfirmMessage'), [
+    appAlert(t('settings.lockDisableConfirmTitle'), t('settings.lockDisableConfirmMessage'), [
       { text: t('settings.lockDisableCancel'), style: 'cancel' },
       {
         text: t('settings.lockDisableConfirmAction'),
@@ -80,7 +81,7 @@ export function useSecuritySettings() {
               await setBiometricEnabled(false);
             } catch {
               // Kalıcılaştırılamadıysa UI'da "kapalı" GÖSTERME — kilit hâlâ aktif olabilir.
-              Alert.alert(t('settings.lockSaveFailedTitle'), t('settings.lockSaveFailedMessage'));
+              appAlert(t('settings.lockSaveFailedTitle'), t('settings.lockSaveFailedMessage'));
             }
           })();
         },
@@ -96,7 +97,7 @@ export function useSecuritySettings() {
     // Biyometri PIN'in kısayolu: kilit kapalıyken önce PIN kurulur, ardından pin-setup
     // (`then=biometric`) biyometri onayını isteyip açar.
     if (!lockEnabled) {
-      Alert.alert(
+      appAlert(
         t('settings.biometricNeedsPinTitle', {
           name: bioLabel,
           defaultValue: '{{name}} için önce PIN gerekir',
@@ -120,7 +121,7 @@ export function useSecuritySettings() {
         try {
           await setBiometricEnabled(false);
         } catch {
-          Alert.alert(t('settings.lockSaveFailedTitle'), t('settings.lockSaveFailedMessage'));
+          appAlert(t('settings.lockSaveFailedTitle'), t('settings.lockSaveFailedMessage'));
         }
         return;
       }
@@ -128,16 +129,16 @@ export function useSecuritySettings() {
       if (!result.success) {
         // Kullanıcı iptali sessiz; gerçek başarısızlıkta bilgilendir.
         if (result.failure === 'unavailable') {
-          Alert.alert(t('settings.biometricUnavailableTitle'), t('settings.biometricUnavailable'));
+          appAlert(t('settings.biometricUnavailableTitle'), t('settings.biometricUnavailable'));
         } else if (result.failure === 'lockout') {
-          Alert.alert(t('settings.biometricUnavailableTitle'), t('settings.biometricLockedOut'));
+          appAlert(t('settings.biometricUnavailableTitle'), t('settings.biometricLockedOut'));
         }
         return;
       }
       try {
         await setBiometricEnabled(true);
       } catch {
-        Alert.alert(t('settings.lockSaveFailedTitle'), t('settings.lockSaveFailedMessage'));
+        appAlert(t('settings.lockSaveFailedTitle'), t('settings.lockSaveFailedMessage'));
       }
     })();
   };

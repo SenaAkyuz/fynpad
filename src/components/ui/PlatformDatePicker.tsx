@@ -1,12 +1,7 @@
-import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
-import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, StyleSheet } from 'react-native';
 
 import { BottomSheet } from '@/components/ui/BottomSheet';
-import { Button } from '@/components/ui/Button';
-import { fromISODate, toISODate } from '@/lib/format';
-import { useTheme } from '@/theme/useTheme';
+import { CalendarGrid } from '@/components/ui/CalendarGrid';
 
 export type PlatformDatePickerProps = {
   visible: boolean;
@@ -14,19 +9,18 @@ export type PlatformDatePickerProps = {
   value: string;
   minimumDate?: string;
   maximumDate?: string;
-  /** Kullanıcı bir tarih ONAYLADIĞINDA (YYYY-MM-DD). */
+  /** Kullanıcı bir tarih seçtiğinde (YYYY-MM-DD). */
   onChange: (iso: string) => void;
-  /** Seçici kapandığında (onaylı ya da iptal). */
+  /** Seçici kapandığında (seçim ya da iptal). */
   onClose: () => void;
-  /** iOS sheet başlığı (varsayılan: "Tarih"). Android sistem diyaloğu başlık göstermez. */
+  /** Sheet başlığı (varsayılan: "Tarih"). */
   title?: string;
 };
 
 /**
- * Platformlar arası tarih seçici — iki platformda da aynı akış: dokun → takvim açılır → seç → kapanır.
- * - Android: sistemin takvim diyaloğu (onay = seçim, iptal = kapanış).
- * - iOS: ortak BottomSheet içinde satır içi takvim + "Uygula"; kapat, sürükleme ya da arka plan iptal eder.
- *   (Eski `compact` görünüm satırın yanına küçük bir düğme ekliyor, ikinci dokunuş istiyordu.)
+ * Alttan açılan tarih seçici (iOS + Android aynı): ortak BottomSheet içinde uygulamanın kendi takvimi.
+ * Güne dokunmak seçer ve kapatır; kapat, sürükleme ya da arka plan iptal eder. Sistem takvim
+ * diyaloğu (Android'de yeşil) kullanılmaz.
  */
 export function PlatformDatePicker({
   visible,
@@ -38,67 +32,19 @@ export function PlatformDatePicker({
   title,
 }: PlatformDatePickerProps) {
   const { t } = useTranslation();
-  const { colors, resolved } = useTheme();
-  const [draft, setDraft] = useState(() => fromISODate(value));
-
-  // Her açılışta güncel değerden başla.
-  useEffect(() => {
-    if (visible) setDraft(fromISODate(value));
-  }, [visible, value]);
-
-  const min = minimumDate ? fromISODate(minimumDate) : undefined;
-  const max = maximumDate ? fromISODate(maximumDate) : undefined;
-
-  if (Platform.OS !== 'ios') {
-    if (!visible) return null;
-    return (
-      <DateTimePicker
-        value={fromISODate(value)}
-        mode="date"
-        display="default"
-        minimumDate={min}
-        maximumDate={max}
-        onChange={(event: DateTimePickerEvent, selected?: Date) => {
-          onClose();
-          if (event.type === 'set' && selected) onChange(toISODate(selected));
-        }}
-      />
-    );
-  }
-
-  const confirm = () => {
-    onChange(toISODate(draft));
-    onClose();
-  };
-
   return (
-    <BottomSheet
-      visible={visible}
-      title={title ?? t('quickAdd.date')}
-      onClose={onClose}
-      footer={
-        <Button label={t('common.apply')} onPress={confirm} />
-      }
-    >
-      <DateTimePicker
-        value={draft}
-        mode="date"
-        display="inline"
-        themeVariant={resolved === 'dark' ? 'dark' : 'light'}
-        accentColor={colors.onSurface}
-        minimumDate={min}
-        maximumDate={max}
-        onChange={(_event: DateTimePickerEvent, selected?: Date) => {
-          if (selected) setDraft(selected);
-        }}
-        style={styles.picker}
-      />
+    <BottomSheet visible={visible} title={title ?? t('quickAdd.date')} onClose={onClose}>
+      {visible ? (
+        <CalendarGrid
+          value={value}
+          minimumDate={minimumDate}
+          maximumDate={maximumDate}
+          onSelect={(iso) => {
+            onChange(iso);
+            onClose();
+          }}
+        />
+      ) : null}
     </BottomSheet>
   );
 }
-
-const styles = StyleSheet.create({
-  // Satır içi iOS takvimi yeni mimaride boyutunu kendisi ölçemeyebiliyor: yalnız alignSelf:center
-  // ile genişlik/yükseklik 0'a düşüp sheet boş açılıyordu. Tam genişlik + en az takvim yüksekliği.
-  picker: { alignSelf: 'stretch', minHeight: 340 },
-});

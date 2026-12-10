@@ -5,7 +5,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Alert, Linking, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AccountRow } from '@/components/accounts/AccountRow';
 import {
@@ -46,6 +46,7 @@ import type { Currency, RecurringRule, Subscription } from '@/types';
 import { useRouter } from '@/lib/navigation';
 import { useMainCurrency } from '@/hooks/useMainCurrency';
 import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
+import { appAlert } from '@/lib/appAlert';
 
 const DAYS = Array.from({ length: 30 }, (_, i) => i + 1);
 const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
@@ -216,7 +217,7 @@ function SubscriptionEditForm({
     if (mode !== 'edit') {
       const granted = await requestPermissions();
       if (!granted) {
-        Alert.alert(t('subscriptions.permissions.denied'), undefined, [
+        appAlert(t('subscriptions.permissions.denied'), undefined, [
           { text: t('settings.signOutCancel'), style: 'cancel' },
           {
             text: t('subscriptions.permissions.openSettings'),
@@ -254,7 +255,7 @@ function SubscriptionEditForm({
         await updateRule.mutateAsync({ id: converting.id, patch });
         router.back();
       } catch {
-        Alert.alert(t('subscriptions.errors.updateFailed'));
+        appAlert(t('subscriptions.errors.updateFailed'));
       }
       return;
     }
@@ -281,13 +282,13 @@ function SubscriptionEditForm({
       router.back();
       void maybeShowInterstitial(); // görev tamamlandı → frequency cap servisinde
     } catch {
-      Alert.alert(t(editing ? 'subscriptions.errors.updateFailed' : 'subscriptions.errors.createFailed'));
+      appAlert(t(editing ? 'subscriptions.errors.updateFailed' : 'subscriptions.errors.createFailed'));
     }
   };
 
   const onDelete = () => {
     if (!editing) return;
-    Alert.alert(t('subscriptions.form.deleteConfirmTitle'), t('subscriptions.form.deleteConfirmMessage'), [
+    appAlert(t('subscriptions.form.deleteConfirmTitle'), t('subscriptions.form.deleteConfirmMessage'), [
       { text: t('subscriptions.form.deleteCancel'), style: 'cancel' },
       {
         text: t('subscriptions.form.deleteConfirmAction'),
@@ -301,7 +302,7 @@ function SubscriptionEditForm({
           }
           deleteSub.mutate(editing.id, {
             onSuccess: () => router.back(),
-            onError: () => Alert.alert(t('subscriptions.errors.deleteFailed')),
+            onError: () => appAlert(t('subscriptions.errors.deleteFailed')),
           });
         },
       },

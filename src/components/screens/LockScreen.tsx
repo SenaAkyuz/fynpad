@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import {
   InkHeadline,
@@ -25,6 +25,7 @@ import { useAuthStore } from '@/stores/useAuthStore';
 import { useLockStore } from '@/stores/useLockStore';
 import { useTheme } from '@/theme/useTheme';
 import { useOverlayStatusBar } from '@/hooks/useScreenStatusBar';
+import { appAlert } from '@/lib/appAlert';
 
 const RESET_DELAY_MS = 900;
 
@@ -209,7 +210,7 @@ export function LockScreen() {
   };
 
   const handleForgotPin = () => {
-    Alert.alert(t('lock.forgotPinConfirmTitle'), t('lock.forgotPinConfirmMessage'), [
+    appAlert(t('lock.forgotPinConfirmTitle'), t('lock.forgotPinConfirmMessage'), [
       { text: t('lock.forgotPinCancel'), style: 'cancel' },
       {
         text: t('lock.forgotPinConfirmAction'),
@@ -229,7 +230,7 @@ export function LockScreen() {
               } catch {
                 // Yerel temizlik başarısız → kullanıcıyı güvenli tarafta bilgilendir,
                 // ama oturumu yine de kapat (aksi halde kilitli ekranda mahsur kalır).
-                Alert.alert(t('lock.forgotPinFailedTitle'), t('lock.forgotPinFailedMessage'));
+                appAlert(t('lock.forgotPinFailedTitle'), t('lock.forgotPinFailedMessage'));
               }
             }
 

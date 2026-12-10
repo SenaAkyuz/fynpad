@@ -1,11 +1,9 @@
-import DateTimePicker from '@react-native-community/datetimepicker';
 import { StyleSheet } from 'react-native';
 import Animated, { FadeIn, FadeOut, useReducedMotion } from 'react-native-reanimated';
 
+import { CalendarGrid } from '@/components/ui/CalendarGrid';
 import { EASE_OUT } from '@/components/ui/MotionPressable';
-import { fromISODate, toISODate } from '@/lib/format';
 import { spacing } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
 
 export type InlineDatePickerProps = {
   /** 'YYYY-MM-DD' */
@@ -19,13 +17,11 @@ export type InlineDatePickerProps = {
 };
 
 /**
- * iOS satır içi takvim: tarih satırının hemen altında açılır (iPhone Takvim uygulaması gibi).
- * Form ekranları zaten modal olduğu için üstüne ikinci bir modal (sheet) açılmaz; bu, bazı
- * iPhone'larda takvimin hiç görünmemesine yol açıyordu. Takvim kendi tema renginde (mürekkep
- * vurgu, açık/koyu) çizilir; gün seçilince değer yazılır ve takvim kapanır.
+ * Satır içi takvim (iOS + Android): tarih satırının hemen altında açılır. Form ekranları zaten modal
+ * olduğu için üstüne ikinci bir modal açılmaz. Uygulamanın kendi takvimi (CalendarGrid) çizilir;
+ * sistem takvimi (Android'de yeşil diyalog) kullanılmaz. Gün seçilince değer yazılır ve takvim kapanır.
  */
 export function InlineDatePicker({ value, minimumDate, maximumDate, onChange, onDone }: InlineDatePickerProps) {
-  const { colors, resolved } = useTheme();
   const reduceMotion = useReducedMotion();
   return (
     <Animated.View
@@ -33,22 +29,14 @@ export function InlineDatePicker({ value, minimumDate, maximumDate, onChange, on
       exiting={reduceMotion ? undefined : FadeOut.duration(140)}
       style={styles.wrap}
     >
-      <DateTimePicker
-        value={fromISODate(value)}
-        mode="date"
-        display="inline"
-        themeVariant={resolved === 'dark' ? 'dark' : 'light'}
-        accentColor={colors.onSurface}
-        minimumDate={minimumDate ? fromISODate(minimumDate) : undefined}
-        maximumDate={maximumDate ? fromISODate(maximumDate) : undefined}
-        onChange={(event, selected) => {
-          // Ay değiştirmek değer değiştirmez; yalnız gün seçimi yazılır.
-          if (event.type === 'set' && selected) {
-            onChange(toISODate(selected));
-            onDone();
-          }
+      <CalendarGrid
+        value={value}
+        minimumDate={minimumDate}
+        maximumDate={maximumDate}
+        onSelect={(iso) => {
+          onChange(iso);
+          onDone();
         }}
-        style={styles.picker}
       />
     </Animated.View>
   );
@@ -56,6 +44,4 @@ export function InlineDatePicker({ value, minimumDate, maximumDate, onChange, on
 
 const styles = StyleSheet.create({
   wrap: { paddingHorizontal: spacing.sm, paddingBottom: spacing.sm },
-  // Yeni mimaride boyutu kendisi ölçemezse 0'a düşmesin: tam genişlik + en az takvim yüksekliği.
-  picker: { alignSelf: 'stretch', minHeight: 330 },
 });

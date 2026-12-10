@@ -3,7 +3,7 @@ import * as Crypto from 'expo-crypto';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { AccessibilityInfo, Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Platform, Pressable, StyleSheet, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import Animated, { FadeIn, FadeInDown, Keyframe, useReducedMotion } from 'react-native-reanimated';
 
@@ -63,6 +63,7 @@ import { useTheme } from '@/theme/useTheme';
 import { useRequirePremium } from '@/components/premium/PremiumGate';
 import { useRouter } from '@/lib/navigation';
 import { useMainCurrency } from '@/hooks/useMainCurrency';
+import { appAlert } from '@/lib/appAlert';
 
 /** Başarılı kayıttan sonra kısa onay ekranı süresi (ms). */
 const SUCCESS_HOLD_MS = 900;
@@ -463,7 +464,7 @@ export default function QuickAddScreen() {
             (folded.includes(foldText(s.label).replace(/[^a-z0-9]/g, '')) || folded.includes(s.key))
         )
       : undefined;
-    Alert.alert(
+    appAlert(
       t('quickAdd.subOfferTitle'),
       t('quickAdd.subOfferBody', { name: name || t('quickAdd.subOfferThis') }),
       [
@@ -529,7 +530,7 @@ export default function QuickAddScreen() {
           res.status === 'updateRequired'
             ? 'common.updateRequired'
             : `quickAdd.receipt_${res.status}`;
-        Alert.alert(t('quickAdd.receiptTitle'), t(key));
+        appAlert(t('quickAdd.receiptTitle'), t(key));
         return;
       }
       const parsed = parseReceiptText(res.blocks, {
@@ -537,10 +538,10 @@ export default function QuickAddScreen() {
         today: toISODate(new Date()),
       });
       applyParsed(parsed, parsed.note);
-      if (!parsed.amount) Alert.alert(t('quickAdd.receiptTitle'), t('quickAdd.receipt_noAmount'));
+      if (!parsed.amount) appAlert(t('quickAdd.receiptTitle'), t('quickAdd.receipt_noAmount'));
       else if (parsed.amountUncertain) {
         // Toplam doğrulanamadı: kesinmiş gibi gösterme; kullanıcı fişle karşılaştırsın.
-        Alert.alert(
+        appAlert(
           t('quickAdd.receiptTitle'),
           t('quickAdd.receipt_uncertain', {
             amount: formatCurrency(parsed.amount, parsed.currency ?? currency, locale),
@@ -582,7 +583,7 @@ export default function QuickAddScreen() {
       const res = await listenOnce(lang, setLiveText, { allowNetwork });
       if (res.status === 'needsNetwork') {
         // Cihaz içi tanıma yok: ses Apple/Google'a gidecek; açık onay olmadan başlatılmaz.
-        Alert.alert(
+        appAlert(
           t('quickAdd.voiceNetworkTitle'),
           t('quickAdd.voiceNetworkBody', { provider: Platform.OS === 'ios' ? 'Apple' : 'Google' }),
           [
@@ -600,10 +601,10 @@ export default function QuickAddScreen() {
         if (applySmartEntry(res.text)) {
           AccessibilityInfo.announceForAccessibility(t('quickAdd.voiceFilled'));
         } else {
-          Alert.alert(t('quickAdd.voice'), t('quickAdd.voiceNothing', { text: res.text }));
+          appAlert(t('quickAdd.voice'), t('quickAdd.voiceNothing', { text: res.text }));
         }
       } else if (res.status === 'noModel' && Platform.OS === 'android') {
-        Alert.alert(t('quickAdd.voice'), t('quickAdd.voice_noModel'), [
+        appAlert(t('quickAdd.voice'), t('quickAdd.voice_noModel'), [
           { text: t('common.cancel'), style: 'cancel' },
           { text: t('quickAdd.voiceDownload'), onPress: () => void downloadVoiceModel(lang) },
         ]);
@@ -616,7 +617,7 @@ export default function QuickAddScreen() {
                 ? 'quickAdd.voice_unsupported_ios'
                 : 'quickAdd.voice_unsupported'
               : `quickAdd.voice_${res.status}`;
-        Alert.alert(t('quickAdd.voice'), t(key));
+        appAlert(t('quickAdd.voice'), t(key));
       }
     } finally {
       setListening(false);
@@ -626,7 +627,7 @@ export default function QuickAddScreen() {
 
   const scanReceipt = () =>
     requireReceipt() &&
-    Alert.alert(t('quickAdd.receiptTitle'), t('quickAdd.receiptBody'), [
+    appAlert(t('quickAdd.receiptTitle'), t('quickAdd.receiptBody'), [
       { text: t('quickAdd.receiptCamera'), onPress: () => void runScan('camera') },
       { text: t('quickAdd.receiptLibrary'), onPress: () => void runScan('library') },
       { text: t('common.cancel'), style: 'cancel' },

@@ -2,7 +2,7 @@ import * as Crypto from 'expo-crypto';
 import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { AccountRow } from '@/components/accounts/AccountRow';
 import { PaperGroup } from '@/components/forms/PaperGroup';
@@ -32,6 +32,7 @@ import { useTheme } from '@/theme/useTheme';
 import type { Account, Transfer } from '@/types/account';
 import { useRouter } from '@/lib/navigation';
 import { useMainCurrency } from '@/hooks/useMainCurrency';
+import { appAlert } from '@/lib/appAlert';
 
 /**
  * Transfer oluştur / düzenle / sil. `?id=` ile düzenleme. Kart ödemesi için
@@ -207,7 +208,7 @@ function TransferForm({
 
   const onDelete = () => {
     if (!editing) return;
-    Alert.alert(t('transfer.deleteConfirmTitle'), t('transfer.deleteConfirmMessage'), [
+    appAlert(t('transfer.deleteConfirmTitle'), t('transfer.deleteConfirmMessage'), [
       { text: t('common.cancel'), style: 'cancel' },
       {
         text: t('common.delete'),
@@ -221,7 +222,7 @@ function TransferForm({
           deleteTransfer
             .mutateAsync(editing.id)
             .then(() => router.back())
-            .catch(() => Alert.alert(t('transfer.deleteFailed')));
+            .catch(() => appAlert(t('transfer.deleteFailed')));
         },
       },
     ]);

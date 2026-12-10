@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { accountName } from '@/components/accounts/accountMeta';
 import { ValueRow } from '@/components/planning/ValueRow';
@@ -27,6 +27,7 @@ import { useNetworkStore } from '@/stores/useNetworkStore';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { useRouter } from '@/lib/navigation';
+import { appAlert } from '@/lib/appAlert';
 
 /**
  * Taksit planı detayı: kalan borç, işlenen ve gelecek taksitler; erken kapatma, kısmi iade,
@@ -83,7 +84,7 @@ export default function InstallmentScreen() {
     action.mutate(a, {
       onSuccess: () => done?.(),
       onError: (e) =>
-        Alert.alert(
+        appAlert(
           t('installments.actionFailed'),
           (e as { message?: string }).message === 'refund_exceeds_remaining'
             ? t('installments.refundTooMuch')
@@ -92,7 +93,7 @@ export default function InstallmentScreen() {
     });
 
   const confirmClose = () =>
-    Alert.alert(
+    appAlert(
       t('installments.closeTitle'),
       t('installments.closeMessage', { amount: money(left) }),
       [
@@ -102,7 +103,7 @@ export default function InstallmentScreen() {
     );
 
   const confirmCancel = () =>
-    Alert.alert(t('installments.cancelTitle'), t('installments.cancelMessage'), [
+    appAlert(t('installments.cancelTitle'), t('installments.cancelMessage'), [
       { text: t('common.cancel'), style: 'cancel' },
       {
         text: t('installments.cancelPlan'),
@@ -114,7 +115,7 @@ export default function InstallmentScreen() {
   const submitRefund = () => {
     const cents = toCents(refundAmount);
     if (cents <= 0 || cents > left) {
-      Alert.alert(t('installments.refundTooMuch'));
+      appAlert(t('installments.refundTooMuch'));
       return;
     }
     run(

@@ -1,7 +1,7 @@
 import * as Crypto from 'expo-crypto';
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, FlatList, StyleSheet, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 
 import { AccountRow } from '@/components/accounts/AccountRow';
 import { accountName } from '@/components/accounts/accountMeta';
@@ -57,6 +57,7 @@ import { PremiumGate } from '@/components/premium/PremiumGate';
 import { useRouter } from '@/lib/navigation';
 import { withExternalActivity } from '@/lib/externalActivity';
 import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
+import { appAlert } from '@/lib/appAlert';
 
 type Loaded = { name: string; source: ImportSource; table: Table; headerRow: number };
 type ReviewRow = ImportRow & { hash: string; status: DuplicateStatus; categoryId: string };
@@ -137,7 +138,7 @@ function ImportScreen() {
     try {
       DocumentPicker = await import('expo-document-picker');
     } catch {
-      Alert.alert(t('import.fileErrorTitle'), t('common.updateRequired'));
+      appAlert(t('import.fileErrorTitle'), t('common.updateRequired'));
       return;
     }
     const res = await withExternalActivity(() =>
@@ -170,7 +171,7 @@ function ImportScreen() {
       setStep('map');
     } catch (e) {
       const reason = e instanceof ImportFileError ? e.reason : 'unreadable';
-      Alert.alert(t('import.fileErrorTitle'), t(`import.fileError.${reason}`));
+      appAlert(t('import.fileErrorTitle'), t(`import.fileError.${reason}`));
     } finally {
       setLoading(false);
     }
@@ -221,7 +222,7 @@ function ImportScreen() {
   const goReview = async () => {
     if (!account || !file) return;
     if (preview.rows.length > MAX_IMPORT_ROWS) {
-      Alert.alert(t('import.tooManyRows', { max: MAX_IMPORT_ROWS }));
+      appAlert(t('import.tooManyRows', { max: MAX_IMPORT_ROWS }));
       return;
     }
     setLoading(true);
@@ -286,13 +287,13 @@ function ImportScreen() {
           setResult({ batchId: id, ...res });
           setStep('done');
         },
-        onError: () => Alert.alert(t('import.failed')),
+        onError: () => appAlert(t('import.failed')),
       }
     );
   };
 
   const confirmUndo = (id: string, count: number) =>
-    Alert.alert(t('import.undoTitle'), t('import.undoMessage', { count }), [
+    appAlert(t('import.undoTitle'), t('import.undoMessage', { count }), [
       { text: t('common.cancel'), style: 'cancel' },
       {
         text: t('import.undo'),
@@ -302,7 +303,7 @@ function ImportScreen() {
             onSuccess: () => {
               if (step === 'done') router.back();
             },
-            onError: () => Alert.alert(t('import.undoFailed')),
+            onError: () => appAlert(t('import.undoFailed')),
           }),
       },
     ]);

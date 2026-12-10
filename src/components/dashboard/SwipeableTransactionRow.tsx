@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import ReanimatedSwipeable, {
   type SwipeableMethods,
 } from 'react-native-gesture-handler/ReanimatedSwipeable';
@@ -14,6 +14,7 @@ import { useDeleteTransaction } from '@/hooks/useTransactions';
 import { useNetworkStore } from '@/stores/useNetworkStore';
 import { useTheme } from '@/theme/useTheme';
 import type { Transaction } from '@/types';
+import { appAlert } from '@/lib/appAlert';
 
 const ACTION_W = 76;
 
@@ -39,7 +40,7 @@ export function SwipeableTransactionRow({
   const isOnline = useNetworkStore((s) => s.isOnline);
 
   const confirmDelete = () => {
-    Alert.alert(t('transactionEdit.deleteConfirmTitle'), t('transactionEdit.deleteConfirmMessage'), [
+    appAlert(t('transactionEdit.deleteConfirmTitle'), t('transactionEdit.deleteConfirmMessage'), [
       { text: t('common.cancel'), style: 'cancel', onPress: () => ref.current?.close() },
       {
         text: t('common.delete'),
@@ -53,7 +54,7 @@ export function SwipeableTransactionRow({
           deleteTransaction
             .mutateAsync(transaction.id)
             .then(() => void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
-            .catch(() => Alert.alert(t('errors.transaction.deleteFailed')));
+            .catch(() => appAlert(t('errors.transaction.deleteFailed')));
         },
       },
     ]);

@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, BackHandler, StyleSheet, View } from 'react-native';
+import { BackHandler, StyleSheet, View } from 'react-native';
 
 import {
   InkButton,
@@ -22,6 +22,7 @@ import { PIN_LENGTH, setPin } from '@/lib/pin';
 import { useLockStore } from '@/stores/useLockStore';
 import { useTheme } from '@/theme/useTheme';
 import { useRouter } from '@/lib/navigation';
+import { appAlert } from '@/lib/appAlert';
 
 type Stage = 'welcome' | 'create' | 'confirm' | 'biometric' | 'done';
 
@@ -129,7 +130,7 @@ export default function PinSetupScreen() {
         setPinValue('');
         setEntered('');
         setStage('create');
-        Alert.alert(t('pinSetup.saveFailedTitle'), t('pinSetup.saveFailedMessage'));
+        appAlert(t('pinSetup.saveFailedTitle'), t('pinSetup.saveFailedMessage'));
         return;
       }
 
@@ -151,10 +152,10 @@ export default function PinSetupScreen() {
             try {
               await setBiometricEnabled(true);
             } catch {
-              Alert.alert(t('pinSetup.saveFailedTitle'), t('pinSetup.saveFailedMessage'));
+              appAlert(t('pinSetup.saveFailedTitle'), t('pinSetup.saveFailedMessage'));
             }
           } else if (result.failure === 'lockout') {
-            Alert.alert(t('settings.biometricUnavailableTitle'), t('settings.biometricLockedOut'));
+            appAlert(t('settings.biometricUnavailableTitle'), t('settings.biometricLockedOut'));
           }
         }
         busy.current = false;
@@ -211,7 +212,7 @@ export default function PinSetupScreen() {
         setStage('done');
       } catch {
         // Tercih diske yazılamadı → biyometri açık GÖSTERİLMEZ; PIN yine çalışır.
-        Alert.alert(t('pinSetup.saveFailedTitle'), t('pinSetup.saveFailedMessage'));
+        appAlert(t('pinSetup.saveFailedTitle'), t('pinSetup.saveFailedMessage'));
         setStage('done');
       }
     })();
@@ -223,7 +224,7 @@ export default function PinSetupScreen() {
         // Kilit AÇILDIĞINI ancak kalıcılaştığını doğruladıktan sonra kabul et ve yönlen.
         await setLockEnabled(true);
       } catch {
-        Alert.alert(t('pinSetup.saveFailedTitle'), t('pinSetup.saveFailedMessage'));
+        appAlert(t('pinSetup.saveFailedTitle'), t('pinSetup.saveFailedMessage'));
         return; // Yönlendirme YOK — kullanıcı kilidin açıldığını sanmasın.
       }
       if (returnsBack) {

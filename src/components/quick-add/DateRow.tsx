@@ -1,7 +1,6 @@
-import { PlatformDatePicker } from '@/components/ui/PlatformDatePicker';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, { LinearTransition, useReducedMotion } from 'react-native-reanimated';
 
 import { InlineDatePicker } from '@/components/ui/InlineDatePicker';
@@ -44,9 +43,8 @@ export function DateRow({ value, onChange, locale, label, minimumDate, grouped =
   const { colors } = useTheme();
   const reduceMotion = useReducedMotion();
   const [show, setShow] = useState(false);
-  // iOS: takvim satırın altında açılır (Takvim uygulaması gibi). Ekleme ekranı zaten bir modal;
-  // üstüne ikinci bir modal (sheet) açmak bazı iPhone'larda takvimi hiç göstermiyordu.
-  const inlineIos = Platform.OS === 'ios';
+  // iOS + Android: takvim satırın altında açılır (uygulamanın kendi takvimi, CalendarGrid). Ekleme
+  // ekranı zaten bir modal; üstüne ikinci bir modal açmak bazı iPhone'larda takvimi hiç göstermiyordu.
 
   const title = label ?? t('quickAdd.date');
 
@@ -58,8 +56,8 @@ export function DateRow({ value, onChange, locale, label, minimumDate, grouped =
         accessibilityRole="button"
         accessibilityLabel={`${title}, ${formatAbsoluteDate(value, locale)}`}
         style={({ pressed }) => [styles.press, pressed && styles.pressed]}
-        accessibilityState={inlineIos ? { expanded: show } : undefined}
-        onPress={() => setShow((v) => (inlineIos ? !v : true))}
+        accessibilityState={{ expanded: show }}
+        onPress={() => setShow((v) => !v)}
       >
         {tone ? (
           <CategoryIcon icon="calendar" tone={tone} size={34} shape="square" />
@@ -73,25 +71,15 @@ export function DateRow({ value, onChange, locale, label, minimumDate, grouped =
           {formatAbsoluteDate(value, locale)}
         </Text>
         <Icon
-          name={inlineIos && show ? 'chevron-down' : 'chevron-right'}
+          name={show ? 'chevron-down' : 'chevron-right'}
           size={18}
           color={colors.outline}
           strokeWidth={1.9}
         />
       </MotionPressable>
 
-      {inlineIos ? null : (
-        <PlatformDatePicker
-          visible={show}
-          title={title}
-          value={value}
-          minimumDate={minimumDate}
-          onChange={onChange}
-          onClose={() => setShow(false)}
-        />
-      )}
       </View>
-      {inlineIos && show ? (
+      {show ? (
         <InlineDatePicker
           value={value}
           minimumDate={minimumDate}

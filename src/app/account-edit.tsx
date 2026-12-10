@@ -2,7 +2,7 @@ import * as Crypto from 'expo-crypto';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { CurrencyChoices } from '@/components/forms/CurrencyChoices';
 import { ACCOUNT_ICONS, ACCOUNT_TYPE_META, accountName } from '@/components/accounts/accountMeta';
@@ -40,6 +40,7 @@ import { useMainCurrency } from '@/hooks/useMainCurrency';
 import { useDebtPayments, useDebts } from '@/hooks/useDebts';
 import { useInstallmentPlans } from '@/hooks/useInstallments';
 import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
+import { appAlert } from '@/lib/appAlert';
 
 export default function AccountEditScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -164,12 +165,12 @@ function AccountEditForm({
     const exec = () => {
       archiveAccount.mutate(
         { id: editing.id, archived },
-        { onError: () => Alert.alert(t('accounts.errors.archiveFailed')) }
+        { onError: () => appAlert(t('accounts.errors.archiveFailed')) }
       );
       router.back();
     };
     if (!archived) return exec();
-    Alert.alert(t('accounts.confirm.archiveTitle'), t('accounts.confirm.archiveMessage'), [
+    appAlert(t('accounts.confirm.archiveTitle'), t('accounts.confirm.archiveMessage'), [
       { text: t('common.cancel'), style: 'cancel' },
       { text: t('accounts.edit.archive'), onPress: exec },
     ]);
@@ -177,7 +178,7 @@ function AccountEditForm({
 
   const onDelete = () => {
     if (!editing) return;
-    Alert.alert(t('accounts.confirm.deleteTitle'), t('accounts.confirm.deleteMessage'), [
+    appAlert(t('accounts.confirm.deleteTitle'), t('accounts.confirm.deleteMessage'), [
       { text: t('common.cancel'), style: 'cancel' },
       {
         text: t('common.delete'),
@@ -191,7 +192,7 @@ function AccountEditForm({
           deleteAccount
             .mutateAsync(editing.id)
             .then(() => router.back())
-            .catch(() => Alert.alert(t('accounts.errors.deleteFailed')));
+            .catch(() => appAlert(t('accounts.errors.deleteFailed')));
         },
       },
     ]);

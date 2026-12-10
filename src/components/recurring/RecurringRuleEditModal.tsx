@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { AccountRow } from '@/components/accounts/AccountRow';
 import { AmountInput } from '@/components/quick-add/AmountInput';
@@ -21,6 +21,7 @@ import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Category, Currency, Locale, RecurringRule } from '@/types';
 import { useRouter } from '@/lib/navigation';
+import { appAlert } from '@/lib/appAlert';
 
 export type RecurringRuleEditModalProps = {
   /** Düzenlenecek kural — yalnızca düzenleme açıkken mount edilir (rule daima dolu). */
@@ -128,7 +129,7 @@ export function RecurringRuleEditModal({ rule, categories, locale, onClose }: Re
   };
 
   const onDelete = () => {
-    Alert.alert(t('recurring.deleteConfirmTitle'), t('recurring.deleteConfirmMessage'), [
+    appAlert(t('recurring.deleteConfirmTitle'), t('recurring.deleteConfirmMessage'), [
       { text: t('recurring.deleteCancel'), style: 'cancel' },
       {
         text: t('recurring.deleteConfirmAction'),

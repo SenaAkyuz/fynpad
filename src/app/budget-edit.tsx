@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams } from 'expo-router';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { CurrencyChoices } from '@/components/forms/CurrencyChoices';
 import { AmountInput } from '@/components/quick-add/AmountInput';
@@ -31,6 +31,7 @@ import type { Category, CategoryBudget, Currency } from '@/types';
 import { useRouter } from '@/lib/navigation';
 import { useMainCurrency } from '@/hooks/useMainCurrency';
 import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
+import { appAlert } from '@/lib/appAlert';
 
 /** Hızlı limit önerileri (tutar alanıyla aynı setValue'yu çağırır). */
 const PRESETS = [1000, 2500, 5000, 10000];
@@ -142,13 +143,13 @@ function BudgetEditForm({ editing }: { editing: CategoryBudget | null }) {
       await upsertBudget.mutateAsync(input);
       router.back();
     } catch {
-      Alert.alert(t(editing ? 'errors.budget.updateFailed' : 'errors.budget.createFailed'));
+      appAlert(t(editing ? 'errors.budget.updateFailed' : 'errors.budget.createFailed'));
     }
   };
 
   const onDelete = () => {
     if (!editing) return;
-    Alert.alert(
+    appAlert(
       t('analytics.budgetEdit.deleteConfirmTitle'),
       t('analytics.budgetEdit.deleteConfirmMessage'),
       [
@@ -165,7 +166,7 @@ function BudgetEditForm({ editing }: { editing: CategoryBudget | null }) {
             }
             deleteBudget.mutate(editing.id, {
               onSuccess: () => router.back(),
-              onError: () => Alert.alert(t('errors.budget.deleteFailed')),
+              onError: () => appAlert(t('errors.budget.deleteFailed')),
             });
           },
         },

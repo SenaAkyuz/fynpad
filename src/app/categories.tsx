@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { CategoryEditModal } from '@/components/quick-add/CategoryEditModal';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
@@ -19,6 +19,7 @@ import { useTheme } from '@/theme/useTheme';
 import { categoryLabel } from '@/lib/categories';
 import type { Category, CategoryKind } from '@/types';
 import { MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
+import { appAlert } from '@/lib/appAlert';
 
 /** İşlem listesiyle aynı 40pt nötr kategori karosu. */
 const ICON_SIZE = 40;
@@ -128,7 +129,7 @@ function CategoryRow({ category, onPress }: { category: Category; onPress?: () =
 
   const onLongPress = () => {
     if (category.isDefault) {
-      Alert.alert('', t('categoryEdit.defaultCannotDelete'));
+      appAlert('', t('categoryEdit.defaultCannotDelete'));
     }
   };
 

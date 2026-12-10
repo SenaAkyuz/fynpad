@@ -29,7 +29,8 @@
     "clear": "Temizle",
     "showPassword": "Şifreyi göster",
     "hidePassword": "Şifreyi gizle",
-    "infoAbout": "Bilgi: {{concept}}"
+    "infoAbout": "Bilgi: {{concept}}",
+    "ok": "Tamam"
   },
   "period": {
     "goToCurrent": {
