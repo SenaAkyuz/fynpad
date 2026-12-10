@@ -2,7 +2,7 @@
 #
 # Codemagic'te bir kez yapılacaklar (gizli değerler bu dosyaya YAZILMAZ):
 #   1. Team integrations > Developer Portal: App Store Connect API anahtarı ekle (App Manager yetkili).
-#      Anahtara verdiğin adı aşağıdaki `integrations.app_store_connect` satırına yaz.
+#      Mevcut anahtar "CastleTap ASC"; adı değişirse aşağıdaki `integrations.app_store_connect` satırına yaz.
 #   2. Code signing identities: iOS Distribution sertifikası ve iki App Store provisioning profili
 #      (com.ordino.fynpad ve widget için com.ordino.fynpad.widget; ikisinde de App Group
 #      group.com.ordino.fynpad açık). bundle_identifier önek eşleşmesiyle ikisini de bulur.
@@ -16,7 +16,7 @@ workflows:
     instance_type: mac_mini_m2
     max_build_duration: 90
     integrations:
-      app_store_connect: MoneyPad ASC # Codemagic'teki API anahtarının adı
+      app_store_connect: CastleTap ASC # Codemagic'teki API anahtarının adı
     environment:
       groups:
         - moneypad_production
