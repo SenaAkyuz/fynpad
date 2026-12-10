@@ -7,14 +7,16 @@ export PYTHONUTF8=1   # Python on Windows writes cp1252 otherwise: titles in Ara
 RUN=$1
 REPO=$(gh repo view --json nameWithOwner -q .nameWithOwner)
 PRIV=${2:-$HOME/.mobile-agent-testers/${REPO//\//_}.pem}; OUT=${3:-runs/$1}
+# MoneyPad: the key pair was created for the earlier SenaAkyuz/fynpad-testers repo
+[ -f "$PRIV" ] || PRIV=$HOME/.mobile-agent-testers/SenaAkyuz_fynpad-testers.pem
 # a clean start: what an earlier try left there makes gh refuse to extract ("file exists")
 rm -rf "$OUT/enc"; mkdir -p "$OUT/enc"
 # only the testers' results, one folder each (not the app, which is large, nor the build log)
-for art in $(gh api "repos/$REPO/actions/runs/$RUN/artifacts" --paginate -q '.artifacts[] | select(.expired | not) | .name | select(startswith("results-"))'); do
+for art in $(gh api "repos/$REPO/actions/runs/$RUN/artifacts" --paginate -q '.artifacts[] | select(.expired | not) | .name | select(startswith("results-") or startswith("build-log-"))'); do
   gh run download "$RUN" -n "$art" -D "$OUT/enc/$art"
 done
 for key in "$OUT"/enc/*/*.key.bin; do
-  [ -f "$key" ] || { echo "No results to decrypt in run $RUN (expired after 14 days, or the run is still going)"; exit 1; }
+  [ -f "$key" ] || { echo "No results or build logs to decrypt in run $RUN (expired, or the run is still going)"; exit 1; }
   name=$(basename "$key" .key.bin); dir=$(dirname "$key")
   pass=$(openssl pkeyutl -decrypt -inkey "$PRIV" -pkeyopt rsa_padding_mode:oaep -in "$key")
   mkdir -p "$OUT/$name"
@@ -36,6 +38,14 @@ for key in "$OUT"/enc/*/*.key.bin; do
   [ -f "$OUT/$name/results/agent-output.json" ] && python3 -c "" 2>/dev/null && python3 "$(dirname "$0")/agent_status.py" "$OUT/$name/results/agent-output.json" "$OUT/$name/results/agent-errors.txt" "$name" || true
 done
 echo "Decrypted into $OUT"
+# MoneyPad: a failed build gets its own short report next to the full log
+for log in "$OUT"/build-log-*/results/build-*.log; do
+  [ -f "$log" ] || continue
+  rep="$(dirname "$log")/BUILD-ERRORS.md"
+  { echo "# Build errors: $(basename "$log")"; echo; echo '```';
+    grep -nE "What went wrong|FAILED|error:|Error:|ERROR|Exception|not found|Cannot find|Unable to" "$log" | head -80; echo '```'; } > "$rep"
+  echo "Build report: $rep"
+done
 if python3 -c "" 2>/dev/null; then   # Windows without Python: the results are there, only the summary is skipped
   python3 "$(dirname "$0")/summarize.py" "$OUT" > "$OUT/SUMMARY.md" && echo "Summary: $OUT/SUMMARY.md"
   # opt-in: a short version to your Slack or Discord webhook, from this machine only
