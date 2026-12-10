@@ -1688,5 +1688,29 @@
     "utensils": "Çatal bıçak",
     "wallet": "Cüzdan",
     "zap": "Şimşek"
+  },
+  "setup": {
+    "skip": "Atla",
+    "next": "Devam",
+    "later": "Şimdilik geç",
+    "done": "Panoya geç",
+    "stepOf": "Adım {{step}} / {{total}}",
+    "currency": {
+      "title": "Hangi para birimini kullanıyorsun?",
+      "subtitle": "Toplamlar ve yeni kayıtlar bu para biriminde. Sonra Ayarlar'dan değişir."
+    },
+    "balance": {
+      "title": "Ana hesabında şu an ne kadar var?",
+      "subtitle": "{{account}} bu tutarla başlar. Bilmiyorsan boş bırak.",
+      "mainAccount": "Ana Hesap"
+    },
+    "plan": {
+      "title": "İlk hedefini koy",
+      "subtitle": "Bir sınır ya da bir birikim hedefi; ikisi de sonra eklenebilir.",
+      "budget": "Aylık bütçe belirle",
+      "budgetBody": "Bir kategoriye harcama sınırı koy",
+      "goal": "Birikim hedefi ekle",
+      "goalBody": "Tatil, telefon, acil durum fonu"
+    }
   }
 }

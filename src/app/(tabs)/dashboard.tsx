@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
@@ -38,6 +38,9 @@ import { useTheme } from '@/theme/useTheme';
 import type { Currency } from '@/types';
 import { useRouter } from '@/lib/navigation';
 import { netTrendPercent } from '@/lib/analytics';
+import { isSetupDone, markSetupDone, shouldOfferSetup } from '@/lib/setup';
+import { useProfile } from '@/hooks/useProfile';
+import { useAuthStore } from '@/stores/useAuthStore';
 import { EASE_OUT, MotionPressable, PRESS_SCALE } from '@/components/ui/MotionPressable';
 
 export default function DashboardScreen() {
@@ -56,6 +59,28 @@ export default function DashboardScreen() {
   const { data: transactions = [], isLoading } = useTransactions(range);
   const prevRange = useMemo(() => getPeriodRange(getPreviousPeriod(filter)), [filter]);
   const { data: prevTransactions = [] } = useTransactions(prevRange);
+
+  // İlk kurulum: yalnız yeni kayıt olmuş ve henüz işlemi olmayan kullanıcıya, bir kez.
+  const uid = useAuthStore((s) => s.user?.id ?? null);
+  const { data: profile } = useProfile();
+  const profileCreatedAt = profile?.createdAt;
+  const noTransactionsYet = !isLoading && transactions.length === 0 && prevTransactions.length === 0;
+  useEffect(() => {
+    if (!uid || !profileCreatedAt || !noTransactionsYet) return;
+    let cancelled = false;
+    void isSetupDone(uid).then((done) => {
+      if (cancelled) return;
+      if (shouldOfferSetup({ profileCreatedAt, transactionCount: 0, alreadyDone: done })) {
+        void markSetupDone(uid);
+        router.push('/setup');
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+    // router kimliği sabit değil; tetikleyici değildir.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [uid, profileCreatedAt, noTransactionsYet]);
 
   // Para birimi görünümü (hooks/useCurrencyView): her para biriminin toplamı ayrı; Premium'da
   // "Tümü" ana para biriminde, işlem tarihindeki ECB kuruyla.

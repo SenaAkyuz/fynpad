@@ -1688,5 +1688,29 @@
     "utensils": "Cutlery",
     "wallet": "Wallet",
     "zap": "Lightning"
+  },
+  "setup": {
+    "skip": "Skip",
+    "next": "Continue",
+    "later": "Skip for now",
+    "done": "Go to dashboard",
+    "stepOf": "Step {{step}} of {{total}}",
+    "currency": {
+      "title": "Which currency do you use?",
+      "subtitle": "Totals and new records use it. You can change it in Settings."
+    },
+    "balance": {
+      "title": "How much is in your main account?",
+      "subtitle": "{{account}} starts with this amount. Leave it empty if you're not sure.",
+      "mainAccount": "Main Account"
+    },
+    "plan": {
+      "title": "Set your first goal",
+      "subtitle": "A spending limit or a savings goal; you can add either later.",
+      "budget": "Set a monthly budget",
+      "budgetBody": "Put a spending limit on a category",
+      "goal": "Add a savings goal",
+      "goalBody": "Holiday, new phone, emergency fund"
+    }
   }
 }

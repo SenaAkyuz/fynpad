@@ -435,6 +435,7 @@ export default function RootLayout() {
                 <Stack.Screen name="(auth)" />
                 <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
                 <Stack.Screen name="pin-setup" />
+                <Stack.Screen name="setup" options={{ animation: 'fade', gestureEnabled: false }} />
                 <Stack.Screen name="recurring-rules" />
                 <Stack.Screen name="transactions" />
                 <Stack.Screen name="reminders" />
