@@ -1,0 +1,23 @@
+# MoneyPad pilot: editing and pushing this file starts a run (only on the agent-testers branch).
+# 20 personas in two batches of 10, so the Claude subscription window is not used up at once.
+# Batch 1: android ayse,mehmet,emma,grace_fp,can   ios burak,leyla,kerem,sophia,ece
+# Batch 2: android zeynep,deniz,oliver,selin,james ios arthur,nora,mert,hannah,ali
+name: MoneyPad pilot
+
+on:
+  push:
+    branches: [agent-testers]
+    paths: [".github/workflows/run-pilot.yml"]
+
+permissions:
+  contents: read
+  actions: read
+  issues: read
+
+jobs:
+  pilot:
+    uses: ./.github/workflows/agent-testers.yml
+    secrets: inherit
+    with:
+      android_personas: "none"   # batch 1: ayse,mehmet,emma,grace_fp,can
+      ios_personas: "none"   # batch 1: burak,leyla,kerem,sophia,ece
