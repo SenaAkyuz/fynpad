@@ -406,7 +406,7 @@
     "id": "ayse",
     "platform": "android",
     "profile": "Muhasebeci, 34, Türkçe kullanır, bütçesini titizlikle takip eder, Premium'a para vermeden önce her şeyi dener.",
-    "goal": "Test hesabıyla giriş yap, bir gider ve bir gelir ekle, panoyu ve analizi kontrol et; sonra Premium ekranını aç ve sandbox (Test Store) satın almayı tamamla, Premium araçların açıldığını doğrula, 'Satın alımları geri yükle'yi dene.",
+    "goal": "Test hesabıyla giriş yap, bir gider ve bir gelir ekle, panoyu ve analizi kontrol et, birini düzenleyip toplamların doğru güncellendiğini doğrula; Premium ekranını yalnızca aç ve incele (satın alma yok).",
     "locale": "tr-TR",
     "geo": [
       41.0082,

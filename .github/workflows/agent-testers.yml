@@ -31,10 +31,10 @@ on:
         default: auto
       android_build:
         description: "Custom Android build command or prebuilt download (optional, then set apk_path)"
-        default: "(npm ci || npm install) && CI=1 npx expo prebuild --platform android --no-install && sed -i 's/^\\( *\\)release {$/\\1release {\\n\\1    debuggable true/' android/app/build.gradle && grep -q 'debuggable true' android/app/build.gradle && cd android && ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --build-cache"
+        default: ""
       apk_path:
         description: Path of the .apk produced by android_build
-        default: "android/app/build/outputs/apk/release/app-release.apk"
+        default: ""
       ios_build:
         description: "Custom iOS build command or prebuilt download (optional, then set ios_app_path)"
         default: ""
@@ -121,11 +121,11 @@ on:
       android_build:
         type: string
         description: "Custom Android build command or prebuilt download (optional, then set apk_path)"
-        default: "(npm ci || npm install) && CI=1 npx expo prebuild --platform android --no-install && sed -i 's/^\\( *\\)release {$/\\1release {\\n\\1    debuggable true/' android/app/build.gradle && grep -q 'debuggable true' android/app/build.gradle && cd android && ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --build-cache"
+        default: ""
       apk_path:
         type: string
         description: Path of the .apk produced by android_build
-        default: "android/app/build/outputs/apk/release/app-release.apk"
+        default: ""
       ios_build:
         type: string
         description: "Custom iOS build command or prebuilt download (optional, then set ios_app_path)"
@@ -264,10 +264,9 @@ jobs:
           BUILD_ARGS: ${{ inputs.build_args }}
           BUILD_ARGS_SECRET: ${{ secrets.BUILD_ARGS }}
           ARTIFACT: ${{ inputs.apk_path }}
-          # MoneyPad: values inlined into the JS bundle (Supabase project, RevenueCat Test Store key)
+          # MoneyPad: Supabase project inlined into the JS bundle (no store key: purchases not tested)
           EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
           EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
-          EXPO_PUBLIC_REVENUECAT_ANDROID_KEY: ${{ secrets.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY }}
           FRAMEWORK: ${{ inputs.framework }}   # through env, like the others: ${{ }} in run: is shell
         run: bash scripts/build/android.sh "$APP_DIR" "$FRAMEWORK"
       # Public: which source was built and the hash of the APK, nothing from inside it

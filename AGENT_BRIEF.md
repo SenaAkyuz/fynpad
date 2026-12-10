@@ -59,13 +59,9 @@ PDF/CSV export, Premium (RevenueCat). Turkish and English UI, light/dark theme.
 - Do NOT delete data you did not create in this run. Name everything you add with your
   persona id (e.g. note "ayse test") so it can be cleaned up.
 
-### Premium / purchases (sandbox only)
-- The store is RevenueCat Test Store: tapping buy opens a test dialog with
-  success / failure / cancel buttons. No real money. Choose the outcome your goal says;
-  if the goal says nothing about Premium, only open the paywall and check it, do not buy.
-- If a real Google Play purchase sheet appears instead, stop and report it as a blocker.
-- iOS: the store is not configured in this test build ("store unavailable" is expected);
-  only check how the Premium screen looks and explains itself, never buy.
+### Premium / purchases
+Not tested in this run: the store is not configured ("store unavailable" is expected).
+You may open the Premium screen to check its layout and wording; never try to buy.
 
 ### Ads
 Ad hosts are blocked: missing banners or ads are expected, not bugs.
