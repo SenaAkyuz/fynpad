@@ -480,8 +480,11 @@ export default function QuickAddScreen() {
   const [listening, setListening] = useState(false);
   const [liveText, setLiveText] = useState<string | null>(null);
   useEffect(() => () => abortListening(), []);
-  // Destek ekran açılırken bir kez sorulur (izin istenmez): yoksa mikrofon baştan pasif görünür.
+  // Destek ekran açılırken bir kez sorulur (izin istenmez): hiçbir tanıyıcı yoksa mikrofon baştan
+  // pasif görünür. Yalnız sunucu tanıması varsa mikrofon açıktır; ilk kullanımda onay istenir.
   const [voiceUnavailable, setVoiceUnavailable] = useState(false);
+  const voiceNetworkConsent = useAppStore((s) => s.voiceNetworkConsent);
+  const setVoiceNetworkConsent = useAppStore((s) => s.setVoiceNetworkConsent);
   useEffect(() => {
     let alive = true;
     void voiceSupported().then((ok) => {
@@ -492,7 +495,7 @@ export default function QuickAddScreen() {
     };
   }, []);
   const lang = locale === 'tr' ? 'tr' : 'en';
-  const toggleVoice = async () => {
+  const toggleVoice = async (allowNetwork = voiceNetworkConsent) => {
     if (listening) {
       stopListening();
       return;
@@ -501,8 +504,24 @@ export default function QuickAddScreen() {
     setListening(true);
     setLiveText('');
     try {
-      const res = await listenOnce(lang, setLiveText);
-      if (res.status === 'ok' && res.text) {
+      const res = await listenOnce(lang, setLiveText, { allowNetwork });
+      if (res.status === 'needsNetwork') {
+        // Cihaz içi tanıma yok: ses Apple/Google'a gidecek; açık onay olmadan başlatılmaz.
+        Alert.alert(
+          t('quickAdd.voiceNetworkTitle'),
+          t('quickAdd.voiceNetworkBody', { provider: Platform.OS === 'ios' ? 'Apple' : 'Google' }),
+          [
+            { text: t('common.cancel'), style: 'cancel' },
+            {
+              text: t('quickAdd.voiceNetworkContinue'),
+              onPress: () => {
+                setVoiceNetworkConsent(true);
+                void toggleVoice(true);
+              },
+            },
+          ]
+        );
+      } else if (res.status === 'ok' && res.text) {
         if (applySmartEntry(res.text)) {
           AccessibilityInfo.announceForAccessibility(t('quickAdd.voiceFilled'));
         } else {

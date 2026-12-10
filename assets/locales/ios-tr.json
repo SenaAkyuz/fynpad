@@ -1,4 +1,6 @@
 {
   "NSUserTrackingUsageDescription": "Sana daha alakalı reklamlar gösterebilmek için kullanılır. İzin vermesen de uygulama aynı şekilde çalışır.",
-  "NSFaceIDUsageDescription": "MoneyPad'i Face ID ile açmak için kullanılır."
+  "NSFaceIDUsageDescription": "MoneyPad'i Face ID ile açmak için kullanılır.",
+  "NSMicrophoneUsageDescription": "Sesle işlem eklerken söylediklerini metne çevirmek için kullanılır. Ses kaydedilmez.",
+  "NSSpeechRecognitionUsageDescription": "Söylediğin tutarı ve açıklamayı metne çevirmek için kullanılır. Mümkünse iPhone'unda işlenir; desteklenmiyorsa yalnızca onayınla Apple'ın tanıma hizmeti kullanılır. Ses kaydedilmez."
 }

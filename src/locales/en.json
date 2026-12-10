@@ -291,10 +291,13 @@
     "voiceFilled": "Form filled from what you said. Check it before saving.",
     "voiceNothing": "Couldn't find an amount, date or category in \"{{text}}\".",
     "voiceDownload": "Download voice pack",
+    "voiceNetworkTitle": "Add by voice",
+    "voiceNetworkBody": "This phone can't turn speech into text on the device. If you continue, what you say is sent to {{provider}}'s speech recognition service only to be turned into text; the audio isn't recorded and never reaches us. Your choice is remembered on this device.",
+    "voiceNetworkContinue": "Continue",
     "voice_noModel": "The English voice pack isn't on this phone. Download it and try again.",
     "voice_denied": "Microphone access is off. You can allow it for MoneyPad in your phone settings.",
     "voice_unsupported": "This phone doesn't support adding by voice. You can type the transaction instead.",
-    "voice_unsupported_ios": "Adding by voice uses iPhone's on-device dictation. In Settings → General → Keyboard, add an English keyboard and turn on Dictation; the app language must match the iPhone's language. Then try again.",
+    "voice_unsupported_ios": "Speech recognition is off on this iPhone. Turn on Dictation in Settings → General → Keyboard and try again, or type the transaction instead.",
     "voice_noSpeech": "Didn't catch that. Move a little closer and try again.",
     "voice_failed": "Couldn't start voice entry right now. Try again."
   },
@@ -919,7 +922,7 @@
     "sections": {
       "collected": {
         "title": "1. Data we collect",
-        "body": "Account: your email address (for verification and sign-in). When you sign in with Google or Apple we may receive your name, email address (with Apple this may be a private relay address) and provider user ID. Financial records: the income, expenses, accounts, categories, budgets, goals, debts/receivables, recurring payments and subscriptions you add. Preferences: language, theme, currency and reminder settings. Premium subscription: subscription status, product, store and expiry date; we never see your payment details. Biometric data and your PIN stay on your device and are NOT sent to our servers. Receipt photos and voice entry are processed on your device; photos and audio are not uploaded. Imported files are read on your device and only the transactions you confirm are saved. For ads, Google AdMob may process your device's advertising ID, approximate location and ad interaction data, to the extent you allow."
+        "body": "Account: your email address (for verification and sign-in). When you sign in with Google or Apple we may receive your name, email address (with Apple this may be a private relay address) and provider user ID. Financial records: the income, expenses, accounts, categories, budgets, goals, debts/receivables, recurring payments and subscriptions you add. Preferences: language, theme, currency and reminder settings. Premium subscription: subscription status, product, store and expiry date; we never see your payment details. Biometric data and your PIN stay on your device and are NOT sent to our servers. Receipt photos are processed on your device and are not uploaded. Voice entry is turned into text on your device when possible; if your device can't do this and you agree, the audio is sent to Apple's (iOS) or Google's (Android) speech recognition service only to be turned into text. Audio is not stored and never reaches our servers. Imported files are read on your device and only the transactions you confirm are saved. For ads, Google AdMob may process your device's advertising ID, approximate location and ad interaction data, to the extent you allow."
       },
       "purpose": {
         "title": "2. How we use data",
@@ -927,7 +930,7 @@
       },
       "thirdParty": {
         "title": "3. Third-party processors",
-        "body": "Database and authentication: Supabase Inc. (USA). Sign-in: Google LLC and Apple Inc. Email delivery: Resend via Supabase. Subscriptions and payments: Apple App Store and Google Play process payments; RevenueCat Inc. (USA) manages subscription status and receives only your account ID and purchase information. Ads: Google AdMob (Google LLC). Exchange rates: Frankfurter (European Central Bank data); no personal data is sent with these requests. These providers are subject to their own privacy policies."
+        "body": "Database and authentication: Supabase Inc. (USA). Sign-in: Google LLC and Apple Inc. Email delivery: Resend via Supabase. Subscriptions and payments: Apple App Store and Google Play process payments; RevenueCat Inc. (USA) manages subscription status and receives only your account ID and purchase information. Ads: Google AdMob (Google LLC). Voice entry (only on phones without on-device recognition and with your consent): Apple Inc. or Google LLC speech recognition service. Exchange rates: Frankfurter (European Central Bank data); no personal data is sent with these requests. These providers are subject to their own privacy policies."
       },
       "rights": {
         "title": "4. Your rights",
@@ -1525,7 +1528,7 @@
       },
       "voice": {
         "title": "Add by voice",
-        "body": "On compatible devices; audio stays on-device"
+        "body": "On-device, or with your OK via Apple/Google; audio isn't stored"
       },
       "import": {
         "title": "CSV/Excel import",

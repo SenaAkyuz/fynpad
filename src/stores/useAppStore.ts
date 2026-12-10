@@ -42,6 +42,11 @@ export type AppState = {
    * başlatılmaz. Persist EDİLMEZ — her açılışta consent akışından yeniden türetilir.
    */
   adsAllowed: boolean;
+  /**
+   * Cihaz içi tanıma olmayan telefonda sesin Apple/Google tanıma hizmetine gönderilmesine verilen
+   * onay (bu cihazda kalıcı). Varsayılan false: onay olmadan ses telefondan çıkmaz.
+   */
+  voiceNetworkConsent: boolean;
   /** persist rehydrate tamamlandı mı (splash'i tutmak için) */
   hydrated: boolean;
   setThemeMode: (mode: ThemeMode) => void;
@@ -58,6 +63,7 @@ export type AppState = {
   hydrateMainCurrency: (userId: string | null) => Promise<void>;
   setViewCurrency: (view: ViewCurrency | null) => void;
   setAdsAllowed: (allowed: boolean) => void;
+  setVoiceNetworkConsent: (consent: boolean) => void;
 };
 
 export const useAppStore = create<AppState>()(
@@ -71,9 +77,11 @@ export const useAppStore = create<AppState>()(
       mainCurrencyUserId: null,
       viewCurrency: null,
       adsAllowed: false,
+      voiceNetworkConsent: false,
       hydrated: false,
       setThemeMode: (themeMode) => set({ themeMode }),
       setAdsAllowed: (adsAllowed) => set({ adsAllowed }),
+      setVoiceNetworkConsent: (voiceNetworkConsent) => set({ voiceNetworkConsent }),
       setLocale: (locale) => {
         set({ locale });
         void i18n.changeLanguage(locale);
@@ -136,6 +144,7 @@ export const useAppStore = create<AppState>()(
       partialize: (state) => ({
         themeMode: state.themeMode,
         locale: state.locale,
+        voiceNetworkConsent: state.voiceNetworkConsent,
       }),
       onRehydrateStorage: () => (state) => {
         // restore edilen dili i18n'e uygula, sonra hydrated işaretle

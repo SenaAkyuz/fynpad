@@ -9,7 +9,7 @@ import { useAppStore } from '@/stores/useAppStore';
 import { spacing } from '@/theme/tokens';
 
 /** Tüm yasal metinlerin yürürlük tarihi (kullanıcı revize edince güncellenmeli). */
-export const LEGAL_EFFECTIVE_DATE = '2026-12-09';
+export const LEGAL_EFFECTIVE_DATE = '2026-12-10';
 
 export type LegalScreenProps = {
   /** i18n namespace: 'privacy' | 'terms'. */

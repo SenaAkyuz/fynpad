@@ -2,6 +2,7 @@ type Listener = (e: unknown) => void;
 const mockListeners: Record<string, Listener[]> = {};
 const mockMod = {
   supportsOnDeviceRecognition: jest.fn(() => true),
+  isRecognitionAvailable: jest.fn(() => true),
   requestPermissionsAsync: jest.fn(async () => ({ granted: true })),
   getPermissionsAsync: jest.fn(async () => ({ granted: false })),
   start: jest.fn(),
@@ -41,23 +42,31 @@ describe('iOS', () => {
     await expect(voiceSupported()).resolves.toBeNull();
   });
 
-  it('izin varsa gerçek destek döner', async () => {
+  it('izin varsa gerçek destek döner (cihaz içi yoksa sunucu)', async () => {
     mockMod.getPermissionsAsync.mockResolvedValueOnce({ granted: true });
     mockMod.supportsOnDeviceRecognition.mockReturnValueOnce(false);
-    await expect(voiceSupported()).resolves.toBe(false);
+    await expect(voiceSupported()).resolves.toBe('network');
   });
 
-  it('önce izin istenir, sonra cihaz içi destek sorulur; yoksa başlatılmaz', async () => {
+  it('önce izin istenir; cihaz içi yoksa onaysız başlatılmaz, onay istenir', async () => {
     mockMod.supportsOnDeviceRecognition.mockReturnValueOnce(false);
-    await expect(listenOnce('tr')).resolves.toEqual({ status: 'unsupported' });
+    await expect(listenOnce('tr')).resolves.toEqual({ status: 'needsNetwork' });
     expect(mockMod.requestPermissionsAsync).toHaveBeenCalled();
     expect(mockMod.start).not.toHaveBeenCalled();
   });
 
-  it('uygulama dili iPhone dilinden farklıysa başlatılmaz (sunucuya düşmesin)', async () => {
+  it('uygulama dili iPhone dilinden farklıysa cihaz içi sayılmaz: onaysız başlatılmaz', async () => {
     mockDeviceLang = 'en';
-    await expect(listenOnce('tr')).resolves.toEqual({ status: 'unsupported' });
+    await expect(listenOnce('tr')).resolves.toEqual({ status: 'needsNetwork' });
     expect(mockMod.start).not.toHaveBeenCalled();
+  });
+
+  it('hiç tanıyıcı yoksa desteklenmiyor', async () => {
+    mockMod.supportsOnDeviceRecognition.mockReturnValueOnce(false);
+    mockMod.isRecognitionAvailable.mockReturnValueOnce(false);
+    await expect(listenOnce('tr', undefined, { allowNetwork: true })).resolves.toEqual({
+      status: 'unsupported',
+    });
   });
 
   it('destek ve dil uyumluysa cihaz içi zorunlu başlatılır', async () => {
@@ -72,11 +81,40 @@ describe('iOS', () => {
 });
 
 describe('listenOnce', () => {
-  it('cihaz içi tanıma yoksa başlatmaz (buluta geçiş yok), izin de istemez', async () => {
+  it('cihaz içi tanıma yoksa onaysız başlatmaz (buluta geçiş yok), izin de istemez', async () => {
     mockMod.supportsOnDeviceRecognition.mockReturnValueOnce(false);
-    await expect(listenOnce('tr')).resolves.toEqual({ status: 'unsupported' });
+    await expect(listenOnce('tr')).resolves.toEqual({ status: 'needsNetwork' });
     expect(mockMod.start).not.toHaveBeenCalled();
     expect(mockMod.requestPermissionsAsync).not.toHaveBeenCalled();
+  });
+
+  it('onay varsa sunucu tanımasıyla başlar (Android: cihaz içi zorunlu değil)', async () => {
+    mockMod.supportsOnDeviceRecognition.mockReturnValueOnce(false);
+    const p = listenOnce('tr', undefined, { allowNetwork: true });
+    await flush();
+    expect(mockMod.start).toHaveBeenCalledWith(
+      expect.objectContaining({ lang: 'tr-TR', requiresOnDeviceRecognition: false })
+    );
+    stopListening();
+    await expect(p).resolves.toEqual({ status: 'noSpeech' });
+  });
+
+  it('cihaz içi varken onay olsa da cihaz içi zorunlu', async () => {
+    const p = listenOnce('tr', undefined, { allowNetwork: true });
+    await flush();
+    expect(mockMod.start).toHaveBeenCalledWith(
+      expect.objectContaining({ requiresOnDeviceRecognition: true })
+    );
+    stopListening();
+    await p;
+  });
+
+  it('hiç tanıyıcı yoksa desteklenmiyor', async () => {
+    mockMod.supportsOnDeviceRecognition.mockReturnValueOnce(false);
+    mockMod.isRecognitionAvailable.mockReturnValueOnce(false);
+    await expect(listenOnce('tr', undefined, { allowNetwork: true })).resolves.toEqual({
+      status: 'unsupported',
+    });
   });
 
   it('izin reddi', async () => {
@@ -109,10 +147,13 @@ describe('listenOnce', () => {
 });
 
 describe('voiceSupported', () => {
-  it('gerçek cihaz içi desteği döndürür, izin istemez', async () => {
+  it('cihaz içi / yalnız sunucu / hiç yok ayrımı, izin istemez', async () => {
+    await expect(voiceSupported()).resolves.toBe('device');
     mockMod.supportsOnDeviceRecognition.mockReturnValueOnce(false);
+    await expect(voiceSupported()).resolves.toBe('network');
+    mockMod.supportsOnDeviceRecognition.mockReturnValueOnce(false);
+    mockMod.isRecognitionAvailable.mockReturnValueOnce(false);
     await expect(voiceSupported()).resolves.toBe(false);
-    await expect(voiceSupported()).resolves.toBe(true);
     expect(mockMod.requestPermissionsAsync).not.toHaveBeenCalled();
   });
 

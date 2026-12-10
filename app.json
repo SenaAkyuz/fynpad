@@ -115,14 +115,14 @@
         {
           "photosPermission": "Fiş fotoğrafındaki tutarı ve tarihi okumak için seçtiğin fotoğrafa erişilir. Fotoğraf cihazında işlenir, yüklenmez.",
           "cameraPermission": "Fişin fotoğrafını çekip tutarı ve tarihi cihazında okumak için kullanılır. Fotoğraf yüklenmez.",
-          "microphonePermission": "Sesle işlem eklerken söylediklerini cihazında metne çevirmek için kullanılır. Ses kaydedilmez ve yüklenmez."
+          "microphonePermission": "Sesle işlem eklerken söylediklerini metne çevirmek için kullanılır. Ses kaydedilmez."
         }
       ],
       [
         "expo-speech-recognition",
         {
-          "microphonePermission": "Sesle işlem eklerken söylediklerini cihazında metne çevirmek için kullanılır. Ses kaydedilmez ve yüklenmez.",
-          "speechRecognitionPermission": "Söylediğin tutarı ve açıklamayı cihazında metne çevirmek için kullanılır. Ses Apple'a veya başka bir sunucuya gönderilmez.",
+          "microphonePermission": "Sesle işlem eklerken söylediklerini metne çevirmek için kullanılır. Ses kaydedilmez.",
+          "speechRecognitionPermission": "Söylediğin tutarı ve açıklamayı metne çevirmek için kullanılır. Mümkünse iPhone'unda işlenir; desteklenmiyorsa yalnızca onayınla Apple'ın tanıma hizmeti kullanılır. Ses kaydedilmez.",
           "androidSpeechServicePackages": ["com.google.android.googlequicksearchbox", "com.google.android.as"]
         }
       ],

@@ -1,4 +1,6 @@
 {
   "NSUserTrackingUsageDescription": "Used to show you more relevant ads. The app works the same if you don't allow it.",
-  "NSFaceIDUsageDescription": "Used to unlock MoneyPad with Face ID."
+  "NSFaceIDUsageDescription": "Used to unlock MoneyPad with Face ID.",
+  "NSMicrophoneUsageDescription": "Used to turn what you say into text when adding a transaction by voice. Audio isn't recorded.",
+  "NSSpeechRecognitionUsageDescription": "Used to turn the amount and description you say into text. Processed on your iPhone when possible; Apple's recognition service is used only with your consent. Audio isn't recorded."
 }

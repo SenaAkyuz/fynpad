@@ -291,10 +291,13 @@
     "voiceFilled": "Söylediklerinden form dolduruldu. Kaydetmeden önce kontrol et.",
     "voiceNothing": "\"{{text}}\" içinde tutar, tarih veya kategori bulunamadı.",
     "voiceDownload": "Ses paketini indir",
+    "voiceNetworkTitle": "Sesle ekleme",
+    "voiceNetworkBody": "Bu telefon sesi cihaz içinde metne çeviremiyor. Devam edersen söylediklerin yalnızca metne çevrilmek için {{provider}} konuşma tanıma hizmetine gönderilir; ses kaydedilmez ve bize ulaşmaz. Tercihin bu cihazda hatırlanır.",
+    "voiceNetworkContinue": "Devam et",
     "voice_noModel": "Türkçe ses paketi telefonda yüklü değil. Paketi indirip tekrar dene.",
     "voice_denied": "Mikrofon izni kapalı. Telefon ayarlarından MoneyPad'e mikrofon izni verebilirsin.",
     "voice_unsupported": "Bu telefon sesle eklemeyi desteklemiyor. İşlemi yazarak ekleyebilirsin.",
-    "voice_unsupported_ios": "Sesle ekleme, iPhone'un cihaz içi dikte özelliğiyle çalışır. Ayarlar → Genel → Klavye'de Türkçe klavye ekli ve Dikte açık olmalı; uygulama dili de iPhone'un diliyle aynı olmalı. Sonra tekrar dene.",
+    "voice_unsupported_ios": "Bu iPhone'da konuşma tanıma kapalı. Ayarlar → Genel → Klavye'den Dikte'yi açıp tekrar dene; işlemi yazarak da ekleyebilirsin.",
     "voice_noSpeech": "Seni duyamadım. Biraz daha yakından tekrar dene.",
     "voice_failed": "Sesle ekleme şu an başlatılamadı. Tekrar dene."
   },
@@ -919,7 +922,7 @@
     "sections": {
       "collected": {
         "title": "1. Topladığımız veriler",
-        "body": "Hesap: e-posta adresiniz (doğrulama ve oturum açma için). Google veya Apple ile giriş yaptığınızda adınız, e-posta adresiniz (Apple'da gizli aktarma adresi olabilir) ve sağlayıcı kullanıcı kimliğiniz alınabilir. Finansal kayıtlar: eklediğiniz gelir, gider, hesap, kategori, bütçe, hedef, borç/alacak, tekrarlayan ödeme ve abonelik bilgileri. Tercihler: dil, tema, para birimi ve hatırlatma ayarları. Premium abonelik: abonelik durumu, ürün, mağaza ve bitiş tarihi; ödeme bilgilerinizi biz görmeyiz. Biyometrik veriniz ve PIN kodunuz yalnızca cihazınızda saklanır, sunucuya GÖNDERİLMEZ. Fiş fotoğrafı ve sesli giriş cihazınızda işlenir; fotoğraf ve ses kaydı yüklenmez. İçe aktardığınız dosyalar cihazınızda okunur, yalnızca onayladığınız işlemler kaydedilir. Reklamlar için Google AdMob, izin verdiğiniz ölçüde cihaz reklam kimliğini, yaklaşık konumu ve reklam etkileşim verilerini işleyebilir."
+        "body": "Hesap: e-posta adresiniz (doğrulama ve oturum açma için). Google veya Apple ile giriş yaptığınızda adınız, e-posta adresiniz (Apple'da gizli aktarma adresi olabilir) ve sağlayıcı kullanıcı kimliğiniz alınabilir. Finansal kayıtlar: eklediğiniz gelir, gider, hesap, kategori, bütçe, hedef, borç/alacak, tekrarlayan ödeme ve abonelik bilgileri. Tercihler: dil, tema, para birimi ve hatırlatma ayarları. Premium abonelik: abonelik durumu, ürün, mağaza ve bitiş tarihi; ödeme bilgilerinizi biz görmeyiz. Biyometrik veriniz ve PIN kodunuz yalnızca cihazınızda saklanır, sunucuya GÖNDERİLMEZ. Fiş fotoğrafı cihazınızda işlenir ve yüklenmez. Sesli giriş mümkünse cihazınızda metne çevrilir; cihazınız bunu desteklemiyorsa ve onay verirseniz ses, yalnızca metne çevrilmek üzere Apple (iOS) veya Google (Android) konuşma tanıma hizmetine gönderilir. Ses kaydı saklanmaz ve sunucularımıza gelmez. İçe aktardığınız dosyalar cihazınızda okunur, yalnızca onayladığınız işlemler kaydedilir. Reklamlar için Google AdMob, izin verdiğiniz ölçüde cihaz reklam kimliğini, yaklaşık konumu ve reklam etkileşim verilerini işleyebilir."
       },
       "purpose": {
         "title": "2. Verilerin kullanım amacı",
@@ -927,7 +930,7 @@
       },
       "thirdParty": {
         "title": "3. Üçüncü taraf işleyiciler",
-        "body": "Veri tabanı ve kimlik doğrulama: Supabase Inc. (ABD). Giriş: Google LLC ve Apple Inc. E-posta gönderimi: Supabase üzerinden Resend. Abonelik ve ödeme: Apple App Store ve Google Play ödemeyi işler; RevenueCat Inc. (ABD) abonelik durumunu yönetir ve yalnızca hesap kimliğinizi ve satın alma bilgisini alır. Reklam: Google AdMob (Google LLC). Döviz kurları: Frankfurter (Avrupa Merkez Bankası verileri); bu isteklerde kişisel veri gönderilmez. Bu sağlayıcılar kendi gizlilik politikalarına tabidir."
+        "body": "Veri tabanı ve kimlik doğrulama: Supabase Inc. (ABD). Giriş: Google LLC ve Apple Inc. E-posta gönderimi: Supabase üzerinden Resend. Abonelik ve ödeme: Apple App Store ve Google Play ödemeyi işler; RevenueCat Inc. (ABD) abonelik durumunu yönetir ve yalnızca hesap kimliğinizi ve satın alma bilgisini alır. Reklam: Google AdMob (Google LLC). Sesli giriş (yalnızca cihaz içi tanıma olmayan telefonlarda ve onayınızla): Apple Inc. veya Google LLC konuşma tanıma hizmeti. Döviz kurları: Frankfurter (Avrupa Merkez Bankası verileri); bu isteklerde kişisel veri gönderilmez. Bu sağlayıcılar kendi gizlilik politikalarına tabidir."
       },
       "rights": {
         "title": "4. Haklarınız",
@@ -1525,7 +1528,7 @@
       },
       "voice": {
         "title": "Sesle ekle",
-        "body": "Uyumlu cihazlarda; ses cihazdan çıkmaz"
+        "body": "Cihazda ya da onayınla Apple/Google ile; ses saklanmaz"
       },
       "import": {
         "title": "CSV/Excel içe aktar",

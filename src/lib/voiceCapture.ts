@@ -1,16 +1,16 @@
 /**
- * Sesle işlem ekleme: konuşma YALNIZCA CİHAZDA metne çevrilir (Android 13+ cihaz içi tanıyıcı,
- * iOS'ta Speech framework'ün cihaz içi modu). Cihaz içi tanıma yoksa özellik kapalı kalır;
- * buluta (ağ tabanlı tanımaya) geçiş YAPILMAZ. Ses kaydedilmez/saklanmaz.
+ * Sesle işlem ekleme. Öncelik CİHAZ İÇİ tanımadır (Android 13+ cihaz içi tanıyıcı, iOS'ta Speech
+ * framework'ün cihaz içi modu); ses telefondan çıkmaz. Cihaz içi tanıma yoksa sunucu tanımasına
+ * (iOS: Apple, Android: Google) YALNIZCA kullanıcının açık onayıyla geçilir: onay yoksa
+ * `needsNetwork` döner ve arayüz onay ister. Ses kaydedilmez, bizim sunucularımıza gelmez.
  * Mikrofon (iOS'ta ayrıca konuşma tanıma) izni yalnızca kullanıcı mikrofona dokunduğunda istenir.
  * Yerel modül tembel yüklenir: modül içermeyen eski geliştirme istemcisi çökmez.
  *
  * iOS ayrıntıları:
  *  - Speech framework, konuşma tanıma izni verilmeden cihaz içi desteği "yok" bildirebilir. Bu
- *    yüzden iOS'ta önce izin istenir, destek sonra sorulur; izin yokken mikrofon pasif yapılmaz.
- *  - Destek kontrolü cihazın sistem dilinin tanıyıcısıyla yapılır. İstenen dil cihaz içi değilse
- *    yerel modül sessizce Apple sunucusuna düşer; bunu önlemek için uygulama dili sistem diliyle
- *    aynı değilse başlatılmaz.
+ *    yüzden iOS'ta önce izin istenir, destek sonra sorulur.
+ *  - Destek kontrolü cihazın sistem dilinin tanıyıcısıyla yapılır; uygulama dili farklıysa cihaz
+ *    içi garanti edilemez ve sunucu tanıması sayılır (onay gerekir).
  *  - Cihaz içi model, o dilin klavyesinde Dikte açıkken iOS tarafından indirilir.
  */
 import { Platform } from 'react-native';
@@ -21,12 +21,17 @@ export type VoiceStatus =
   | 'cancelled'
   | 'denied'
   | 'unsupported'
+  /** Cihaz içi tanıma yok, sunucu tanıması var: kullanıcı onayı gerekiyor. */
+  | 'needsNetwork'
   | 'noModel'
   | 'noSpeech'
   | 'updateRequired'
   | 'failed';
 
 export type VoiceResult = { status: VoiceStatus; text?: string };
+
+/** 'device': cihaz içi; 'network': yalnız sunucu (onayla); false: hiç yok; null: bilinmiyor. */
+export type VoiceSupport = 'device' | 'network' | false | null;
 
 type SpeechModule = typeof import('expo-speech-recognition').ExpoSpeechRecognitionModule;
 
@@ -60,17 +65,27 @@ async function iosLanguageMatches(locale: 'tr' | 'en'): Promise<boolean> {
   return lang == null || lang.toLowerCase() === locale;
 }
 
+/** Sunucu tanıması (Google / Apple tanıma hizmeti) bu cihazda var mı. */
+function networkAvailable(M: SpeechModule): boolean {
+  try {
+    return M.isRecognitionAvailable();
+  } catch {
+    return false;
+  }
+}
+
 /**
- * Cihazın gerçek çevrimdışı (cihaz içi) tanıma desteği; Android sürümüne bakılmaz.
- * false: desteklenmiyor (mikrofon pasif). null: bilinmiyor (eski istemci) → dokununca denenir.
+ * Cihazın tanıma desteği. false yalnızca hiçbir tanıyıcı yoksa (mikrofon pasif).
+ * null: bilinmiyor (eski istemci; iOS'ta izin henüz verilmedi) → dokununca denenir.
  */
-export async function voiceSupported(): Promise<boolean | null> {
+export async function voiceSupported(): Promise<VoiceSupport> {
   const M = await load();
   if (!M) return null;
   try {
     // iOS: izin verilmeden gelen "yok" yanıtı güvenilmez → bilinmiyor, dokununca denenir.
     if (isIos() && !(await M.getPermissionsAsync()).granted) return null;
-    return M.supportsOnDeviceRecognition();
+    if (M.supportsOnDeviceRecognition()) return 'device';
+    return networkAvailable(M) ? 'network' : false;
   } catch {
     return null;
   }
@@ -88,19 +103,27 @@ export function abortListening() {
 
 export async function listenOnce(
   locale: 'tr' | 'en',
-  onPartial?: (text: string) => void
+  onPartial?: (text: string) => void,
+  opts: { allowNetwork?: boolean } = {}
 ): Promise<VoiceResult> {
   if (current) return { status: 'cancelled' };
   const M = await load();
   if (!M) return { status: 'updateRequired' };
+  let onDevice = false;
   try {
-    // Cihaz içi tanıma yoksa başlatma: ağ tabanlı tanımaya düşmesin. Android'de destek izinden
-    // önce sorulur (gereksiz izin istenmez); iOS'ta yanıt ancak izinden sonra güvenilirdir.
-    if (!isIos() && !M.supportsOnDeviceRecognition()) return { status: 'unsupported' };
+    // Android'de destek izinden önce sorulur (gereksiz izin istenmez); iOS'ta yanıt ancak izinden
+    // sonra güvenilirdir.
+    if (!isIos()) {
+      onDevice = M.supportsOnDeviceRecognition();
+      if (!onDevice && !networkAvailable(M)) return { status: 'unsupported' };
+      if (!onDevice && !opts.allowNetwork) return { status: 'needsNetwork' };
+    }
     const perm = await withExternalActivity(() => M.requestPermissionsAsync());
     if (!perm.granted) return { status: 'denied' };
-    if (isIos() && (!M.supportsOnDeviceRecognition() || !(await iosLanguageMatches(locale)))) {
-      return { status: 'unsupported' };
+    if (isIos()) {
+      onDevice = M.supportsOnDeviceRecognition() && (await iosLanguageMatches(locale));
+      if (!onDevice && !networkAvailable(M)) return { status: 'unsupported' };
+      if (!onDevice && !opts.allowNetwork) return { status: 'needsNetwork' };
     }
   } catch {
     return { status: 'updateRequired' };
@@ -156,7 +179,9 @@ export async function listenOnce(
         lang: locale === 'tr' ? 'tr-TR' : 'en-US',
         interimResults: true,
         continuous: false,
-        requiresOnDeviceRecognition: true,
+        // Cihaz içi varsa zorunlu. Onaylı sunucu yolunda: iOS dil cihaz içi destekliyorsa yine
+        // cihazda çalışır (yerel modül yalnız destekliyorsa uygular); Android Google'a gider.
+        requiresOnDeviceRecognition: onDevice || isIos(),
         addsPunctuation: false,
       });
     } catch {
