@@ -22,7 +22,7 @@ import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
 import { useCategories } from '@/hooks/useCategories';
 import { useScreenStatusBar } from '@/hooks/useScreenStatusBar';
-import { useSafeToSpend } from '@/hooks/usePlanning';
+import { useSpendable } from '@/hooks/usePlanning';
 import { useTransactions } from '@/hooks/useTransactions';
 import { formatCurrency } from '@/lib/format';
 import { fromCents } from '@/lib/money';
@@ -111,7 +111,7 @@ export default function DashboardScreen() {
   // Gerçek trend: bu dönemin neti, bir önceki eşit dönemin netine göre (% değişim). Önceki dönem
   // neti 0 ise (veri yok) yüzde anlamsızdır → çip gizlenir.
   // Günlük harcanabilir (Planlama): ana sayfada yalnızca tek satır; dökümü /planning'de.
-  const { value: safe } = useSafeToSpend(currency);
+  const { value: safe, isLoading: safeLoading } = useSpendable(currency);
 
   const prevNet = useMemo(
     () => getTotals(cv.scope(prevTransactions), currency).net,
@@ -138,10 +138,10 @@ export default function DashboardScreen() {
   const trendKey = filter.type === 'custom' ? 'custom' : filter.type;
 
   const period = usePeriodControls();
-  // "Bugün harcanabilir" bu ayın bütçesiyle, tek para biriminde hesaplanır: yalnızca güncel
+  // "Bugün harcanabilir" bugünkü bakiyelerle, tek para biriminde hesaplanır: yalnızca güncel
   // gün/ay görünümünde ve tek para birimi seçiliyken anlamlıdır; diğer görünümlerde gizlenir.
   const showSafe =
-    safe != null &&
+    (safe != null || (hasTransactions && !safeLoading)) &&
     cv.view !== 'ALL' &&
     period.isCurrent &&
     (filter.type === 'month' || filter.type === 'day');
@@ -196,25 +196,28 @@ export default function DashboardScreen() {
                 altındaki düzen aşağı kaymaz. */}
             <View style={styles.heroLinks}>
               <GoToCurrentLink controls={period} tone="hero" />
-              {showSafe && safe ? (
+              {showSafe ? (
                 <View style={styles.safeLink}>
                   <MotionPressable scaleTo={PRESS_SCALE.card}
                     accessibilityRole="button"
-                    onPress={() => router.push('/planning')}
+                    onPress={() => router.push({ pathname: '/planning', params: { currency } })}
                     hitSlop={{ top: 14, bottom: 14, left: 8, right: 4 }}
                     style={({ pressed }) => [styles.accountsLink, pressed && styles.accountsLinkPressed]}
                   >
                     <Text variant="labelSm" style={{ color: colors.onHeroVariant }}>
-                      {t('planning.link', {
-                        amount: formatCurrency(fromCents(Math.max(0, safe.todayLeftCents)), currency, locale),
-                      })}
+                      {/* Hesaplarda para görünmüyorsa tutarsız bağlantı: Planlama bakiye girmeye yönlendirir. */}
+                      {safe
+                        ? t('planning.link', {
+                            amount: formatCurrency(fromCents(Math.max(0, safe.todayLeftCents)), currency, locale),
+                          })
+                        : t('planning.todayLeft')}
                     </Text>
                     <Icon name="chevron-right" size={14} color={colors.onHeroVariant} strokeWidth={2} />
                   </MotionPressable>
-                  {/* Bu tutar neyin limiti: bütçeli kategorilerin bugünkü paylarının toplamı. */}
+                  {/* Tutarın neye göre hesaplandığı (elindeki para) yalnız (i) içinde. */}
                   <InfoButton
                     title={t('planning.todayLeft')}
-                    body={t(safe.basis === 'budget' ? 'planning.basisBudget' : 'planning.basisIncome')}
+                    body={t('planning.todayInfo')}
                     color={colors.onHeroVariant}
                     size={13}
                   />

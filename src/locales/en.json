@@ -385,7 +385,7 @@
       "title": "Automatic every month",
       "remaining": "After fixed payments, {{amount}} is left each month",
       "deficit": "Fixed payments exceed your income by {{amount}} a month",
-      "onlyCurrency": "Only {{currency}} rules are counted; other currencies aren't included here."
+      "onlyCurrency": "This summary adds up {{currency}} recurring transactions only. Other currencies aren’t included."
     },
     "upcoming": "Upcoming",
     "groupIncome": "Income",
@@ -428,7 +428,7 @@
     "form": {
       "editTitle": "Edit subscription",
       "convertTitle": "Convert to subscription",
-      "convertHint": "Fields were filled from your recurring transaction; complete what's missing and save.",
+      "convertHint": "We filled this in from your recurring transaction. Complete what’s missing and save.",
       "convertHintTitle": "Prefilled",
       "serviceName": "Service name",
       "serviceNamePlaceholder": "e.g. Netflix",
@@ -529,7 +529,7 @@
       "overAmountShort": "over",
       "nearLimit": "Near limit",
       "overLimit": "Over limit",
-      "convertedNote": "Spending in other currencies in this category is added to the budget in {{currency}} at the rate on each transaction date.",
+      "convertedNote": "Spending in other currencies was converted to {{currency}} at the rate on the transaction day and added.",
       "otherCurrency_one": "{{count}} expense in another currency not included",
       "otherCurrency_other": "{{count}} expenses in other currencies not included",
       "pace": "At this pace: {{amount}} by month end",
@@ -552,7 +552,7 @@
       "deleteCancel": "Cancel",
       "previewTitle": "{{category}}, this month",
       "previewUsed": "{{percent}}% used",
-      "amountInfo": "The most you plan to spend in this category each month. It starts over on the 1st. What’s left is split over the days to month end and added to “Spendable today” as this category’s share."
+      "amountInfo": "The most you want to spend in this category each month. It resets on the 1st."
     },
     "empty": {
       "noTransactions": "No data for this period",
@@ -564,9 +564,9 @@
     "savingsRate": "Savings rate",
     "avgDailyShort": "Daily avg.",
     "currencyNoteShort": "{{currency}} transactions only",
-    "savingsRateInfo": "The share of this period's income you didn't spend: (income − expenses) ÷ income.",
+    "savingsRateInfo": "Shows how much of this period’s income you didn’t spend.",
     "savingsRateShort": "Savings",
-    "budgetsInfo": "A budget is the most you plan to spend in a category each month; it starts over on the 1st. You can set one budget per expense category, with no limit on how many. “Today” on a card is that category’s share for today: what’s left of its budget, split over the days to month end."
+    "budgetsInfo": "Set the most you want to spend in a category each month. It resets on the 1st. “Today” on a card is today’s share of what’s left of the limit."
   },
   "insights": {
     "strategicInsights": "Strategic insights",
@@ -842,7 +842,7 @@
     "delete": "Delete transaction",
     "deleteConfirmTitle": "Delete transaction",
     "deleteConfirmMessage": "Are you sure you want to delete this transaction? This cannot be undone.",
-    "fromRecurring": "Editing changes only this entry; the rule and future occurrences stay the same.",
+    "fromRecurring": "A recurring transaction created this entry. Your change affects only this entry; future ones stay the same.",
     "fromRecurringShort": "From a recurring rule",
     "notFound": "Transaction not found."
   },
@@ -891,7 +891,7 @@
     },
     "kindIncome": "Income",
     "kindExpense": "Expense",
-    "totalsOnlyCurrency": "Income and expense cover {{currency}} transactions only; the file includes all currencies.",
+    "totalsOnlyCurrency": "This shows totals for {{currency}} transactions only. The file includes all currencies.",
     "yes": "Yes",
     "no": "No",
     "previewTitle": "Report preview",
@@ -1137,7 +1137,7 @@
       "archive": "Archive",
       "unarchive": "Unarchive",
       "delete": "Delete account",
-      "defaultHint": "Records in this currency added without an account go here. The main account can't be deleted or archived."
+      "defaultHint": "Records you add without choosing an account go here. That’s why it can’t be deleted or archived."
     },
     "confirm": {
       "deleteTitle": "Delete this account?",
@@ -1175,8 +1175,8 @@
     "saveFailed": "Couldn't save the transfer.",
     "deleteFailed": "Couldn't delete the transfer.",
     "notFound": "Transfer not found.",
-    "notCounted": "Transfers don't count as income or expense.",
-    "notCountedTitle": "Not income or expense"
+    "notCounted": "The money only moves between your own accounts, so it isn’t income or an expense.",
+    "notCountedTitle": "Transfer between accounts"
   },
   "planning": {
     "title": "Planning",
@@ -1185,25 +1185,10 @@
     "dailyAllowance_one": "Daily allowance {{amount}}, {{count}} day left this month",
     "dailyAllowance_other": "Daily allowance {{amount}}, {{count}} days left this month",
     "overToday": "You're {{amount}} over today's allowance",
-    "overMonth": "You're {{amount}} over this month's budget",
-    "thisMonth": "This month",
-    "budgetTotal": "Budget",
-    "incomeTotal": "Income",
-    "spent": "Spent",
+    "overMonth": "Your payments exceed the money you have by {{amount}}",
     "upcoming": "Upcoming payments",
-    "upcomingAll": "Upcoming payments (all)",
-    "upcomingInBudget": "Counted in budget",
-    "upcomingInCalc": "Counted here",
-    "hintRecurringInstallments": "Recurring, installments and future-dated entries",
-    "monthLeft": "Left",
-    "basisBudget": "The sum of today’s share from each budgeted category. In each category, what’s left of the budget after planned payments until month end is split over the remaining days. Going over in one category doesn’t reduce the others. Categories without a budget and transfers aren’t counted.",
-    "hintBudgeted": "Budgeted categories",
-    "hintToMonthEnd": "Until month end",
-    "outsideBudget": "Spending in categories without a budget isn't counted in the daily amount.",
-    "outsideBudgetLabel": "Spent outside budgets",
-    "basisIncome": "With no budget, this month's income is the basis; what's left is split over the days to month end. Transfers don't count.",
-    "emptySafe": "No {{currency}} budget or income this month.",
-    "setBudget": "Set a budget",
+    "monthLeft": "Left until month end",
+    "emptySafe": "Your {{currency}} accounts don’t show any money. Enter your current balance to see how much you can spend today.",
     "nextDays_one": "Next {{count}} day",
     "nextDays_other": "Next {{count}} days",
     "noUpcoming": "No planned payments in this period.",
@@ -1216,10 +1201,13 @@
     "openSummary": "Weekly and monthly summary",
     "daysLeft_one": "{{count}} day left this month",
     "daysLeft_other": "{{count}} days left this month",
-    "byCategoryTitle": "Today, by category",
-    "unknownCategory": "Category",
-    "categoryOverToday": "{{amount}} over today’s share",
-    "categoryOverMonth": "{{amount}} over this month’s budget"
+    "todayInfo": "Your cash and bank money, minus card debt and payments due by month end. What’s left is split over the remaining days of the month. Savings accounts and income you haven’t received yet aren’t counted.",
+    "untilMonthEnd": "How it’s calculated",
+    "cash": "Money you have",
+    "cashHint": "Cash and bank accounts",
+    "cardDebt": "Card debt",
+    "upcomingHint": "Until month end",
+    "openAccounts": "Enter your balance"
   },
   "calendar": {
     "title": "Financial calendar",
@@ -1310,8 +1298,8 @@
     "totalBorrowed": "Total you owe",
     "showClosed": "Show settled",
     "hideClosed": "Hide settled",
-    "notCountedTitle": "Not income or expense",
-    "notCounted": "Debts and receivables aren't income or expenses. If you picked an account, only its balance changes.",
+    "notCountedTitle": "Debts and receivables",
+    "notCounted": "Debts and receivables aren’t included in income, expense or budget totals. If you pick an account, only its balance changes.",
     "settled": "Settled",
     "overdue": "Overdue, {{date}}",
     "dueOn": "Due {{date}}",
@@ -1391,7 +1379,7 @@
     "fxUnavailable": "Couldn't get exchange rates. Check your connection and try again, or pick a currency.",
     "fxMissing": "Not included (no rate): {{list}}",
     "fxHistoryNote": "History is converted at today's rate.",
-    "info": "Account balances and money owed to you, minus debts and upcoming installments. Goals aren't added again; they're already in your balances.",
+    "info": "The money in your accounts and owed to you, minus your debts and remaining installments. Money set aside for goals is already in your accounts, so it isn’t added again.",
     "perCurrency": "Each currency is calculated separately."
   },
   "import": {
@@ -1504,8 +1492,8 @@
     "mainBadge": "Main",
     "all": "All",
     "allConverted": "All currencies, converted to your main currency",
-    "approxNote": "≈ At ECB rates on each transaction date · latest {{date}}",
-    "approxNoteLatest": "≈ At current ECB rates · {{date}}",
+    "approxNote": "Other currencies were converted at the European Central Bank rate on the transaction day, so the amount is approximate. Latest rate: {{date}}.",
+    "approxNoteLatest": "Other currencies were converted at the current European Central Bank rate, so the amount is approximate. Rate date: {{date}}.",
     "fxLoading": "Fetching exchange rates…",
     "fxFailedTotal": "Could not fetch rates; pick one currency for totals",
     "fxFailed": "Could not fetch exchange rates; check your connection",

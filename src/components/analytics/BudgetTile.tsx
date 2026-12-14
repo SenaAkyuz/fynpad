@@ -123,8 +123,7 @@ export function BudgetTile({ status, category, locale, onPress, todayLeftCents =
   const spentOf =
     (converted ? '≈ ' : '') +
     t('analytics.budgetItem.spentOf', { spent: money(spent), total: money(budget.amount) });
-  // Bugünkü pay: kalan bütçe ay sonuna kadar günlere bölünür ("Bugün harcanabilir"in bu kategoriden
-  // gelen kısmı). Ay bütçesi aşıldıysa gösterilmez (pay 0, durum zaten "Aşıldı").
+  // Bugünkü pay: kalan bütçe ay sonuna kadar günlere bölünür. Ay bütçesi aşıldıysa gösterilmez (pay 0, durum zaten "Aşıldı").
   const todayText =
     todayLeftCents === null || isOver
       ? null

@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -17,18 +18,10 @@ import { Text } from '@/components/ui/Text';
 import { useBottomInsetPadding } from '@/hooks/useBottomInsetPadding';
 import { useCategories } from '@/hooks/useCategories';
 import { useCurrencyOptions } from '@/hooks/useCurrencyOptions';
-import { usePlanningData, useReportingCurrency, useUpcoming } from '@/hooks/usePlanning';
-import { categoryLabel } from '@/lib/categories';
-import { formatCurrency, toISODate } from '@/lib/format';
+import { usePlanningData, useReportingCurrency, useSpendable, useUpcoming } from '@/hooks/usePlanning';
+import { formatCurrency } from '@/lib/format';
 import { fromCents } from '@/lib/money';
-import {
-  computeSafeToSpend,
-  monthEndISO,
-  plannedItemCategoryId,
-  plannedItemKey,
-  plannedItemsBetween,
-  upcomingOutflowCents,
-} from '@/lib/planning';
+import { plannedItemCategoryId, plannedItemKey } from '@/lib/planning';
 import { useAppStore } from '@/stores/useAppStore';
 import { radii, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
@@ -37,7 +30,7 @@ import { useRouter } from '@/lib/navigation';
 const UPCOMING_DAYS = 14;
 
 /**
- * Planlama: günlük harcanabilir tutar (para birimi başına), bu ayın dökümü, önümüzdeki
+ * Planlama: günlük harcanabilir tutar (para birimi başına), dökümü, önümüzdeki
  * 14 günün planlı ödemeleri ve takvim/özet girişleri. Para birimleri asla toplanmaz.
  */
 export default function PlanningScreen() {
@@ -47,7 +40,7 @@ export default function PlanningScreen() {
   const router = useRouter();
   const locale = useAppStore((s) => s.locale);
   const reporting = useReportingCurrency();
-  const { budgets, transactions, rules, plans, plannedSources, isLoading } = usePlanningData();
+  const { transactions, rules, isLoading } = usePlanningData();
   const { data: categories = [] } = useCategories();
   const upcoming = useUpcoming(UPCOMING_DAYS);
 
@@ -62,23 +55,21 @@ export default function PlanningScreen() {
   const viewCurrency = useAppStore((s) => s.viewCurrency);
   const setPicked = useAppStore((s) => s.setViewCurrency);
   const picked = viewCurrency && viewCurrency !== 'ALL' ? viewCurrency : null;
-  const currency = picked && currencies.includes(picked) ? picked : reporting;
+  // Ana sayfadaki tutardan gelindiyse aynı para birimiyle açılır (orada TRY görüp burada USD açılmasın).
+  const { currency: linked } = useLocalSearchParams<{ currency?: string }>();
+  const currency =
+    picked && currencies.includes(picked)
+      ? picked
+      : (currencies.find((c) => c === linked) ?? reporting);
 
-  const safe = useMemo(
-    () => computeSafeToSpend({ currency, budgets, transactions, rules, plans }),
-    [currency, budgets, transactions, rules, plans]
-  );
-  // Tüm gerçek yaklaşan ödemeler (kural/abonelik, taksit, kart son ödemesi, borç), günlük payla
-  // aynı pencerede: yarından ay sonuna kadar. Günlük pay bunun yalnızca bir kısmını sayar.
-  const todayISO = toISODate(new Date());
-  const allUpcomingCents = useMemo(
-    () =>
-      upcomingOutflowCents(
-        plannedItemsBetween({ ...plannedSources, fromISO: todayISO, toISO: monthEndISO() }),
-        currency
-      ),
-    [plannedSources, todayISO, currency]
-  );
+  const { value: safe } = useSpendable(currency);
+  const usedTodayPct = !safe
+    ? 0
+    : safe.todayLeftCents < 0
+      ? 100
+      : safe.spentTodayCents > 0
+        ? Math.max(3, (safe.spentTodayCents / safe.dailyAllowanceCents) * 100)
+        : 0;
   const categoryById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
   const upcomingInCurrency = upcoming.filter((i) => i.currency === currency);
   const money = (cents: number) => formatCurrency(fromCents(cents), currency, locale);
@@ -113,10 +104,10 @@ export default function PlanningScreen() {
                   <Text variant="labelMd" style={{ color: colors.onHeroVariant }}>
                     {t('planning.todayLeft')}
                   </Text>
-                  {/* Hesap yöntemi (bütçe ya da gelir esaslı) ekranda paragraf değil, (i) içinde. */}
+                  {/* Hesap yöntemi ekranda paragraf değil, (i) içinde. */}
                   <InfoButton
                     title={t('planning.todayLeft')}
-                    body={t(safe.basis === 'budget' ? 'planning.basisBudget' : 'planning.basisIncome')}
+                    body={t('planning.todayInfo')}
                     color={colors.onHeroVariant}
                     style={styles.heroInfo}
                   />
@@ -129,30 +120,27 @@ export default function PlanningScreen() {
                   color={colors.onHero}
                   dimColor={colors.onHeroVariant}
                 />
-                {/* Ayın ne kadarının kullanıldığı: harcanan + yaklaşan / üst sınır. Lime dolgu (Hedefler
-                    hero'suyla aynı dil); aşımda kırmızı. Rakamlar aşağıdaki listede. */}
-                {safe.limitCents > 0 ? (
+                {/* Bugünkü payın ne kadarı harcandı. Lime dolgu (Hedefler hero'suyla aynı dil); aşımda kırmızı. */}
+                <View
+                  style={[styles.heroTrack, { backgroundColor: colors.heroContainer }]}
+                  importantForAccessibility="no-hide-descendants"
+                  accessibilityElementsHidden
+                >
                   <View
-                    style={[styles.heroTrack, { backgroundColor: colors.heroContainer }]}
-                    importantForAccessibility="no-hide-descendants"
-                    accessibilityElementsHidden
-                  >
-                    <View
-                      style={[
-                        styles.heroFill,
-                        {
-                          width: `${Math.min(100, Math.max(3, ((safe.limitCents - safe.monthLeftCents) / safe.limitCents) * 100))}%`,
-                          backgroundColor: safe.monthLeftCents < 0 ? colors.tertiary : colors.accent,
-                        },
-                      ]}
-                    />
-                  </View>
-                ) : null}
+                    style={[
+                      styles.heroFill,
+                      {
+                        width: `${usedTodayPct}%`,
+                        backgroundColor: safe.todayLeftCents < 0 ? colors.tertiary : colors.accent,
+                      },
+                    ]}
+                  />
+                </View>
                 <Text variant="labelSm" style={{ color: colors.onHeroVariant }}>
                   {safe.monthLeftCents < 0
                     ? t('planning.overMonth', { amount: money(-safe.monthLeftCents) })
-                    : safe.overTodayCents > 0
-                      ? t('planning.overToday', { amount: money(safe.overTodayCents) })
+                    : safe.todayLeftCents < 0
+                      ? t('planning.overToday', { amount: money(-safe.todayLeftCents) })
                       : safe.spentTodayCents === 0
                         ? // Bugün harcama yokken günlük pay üstteki tutarın aynısı: tekrar yazılmaz.
                           t('planning.daysLeft', { count: safe.daysLeft })
@@ -163,57 +151,20 @@ export default function PlanningScreen() {
                 </Text>
               </View>
 
-              {/* Bütçe temelinde "Bugün harcanabilir" kategori paylarının toplamı: hangi kategoriden
-                  ne kadar geldiği burada açık. Aşan kategori kendi satırında kırmızı. */}
-              {safe.byCategory.length > 0 ? (
-                <ListGroup title={t('planning.byCategoryTitle')} titleVariant="small">
-                  {safe.byCategory.map((c) => {
-                    const cat = categoryById.get(c.categoryId);
-                    const over = c.todayLeftCents < 0;
-                    return (
-                      <ValueRow
-                        key={c.categoryId}
-                        label={cat ? categoryLabel(cat, t) : t('planning.unknownCategory')}
-                        hint={
-                          over
-                            ? t('planning.categoryOverToday', { amount: money(-c.todayLeftCents) })
-                            : c.monthLeftCents < 0
-                              ? t('planning.categoryOverMonth', { amount: money(-c.monthLeftCents) })
-                              : undefined
-                        }
-                        value={money(Math.max(0, c.todayLeftCents))}
-                        negative={over || c.monthLeftCents < 0}
-                      />
-                    );
-                  })}
-                </ListGroup>
-              ) : null}
-
-              <ListGroup title={t('planning.thisMonth')} titleVariant="small">
+              {/* Hero'daki tutarın dökümü: satırlar yukarıdan aşağı toplanır. */}
+              <ListGroup title={t('planning.untilMonthEnd')} titleVariant="small">
                 <ValueRow
-                  label={t(
-                    safe.basis === 'budget' ? 'planning.budgetTotal' : 'planning.incomeTotal'
-                  )}
-                  value={money(safe.limitCents)}
+                  label={t('planning.cash')}
+                  hint={t('planning.cashHint')}
+                  value={money(safe.cashCents)}
                 />
-                {/* Kapsam açıkça yazılır: bütçe modunda yalnızca bütçeli kategoriler. Yaklaşan
-                    ödemelerin tümü ve hesaba giren kısmı aynı pencerede (ay sonuna kadar). */}
+                {safe.cardDebtCents > 0 ? (
+                  <ValueRow label={t('planning.cardDebt')} value={money(-safe.cardDebtCents)} />
+                ) : null}
                 <ValueRow
-                  label={t('planning.spent')}
-                  hint={safe.basis === 'budget' ? t('planning.hintBudgeted') : undefined}
-                  value={money(safe.spentBeforeTodayCents + safe.spentTodayCents)}
-                />
-                <ValueRow
-                  label={t('planning.upcomingAll')}
-                  hint={t('planning.hintToMonthEnd')}
-                  value={money(allUpcomingCents + safe.scheduledTxCents)}
-                />
-                <ValueRow
-                  label={t(
-                    safe.basis === 'budget' ? 'planning.upcomingInBudget' : 'planning.upcomingInCalc'
-                  )}
-                  hint={safe.basis === 'budget' ? undefined : t('planning.hintRecurringInstallments')}
-                  value={money(safe.upcomingCents)}
+                  label={t('planning.upcoming')}
+                  hint={t('planning.upcomingHint')}
+                  value={money(-safe.upcomingCents)}
                 />
                 <ValueRow
                   label={t('planning.monthLeft')}
@@ -222,28 +173,12 @@ export default function PlanningScreen() {
                   negative={safe.monthLeftCents < 0}
                 />
               </ListGroup>
-              {/* Hesaba girmeyen gerçek harcama tutarı görünür kalır; neden sayılmadığı (i)'de. */}
-              {safe.outsideSpentCents > 0 ? (
-                <View style={styles.outsideRow}>
-                  <Text variant="labelMd" color="onSurfaceVariant" style={styles.outsideLabel} numberOfLines={1}>
-                    {t('planning.outsideBudgetLabel')}
-                  </Text>
-                  <InfoButton
-                    title={t('planning.outsideBudgetLabel')}
-                    body={t('planning.outsideBudget')}
-                    size={14}
-                  />
-                  <Text variant="labelMd" color="onSurface" style={styles.outsideValue}>
-                    {money(safe.outsideSpentCents)}
-                  </Text>
-                </View>
-              ) : null}
             </>
           ) : (
             <EmptyState
               icon="target"
               body={t('planning.emptySafe', { currency })}
-              action={{ label: t('planning.setBudget'), onPress: () => router.push('/budget-edit') }}
+              action={{ label: t('planning.openAccounts'), onPress: () => router.push('/accounts') }}
             />
           )}
 
@@ -291,9 +226,6 @@ export default function PlanningScreen() {
 }
 
 const styles = StyleSheet.create({
-  outsideRow: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 4 },
-  outsideLabel: { flexShrink: 1 },
-  outsideValue: { marginLeft: 'auto', fontVariant: ['tabular-nums'] },
   scroll: { paddingBottom: spacing['2xl'] },
   content: { paddingHorizontal: spacing.lg, paddingTop: 2, gap: spacing.lg },
   loading: { paddingVertical: spacing.stackLg, alignItems: 'center' },

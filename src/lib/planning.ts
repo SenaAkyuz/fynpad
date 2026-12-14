@@ -194,22 +194,9 @@ export function plannedItemsBetween(params: {
   return items.sort((a, b) => a.date.localeCompare(b.date));
 }
 
-/** İçinde bulunulan ayın son günü (ISO). Günlük pay ve "tüm yaklaşan ödemeler" aynı pencereyi kullanır. */
+/** İçinde bulunulan ayın son günü (ISO). Günlük pay ve yaklaşan ödemeler bu pencereyi kullanır. */
 export function monthEndISO(today: Date = new Date()): string {
   return toISODate(new Date(today.getFullYear(), today.getMonth() + 1, 0));
-}
-
-/**
- * Bir para birimindeki planlı gerçek ödemelerin toplamı (kuruş): gider kuralları ve
- * abonelikler, taksitler, kart son ödemeleri, ödenecek borçlar. Gelir kuralları ve
- * tahsil edilecek alacaklar sayılmaz; başka para birimleri toplanmaz.
- */
-export function upcomingOutflowCents(items: readonly PlannedItem[], currency: Currency): number {
-  let total = 0;
-  for (const item of items) {
-    if (item.currency === currency && item.kind === 'expense') total += item.amountCents;
-  }
-  return total;
 }
 
 // ──────────────────────────────────────────────
@@ -231,189 +218,193 @@ export type CategoryDaily = {
   monthLeftCents: number;
 };
 
-export type SafeToSpend = {
+/**
+ * "Bugün harcanabilir": kişinin elindeki paraya göre (bütçelerden bağımsız), tek para biriminde.
+ *
+ *   elindeki para (nakit + banka) − kart borcu − ay sonuna kadarki ödemeler = ay sonuna kadar kalan
+ *   gün başında kalan ÷ bugün dahil kalan gün = günlük pay;  günlük pay − bugünkü harcama = sonuç
+ *
+ * Birikim hesapları ve henüz gelmemiş gelir sayılmaz.
+ */
+export type Spendable = {
   currency: Currency;
-  /** budget: kategori bütçeleri; income: bu ayın geliri (bütçe yoksa). */
-  basis: 'budget' | 'income';
-  /** Aylık üst sınır (bütçe toplamı veya bu ayın geliri). */
-  limitCents: number;
-  /** Bu ay bugünden ÖNCE harcanan (budget temelinde yalnızca bütçeli kategoriler). */
-  spentBeforeTodayCents: number;
-  spentTodayCents: number;
-  /**
-   * Ay sonuna kadar (yarından itibaren) beklenen tekrarlayan giderler ve taksitler (budget
-   * temelinde yalnızca bütçeli kategoriler). Planlama listesindeki 14 günlük pencereden farklıdır.
-   */
+  /** Nakit ve banka hesaplarında bugün duran para (bugünkü hareketler dahil). */
+  cashCents: number;
+  /** Kredi kartlarının bugünkü borcu (≥ 0). */
+  cardDebtCents: number;
+  /** Yarından ay sonuna: tekrarlayan giderler, taksitler, ileri tarihli giderler; vadesi gelen borçlar. */
   upcomingCents: number;
-  /** budget temelinde bütçesiz kategorilerde bu ay (bugün dahil) harcanan; income temelinde 0. */
-  outsideSpentCents: number;
-  /** budget temelinde bütçesiz kategorilerde ay sonuna kadar yaklaşan; income temelinde 0. */
-  outsideUpcomingCents: number;
+  /** cash − cardDebt − upcoming: ay sonuna kadar kalan. Negatif → ödemeler parayı aşıyor. */
+  monthLeftCents: number;
+  spentTodayCents: number;
   /** Ayın bugün dahil kalan gün sayısı. */
   daysLeft: number;
-  /**
-   * Bugün için ayrılan pay. Bütçe temelinde kategori paylarının toplamı; gelir temelinde
-   * (gelir − önceki harcama − yaklaşan) / kalan gün.
-   */
+  /** Bugünün payı, aşağı yuvarlanır, en az 0. */
   dailyAllowanceCents: number;
-  /**
-   * Bugün kalan. Bütçe temelinde kategorilerin bugün kalanlarının toplamı; bir kategorideki aşım
-   * diğerlerinin payını düşürmez (aşım `overTodayCents`'te). Gelir temelinde negatif olabilir.
-   */
+  /** Pay − bugünkü harcama. Negatif → bugünkü pay aşıldı. */
   todayLeftCents: number;
-  /** Bugünkü payı aşılan tutar (bütçe temelinde aşan kategorilerin toplamı); yoksa 0. */
-  overTodayCents: number;
-  /** Bu ay ileri tarihli, elle girilmiş giderlerin toplamı (yaklaşan'a dahil; kapsam fark etmez). */
-  scheduledTxCents: number;
-  /** Bütçe temelinde kategori kategori bugünkü pay (bütçe sırasıyla); gelir temelinde boş. */
-  byCategory: CategoryDaily[];
-  /** Ay için kalan: limit − tüm harcama − yaklaşan. Negatif → aşım. */
-  monthLeftCents: number;
 };
 
+/** Ayın bugün dahil kalan gün sayısı. */
+function daysLeftInMonth(today: Date): number {
+  return new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate() - today.getDate() + 1;
+}
+
+/** Elle girilmiş, yarından ay sonuna kadarki gider mi? Kural/plan kaynaklılar zaten planlı kalemdir. */
+function isScheduledExpense(tx: Transaction, todayISO: string, monthEnd: string): boolean {
+  return (
+    tx.kind === 'expense' &&
+    tx.date > todayISO &&
+    tx.date <= monthEnd &&
+    !tx.recurringRuleId &&
+    !tx.installmentPlanId
+  );
+}
+
 /**
- * Bir para birimi için günlük harcanabilir tutar. Bütçe varsa bütçeli kategorilerle sınırlı
- * hesaplanır (kısmi bütçede kira gibi bütçesiz giderler tutarı yanlış eksiye çekmesin);
- * bütçe yoksa bu ayın geliri − tüm giderler. İkisi de yoksa null.
+ * Nakit ve banka hesaplarında para görünmüyorsa null: bakiye girilmeden günlük tutar anlamsızdır
+ * (ekran bakiye girmeye yönlendirir).
  */
-export function computeSafeToSpend(params: {
+export function computeSpendable(params: {
   currency: Currency;
+  accounts: readonly Account[];
+  /** Hesap başına tarihli hareketler (lib/accounts accountFlowsById). */
+  flows: ReadonlyMap<string, readonly { date: string; cents: number }[]>;
+  transactions: readonly Transaction[];
+  rules: readonly RecurringRule[];
+  plans?: readonly InstallmentPlan[];
+  debts?: readonly Debt[];
+  payments?: readonly DebtPayment[];
+  today?: Date;
+}): Spendable | null {
+  const today = params.today ?? new Date();
+  const todayISO = toISODate(today);
+  const monthEnd = monthEndISO(today);
+  const daysLeft = daysLeftInMonth(today);
+
+  let cashCents = 0;
+  let cardDebtCents = 0;
+  // Birikim ve arşivli hesaplardan çıkan para elindeki parayı azaltmaz.
+  const ignored = new Set<string>();
+  for (const a of params.accounts) {
+    if (a.archivedAt || a.type === 'savings') {
+      ignored.add(a.id);
+      continue;
+    }
+    if (a.currency !== params.currency) continue;
+    let balance = toCents(a.openingBalance);
+    for (const f of params.flows.get(a.id) ?? []) if (f.date <= todayISO) balance += f.cents;
+    if (a.type === 'credit_card') cardDebtCents += Math.max(0, -balance);
+    else cashCents += balance;
+  }
+  const inScope = (x: { currency: Currency; accountId?: string | null }) =>
+    x.currency === params.currency && !(x.accountId && ignored.has(x.accountId));
+
+  let spentTodayCents = 0;
+  let upcomingCents = 0;
+  for (const tx of params.transactions) {
+    if (!inScope(tx)) continue;
+    if (tx.kind === 'expense' && tx.date === todayISO) spentTodayCents += toCents(tx.amount);
+    else if (isScheduledExpense(tx, todayISO, monthEnd)) upcomingCents += toCents(tx.amount);
+  }
+  // Gün içinde son kuruşunu harcayan kişi "bakiye yok" ekranına düşmesin diye gün başına bakılır.
+  if (cashCents + spentTodayCents <= 0) return null;
+
+  for (const item of plannedItemsBetween({
+    rules: params.rules.filter((r) => r.kind === 'expense' && inScope(r)),
+    plans: (params.plans ?? []).filter(inScope),
+    fromISO: todayISO,
+    toISO: monthEnd,
+  })) {
+    upcomingCents += item.amountCents;
+  }
+  // Ödenecek borçlar: vadesi bugün ya da geçmiş olan da sayılır; ödenmedikçe para hâlâ ayrılmalı.
+  const paid = paidByDebt(params.payments ?? []);
+  for (const debt of params.debts ?? []) {
+    if (debt.direction !== 'borrowed' || debt.currency !== params.currency) continue;
+    if (!debt.dueDate || debt.dueDate > monthEnd) continue;
+    upcomingCents += debtRemainingCents(debt, paid);
+  }
+
+  const monthLeftCents = cashCents - cardDebtCents - upcomingCents;
+  const dailyAllowanceCents = Math.max(
+    0,
+    Math.floor((monthLeftCents + spentTodayCents) / daysLeft)
+  );
+  return {
+    currency: params.currency,
+    cashCents,
+    cardDebtCents,
+    upcomingCents,
+    monthLeftCents,
+    spentTodayCents,
+    daysLeft,
+    dailyAllowanceCents,
+    todayLeftCents: dailyAllowanceCents - spentTodayCents,
+  };
+}
+
+/**
+ * Bütçe kartlarındaki "Bugün": her bütçe kendi kalanından pay alır, (limit − bugünden önceki harcama
+ * − ay sonuna kadarki planlı ödemeler) ÷ kalan gün. Bir kategorideki aşım diğerini etkilemez.
+ */
+export function computeCategoryDaily(params: {
   budgets: readonly CategoryBudget[];
   transactions: readonly Transaction[];
   rules: readonly RecurringRule[];
-  /** 0019: ay içinde vadesi gelecek taksitler de yaklaşan gidere girer (kart ödemesi girmez). */
   plans?: readonly InstallmentPlan[];
   today?: Date;
-}): SafeToSpend | null {
+}): CategoryDaily[] {
   const today = params.today ?? new Date();
   const todayISO = toISODate(today);
   const ym = todayISO.slice(0, 7);
   const monthEnd = monthEndISO(today);
-  const daysLeft =
-    new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate() - today.getDate() + 1;
+  const daysLeft = daysLeftInMonth(today);
 
-  const budgets = params.budgets.filter((b) => b.currency === params.currency);
-  const budgetCategories = new Set(budgets.map((b) => b.categoryId));
-  const basis: SafeToSpend['basis'] = budgets.length > 0 ? 'budget' : 'income';
-  const counts = (categoryId: string) => basis === 'income' || budgetCategories.has(categoryId);
-
+  const key = (categoryId: string, currency: Currency) => `${categoryId}|${currency}`;
   const before = new Map<string, number>();
   const todayBy = new Map<string, number>();
   const upcomingBy = new Map<string, number>();
   const add = (m: Map<string, number>, k: string, v: number) => m.set(k, (m.get(k) ?? 0) + v);
 
-  let incomeCents = 0;
-  let spentBeforeTodayCents = 0;
-  let spentTodayCents = 0;
-  let outsideSpentCents = 0;
-  // Bu ay içinde ileri tarihli, elle girilmiş giderler planlı ödeme gibi "yaklaşan"a sayılır: bütçe
-  // kartı onları harcanmış sayar; günlük pay da saymazsa kart "₺2.400 kaldı" derken pay ₺2.500'den
-  // hesaplanırdı. Tekrarlayan/taksit kaynaklı işlemler zaten kural/plan olarak yaklaşan'da → atlanır.
-  const futureTx: { categoryId: string; cents: number }[] = [];
   for (const tx of params.transactions) {
-    if (tx.currency !== params.currency || tx.date.slice(0, 7) !== ym) continue;
-    if (tx.date > todayISO) {
-      if (tx.kind === 'expense' && !tx.recurringRuleId && !tx.installmentPlanId) {
-        futureTx.push({ categoryId: tx.categoryId, cents: toCents(tx.amount) });
-      }
-      continue;
-    }
+    if (tx.kind !== 'expense' || tx.date.slice(0, 7) !== ym) continue;
+    const k = key(tx.categoryId, tx.currency);
     const cents = toCents(tx.amount);
-    if (tx.kind === 'income') {
-      incomeCents += cents;
-    } else if (counts(tx.categoryId)) {
-      if (tx.date === todayISO) {
-        spentTodayCents += cents;
-        add(todayBy, tx.categoryId, cents);
-      } else {
-        spentBeforeTodayCents += cents;
-        add(before, tx.categoryId, cents);
-      }
-    } else {
-      outsideSpentCents += cents;
-    }
+    if (tx.date < todayISO) add(before, k, cents);
+    else if (tx.date === todayISO) add(todayBy, k, cents);
+    // Kart ileri tarihli gideri harcanmış sayar; pay da aynı tutarı düşer.
+    else if (isScheduledExpense(tx, todayISO, monthEnd)) add(upcomingBy, k, cents);
   }
-
-  const limitCents =
-    basis === 'budget' ? budgets.reduce((s, b) => s + toCents(b.amount), 0) : incomeCents;
-  if (limitCents <= 0) return null;
-
-  let upcomingCents = 0;
-  let outsideUpcomingCents = 0;
   for (const item of plannedItemsBetween({
-    rules: params.rules.filter((r) => r.currency === params.currency && r.kind === 'expense'),
-    plans: (params.plans ?? []).filter((p) => p.currency === params.currency),
+    rules: params.rules.filter((r) => r.kind === 'expense'),
+    plans: params.plans,
     fromISO: todayISO,
     toISO: monthEnd,
   })) {
     const categoryId = plannedItemCategoryId(item);
-    if (categoryId === undefined) continue;
-    if (counts(categoryId)) {
-      upcomingCents += item.amountCents;
-      add(upcomingBy, categoryId, item.amountCents);
-    } else outsideUpcomingCents += item.amountCents;
-  }
-  for (const f of futureTx) {
-    if (counts(f.categoryId)) {
-      upcomingCents += f.cents;
-      add(upcomingBy, f.categoryId, f.cents);
-    } else outsideUpcomingCents += f.cents;
+    if (categoryId !== undefined) add(upcomingBy, key(categoryId, item.currency), item.amountCents);
   }
 
-  const forTodayCents = limitCents - spentBeforeTodayCents - upcomingCents;
-
-  // Bütçe temeli: her kategori kendi bütçesinden pay alır; aşım başka kategoriye taşınmaz.
-  const byCategory: CategoryDaily[] =
-    basis === 'budget'
-      ? budgets.map((b) => {
-          const limit = toCents(b.amount);
-          const spentBefore = before.get(b.categoryId) ?? 0;
-          const spentToday = todayBy.get(b.categoryId) ?? 0;
-          const upcoming = upcomingBy.get(b.categoryId) ?? 0;
-          const forToday = limit - spentBefore - upcoming;
-          const allowance = Math.max(0, Math.floor(forToday / daysLeft));
-          return {
-            categoryId: b.categoryId,
-            limitCents: limit,
-            spentBeforeTodayCents: spentBefore,
-            spentTodayCents: spentToday,
-            upcomingCents: upcoming,
-            dailyAllowanceCents: allowance,
-            todayLeftCents: allowance - spentToday,
-            monthLeftCents: forToday - spentToday,
-          };
-        })
-      : [];
-
-  let dailyAllowanceCents: number;
-  let todayLeftCents: number;
-  let overTodayCents: number;
-  if (basis === 'budget') {
-    dailyAllowanceCents = byCategory.reduce((s, c) => s + c.dailyAllowanceCents, 0);
-    todayLeftCents = byCategory.reduce((s, c) => s + Math.max(0, c.todayLeftCents), 0);
-    overTodayCents = byCategory.reduce((s, c) => s + Math.max(0, -c.todayLeftCents), 0);
-  } else {
-    dailyAllowanceCents = Math.max(0, Math.floor(forTodayCents / daysLeft));
-    todayLeftCents = dailyAllowanceCents - spentTodayCents;
-    overTodayCents = Math.max(0, -todayLeftCents);
-  }
-  return {
-    currency: params.currency,
-    basis,
-    limitCents,
-    spentBeforeTodayCents,
-    spentTodayCents,
-    upcomingCents,
-    outsideSpentCents,
-    outsideUpcomingCents,
-    daysLeft,
-    dailyAllowanceCents,
-    todayLeftCents,
-    overTodayCents,
-    scheduledTxCents: futureTx.reduce((s, f) => s + f.cents, 0),
-    byCategory,
-    monthLeftCents: forTodayCents - spentTodayCents,
-  };
+  return params.budgets.map((b) => {
+    const k = key(b.categoryId, b.currency);
+    const limitCents = toCents(b.amount);
+    const spentBeforeTodayCents = before.get(k) ?? 0;
+    const spentTodayCents = todayBy.get(k) ?? 0;
+    const upcomingCents = upcomingBy.get(k) ?? 0;
+    const forToday = limitCents - spentBeforeTodayCents - upcomingCents;
+    const dailyAllowanceCents = Math.max(0, Math.floor(forToday / daysLeft));
+    return {
+      categoryId: b.categoryId,
+      limitCents,
+      spentBeforeTodayCents,
+      spentTodayCents,
+      upcomingCents,
+      dailyAllowanceCents,
+      todayLeftCents: dailyAllowanceCents - spentTodayCents,
+      monthLeftCents: forToday - spentTodayCents,
+    };
+  });
 }
 
 // ──────────────────────────────────────────────

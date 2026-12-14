@@ -1,13 +1,13 @@
 import {
   cardDueDatesBetween,
-  computeSafeToSpend,
+  computeCategoryDaily,
+  computeSpendable,
   monthEndISO,
   percentChange,
   plannedItemsBetween,
   ruleOccurrencesBetween,
   summarize,
   summaryRange,
-  upcomingOutflowCents,
 } from '@/lib/planning';
 import { DEFAULT_PLANNING_PREFS, paymentReminderPlan } from '@/lib/planningNotifications';
 import type { Account, Transfer } from '@/types/account';
@@ -148,259 +148,186 @@ describe('plannedItemsBetween', () => {
   });
 });
 
-describe('upcomingOutflowCents / monthEndISO', () => {
+describe('monthEndISO', () => {
   it('ay sonu penceresi günlük payla aynıdır', () => {
     expect(monthEndISO(TODAY)).toBe('2026-12-31');
     expect(monthEndISO(new Date(2027, 1, 3))).toBe('2027-02-28');
   });
-
-  it('tüm gerçek ödemeleri sayar; gelir, alacak ve başka para birimi girmez', () => {
-    const items = plannedItemsBetween({
-      rules: [
-        rule({ currency: 'EUR', categoryId: 'food', dayOfMonth: 25, amount: 40 }), // bütçeli
-        rule({ currency: 'EUR', categoryId: 'medicine', dayOfMonth: 15, amount: 250 }), // bütçesiz
-        rule({ currency: 'EUR', kind: 'income', dayOfMonth: 28, amount: 3000 }), // gelir
-        rule({ currency: 'TRY', categoryId: 'subs', dayOfMonth: 20, amount: 65 }), // başka para
-      ],
-      accounts: [card({ currency: 'EUR', dueDay: 18 })],
-      cardDebtCents: new Map([['card', 12000]]),
-      debts: [
-        {
-          id: 'd1',
-          direction: 'borrowed',
-          amount: 100,
-          currency: 'EUR',
-          dueDate: '2026-12-22',
-        } as never,
-        { id: 'd2', direction: 'lent', amount: 70, currency: 'EUR', dueDate: '2026-12-23' } as never,
-      ],
-      fromISO: '2026-12-10',
-      toISO: monthEndISO(TODAY),
-    });
-    const all = upcomingOutflowCents(items, 'EUR');
-    // 40 + 250 + kart 120 + borç 100
-    expect(all).toBe(4000 + 25000 + 12000 + 10000);
-    expect(upcomingOutflowCents(items, 'TRY')).toBe(6500);
-
-    // Bütçe hesabındaki kısım tümünün alt kümesidir.
-    const safe = computeSafeToSpend({
-      currency: 'EUR',
-      budgets: [budget('food', 650, 'EUR')],
-      transactions: [],
-      rules: [
-        rule({ currency: 'EUR', categoryId: 'food', dayOfMonth: 25, amount: 40 }),
-        rule({ currency: 'EUR', categoryId: 'medicine', dayOfMonth: 15, amount: 250 }),
-      ],
-      today: TODAY,
-    })!;
-    expect(safe.upcomingCents).toBe(4000);
-    expect(safe.upcomingCents).toBeLessThanOrEqual(all);
-  });
 });
 
-describe('computeSafeToSpend', () => {
-  it('bütçe temelinde yalnızca bütçeli kategoriler sayılır', () => {
-    const s = computeSafeToSpend({
+describe('computeSpendable (elindeki paraya göre)', () => {
+  const account = (over: Partial<Account>) => card({ type: 'bank', creditLimit: null, dueDay: null, ...over });
+  type Flows = Map<string, { date: string; cents: number }[]>;
+  const base = (over: Partial<Parameters<typeof computeSpendable>[0]> = {}) =>
+    computeSpendable({
       currency: 'TRY',
-      budgets: [budget('food', 3000), budget('bills', 1000)],
-      transactions: [
-        tx({ categoryId: 'food', amount: 500.5, date: '2026-12-03' }),
-        tx({ categoryId: 'rent', amount: 20000, date: '2026-12-01' }), // bütçesiz → sayılmaz
-        tx({ categoryId: 'food', amount: 40, date: '2026-12-10' }), // bugün
-        tx({ categoryId: 'food', amount: 999, date: '2026-11-30' }), // geçen ay
-        tx({ categoryId: 'food', amount: 77, currency: 'USD', date: '2026-12-04' }), // başka para
-      ],
-      rules: [rule({ categoryId: 'bills', dayOfMonth: 20, amount: 250 })],
-      today: TODAY,
-    })!;
-    expect(s.basis).toBe('budget');
-    expect(s.limitCents).toBe(400000);
-    expect(s.spentBeforeTodayCents).toBe(50050);
-    expect(s.spentTodayCents).toBe(4000);
-    expect(s.upcomingCents).toBe(25000);
-    expect(s.daysLeft).toBe(22);
-    // (400000 − 50050 − 25000) / 22 = 14770.45 → aşağı yuvarla
-    expect(s.dailyAllowanceCents).toBe(14770);
-    expect(s.todayLeftCents).toBe(10770);
-    expect(s.monthLeftCents).toBe(400000 - 50050 - 25000 - 4000);
-    // Bütçesiz kira hesaba girmez ama ayrıca raporlanır (ekranda not olarak).
-    expect(s.outsideSpentCents).toBe(2000000);
-    expect(s.outsideUpcomingCents).toBe(0);
-  });
-
-  it('bütçesiz kategorilerdeki yaklaşan ödemeler ayrı raporlanır (Yaklaşan €0 hatası)', () => {
-    const s = computeSafeToSpend({
-      currency: 'EUR',
-      budgets: [budget('food', 650, 'EUR')],
-      transactions: [
-        tx({ currency: 'EUR', categoryId: 'medicine', amount: 250, date: '2026-12-03' }),
-      ],
-      rules: [
-        rule({ currency: 'EUR', categoryId: 'medicine', dayOfMonth: 15, amount: 250 }),
-        rule({ currency: 'EUR', categoryId: 'subs', dayOfMonth: 20, amount: 15 }),
-        rule({ currency: 'EUR', categoryId: 'food', dayOfMonth: 25, amount: 40 }),
-        rule({ currency: 'EUR', categoryId: 'subs', dayOfMonth: 5, amount: 9 }), // geçti
-        rule({ currency: 'TRY', categoryId: 'subs', dayOfMonth: 20, amount: 65 }), // başka para
-      ],
-      today: TODAY,
-    })!;
-    expect(s.basis).toBe('budget');
-    expect(s.spentBeforeTodayCents).toBe(0);
-    expect(s.upcomingCents).toBe(4000);
-    expect(s.outsideSpentCents).toBe(25000);
-    expect(s.outsideUpcomingCents).toBe(26500);
-    // Günlük pay yalnızca bütçeli kapsamla hesaplanır.
-    expect(s.monthLeftCents).toBe(65000 - 4000);
-  });
-
-  it('gelir temelinde tüm giderler sayılır, dışarıda kalan yoktur', () => {
-    const s = computeSafeToSpend({
-      currency: 'EUR',
-      budgets: [],
-      transactions: [
-        tx({ currency: 'EUR', kind: 'income', amount: 1000, date: '2026-12-01' }),
-        tx({ currency: 'EUR', categoryId: 'medicine', amount: 250, date: '2026-12-03' }),
-      ],
-      rules: [rule({ currency: 'EUR', categoryId: 'subs', dayOfMonth: 20, amount: 15 })],
-      today: TODAY,
-    })!;
-    expect(s.basis).toBe('income');
-    expect(s.upcomingCents).toBe(1500);
-    expect(s.outsideSpentCents).toBe(0);
-    expect(s.outsideUpcomingCents).toBe(0);
-  });
-
-  it('bütçe yoksa bu ayın gelirine göre, tüm giderlerle', () => {
-    const s = computeSafeToSpend({
-      currency: 'EUR',
-      budgets: [budget('food', 3000, 'TRY')],
-      transactions: [
-        tx({ currency: 'EUR', kind: 'income', amount: 2200, date: '2026-12-01' }),
-        tx({ currency: 'EUR', categoryId: 'rent', amount: 900, date: '2026-12-02' }),
-      ],
-      rules: [rule({ currency: 'EUR', dayOfMonth: 25, amount: 100 })],
-      today: TODAY,
-    })!;
-    expect(s.basis).toBe('income');
-    expect(s.limitCents).toBe(220000);
-    expect(s.upcomingCents).toBe(10000);
-    expect(s.dailyAllowanceCents).toBe(Math.floor((220000 - 90000 - 10000) / 22));
-  });
-
-  it('aşımda günlük pay sıfırdır, ay kalanı negatiftir', () => {
-    const s = computeSafeToSpend({
-      currency: 'TRY',
-      budgets: [budget('food', 100)],
-      transactions: [tx({ categoryId: 'food', amount: 150, date: '2026-12-02' })],
+      accounts: [account({ id: 'bank', openingBalance: 2200 })],
+      flows: new Map(),
+      transactions: [],
       rules: [],
       today: TODAY,
+      ...over,
+    });
+
+  it('nakit + banka, kalan güne bölünür; bütçe gerekmez', () => {
+    const s = base({
+      accounts: [
+        account({ id: 'bank', openingBalance: 2000 }),
+        account({ id: 'cash', type: 'cash', openingBalance: 200 }),
+      ],
     })!;
-    expect(s.dailyAllowanceCents).toBe(0);
-    expect(s.monthLeftCents).toBe(-5000);
+    expect(s.cashCents).toBe(220000);
+    expect(s.daysLeft).toBe(22);
+    expect(s.todayLeftCents).toBe(10000);
   });
 
-  it('bütçe de gelir de yoksa null', () => {
-    expect(
-      computeSafeToSpend({
-        currency: 'USD',
-        budgets: [],
-        transactions: [],
-        rules: [],
-        today: TODAY,
-      })
-    ).toBeNull();
+  it('birikim, arşivli ve başka para birimindeki hesaplar sayılmaz', () => {
+    const s = base({
+      accounts: [
+        account({ id: 'bank', openingBalance: 2200 }),
+        account({ id: 'sav', type: 'savings', openingBalance: 50000 }),
+        account({ id: 'old', archivedAt: NOW, openingBalance: 50000 }),
+        account({ id: 'usd', currency: 'USD', openingBalance: 50000 }),
+      ],
+    })!;
+    expect(s.cashCents).toBe(220000);
+  });
+
+  it('kart borcu ve ay sonuna kadarki ödemeler düşülür; kart son ödemesi iki kez sayılmaz', () => {
+    const s = base({
+      accounts: [
+        account({ id: 'bank', openingBalance: 5000 }),
+        card({ id: 'card', openingBalance: -1000, dueDay: 20 }),
+      ],
+      rules: [
+        rule({ dayOfMonth: 20, amount: 300 }),
+        rule({ dayOfMonth: 5, amount: 999 }), // bu ay geçti
+        rule({ kind: 'income', dayOfMonth: 15, amount: 9000 }), // gelmemiş gelir sayılmaz
+        rule({ currency: 'USD', dayOfMonth: 20, amount: 70 }),
+      ],
+      debts: [
+        { id: 'd1', direction: 'borrowed', amount: 400, currency: 'TRY', dueDate: '2026-12-22' },
+        { id: 'd2', direction: 'borrowed', amount: 100, currency: 'TRY', dueDate: '2026-12-01' }, // gecikmiş
+        { id: 'd3', direction: 'borrowed', amount: 900, currency: 'TRY', dueDate: '2027-01-05' },
+        { id: 'd4', direction: 'lent', amount: 900, currency: 'TRY', dueDate: '2026-12-20' },
+      ] as never,
+    })!;
+    expect(s.cardDebtCents).toBe(100000);
+    expect(s.upcomingCents).toBe(30000 + 40000 + 10000);
+    expect(s.monthLeftCents).toBe(500000 - 100000 - 80000);
+    expect(s.dailyAllowanceCents).toBe(Math.floor(320000 / 22));
+  });
+
+  it('bugünkü harcama o günün payından düşer, pay gün içinde değişmez', () => {
+    const flows: Flows = new Map([['bank', [{ date: '2026-12-10', cents: -4000 }]]]);
+    const s = base({ flows, transactions: [tx({ amount: 40, date: '2026-12-10', accountId: 'bank' })] })!;
+    expect(s.cashCents).toBe(216000);
+    expect(s.dailyAllowanceCents).toBe(10000);
+    expect(s.todayLeftCents).toBe(6000);
+  });
+
+  it('kartla bugünkü harcama da paydan düşer', () => {
+    const s = base({
+      accounts: [account({ id: 'bank', openingBalance: 2200 }), card({ id: 'card' })],
+      flows: new Map([['card', [{ date: '2026-12-10', cents: -15000 }]]]) as Flows,
+      transactions: [tx({ amount: 150, date: '2026-12-10', accountId: 'card' })],
+    })!;
+    expect(s.dailyAllowanceCents).toBe(10000);
+    expect(s.todayLeftCents).toBe(-5000);
+  });
+
+  it('ileri tarihli gider bir kez, yaklaşan olarak sayılır; birikimden ödenen sayılmaz', () => {
+    const s = base({
+      accounts: [
+        account({ id: 'bank', openingBalance: 2200 }),
+        account({ id: 'sav', type: 'savings', openingBalance: 900 }),
+      ],
+      flows: new Map([['bank', [{ date: '2026-12-11', cents: -11000 }]]]) as Flows,
+      transactions: [
+        tx({ amount: 110, date: '2026-12-11', accountId: 'bank' }),
+        tx({ amount: 50, date: '2026-12-12', accountId: 'sav' }),
+        tx({ amount: 999, date: '2027-01-02', accountId: 'bank' }),
+        tx({ amount: 250, date: '2026-12-20', recurringRuleId: 'r1' }),
+      ],
+      rules: [rule({ id: 'r1', dayOfMonth: 20, amount: 250 }), rule({ accountId: 'sav', dayOfMonth: 21, amount: 500 })],
+    })!;
+    expect(s.cashCents).toBe(220000);
+    expect(s.upcomingCents).toBe(11000 + 25000);
+  });
+
+  it('ödemeler parayı aşarsa pay 0, ay sonu eksi', () => {
+    const s = base({ rules: [rule({ dayOfMonth: 20, amount: 3000 })] })!;
+    expect(s.dailyAllowanceCents).toBe(0);
+    expect(s.todayLeftCents).toBe(0);
+    expect(s.monthLeftCents).toBe(-80000);
+  });
+
+  it('hesaplarda para görünmüyorsa null; parasını bugün bitiren kişide null değil', () => {
+    expect(base({ accounts: [] })).toBeNull();
+    expect(base({ accounts: [account({ id: 'bank', openingBalance: -150 })] })).toBeNull();
+    const s = base({
+      accounts: [account({ id: 'bank', openingBalance: 100 })],
+      flows: new Map([['bank', [{ date: '2026-12-10', cents: -10000 }]]]) as Flows,
+      transactions: [tx({ amount: 100, date: '2026-12-10', accountId: 'bank' })],
+    })!;
+    expect(s.cashCents).toBe(0);
+    expect(s.todayLeftCents).toBeLessThan(0);
   });
 
   it('ayın son günü kalan gün 1', () => {
-    const s = computeSafeToSpend({
-      currency: 'TRY',
-      budgets: [budget('food', 310)],
-      transactions: [],
-      rules: [],
-      today: new Date(2026, 11, 31),
-    })!;
+    const s = base({ today: new Date(2026, 11, 31) })!;
     expect(s.daysLeft).toBe(1);
-    expect(s.dailyAllowanceCents).toBe(31000);
+    expect(s.dailyAllowanceCents).toBe(220000);
   });
 });
 
-describe('kategori bazında bugünkü pay', () => {
-  it('her bütçe kendi payını alır; toplam paylar toplamıdır', () => {
-    const s = computeSafeToSpend({
-      currency: 'TRY',
-      budgets: [budget('food', 2200), budget('fun', 1100)],
-      transactions: [tx({ categoryId: 'food', amount: 220, date: '2026-12-02' })],
-      rules: [],
-      today: TODAY,
-    })!;
-    const food = s.byCategory.find((c) => c.categoryId === 'food')!;
-    const fun = s.byCategory.find((c) => c.categoryId === 'fun')!;
-    // food: (220000 − 22000) / 22 = 9000; fun: 110000 / 22 = 5000
-    expect(food.dailyAllowanceCents).toBe(9000);
-    expect(fun.dailyAllowanceCents).toBe(5000);
-    expect(s.dailyAllowanceCents).toBe(14000);
-    expect(s.todayLeftCents).toBe(14000);
-    expect(s.overTodayCents).toBe(0);
-  });
+describe('computeCategoryDaily (bütçe kartındaki "Bugün")', () => {
+  const daily = (over: Partial<Parameters<typeof computeCategoryDaily>[0]>) =>
+    computeCategoryDaily({ budgets: [], transactions: [], rules: [], today: TODAY, ...over });
 
-  it('bir kategoride bugünkü payı aşmak diğerinin payını düşürmez', () => {
-    const s = computeSafeToSpend({
-      currency: 'TRY',
+  it('her bütçe kendi payını alır; bir kategorideki aşım diğerini etkilemez', () => {
+    const [food, fun] = daily({
       budgets: [budget('food', 2200), budget('fun', 1100)],
-      transactions: [tx({ categoryId: 'food', amount: 150, date: '2026-12-10' })], // bugün, pay 100
-      rules: [],
-      today: TODAY,
-    })!;
-    const food = s.byCategory.find((c) => c.categoryId === 'food')!;
+      transactions: [
+        tx({ categoryId: 'food', amount: 150, date: '2026-12-10' }),
+        tx({ categoryId: 'food', amount: 77, currency: 'USD', date: '2026-12-04' }), // başka para
+        tx({ categoryId: 'food', amount: 999, date: '2026-11-30' }), // geçen ay
+      ],
+    });
     expect(food.todayLeftCents).toBe(10000 - 15000);
-    expect(s.todayLeftCents).toBe(5000); // yalnız fun'ın payı
-    expect(s.overTodayCents).toBe(5000);
+    expect(fun.todayLeftCents).toBe(5000);
   });
 
-  it('bu ayın ileri tarihli gideri yaklaşan sayılır (kart ile günlük pay tutarlı)', () => {
-    const s = computeSafeToSpend({
-      currency: 'TRY',
-      budgets: [budget('transport', 2300)],
-      transactions: [
-        tx({ categoryId: 'transport', amount: 100, date: '2026-12-11' }), // yarın, elle girilmiş
-        tx({ categoryId: 'transport', amount: 999, date: '2027-01-02' }), // gelecek ay → sayılmaz
-        tx({ categoryId: 'rent', amount: 50, date: '2026-12-20' }), // bütçesiz → dışarıda
-      ],
-      rules: [],
-      today: TODAY,
-    })!;
-    const c = s.byCategory[0];
-    expect(c.upcomingCents).toBe(10000);
-    expect(c.spentBeforeTodayCents).toBe(0);
-    // (230000 − 10000) / 22 = 10000
-    expect(c.dailyAllowanceCents).toBe(10000);
-    expect(s.outsideUpcomingCents).toBe(5000);
-    expect(s.scheduledTxCents).toBe(15000);
-  });
-
-  it('tekrarlayan kurala bağlı ileri tarihli işlem iki kez sayılmaz', () => {
-    const s = computeSafeToSpend({
-      currency: 'TRY',
+  it('önceki harcama ve planlı ödeme düşülür, aşağı yuvarlanır', () => {
+    const [bills] = daily({
       budgets: [budget('bills', 1000)],
-      transactions: [
-        { ...tx({ categoryId: 'bills', amount: 250, date: '2026-12-20' }), recurringRuleId: 'r1' },
-      ],
-      rules: [{ ...rule({ categoryId: 'bills', dayOfMonth: 20, amount: 250 }), id: 'r1' }],
-      today: TODAY,
-    })!;
-    expect(s.upcomingCents).toBe(25000);
+      transactions: [tx({ categoryId: 'bills', amount: 100.5, date: '2026-12-03' })],
+      rules: [rule({ categoryId: 'bills', dayOfMonth: 20, amount: 250 })],
+    });
+    expect(bills.dailyAllowanceCents).toBe(Math.floor((100000 - 10050 - 25000) / 22));
   });
 
-  it('gelir temelinde kategori kırılımı yoktur', () => {
-    const s = computeSafeToSpend({
-      currency: 'EUR',
-      budgets: [],
-      transactions: [tx({ currency: 'EUR', kind: 'income', amount: 2200, date: '2026-12-01' })],
-      rules: [],
-      today: TODAY,
-    })!;
-    expect(s.byCategory).toEqual([]);
-    expect(s.overTodayCents).toBe(0);
+  it('ileri tarihli gider yaklaşan sayılır; kurala bağlı olan iki kez sayılmaz', () => {
+    const [transport, bills] = daily({
+      budgets: [budget('transport', 2300), budget('bills', 1000)],
+      transactions: [
+        tx({ categoryId: 'transport', amount: 100, date: '2026-12-11' }),
+        tx({ categoryId: 'transport', amount: 999, date: '2027-01-02' }),
+        tx({ categoryId: 'bills', amount: 250, date: '2026-12-20', recurringRuleId: 'r1' }),
+      ],
+      rules: [rule({ id: 'r1', categoryId: 'bills', dayOfMonth: 20, amount: 250 })],
+    });
+    expect(transport.dailyAllowanceCents).toBe(10000);
+    expect(bills.upcomingCents).toBe(25000);
+  });
+
+  it('bütçe aşıldığında pay 0, ay kalanı eksi', () => {
+    const [food] = daily({
+      budgets: [budget('food', 100)],
+      transactions: [tx({ categoryId: 'food', amount: 150, date: '2026-12-02' })],
+    });
+    expect(food.dailyAllowanceCents).toBe(0);
+    expect(food.monthLeftCents).toBe(-5000);
   });
 });
 

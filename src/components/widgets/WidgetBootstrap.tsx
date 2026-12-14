@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { Platform } from 'react-native';
 
-import { useReportingCurrency, usePlanningData, useSafeToSpend } from '@/hooks/usePlanning';
+import { useReportingCurrency, usePlanningData, useSpendable } from '@/hooks/usePlanning';
 import { formatCurrency, toISODate } from '@/lib/format';
 import { fromCents, toCents } from '@/lib/money';
 import { useEntitlement } from '@/lib/entitlements';
@@ -29,7 +29,7 @@ function WidgetSync() {
   const premium = useEntitlement('widgets.home');
   const currency = useReportingCurrency();
   const { transactions, isLoading } = usePlanningData();
-  const { value: safe } = useSafeToSpend(currency);
+  const { value: safe } = useSpendable(currency);
   const today = toISODate(new Date());
 
   const spentTodayCents = useMemo(

@@ -20,7 +20,7 @@ import {
   upcomingInstallments,
 } from '@/lib/installments';
 import { computeNetWorth, netWorthHistory, type NetWorthInput } from '@/lib/netWorth';
-import { computeSafeToSpend, plannedItemsBetween } from '@/lib/planning';
+import { computeCategoryDaily, plannedItemsBetween } from '@/lib/planning';
 import type { Account, Transfer } from '@/types/account';
 import type { Debt, DebtPayment } from '@/types/debt';
 import type { InstallmentPlan } from '@/types/installment';
@@ -335,7 +335,7 @@ describe('planlama entegrasyonu', () => {
     ]);
   });
 
-  it('harcanabilir tutara ay içindeki taksit girer (bütçeli kategori)', () => {
+  it('bütçenin günlük payına ay içindeki taksit girer', () => {
     const p = plan({
       id: 'p',
       purchaseDate: '2026-11-30',
@@ -343,8 +343,7 @@ describe('planlama entegrasyonu', () => {
       postedAmount: 333.34,
       categoryId: 'tech',
     });
-    const base: Parameters<typeof computeSafeToSpend>[0] = {
-      currency: 'TRY',
+    const base: Parameters<typeof computeCategoryDaily>[0] = {
       budgets: [
         {
           id: 'b',
@@ -361,8 +360,8 @@ describe('planlama entegrasyonu', () => {
       rules: [],
       today: new Date(2026, 11, 8),
     };
-    const without = computeSafeToSpend(base)!;
-    const withPlan = computeSafeToSpend({ ...base, plans: [p] })!;
+    const [without] = computeCategoryDaily(base);
+    const [withPlan] = computeCategoryDaily({ ...base, plans: [p] });
     expect(withPlan.upcomingCents - without.upcomingCents).toBe(33333);
   });
 

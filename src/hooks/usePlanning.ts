@@ -7,7 +7,12 @@ import { useInstallmentPlans } from '@/hooks/useInstallments';
 import { useRecurringRules } from '@/hooks/useRecurringRules';
 import { cardDueAmountCents, cardStatement, type CardStatement } from '@/lib/creditCards';
 import { toISODate } from '@/lib/format';
-import { computeSafeToSpend, plannedItemsBetween, type CategoryDaily } from '@/lib/planning';
+import {
+  computeCategoryDaily,
+  computeSpendable,
+  plannedItemsBetween,
+  type CategoryDaily,
+} from '@/lib/planning';
 import type { Account } from '@/types/account';
 import type { Currency } from '@/types';
 
@@ -91,35 +96,42 @@ export function usePlanningData() {
   };
 }
 
-/** Bir para birimi için günlük harcanabilir tutar (yoksa null). */
-export function useSafeToSpend(currency: Currency) {
-  const { budgets, transactions, rules, plans, isLoading } = usePlanningData();
+/** "Bugün harcanabilir": elindeki paraya göre (bakiye görünmüyorsa null). */
+export function useSpendable(currency: Currency) {
+  const { accounts, flows, transactions, rules, plans, debts, debtPayments, isLoading } =
+    usePlanningData();
   const today = toISODate(new Date());
   const value = useMemo(
-    () => computeSafeToSpend({ currency, budgets, transactions, rules, plans }),
+    () =>
+      computeSpendable({
+        currency,
+        accounts,
+        flows,
+        transactions,
+        rules,
+        plans,
+        debts,
+        payments: debtPayments,
+      }),
     // `today` gün değişince yeniden hesaplasın.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [currency, budgets, transactions, rules, plans, today]
+    [currency, accounts, flows, transactions, rules, plans, debts, debtPayments, today]
   );
   return { value, isLoading };
 }
 
-/**
- * Bütçeli her kategorinin bugünkü payı (bütçe kartlarındaki "Bugün"). Bütçelerin para birimleri
- * ayrı ayrı hesaplanır; anahtar kategori kimliği. "Bugün harcanabilir" bu payların toplamıdır.
- */
+/** Bütçeli her kategorinin bugünkü payı (bütçe kartlarındaki "Bugün"); anahtar kategori kimliği. */
 export function useCategoryDaily() {
   const { budgets, transactions, rules, plans } = usePlanningData();
   const today = toISODate(new Date());
-  return useMemo(() => {
-    const map = new Map<string, CategoryDaily>();
-    for (const currency of new Set(budgets.map((b) => b.currency))) {
-      const safe = computeSafeToSpend({ currency, budgets, transactions, rules, plans });
-      for (const c of safe?.byCategory ?? []) map.set(c.categoryId, c);
-    }
-    return map;
+  return useMemo(
+    () =>
+      new Map<string, CategoryDaily>(
+        computeCategoryDaily({ budgets, transactions, rules, plans }).map((c) => [c.categoryId, c])
+      ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [budgets, transactions, rules, plans, today]);
+    [budgets, transactions, rules, plans, today]
+  );
 }
 
 /** Bugünden (hariç) itibaren `days` gün içindeki planlı ödemeler/gelirler. */

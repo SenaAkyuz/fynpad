@@ -42,7 +42,7 @@ export function buildWidgetSnapshot(input: {
   lockEnabled: boolean;
   /** Widget Premium hakkı. */
   premium: boolean;
-  /** Bugün kalan harcanabilir (kuruş); bütçe/gelir yoksa null. */
+  /** Bugün kalan harcanabilir (kuruş); hesaplarda para görünmüyorsa null. */
   todayLeftCents: number | null;
   /** Bugünkü toplam gider (kuruş), raporlama para biriminde. */
   spentTodayCents: number;

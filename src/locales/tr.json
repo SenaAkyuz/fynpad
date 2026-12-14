@@ -385,7 +385,7 @@
       "title": "Her ay otomatik",
       "remaining": "Sabit ödemelerden sonra ayda {{amount}} kalıyor",
       "deficit": "Sabit ödemeler gelirini ayda {{amount}} aşıyor",
-      "onlyCurrency": "Yalnızca {{currency}} kurallar sayılır; diğer para birimleri bu özete girmez."
+      "onlyCurrency": "Bu özet yalnızca {{currency}} tekrarlayan işlemlerini toplar. Diğer para birimleri eklenmez."
     },
     "upcoming": "Yaklaşan",
     "groupIncome": "Gelirler",
@@ -428,7 +428,7 @@
     "form": {
       "editTitle": "Aboneliği düzenle",
       "convertTitle": "Aboneliğe çevir",
-      "convertHint": "Alanlar tekrarlayan kayıttan dolduruldu; eksikleri tamamlayıp kaydet.",
+      "convertHint": "Bilgileri mevcut tekrarlayan kaydından aldık. Eksikleri tamamlayıp kaydet.",
       "convertHintTitle": "Otomatik dolduruldu",
       "serviceName": "Servis adı",
       "serviceNamePlaceholder": "örn. Netflix",
@@ -529,7 +529,7 @@
       "overAmountShort": "fazla",
       "nearLimit": "Limite yakın",
       "overLimit": "Aşıldı",
-      "convertedNote": "Bu kategorideki diğer para birimlerindeki harcamalar, işlem tarihindeki kurla {{currency}} olarak bütçeye eklendi.",
+      "convertedNote": "Diğer para birimleriyle yaptığın harcamalar, işlem günündeki kurla {{currency}} karşılığına çevrilip eklendi.",
       "otherCurrency_one": "Başka para birimindeki {{count}} harcama bu bütçeye eklenmedi.",
       "otherCurrency_other": "Başka para birimindeki {{count}} harcama bu bütçeye eklenmedi.",
       "pace": "Bu hızla ay sonu {{amount}}",
@@ -552,7 +552,7 @@
       "deleteCancel": "Vazgeç",
       "previewTitle": "{{category}}, bu ay",
       "previewUsed": "%{{percent}} kullanıldı",
-      "amountInfo": "Bu kategoride bir ayda harcamayı planladığın üst sınır. Her ayın 1’inde yeniden başlar. Kalan tutar ay sonuna kadar günlere bölünür ve “Bugün harcanabilir”e bu kategorinin payı olarak eklenir."
+      "amountInfo": "Bu kategoride bir ayda en fazla harcamak istediğin tutar. Her ayın 1’inde sıfırlanır."
     },
     "empty": {
       "noTransactions": "Bu dönem için veri yok",
@@ -564,9 +564,9 @@
     "savingsRate": "Birikim oranı",
     "avgDailyShort": "Günlük ort.",
     "currencyNoteShort": "Yalnızca {{currency}} işlemleri",
-    "savingsRateInfo": "Bu dönemde gelirinin harcanmayan kısmı: (gelir − gider) ÷ gelir.",
+    "savingsRateInfo": "Bu dönemdeki gelirinin ne kadarını harcamadığını gösterir.",
     "savingsRateShort": "Birikim",
-    "budgetsInfo": "Bütçe, bir kategoride ayda harcamayı planladığın üst sınırdır ve her ayın 1’inde yeniden başlar. Her gider kategorisine bir bütçe koyabilirsin; sayı sınırı yok. Kartta “Bugün”, o kategoride kalan bütçenin ay sonuna kadar günlere bölünmüş bugünkü payıdır."
+    "budgetsInfo": "Bir kategoride ayda en fazla ne kadar harcamak istediğini belirlersin. Her ayın 1’inde sıfırlanır. Karttaki “Bugün”, kalan limitten bugüne düşen paydır."
   },
   "insights": {
     "strategicInsights": "Akıllı uyarılar",
@@ -842,7 +842,7 @@
     "delete": "İşlemi sil",
     "deleteConfirmTitle": "İşlemi sil",
     "deleteConfirmMessage": "Bu işlemi silmek istediğine emin misin? Bu işlem geri alınamaz.",
-    "fromRecurring": "Düzenlemek yalnız bu kaydı değiştirir; kural ve gelecek tekrarlar aynı kalır.",
+    "fromRecurring": "Bu kaydı tekrarlayan bir işlem oluşturdu. Yaptığın değişiklik yalnızca bu kaydı etkiler, sonraki tekrarlar aynı kalır.",
     "fromRecurringShort": "Tekrarlayan kuraldan",
     "notFound": "İşlem bulunamadı."
   },
@@ -891,7 +891,7 @@
     },
     "kindIncome": "Gelir",
     "kindExpense": "Gider",
-    "totalsOnlyCurrency": "Gelir ve gider yalnızca {{currency}} işlemleri kapsar; dosyada tüm para birimleri var.",
+    "totalsOnlyCurrency": "Burada yalnızca {{currency}} işlemlerinin toplamı görünür. Dosyada tüm para birimleri yer alır.",
     "yes": "Evet",
     "no": "Hayır",
     "previewTitle": "Rapor önizlemesi",
@@ -1137,7 +1137,7 @@
       "archive": "Arşivle",
       "unarchive": "Arşivden çıkar",
       "delete": "Hesabı sil",
-      "defaultHint": "Bu para biriminde hesap seçmeden eklenen kayıtlar buraya yazılır. Ana hesap silinemez ve arşivlenemez."
+      "defaultHint": "Hesap seçmeden eklediğin kayıtlar bu hesaba yazılır. Bu yüzden silinemez ve arşivlenemez."
     },
     "confirm": {
       "deleteTitle": "Hesap silinsin mi?",
@@ -1175,8 +1175,8 @@
     "saveFailed": "Transfer kaydedilemedi.",
     "deleteFailed": "Transfer silinemedi.",
     "notFound": "Transfer bulunamadı.",
-    "notCounted": "Transferler gelir veya gider olarak sayılmaz.",
-    "notCountedTitle": "Gelir veya gider sayılmaz"
+    "notCounted": "Para kendi hesapların arasında yer değiştirir. Bu yüzden gelir ya da gider sayılmaz.",
+    "notCountedTitle": "Hesaplar arası transfer"
   },
   "planning": {
     "title": "Planlama",
@@ -1185,25 +1185,10 @@
     "dailyAllowance_one": "Günlük pay {{amount}}, ay sonuna {{count}} gün",
     "dailyAllowance_other": "Günlük pay {{amount}}, ay sonuna {{count}} gün",
     "overToday": "Bugünkü payını {{amount}} aştın",
-    "overMonth": "Bu ayki bütçeyi {{amount}} aştın",
-    "thisMonth": "Bu ay",
-    "budgetTotal": "Bütçe",
-    "incomeTotal": "Gelir",
-    "spent": "Harcanan",
+    "overMonth": "Ödemelerin elindeki parayı {{amount}} aşıyor",
     "upcoming": "Yaklaşan ödemeler",
-    "upcomingAll": "Yaklaşan ödemeler (tümü)",
-    "upcomingInBudget": "Bütçeye dahil olanlar",
-    "upcomingInCalc": "Hesaba dahil olanlar",
-    "hintRecurringInstallments": "Tekrarlayanlar, taksitler ve ileri tarihli işlemler",
-    "monthLeft": "Kalan",
-    "basisBudget": "Bütçe koyduğun her kategorinin bugünkü payının toplamı. Her kategoride kalan bütçe, ay sonuna kadarki planlı ödemeler düşüldükten sonra kalan günlere bölünür. Bir kategorideki aşım diğerlerinin payını azaltmaz. Bütçesiz kategoriler ve transferler sayılmaz.",
-    "hintBudgeted": "Bütçeli kategoriler",
-    "hintToMonthEnd": "Ay sonuna kadar",
-    "outsideBudget": "Bütçesi olmayan kategorilerdeki harcama günlük tutara sayılmaz.",
-    "outsideBudgetLabel": "Bütçe dışı harcama",
-    "basisIncome": "Bütçe olmadığı için bu ayki gelir esas alınır; kalan tutar ay sonuna kalan günlere bölünür. Transferler sayılmaz.",
-    "emptySafe": "{{currency}} için bütçe ya da bu ay gelir yok.",
-    "setBudget": "Bütçe belirle",
+    "monthLeft": "Ay sonuna kadar kalan",
+    "emptySafe": "{{currency}} hesaplarında para görünmüyor. Güncel bakiyeni girersen bugün ne kadar harcayabileceğini gösterelim.",
     "nextDays_one": "Önümüzdeki {{count}} gün",
     "nextDays_other": "Önümüzdeki {{count}} gün",
     "noUpcoming": "Bu dönemde planlı ödeme yok.",
@@ -1216,10 +1201,13 @@
     "openSummary": "Haftalık ve aylık özet",
     "daysLeft_one": "Ay sonuna {{count}} gün",
     "daysLeft_other": "Ay sonuna {{count}} gün",
-    "byCategoryTitle": "Bugün, kategoriye göre",
-    "unknownCategory": "Kategori",
-    "categoryOverToday": "Bugünkü payı {{amount}} aştı",
-    "categoryOverMonth": "Ay bütçesi {{amount}} aşıldı"
+    "todayInfo": "Nakit ve banka hesaplarındaki paradan kart borcun ve ay sonuna kadarki ödemelerin düşülür; kalan tutar ayın kalan günlerine bölünür. Birikim hesapların ve henüz gelmeyen gelirin sayılmaz.",
+    "untilMonthEnd": "Nasıl hesaplandı",
+    "cash": "Elindeki para",
+    "cashHint": "Nakit ve banka hesapları",
+    "cardDebt": "Kart borcu",
+    "upcomingHint": "Ay sonuna kadar",
+    "openAccounts": "Bakiyeni gir"
   },
   "calendar": {
     "title": "Finansal takvim",
@@ -1310,8 +1298,8 @@
     "totalBorrowed": "Toplam borç",
     "showClosed": "Kapananları göster",
     "hideClosed": "Kapananları gizle",
-    "notCountedTitle": "Gelir veya gider sayılmaz",
-    "notCounted": "Borçlar ve alacaklar gelir veya gider sayılmaz. Hesap seçtiysen yalnızca o hesabın bakiyesi değişir.",
+    "notCountedTitle": "Borç ve alacak",
+    "notCounted": "Borçlar ve alacaklar gelir, gider ve bütçe toplamlarına girmez. Hesap seçersen yalnızca o hesabın bakiyesi değişir.",
     "settled": "Kapandı",
     "overdue": "Vadesi geçti, {{date}}",
     "dueOn": "Vade {{date}}",
@@ -1391,7 +1379,7 @@
     "fxUnavailable": "Kurlar alınamadı. İnternet bağlantısını kontrol edip tekrar dene ya da bir para birimi seç.",
     "fxMissing": "Kuru bulunamayan para birimleri toplama eklenmedi: {{list}}",
     "fxHistoryNote": "Geçmiş, bugünkü kurla çevrildi.",
-    "info": "Hesap bakiyeleri ve alacaklar eksi borçlar ve gelecek taksitler. Hedefler zaten bakiyelerde olduğu için ayrıca eklenmez.",
+    "info": "Hesaplarındaki para ve alacaklarından borçların ve kalan taksitlerin çıkarılır. Hedeflere ayırdığın para zaten hesaplarında olduğu için ayrıca eklenmez.",
     "perCurrency": "Her para birimi ayrı hesaplanır."
   },
   "import": {
@@ -1504,8 +1492,8 @@
     "mainBadge": "Ana",
     "all": "Tümü",
     "allConverted": "Tüm para birimleri, ana para birimine çevrilmiş",
-    "approxNote": "≈ İşlem tarihindeki ECB kuruyla · son kur {{date}}",
-    "approxNoteLatest": "≈ Güncel ECB kuruyla · {{date}}",
+    "approxNote": "Diğer para birimleri, işlem günündeki Avrupa Merkez Bankası kuruyla çevrildi; tutar yaklaşıktır. Son kur tarihi: {{date}}.",
+    "approxNoteLatest": "Diğer para birimleri, güncel Avrupa Merkez Bankası kuruyla çevrildi; tutar yaklaşıktır. Kur tarihi: {{date}}.",
     "fxLoading": "Kurlar alınıyor…",
     "fxFailedTotal": "Kurlar alınamadı; toplam için tek para birimi seç",
     "fxFailed": "Kurlar alınamadı; bağlantını kontrol et",
