@@ -20,16 +20,19 @@ import { listenOnce, stopListening, voiceInternals, voiceSupported } from '@/lib
 
 voiceInternals.load = async () => mockMod as never;
 let mockPlatform = 'android';
-let mockDeviceLang: string | null = 'tr';
+let mockApi = 34;
+let mockLocale: { tag: string; region: string | null } | null = { tag: 'tr-TR', region: 'TR' };
 voiceInternals.platform = () => mockPlatform;
-voiceInternals.deviceLanguage = async () => mockDeviceLang;
+voiceInternals.androidApi = () => mockApi;
+voiceInternals.deviceLocale = async () => mockLocale;
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
 beforeEach(() => {
   jest.clearAllMocks();
   mockPlatform = 'android';
-  mockDeviceLang = 'tr';
+  mockApi = 34;
+  mockLocale = { tag: 'tr-TR', region: 'TR' };
 });
 
 describe('iOS', () => {
@@ -56,8 +59,18 @@ describe('iOS', () => {
   });
 
   it('uygulama dili iPhone dilinden farklıysa cihaz içi sayılmaz: onaysız başlatılmaz', async () => {
-    mockDeviceLang = 'en';
+    mockLocale = { tag: 'en-US', region: 'US' };
     await expect(listenOnce('tr')).resolves.toEqual({ status: 'needsNetwork' });
+    expect(mockMod.start).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [{ tag: 'en-GB', region: 'GB' }],
+    [{ tag: 'en-US', region: 'TR' }],
+    [null],
+  ])('bölge uyuşmuyor ya da bilinmiyorsa onaysız başlatılmaz: %j', async (locale) => {
+    mockLocale = locale;
+    await expect(listenOnce('en')).resolves.toEqual({ status: 'needsNetwork' });
     expect(mockMod.start).not.toHaveBeenCalled();
   });
 
@@ -86,6 +99,13 @@ describe('listenOnce', () => {
     await expect(listenOnce('tr')).resolves.toEqual({ status: 'needsNetwork' });
     expect(mockMod.start).not.toHaveBeenCalled();
     expect(mockMod.requestPermissionsAsync).not.toHaveBeenCalled();
+  });
+
+  it('Android 12: destek "var" dönse de cihaz içi zorlanamaz, onaysız başlatılmaz', async () => {
+    mockApi = 32;
+    await expect(voiceSupported()).resolves.toBe('network');
+    await expect(listenOnce('tr')).resolves.toEqual({ status: 'needsNetwork' });
+    expect(mockMod.start).not.toHaveBeenCalled();
   });
 
   it('onay varsa sunucu tanımasıyla başlar (Android: cihaz içi zorunlu değil)', async () => {

@@ -9,7 +9,7 @@
  * iOS ayrıntıları:
  *  - Speech framework, konuşma tanıma izni verilmeden cihaz içi desteği "yok" bildirebilir. Bu
  *    yüzden iOS'ta önce izin istenir, destek sonra sorulur.
- *  - Destek kontrolü cihazın sistem dilinin tanıyıcısıyla yapılır; uygulama dili farklıysa cihaz
+ *  - Destek kontrolü cihazın sistem dilinin tanıyıcısıyla yapılır; dil ya da bölge farklıysa cihaz
  *    içi garanti edilemez ve sunucu tanıması sayılır (onay gerekir).
  *  - Cihaz içi model, o dilin klavyesinde Dikte açıkken iOS tarafından indirilir.
  */
@@ -48,9 +48,12 @@ export const voiceInternals = {
     }
   },
   platform: (): string => Platform.OS,
-  async deviceLanguage(): Promise<string | null> {
+  androidApi: (): number => Number(Platform.Version),
+  /** Cihazın dil etiketi ve bölgesi (ör. tr-TR, TR); okunamazsa null. */
+  async deviceLocale(): Promise<{ tag: string; region: string | null } | null> {
     try {
-      return (await import('expo-localization')).getLocales()[0]?.languageCode ?? null;
+      const l = (await import('expo-localization')).getLocales()[0];
+      return l ? { tag: l.languageTag, region: l.regionCode } : null;
     } catch {
       return null;
     }
@@ -59,10 +62,25 @@ export const voiceInternals = {
 const load = () => voiceInternals.load();
 const isIos = () => voiceInternals.platform() === 'ios';
 
-/** iOS: istenen dil sistem diliyle aynı mı (değilse destek kontrolü o dil için geçerli değil). */
+const SPEECH_LANG = { tr: 'tr-TR', en: 'en-US' } as const;
+
+/**
+ * iOS: tanıma dili cihazın dili VE bölgesiyle birebir aynı mı. Yerel destek kontrolü yalnız cihazın
+ * yerelini sorar; en-GB cihazda alınan "var" yanıtı en-US için geçerli değildir. Emin olunamıyorsa
+ * false döner ve onay istenir.
+ */
 async function iosLanguageMatches(locale: 'tr' | 'en'): Promise<boolean> {
-  const lang = await voiceInternals.deviceLanguage();
-  return lang == null || lang.toLowerCase() === locale;
+  const device = await voiceInternals.deviceLocale();
+  const want = SPEECH_LANG[locale];
+  return device?.tag === want && device.region === want.slice(3);
+}
+
+/**
+ * Cihaz içi tanıma gerçekten zorunlu kılınabiliyor mu. Android 12'de destek "var" dönebilir ama
+ * yerel modül cihaz içi tanıyıcıyı ancak Android 13'te (API 33) zorlar; öncesinde onay gerekir.
+ */
+function deviceRecognition(M: SpeechModule): boolean {
+  return (isIos() || voiceInternals.androidApi() >= 33) && M.supportsOnDeviceRecognition();
 }
 
 /** Sunucu tanıması (Google / Apple tanıma hizmeti) bu cihazda var mı. */
@@ -84,7 +102,7 @@ export async function voiceSupported(): Promise<VoiceSupport> {
   try {
     // iOS: izin verilmeden gelen "yok" yanıtı güvenilmez → bilinmiyor, dokununca denenir.
     if (isIos() && !(await M.getPermissionsAsync()).granted) return null;
-    if (M.supportsOnDeviceRecognition()) return 'device';
+    if (deviceRecognition(M)) return 'device';
     return networkAvailable(M) ? 'network' : false;
   } catch {
     return null;
@@ -114,14 +132,14 @@ export async function listenOnce(
     // Android'de destek izinden önce sorulur (gereksiz izin istenmez); iOS'ta yanıt ancak izinden
     // sonra güvenilirdir.
     if (!isIos()) {
-      onDevice = M.supportsOnDeviceRecognition();
+      onDevice = deviceRecognition(M);
       if (!onDevice && !networkAvailable(M)) return { status: 'unsupported' };
       if (!onDevice && !opts.allowNetwork) return { status: 'needsNetwork' };
     }
     const perm = await withExternalActivity(() => M.requestPermissionsAsync());
     if (!perm.granted) return { status: 'denied' };
     if (isIos()) {
-      onDevice = M.supportsOnDeviceRecognition() && (await iosLanguageMatches(locale));
+      onDevice = deviceRecognition(M) && (await iosLanguageMatches(locale));
       if (!onDevice && !networkAvailable(M)) return { status: 'unsupported' };
       if (!onDevice && !opts.allowNetwork) return { status: 'needsNetwork' };
     }
@@ -176,7 +194,7 @@ export async function listenOnce(
     };
     try {
       M.start({
-        lang: locale === 'tr' ? 'tr-TR' : 'en-US',
+        lang: SPEECH_LANG[locale],
         interimResults: true,
         continuous: false,
         // Cihaz içi varsa zorunlu. Onaylı sunucu yolunda: iOS dil cihaz içi destekliyorsa yine
